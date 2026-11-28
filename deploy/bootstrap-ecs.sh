@@ -86,7 +86,7 @@ run_compose() {
   docker compose build
   docker compose up -d
   docker compose ps
-  log "应用应在 127.0.0.1:3000 监听（配合 Nginx 对外 80）"
+  log "应用对外 http://<公网IP>/（宿主机 80 → 容器 3000）"
 }
 
 main() {

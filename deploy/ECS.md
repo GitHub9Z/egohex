@@ -32,7 +32,7 @@ sudo cp deploy/nginx-egohex.example.conf /etc/nginx/conf.d/egohex.conf
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-`docker-compose.yml` 默认只监听 `127.0.0.1:3000`，由 Nginx 对外提供 80/443。
+`docker-compose.yml` 默认将 **80** 映射到应用 **3000**；若前面还有 Nginx/宝塔，注意不要端口冲突。
 
 ## 3. GitHub Actions Secrets
 
