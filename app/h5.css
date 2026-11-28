@@ -1,0 +1,158 @@
+/* H5 / mobile web polish (imported from globals.css) */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+  min-height: -webkit-fill-available;
+  overscroll-behavior: none;
+}
+
+/* iOS：输入框字号 ≥16px 避免聚焦时整页缩放 */
+@media (max-width: 480px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .app {
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+    padding-bottom: max(0.85rem, env(safe-area-inset-bottom));
+  }
+
+  .app-center {
+    --sphere-cap: min(30dvh, 17.5rem);
+    padding-top: clamp(2.5rem, 7vh, 3.75rem);
+  }
+
+  .egohex-slogan {
+    margin-bottom: clamp(0.85rem, 2.5vh, 1.35rem);
+    font-size: clamp(1.28rem, 5.4vw, 1.65rem);
+    line-height: 1.32;
+  }
+
+  .egohex-intent {
+    font-size: 0.75rem;
+    padding: 0 0.25rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .account-menu--guest {
+    gap: 0.45rem;
+  }
+
+  .account-menu__signin,
+  .account-menu__trigger,
+  .account-menu__item {
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .sphere-stage {
+    max-width: min(100%, 72vw, 22rem) !important;
+    max-height: min(30dvh, 22rem) !important;
+  }
+
+  .app-sphere-slot .sphere-stage {
+    max-width: min(100%, var(--sphere-cap), 22rem);
+  }
+
+  .spotlight-backdrop {
+    align-items: flex-end;
+    padding: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .person-card {
+    width: 100%;
+    max-width: 100%;
+    max-height: min(88dvh, 36rem);
+    border-radius: 1.25rem 1.25rem 0 0;
+    margin: 0;
+  }
+
+  .profile-hub-backdrop {
+    align-items: flex-end;
+    padding: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .profile-hub {
+    width: 100%;
+    max-width: 100%;
+    max-height: min(92dvh, 42rem);
+    border-radius: 1.15rem 1.15rem 0 0;
+  }
+
+  .profile-hub__tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-wrap: nowrap;
+  }
+
+  .profile-hub__tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .profile-hub__tab {
+    flex: 1 0 auto;
+    min-width: 5.5rem;
+  }
+
+  .phone-auth-backdrop {
+    align-items: flex-end;
+    padding: 0 max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-bottom))
+      max(0.75rem, env(safe-area-inset-right));
+  }
+
+  .phone-auth-card {
+    width: 100%;
+    border-radius: 1.1rem 1.1rem 0 0;
+  }
+
+  .recommend-panel--strip .recommend-panel__list {
+    margin-left: calc(-1 * max(0.75rem, env(safe-area-inset-left)));
+    margin-right: calc(-1 * max(0.75rem, env(safe-area-inset-right)));
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+    scroll-padding-left: max(0.75rem, env(safe-area-inset-left));
+  }
+}
+
+@media (max-height: 640px) and (max-width: 480px) {
+  .app-center {
+    --sphere-cap: min(26dvh, 14.5rem);
+    padding-top: 2.35rem;
+  }
+
+  .egohex-slogan {
+    margin-bottom: 0.65rem;
+    font-size: 1.2rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .app-center {
+    --sphere-cap: min(42dvh, 12rem);
+    padding-top: 2rem;
+  }
+
+  .egohex-slogan {
+    font-size: 1.05rem;
+    margin-bottom: 0.45rem;
+  }
+
+  .person-card {
+    max-height: 96dvh;
+  }
+}

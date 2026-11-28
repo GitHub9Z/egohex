@@ -6,6 +6,7 @@ import {
   getRecommendFilters,
 } from '@/lib/recommendations'
 import type { RecommendFilter } from '@/types/recommend'
+import { AvatarImage } from './AvatarImage'
 import './RecommendPanel.css'
 
 type RecommendPanelProps = {
@@ -69,7 +70,11 @@ export function RecommendPanel({
               title={layout === 'strip' ? item.reason : undefined}
               onClick={() => onSelectPerson(item.person.id)}
             >
-              <img src={item.person.image} alt="" className="recommend-panel__avatar" />
+              <AvatarImage
+                src={item.person.image}
+                alt={item.person.name}
+                className="recommend-panel__avatar"
+              />
               <span className="recommend-panel__body">
                 <span className="recommend-panel__name">{item.person.name}</span>
                 <span className="recommend-panel__role">{item.person.role}</span>

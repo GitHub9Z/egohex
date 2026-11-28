@@ -9,6 +9,7 @@ import {
   loadUserCard,
   saveUserCard,
 } from '@/lib/userCard'
+import { AvatarImage } from '@/components/AvatarImage'
 import { LanguagePicker } from '@/components/LanguagePicker'
 import { TagPresetPicker } from '@/components/TagPresetPicker'
 import { UserCardTagGroups } from '@/components/UserCardTagGroups'
@@ -180,7 +181,11 @@ export function UserProfileHub({ open, initialTab, onClose, onSelectPerson }: Us
                     animate={{ opacity: 1 }}
                   >
                     <div className="profile-hub__hero">
-                      <img src={draft.image} alt="" className="profile-hub__avatar" />
+                      <AvatarImage
+                        src={draft.image}
+                        alt={view.displayName}
+                        className="profile-hub__avatar"
+                      />
                       <div className="profile-hub__identity">
                         {editing ? (
                           <input
@@ -318,7 +323,7 @@ export function UserProfileHub({ open, initialTab, onClose, onSelectPerson }: Us
                               onClose()
                             }}
                           >
-                            <img src={link.image} alt="" />
+                            <AvatarImage src={link.image} alt={link.name} />
                             <span className="profile-hub__network-body">
                               <span className="profile-hub__network-name">{link.name}</span>
                               <span className="profile-hub__network-role">{link.role}</span>

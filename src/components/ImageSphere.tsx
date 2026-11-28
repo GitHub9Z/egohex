@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import type { Person } from '../types/person'
 import { randomSphereLayout } from '../lib/sphereLayout'
 import { withPersonValue } from '../lib/personValue'
+import { AvatarImage } from './AvatarImage'
 import { PersonSpotlightCard } from './PersonSpotlightCard'
 import './ImageSphere.css'
 
@@ -207,7 +208,7 @@ export function ImageSphere({
                 tabIndex={pt.interactive ? 0 : -1}
                 aria-hidden={!pt.interactive}
               >
-                <img src={pt.person.image} alt={pt.person.name} draggable={false} />
+                <AvatarImage src={pt.person.image} alt={pt.person.name} />
               </button>
             ))}
           </div>

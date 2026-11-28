@@ -33,6 +33,7 @@
   height: 4.25rem;
   object-fit: cover;
   border-radius: 50%;
+  background: #f4f4f5;
 }
 
 .person-card__identity {

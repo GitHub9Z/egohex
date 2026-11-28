@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import { motion } from 'framer-motion'
 import { useLocale } from '@/context/LocaleContext'
+import { AvatarImage } from './AvatarImage'
 import { MOCK_PEOPLE } from '../data/people'
 import './RelationPathGraph.css'
 
@@ -84,7 +85,7 @@ export function RelationPathGraph({
                     }`}
                   >
                     {!revealed ? null : img ? (
-                      <img src={img} alt="" draggable={false} />
+                      <AvatarImage src={img} alt={name} />
                     ) : isSelf(name) ? (
                       <span>{self}</span>
                     ) : (

@@ -4,6 +4,7 @@ import { buildPersonDisplay } from '../lib/personDisplay'
 import { withPersonValue } from '../lib/personValue'
 import { useLocale } from '@/context/LocaleContext'
 import { formatTotalValue } from '../types/value'
+import { AvatarImage } from './AvatarImage'
 import { RelationPathGraph } from './RelationPathGraph'
 import './PersonSpotlightCard.css'
 
@@ -41,7 +42,7 @@ export function PersonSpotlightCard({
     >
       <header className="person-card__hero">
         <div className="person-card__avatar-wrap">
-          <img src={enriched.image} alt="" className="person-card__avatar" draggable={false} />
+          <AvatarImage src={enriched.image} alt={enriched.name} className="person-card__avatar" />
         </div>
         <div className="person-card__identity">
           <h2 className="person-card__name">{enriched.name}</h2>
