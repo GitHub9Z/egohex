@@ -1,0 +1,98 @@
+.image-sphere-section {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  gap: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  transition: opacity 0.35s ease;
+}
+
+.image-sphere-section.is-searching {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.sphere-stage {
+  flex: 0 0 auto;
+  width: min(100%, 28rem);
+  max-width: min(100%, 40dvh, 28rem);
+  aspect-ratio: 1;
+  height: auto;
+  max-height: min(40dvh, 28rem);
+  position: relative;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.sphere-stage:active {
+  cursor: grabbing;
+}
+
+.sphere-world {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-style: preserve-3d;
+}
+
+.sphere-assembly {
+  position: relative;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.sphere-tile {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  overflow: hidden;
+  background: #ffffff;
+  cursor: pointer;
+  box-shadow: none;
+  transition:
+    opacity 0.22s ease-out,
+    border-color 0.2s;
+  will-change: opacity, transform;
+  transform-style: preserve-3d;
+}
+
+.sphere-tile:hover {
+  border-color: var(--border-strong);
+}
+
+.sphere-tile--match {
+  border-color: rgba(15, 15, 15, 0.22);
+  box-shadow: 0 0 0 4px rgba(15, 15, 15, 0.06);
+}
+
+.sphere-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  filter: grayscale(0.15);
+}
+
+.spotlight-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(250, 250, 250, 0.55);
+  backdrop-filter: blur(18px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+}

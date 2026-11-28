@@ -1,0 +1,243 @@
+import { ArrowUp, Loader2, Paperclip } from 'lucide-react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react'
+import { Attachment, type AttachmentStatus } from '@/components/ui/motif/attachment'
+import { cn } from '@/lib/utils'
+import type { SearchContext, SearchFlowPhase } from '@/types/person'
+
+type ComposerAttachment = {
+  id: string
+  name: string
+  src?: string
+  progress?: number
+  status?: AttachmentStatus
+}
+
+type AgentInputProps = {
+  onSubmit?: (query: string, context: SearchContext) => void | Promise<void>
+  statusMessage?: string | null
+  busy?: boolean
+  flowPhase?: SearchFlowPhase
+}
+
+function mockUpload(
+  id: string,
+  onProgress: (id: string, progress: number) => void,
+  onDone: (id: string) => void,
+) {
+  let p = 0
+  const tick = () => {
+    p += 8 + Math.random() * 14
+    if (p >= 100) {
+      onProgress(id, 100)
+      onDone(id)
+      return
+    }
+    onProgress(id, Math.round(p))
+    window.setTimeout(tick, 120)
+  }
+  window.setTimeout(tick, 80)
+}
+
+export function AgentInput({ onSubmit, statusMessage, busy = false }: AgentInputProps) {
+  const inputId = useId()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const objectUrls = useRef<Set<string>>(new Set())
+  const [value, setValue] = useState('')
+  const [attachments, setAttachments] = useState<ComposerAttachment[]>([])
+  const thinking = busy
+
+  useEffect(() => {
+    const urls = objectUrls.current
+    return () => {
+      urls.forEach((u) => URL.revokeObjectURL(u))
+      urls.clear()
+    }
+  }, [])
+
+  const removeAttachment = useCallback((id: string) => {
+    setAttachments((list) => {
+      const item = list.find((a) => a.id === id)
+      if (item?.src?.startsWith('blob:')) {
+        URL.revokeObjectURL(item.src)
+        objectUrls.current.delete(item.src)
+      }
+      return list.filter((a) => a.id !== id)
+    })
+  }, [])
+
+  const onFilesSelected = (files: FileList | null) => {
+    if (!files?.length || thinking) return
+    Array.from(files).forEach((file) => {
+      const id = crypto.randomUUID()
+      const isImage = file.type.startsWith('image/')
+      let src: string | undefined
+      if (isImage) {
+        src = URL.createObjectURL(file)
+        objectUrls.current.add(src)
+      }
+      setAttachments((list) => [
+        ...list,
+        { id, name: file.name, src, progress: 0, status: 'uploading' },
+      ])
+      mockUpload(
+        id,
+        (aid, progress) => {
+          setAttachments((list) =>
+            list.map((a) => (a.id === aid ? { ...a, progress, status: 'uploading' as const } : a)),
+          )
+        },
+        (aid) => {
+          setAttachments((list) =>
+            list.map((a) =>
+              a.id === aid ? { ...a, progress: 100, status: 'ready' as const } : a,
+            ),
+          )
+        },
+      )
+    })
+    if (fileRef.current) fileRef.current.value = ''
+  }
+
+  const submit = async () => {
+    const q = value.trim()
+    if (!q || thinking) return
+    if (attachments.some((a) => a.status === 'uploading')) return
+    const attachmentNames = attachments
+      .filter((a) => a.status !== 'uploading' && a.status !== 'error')
+      .map((a) => a.name)
+    await onSubmit?.(q, { attachmentNames })
+    setValue('')
+  }
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    await submit()
+  }
+
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      void submit()
+    }
+  }
+
+  const canSend = Boolean(value.trim()) && !thinking && !attachments.some((a) => a.status === 'uploading')
+
+  return (
+    <footer className="w-full shrink-0">
+      <form className="mx-auto w-full max-w-[42rem]" onSubmit={handleSubmit}>
+        <div
+          className={cn(
+            'overflow-hidden rounded-[1.25rem] border border-neutral-200/90 bg-white',
+            'shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.04)]',
+            'transition-[box-shadow,border-color] duration-200',
+            'focus-within:border-neutral-300 focus-within:shadow-[0_2px_4px_rgba(0,0,0,0.04),0_12px_32px_rgba(0,0,0,0.07)]',
+            thinking && 'border-neutral-200 bg-neutral-50/80',
+          )}
+        >
+          {attachments.length > 0 && (
+            <div
+              className="flex flex-wrap gap-2 border-b border-neutral-100 px-3.5 pt-3.5 pb-2.5"
+              role="list"
+              aria-label="附件"
+            >
+              {attachments.map((file) => (
+                <Attachment
+                  key={file.id}
+                  className="rounded-2xl"
+                  name={file.name}
+                  progress={file.progress}
+                  src={file.src}
+                  status={file.status}
+                  onRemove={() => removeAttachment(file.id)}
+                />
+              ))}
+            </div>
+          )}
+
+          <div className="px-4 pt-3 pb-1.5">
+            <textarea
+              rows={3}
+              className={cn(
+                'block h-[clamp(2.75rem,7.5dvh,4.25rem)] w-full resize-none overflow-y-auto overflow-x-hidden border-0 bg-transparent p-0',
+                'text-[0.9375rem] leading-[1.65] text-neutral-900 placeholder:text-neutral-400',
+                'outline-none focus-visible:ring-0',
+                '[scrollbar-width:thin] [scrollbar-color:rgb(212_212_212)_transparent]',
+                thinking && 'opacity-70',
+              )}
+              placeholder={'描述你想找的人…\n可多行补充背景、技能与性格偏好'}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              onKeyDown={onKeyDown}
+              disabled={thinking}
+              aria-label="Agent 搜索"
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-2 border-t border-neutral-100 px-2.5 py-2">
+            <div className="flex items-center gap-0.5">
+              <input
+                ref={fileRef}
+                id={inputId}
+                type="file"
+                className="sr-only"
+                multiple
+                accept="image/*,.pdf,.doc,.docx,.txt,.md"
+                onChange={(e) => onFilesSelected(e.target.files)}
+                disabled={thinking}
+                tabIndex={-1}
+              />
+              <button
+                type="button"
+                className={cn(
+                  'inline-flex size-8 items-center justify-center rounded-full',
+                  'text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900',
+                  'disabled:pointer-events-none disabled:opacity-40',
+                )}
+                disabled={thinking}
+                aria-label="添加参考附件"
+                onClick={() => fileRef.current?.click()}
+              >
+                <Paperclip className="size-[17px]" strokeWidth={1.75} />
+              </button>
+            </div>
+
+            <span className="text-[10px] tracking-wide text-neutral-400 uppercase">Enter 发送</span>
+
+            <button
+              type="submit"
+              disabled={!canSend}
+              className={cn(
+                'inline-flex size-8 shrink-0 items-center justify-center rounded-full transition-all',
+                'bg-neutral-900 text-white shadow-sm',
+                'hover:bg-neutral-800 active:scale-95',
+                'disabled:bg-neutral-100 disabled:text-neutral-300 disabled:shadow-none',
+              )}
+              aria-label={thinking ? '检索中' : '发送'}
+            >
+              {thinking ? (
+                <Loader2 className="size-4 animate-spin" strokeWidth={2} />
+              ) : (
+                <ArrowUp className="size-[18px]" strokeWidth={2.25} />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {statusMessage ? (
+          <p className="mt-1.5 line-clamp-2 text-center text-[10px] leading-snug text-neutral-400">
+            {statusMessage}
+          </p>
+        ) : null}
+      </form>
+    </footer>
+  )
+}

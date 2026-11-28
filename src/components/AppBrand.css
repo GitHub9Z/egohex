@@ -1,0 +1,21 @@
+.app-brand {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0;
+  border-radius: 0;
+  text-decoration: none;
+  color: var(--text-primary);
+  background: transparent;
+}
+
+.app-brand__wordmark {
+  font-family: 'Geist Variable', var(--font-sans), system-ui, sans-serif;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.055em;
+  line-height: 1;
+  font-variation-settings: 'wght' 520;
+  -webkit-font-smoothing: antialiased;
+}

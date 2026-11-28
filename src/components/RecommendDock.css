@@ -1,0 +1,6 @@
+.recommend-strip {
+  flex-shrink: 0;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+}

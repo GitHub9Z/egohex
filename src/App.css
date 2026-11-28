@@ -1,0 +1,92 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  padding: max(0.65rem, env(safe-area-inset-top)) 1rem
+    max(1.5rem, calc(2.5vh + env(safe-area-inset-bottom)), 2.25rem);
+  box-sizing: border-box;
+}
+
+.app-center {
+  --sphere-cap: min(38dvh, 25rem);
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  max-width: 42rem;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  padding-top: clamp(3.25rem, 10vh, 5.25rem);
+  gap: 0;
+  overflow: hidden;
+}
+
+.app-sphere-slot {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+  max-height: var(--sphere-cap);
+  overflow: visible;
+}
+
+.app-sphere-slot .image-sphere-section {
+  flex: 0 0 auto;
+  width: 100%;
+  max-height: 100%;
+}
+
+.app-sphere-slot .sphere-stage {
+  max-width: min(100%, var(--sphere-cap), 28rem);
+  max-height: var(--sphere-cap);
+}
+
+.app-input-stack {
+  flex-shrink: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: clamp(0.35rem, 1vh, 0.55rem);
+}
+
+.app-bottom {
+  flex-shrink: 0;
+  width: 100%;
+  min-height: 0;
+  padding-bottom: 0.15rem;
+}
+
+.egohex-intent {
+  margin: 0 0 clamp(0.55rem, 1.5vh, 0.9rem);
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 42rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.egohex-slogan {
+  margin: 0 0 clamp(1.35rem, 4.5vh, 2.35rem);
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 42rem;
+  text-align: center;
+  font-size: clamp(1.625rem, 4.5vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  color: var(--text-primary);
+}

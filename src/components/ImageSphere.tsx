@@ -1,0 +1,237 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import type { Person } from '../types/person'
+import { randomSphereLayout } from '../lib/sphereLayout'
+import { withPersonValue } from '../lib/personValue'
+import { PersonSpotlightCard } from './PersonSpotlightCard'
+import './ImageSphere.css'
+
+function rotateY(x: number, z: number, rad: number) {
+  const c = Math.cos(rad)
+  const s = Math.sin(rad)
+  return { x: x * c + z * s, z: -x * s + z * c }
+}
+
+function rotateX(y: number, z: number, rad: number) {
+  const c = Math.cos(rad)
+  const s = Math.sin(rad)
+  return { y: y * c - z * s, z: y * s + z * c }
+}
+
+/** 0 below edge0, 1 above edge1, smooth in between */
+function smoothstep(edge0: number, edge1: number, x: number) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)))
+  return t * t * (3 - 2 * t)
+}
+
+type ImageSphereProps = {
+  people: Person[]
+  autoRotate?: boolean
+  layoutSeed?: number
+  highlightIds?: ReadonlySet<string>
+  dimmed?: boolean
+  /** 从外链入（如推荐列表）打开名片 */
+  openPersonId?: string | null
+  onOpenPersonConsumed?: () => void
+  personOverrides?: ReadonlyMap<string, Person>
+}
+
+const SPHERE_SLOTS = 72
+const SPHERE_RADIUS = 128
+const AVATAR_SIZE = 24
+/** z 从 0 跨过赤道时的淡入淡出宽度 */
+const HEMISPHERE_FADE = 28
+
+export function ImageSphere({
+  people,
+  autoRotate = true,
+  layoutSeed = 1,
+  highlightIds,
+  dimmed = false,
+  openPersonId = null,
+  onOpenPersonConsumed,
+  personOverrides,
+}: ImageSphereProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const rotX = useRef(0)
+  const rotY = useRef(0)
+  const velX = useRef(0)
+  const velY = useRef(0)
+  const dragging = useRef(false)
+  const lastPos = useRef({ x: 0, y: 0 })
+  const raf = useRef(0)
+
+  const [, setTick] = useState(0)
+  const [selected, setSelected] = useState<Person | null>(null)
+  const [hoveredSlot, setHoveredSlot] = useState<number | null>(null)
+  const [introState, setIntroState] = useState<'idle' | 'pending' | 'approved'>('idle')
+
+  useEffect(() => {
+    setIntroState('idle')
+  }, [selected?.id])
+
+  useEffect(() => {
+    if (introState !== 'pending') return
+    const timer = window.setTimeout(() => setIntroState('approved'), 1600)
+    return () => window.clearTimeout(timer)
+  }, [introState])
+
+  const resolvePerson = useCallback(
+    (p: Person) => withPersonValue(personOverrides?.get(p.id) ?? p),
+    [personOverrides],
+  )
+
+  useEffect(() => {
+    if (!openPersonId) return
+    const base = people.find((p) => p.id === openPersonId)
+    if (base) setSelected(resolvePerson(base))
+    onOpenPersonConsumed?.()
+  }, [openPersonId, people, onOpenPersonConsumed, resolvePerson])
+
+  const radius = SPHERE_RADIUS
+  const imageSize = AVATAR_SIZE
+
+  const slotCount = useMemo(
+    () => Math.min(96, Math.max(SPHERE_SLOTS, people.length)),
+    [people.length],
+  )
+
+  const items = useMemo(() => {
+    const base = randomSphereLayout(slotCount, radius, layoutSeed)
+    return base.map((p, i) => ({ ...p, slot: i, person: people[i % people.length] }))
+  }, [people, radius, layoutSeed, slotCount])
+
+  const bump = useCallback(() => setTick((t) => t + 1), [])
+
+  useEffect(() => {
+    let last = performance.now()
+    const loop = (now: number) => {
+      const dt = Math.min((now - last) / 16.67, 2)
+      last = now
+
+      if (!dragging.current) {
+        if (autoRotate && Math.abs(velX.current) < 0.02 && Math.abs(velY.current) < 0.02) {
+          velY.current = 0.002
+        }
+        velX.current *= 0.96
+        velY.current *= 0.96
+        rotX.current += velX.current * dt
+        rotY.current += velY.current * dt
+        rotX.current = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, rotX.current))
+      }
+
+      bump()
+      raf.current = requestAnimationFrame(loop)
+    }
+    raf.current = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf.current)
+  }, [autoRotate, bump])
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest('.sphere-tile')) return
+    dragging.current = true
+    lastPos.current = { x: e.clientX, y: e.clientY }
+    velX.current = 0
+    velY.current = 0
+    containerRef.current?.setPointerCapture(e.pointerId)
+  }
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!dragging.current) return
+    const dx = e.clientX - lastPos.current.x
+    const dy = e.clientY - lastPos.current.y
+    lastPos.current = { x: e.clientX, y: e.clientY }
+    const sens = 0.004
+    rotY.current += dx * sens
+    rotX.current += dy * sens
+    rotX.current = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, rotX.current))
+    velX.current = dy * sens * 0.3
+    velY.current = dx * sens * 0.3
+    bump()
+  }
+
+  const onPointerUp = () => {
+    dragging.current = false
+  }
+
+  const projected = items.map((item) => {
+    const y1 = rotateX(item.y, item.z, rotX.current)
+    const x1 = rotateY(item.x, y1.z, rotY.current)
+    const y = y1.y
+    const x = x1.x
+    const z = x1.z
+    const hemisphere = smoothstep(0, HEMISPHERE_FADE, z)
+    const depth = Math.max(0, z)
+    const depthMix = 0.55 + Math.min(1, depth / radius) * 0.45
+    const opacity = hemisphere * depthMix
+    const scale = (0.82 + Math.min(1, depth / radius) * 0.22) * (0.35 + 0.65 * hemisphere)
+    const interactive = opacity > 0.12
+    const hasHighlights = Boolean(highlightIds && highlightIds.size > 0)
+    const isMatch = highlightIds?.has(item.person.id)
+    const tone = hasHighlights && !isMatch ? 0.32 : 1
+    return { ...item, x, y, z, scale, opacity: opacity * tone, interactive }
+  })
+
+  projected.sort((a, b) => a.z - b.z)
+
+  return (
+    <section className={`image-sphere-section${dimmed ? ' is-searching' : ''}`}>
+      <div
+        ref={containerRef}
+        className="sphere-stage"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+      >
+        <div className="sphere-world" style={{ perspective: 1000 }}>
+          <div className="sphere-assembly">
+            {projected.map((pt) => (
+              <button
+                key={pt.slot}
+                type="button"
+                className={`sphere-tile${highlightIds?.has(pt.person.id) ? ' sphere-tile--match' : ''}`}
+                style={{
+                  width: imageSize,
+                  height: imageSize,
+                  marginLeft: -imageSize / 2,
+                  marginTop: -imageSize / 2,
+                  transform: `translate3d(${pt.x}px, ${pt.y}px, ${pt.z}px) scale(${pt.scale * (hoveredSlot === pt.slot ? 1.12 : 1)})`,
+                  opacity: pt.opacity,
+                  pointerEvents: pt.interactive ? 'auto' : 'none',
+                  zIndex: Math.round(pt.z + radius),
+                }}
+                onClick={() => setSelected(resolvePerson(pt.person))}
+                onPointerEnter={() => pt.interactive ? setHoveredSlot(pt.slot) : undefined}
+                onPointerLeave={() => setHoveredSlot(null)}
+                tabIndex={pt.interactive ? 0 : -1}
+                aria-hidden={!pt.interactive}
+              >
+                <img src={pt.person.image} alt={pt.person.name} draggable={false} />
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {selected && (
+          <motion.div
+            className="spotlight-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSelected(null)}
+          >
+            <PersonSpotlightCard
+              person={selected}
+              introState={introState}
+              onRequestIntro={() => setIntroState('pending')}
+              onClose={() => setSelected(null)}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  )
+}

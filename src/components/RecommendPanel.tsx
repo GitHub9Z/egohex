@@ -1,0 +1,80 @@
+import { useMemo, useState } from 'react'
+import {
+  buildRecommendations,
+  filterRecommendations,
+  RECOMMEND_FILTERS,
+} from '@/lib/recommendations'
+import type { RecommendFilter } from '@/types/recommend'
+import './RecommendPanel.css'
+
+type RecommendPanelProps = {
+  layout?: 'dock' | 'strip'
+  disabled?: boolean
+  recommendSeed: string
+  onShuffle: () => void
+  onSelectPerson: (personId: string) => void
+}
+
+export function RecommendPanel({
+  layout = 'strip',
+  disabled = false,
+  recommendSeed,
+  onShuffle,
+  onSelectPerson,
+}: RecommendPanelProps) {
+  const [filter, setFilter] = useState<RecommendFilter>('pick')
+
+  const allItems = useMemo(
+    () => buildRecommendations(recommendSeed),
+    [recommendSeed],
+  )
+
+  const visible = useMemo(() => filterRecommendations(allItems, filter), [allItems, filter])
+
+  return (
+    <section
+      className={`recommend-panel recommend-panel--${layout}${disabled ? ' is-disabled' : ''}`}
+      aria-label="可能认识"
+    >
+      <div className="recommend-panel__toolbar">
+        <div className="recommend-panel__tabs" role="tablist">
+          {RECOMMEND_FILTERS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={filter === t.id}
+              className={`recommend-panel__tab${filter === t.id ? ' is-active' : ''}`}
+              onClick={() => setFilter(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="recommend-panel__shuffle" onClick={onShuffle}>
+          换一批
+        </button>
+      </div>
+
+      <ul className="recommend-panel__list">
+        {visible.map((item) => (
+          <li key={`${recommendSeed}-${item.person.id}-${item.filter}`}>
+            <button
+              type="button"
+              className="recommend-panel__card"
+              title={layout === 'strip' ? item.reason : undefined}
+              onClick={() => onSelectPerson(item.person.id)}
+            >
+              <img src={item.person.image} alt="" className="recommend-panel__avatar" />
+              <span className="recommend-panel__body">
+                <span className="recommend-panel__name">{item.person.name}</span>
+                <span className="recommend-panel__role">{item.person.role}</span>
+                <span className="recommend-panel__reason">{item.reason}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

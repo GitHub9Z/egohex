@@ -1,0 +1,32 @@
+import type { UserTagGroups } from '@/data/presetTags'
+import type { PersonValue } from './value'
+
+/** 登录用户的可编辑名片（每人一张） */
+export type UserCard = {
+  userId: string
+  displayName: string
+  role: string
+  bio: string
+  tagGroups: UserTagGroups
+  location: string
+  scene: string
+  image: string
+  updatedAt: string
+}
+
+export type UserCardView = UserCard & {
+  phoneMasked: string
+  createdAt: string
+  value: PersonValue
+  shareSlug: string
+}
+
+export type NetworkLink = {
+  personId: string
+  name: string
+  role: string
+  image: string
+  relation: string
+  degree: 1 | 2
+  valueHint?: number
+}

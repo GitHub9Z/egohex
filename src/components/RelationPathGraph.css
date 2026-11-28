@@ -1,0 +1,150 @@
+.relation-path-graph {
+  --relation-avatar-size: 1.5rem;
+  --relation-node-width: 3rem;
+  --relation-link-width: 1.125rem;
+
+  width: 100%;
+  margin-top: 0;
+  padding: 0.75rem 0.65rem 0.65rem;
+  border-radius: 0.85rem;
+  background: rgba(15, 15, 15, 0.03);
+  box-sizing: border-box;
+}
+
+.relation-path-graph.is-revealed {
+  --relation-avatar-size: 2rem;
+  --relation-node-width: 3.25rem;
+  background: rgba(15, 15, 15, 0.045);
+}
+
+.relation-path-graph__kicker {
+  margin: 0 0 0.55rem;
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.relation-path-graph__kicker-hint {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: 0.6875rem;
+  color: var(--text-secondary);
+  opacity: 0.85;
+}
+
+.relation-path-graph__track {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.relation-path-graph__track::-webkit-scrollbar {
+  display: none;
+}
+
+.relation-path-graph__chain {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  width: max-content;
+  min-width: 100%;
+  margin: 0 auto;
+}
+
+.relation-path-graph__link {
+  flex: 0 0 var(--relation-link-width);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--relation-link-width);
+  height: var(--relation-avatar-size);
+  color: rgba(15, 15, 15, 0.28);
+}
+
+.relation-path-graph__link svg {
+  width: 100%;
+  height: 4px;
+  display: block;
+}
+
+.relation-path-graph.is-locked .relation-path-graph__link.is-dim {
+  opacity: 0.55;
+}
+
+.relation-path-graph__node {
+  flex: 0 0 var(--relation-node-width);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--relation-node-width);
+}
+
+.relation-path-graph__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--relation-avatar-size);
+  height: var(--relation-avatar-size);
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(15, 15, 15, 0.08);
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.relation-path-graph__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.relation-path-graph__avatar--ghost {
+  background: rgba(15, 15, 15, 0.04);
+  box-shadow: inset 0 0 0 1px rgba(15, 15, 15, 0.08);
+}
+
+.relation-path-graph__avatar--target {
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 0 0 3px rgba(15, 15, 15, 0.18);
+}
+
+.relation-path-graph__initial {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.relation-path-graph__labels {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  flex-wrap: nowrap;
+  width: max-content;
+  min-width: 100%;
+  margin: 0.4rem auto 0;
+}
+
+.relation-path-graph__label {
+  flex: 0 0 var(--relation-node-width);
+  width: var(--relation-node-width);
+  font-size: 0.625rem;
+  line-height: 1.25;
+  color: var(--text-secondary);
+  text-align: center;
+  word-break: keep-all;
+}
+
+.relation-path-graph__label-gap {
+  flex: 0 0 var(--relation-link-width);
+  width: var(--relation-link-width);
+}
+
+.relation-path-graph__label--placeholder {
+  visibility: hidden;
+}

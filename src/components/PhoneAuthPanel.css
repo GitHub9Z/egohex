@@ -1,0 +1,137 @@
+.phone-auth-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(250, 250, 250, 0.6);
+  backdrop-filter: blur(16px);
+}
+
+.phone-auth-card {
+  width: min(22.5rem, 94vw);
+  padding: 1.35rem 1.35rem 1.15rem;
+  border-radius: 1.1rem;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow:
+    0 1px 0 rgba(15, 15, 15, 0.04),
+    0 12px 40px rgba(15, 15, 15, 0.08);
+  text-align: left;
+}
+
+.phone-auth-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.phone-auth-desc {
+  margin: 0.35rem 0 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.phone-auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.85rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.phone-auth-field input {
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border: none;
+  border-radius: 0.65rem;
+  background: rgba(15, 15, 15, 0.04);
+  font-size: 0.9375rem;
+  color: var(--text-primary);
+  outline: none;
+}
+
+.phone-auth-field input:focus {
+  background: rgba(15, 15, 15, 0.06);
+  box-shadow: 0 0 0 1px rgba(15, 15, 15, 0.08);
+}
+
+.phone-auth-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+
+.phone-auth-field--grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.phone-auth-send {
+  flex-shrink: 0;
+  margin-bottom: 0.85rem;
+  padding: 0.55rem 0.75rem;
+  border: none;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  color: var(--text-primary);
+  background: rgba(15, 15, 15, 0.07);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.phone-auth-send:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.phone-auth-mock {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.phone-auth-error {
+  margin: 0 0 0.65rem;
+  font-size: 0.8125rem;
+  color: #b42318;
+}
+
+.phone-auth-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+}
+
+.phone-auth-primary {
+  width: 100%;
+  padding: 0.62rem 1rem;
+  border: none;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  background: rgba(15, 15, 15, 0.09);
+  cursor: pointer;
+}
+
+.phone-auth-primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.phone-auth-ghost {
+  width: 100%;
+  padding: 0.45rem;
+  border: none;
+  background: transparent;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}

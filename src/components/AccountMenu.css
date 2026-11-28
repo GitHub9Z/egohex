@@ -1,0 +1,75 @@
+.account-menu {
+  position: relative;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.account-menu--loading {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  letter-spacing: 0.2em;
+}
+
+.account-menu__signin,
+.account-menu__trigger {
+  padding: 0.2rem 0.1rem;
+  border: none;
+  border-radius: 0;
+  font-family: 'Geist Variable', var(--font-sans), system-ui, sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 450;
+  letter-spacing: -0.02em;
+  font-variation-settings: 'wght' 450;
+  color: var(--text-muted);
+  background: transparent;
+  cursor: pointer;
+  -webkit-font-smoothing: antialiased;
+  transition: color 0.15s ease;
+}
+
+.account-menu__signin:hover,
+.account-menu__trigger:hover,
+.account-menu__trigger[aria-expanded='true'] {
+  color: var(--text-primary);
+}
+
+.account-menu__popover {
+  position: absolute;
+  top: calc(100% + 0.15rem);
+  right: 0;
+  min-width: 4.5rem;
+  padding: 0.2rem 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.account-menu__item {
+  display: block;
+  width: 100%;
+  padding: 0.3rem 0.1rem;
+  border: none;
+  border-radius: 0;
+  font-size: 0.8125rem;
+  font-weight: 450;
+  letter-spacing: -0.02em;
+  text-align: right;
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.account-menu__item:hover {
+  color: var(--text-primary);
+}
+
+.account-menu__item--quiet {
+  color: var(--text-muted);
+}
+
+.account-menu__item--quiet:hover {
+  color: var(--text-secondary);
+}

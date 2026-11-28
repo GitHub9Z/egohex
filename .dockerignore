@@ -1,0 +1,13 @@
+node_modules
+.next
+.git
+.github
+.env
+.env.*
+!.env.example
+dist
+.vercel
+README.md
+*.md
+.DS_Store
+server/data/accounts.json
