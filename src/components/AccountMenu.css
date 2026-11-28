@@ -4,6 +4,12 @@
   margin-left: auto;
 }
 
+.account-menu--guest {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
 .account-menu--loading {
   font-size: 0.75rem;
   color: var(--text-muted);

@@ -4,13 +4,13 @@ import './globals.css'
 
 export const metadata: Metadata = {
   title: 'EgoHex',
-  description: '用一句话，抵达该在场的人。',
+  description: 'Intent, distilled. The right person, within reach.',
   icons: { icon: '/favicon.svg' },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-CN">
+    <html lang="en">
       <body>
         <Providers>{children}</Providers>
       </body>

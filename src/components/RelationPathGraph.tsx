@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import { motion } from 'framer-motion'
+import { useLocale } from '@/context/LocaleContext'
 import { MOCK_PEOPLE } from '../data/people'
 import './RelationPathGraph.css'
 
@@ -10,8 +11,14 @@ type RelationPathGraphProps = {
   targetImage?: string
 }
 
+const SELF_LABELS = new Set(['你', 'You'])
+
+function isSelf(name: string) {
+  return SELF_LABELS.has(name)
+}
+
 function imageForNode(name: string, targetImage?: string, isTarget?: boolean): string | null {
-  if (name === '你') return null
+  if (isSelf(name)) return null
   const local = MOCK_PEOPLE.find((p) => p.name === name)
   if (local) return local.image
   if (isTarget && targetImage) return targetImage
@@ -34,17 +41,25 @@ export function RelationPathGraph({
   revealed,
   targetImage,
 }: RelationPathGraphProps) {
-  const nodes = pathNames.length > 0 ? pathNames : ['你', '…']
+  const { m } = useLocale()
+  const self = m.relationGraph.you
+  const nodes = pathNames.length > 0 ? pathNames : [self, '…']
   const lastIndex = nodes.length - 1
+
+  const displayName = (name: string) => (name === '你' ? self : name)
+
+  const nodeLabels = nodes.map(displayName)
 
   return (
     <div
       className={`relation-path-graph${revealed ? ' is-revealed' : ' is-locked'}`}
-      aria-label={revealed ? `引荐路径：${nodes.join('、')}` : `${degree} 层关系`}
+      aria-label={
+        revealed ? m.relationGraph.pathAria(nodeLabels.join('、')) : m.relationGraph.degree(degree)
+      }
     >
       <p className="relation-path-graph__kicker">
-        {degree} 层关系
-        {!revealed ? <span className="relation-path-graph__kicker-hint"> · 同意后可查看节点</span> : null}
+        {m.relationGraph.degree(degree)}
+        {!revealed ? <span className="relation-path-graph__kicker-hint">{m.relationGraph.hiddenHint}</span> : null}
       </p>
 
       <div className="relation-path-graph__track">
@@ -70,8 +85,8 @@ export function RelationPathGraph({
                   >
                     {!revealed ? null : img ? (
                       <img src={img} alt="" draggable={false} />
-                    ) : name === '你' ? (
-                      <span>你</span>
+                    ) : isSelf(name) ? (
+                      <span>{self}</span>
                     ) : (
                       <span className="relation-path-graph__initial">{name.slice(0, 1)}</span>
                     )}
@@ -91,7 +106,7 @@ export function RelationPathGraph({
                   revealed ? '' : ' relation-path-graph__label--placeholder'
                 }`}
               >
-                {revealed ? name : '\u00a0'}
+                {revealed ? displayName(name) : '\u00a0'}
               </span>
             </Fragment>
           ))}

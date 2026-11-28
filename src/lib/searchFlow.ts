@@ -1,10 +1,5 @@
 import type { SearchFlowPhase } from '../types/person'
-
-export const FLOW_STATUS: Record<Exclude<SearchFlowPhase, 'idle' | 'done'>, string> = {
-  parse: '解析找人意图与人脉范围…',
-  search: '在关系图谱中检索（演示）…',
-  rank: '按匹配度与距离排序…',
-}
+import type { AppMessages } from '@/i18n'
 
 export function delay(ms: number) {
   return new Promise<void>((resolve) => {
@@ -14,12 +9,13 @@ export function delay(ms: number) {
 
 export async function runMockFlowSteps(
   onPhase: (phase: SearchFlowPhase, label: string) => void,
+  flow: AppMessages['search']['flow'],
 ) {
-  onPhase('parse', FLOW_STATUS.parse)
+  onPhase('parse', flow.parse)
   await delay(520)
-  onPhase('search', FLOW_STATUS.search)
+  onPhase('search', flow.search)
   await delay(680)
-  onPhase('rank', FLOW_STATUS.rank)
+  onPhase('rank', flow.rank)
   await delay(480)
   onPhase('done', '')
 }

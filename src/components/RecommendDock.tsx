@@ -1,3 +1,4 @@
+import { useLocale } from '@/context/LocaleContext'
 import { RecommendPanel } from './RecommendPanel'
 import './RecommendDock.css'
 
@@ -14,10 +15,12 @@ export function RecommendDock({
   recommendSeed,
   onShuffle,
 }: RecommendDockProps) {
+  const { m } = useLocale()
+
   if (!active) return null
 
   return (
-    <section className="recommend-strip" aria-label="可能认识">
+    <section className="recommend-strip" aria-label={m.recommend.aria}>
       <RecommendPanel
         layout="strip"
         recommendSeed={recommendSeed}

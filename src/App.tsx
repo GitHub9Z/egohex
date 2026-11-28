@@ -10,12 +10,15 @@ import { findPeopleClient } from './api/findPeople'
 import { runMockFlowSteps } from './lib/searchFlow'
 import { buildRecommendations } from './lib/recommendations'
 import { useAuth } from './context/AuthContext'
+import { useLocale } from './context/LocaleContext'
 import { MOCK_PEOPLE } from './data/people'
 import type { Person, SearchContext, SearchFlowPhase } from './types/person'
+import type { HubTab } from './types/profileHub'
 import './App.css'
 
 function App() {
   const { user } = useAuth()
+  const { locale, m } = useLocale()
   const [people, setPeople] = useState<Person[]>(MOCK_PEOPLE)
   const [layoutSeed, setLayoutSeed] = useState(1)
   const [highlightIds, setHighlightIds] = useState<ReadonlySet<string>>(new Set())
@@ -25,16 +28,16 @@ function App() {
   const [isSearching, setIsSearching] = useState(false)
   const [openPersonId, setOpenPersonId] = useState<string | null>(null)
   const [recommendBatch, setRecommendBatch] = useState(0)
-  const [profileHub, setProfileHub] = useState<{ open: boolean; tab: 'card' | 'network' }>({
+  const [profileHub, setProfileHub] = useState<{ open: boolean; tab: HubTab }>({
     open: false,
     tab: 'card',
   })
 
-  const recommendSeed = `${user?.id ?? 'guest'}-${recommendBatch}`
+  const recommendSeed = `${user?.id ?? 'guest'}-${recommendBatch}-${locale}`
 
   const recommendItems = useMemo(
-    () => buildRecommendations(recommendSeed),
-    [recommendSeed],
+    () => buildRecommendations(recommendSeed, locale),
+    [recommendSeed, locale],
   )
 
   const personOverrides = useMemo(() => {
@@ -45,31 +48,34 @@ function App() {
     return map
   }, [recommendItems])
 
-  const handleSearch = useCallback(async (query: string, context: SearchContext) => {
-    setIsSearching(true)
-    setIntentLine(null)
-    setStatusMessage(null)
+  const handleSearch = useCallback(
+    async (query: string, context: SearchContext) => {
+      setIsSearching(true)
+      setIntentLine(null)
+      setStatusMessage(null)
 
-    await runMockFlowSteps((phase, label) => {
-      setFlowPhase(phase)
-      if (label) setStatusMessage(label)
-    })
+      await runMockFlowSteps((phase, label) => {
+        setFlowPhase(phase)
+        if (label) setStatusMessage(label)
+      }, m.search.flow)
 
-    try {
-      const result = await findPeopleClient(query, context)
-      setPeople(result.people.length > 0 ? result.people : MOCK_PEOPLE)
-      setHighlightIds(new Set(result.matchedIds))
-      setLayoutSeed((s) => s + 1)
-      setIntentLine(result.intent ?? null)
-      setStatusMessage(result.summary ?? result.message ?? '检索完成')
-      setFlowPhase('done')
-    } catch (err) {
-      setStatusMessage(err instanceof Error ? err.message : '检索失败')
-      setFlowPhase('idle')
-    } finally {
-      setIsSearching(false)
-    }
-  }, [])
+      try {
+        const result = await findPeopleClient(query, context)
+        setPeople(result.people.length > 0 ? result.people : MOCK_PEOPLE)
+        setHighlightIds(new Set(result.matchedIds))
+        setLayoutSeed((s) => s + 1)
+        setIntentLine(result.intent ?? null)
+        setStatusMessage(result.summary ?? result.message ?? m.search.done)
+        setFlowPhase('done')
+      } catch (err) {
+        setStatusMessage(err instanceof Error ? err.message : m.search.failed)
+        setFlowPhase('idle')
+      } finally {
+        setIsSearching(false)
+      }
+    },
+    [m],
+  )
 
   const handleRecommendSelect = useCallback((personId: string) => {
     setOpenPersonId(personId)
@@ -86,18 +92,18 @@ function App() {
     <div className="app">
       <AppHeader
         onOpenProfileHub={(tab) => {
-          if (!user) return
+          if (tab !== 'settings' && !user) return
           setProfileHub({ open: true, tab })
         }}
       />
       <UserProfileHub
-        open={profileHub.open && Boolean(user)}
+        open={profileHub.open && (profileHub.tab === 'settings' || Boolean(user))}
         initialTab={profileHub.tab}
         onClose={() => setProfileHub((s) => ({ ...s, open: false }))}
         onSelectPerson={handleRecommendSelect}
       />
       <div className="app-center">
-        <p className="egohex-slogan">用一句话，抵达该在场的人。</p>
+        <p className="egohex-slogan">{m.slogan}</p>
         {intentLine && !isSearching ? (
           <p className="egohex-intent" role="status">
             {intentLine}

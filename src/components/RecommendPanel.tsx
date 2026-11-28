@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
+import { useLocale } from '@/context/LocaleContext'
 import {
   buildRecommendations,
   filterRecommendations,
-  RECOMMEND_FILTERS,
+  getRecommendFilters,
 } from '@/lib/recommendations'
 import type { RecommendFilter } from '@/types/recommend'
 import './RecommendPanel.css'
@@ -22,11 +23,14 @@ export function RecommendPanel({
   onShuffle,
   onSelectPerson,
 }: RecommendPanelProps) {
+  const { locale, m } = useLocale()
   const [filter, setFilter] = useState<RecommendFilter>('pick')
 
+  const filters = useMemo(() => getRecommendFilters(locale), [locale])
+
   const allItems = useMemo(
-    () => buildRecommendations(recommendSeed),
-    [recommendSeed],
+    () => buildRecommendations(recommendSeed, locale),
+    [recommendSeed, locale],
   )
 
   const visible = useMemo(() => filterRecommendations(allItems, filter), [allItems, filter])
@@ -34,11 +38,11 @@ export function RecommendPanel({
   return (
     <section
       className={`recommend-panel recommend-panel--${layout}${disabled ? ' is-disabled' : ''}`}
-      aria-label="可能认识"
+      aria-label={m.recommend.aria}
     >
       <div className="recommend-panel__toolbar">
         <div className="recommend-panel__tabs" role="tablist">
-          {RECOMMEND_FILTERS.map((t) => (
+          {filters.map((t) => (
             <button
               key={t.id}
               type="button"
@@ -52,7 +56,7 @@ export function RecommendPanel({
           ))}
         </div>
         <button type="button" className="recommend-panel__shuffle" onClick={onShuffle}>
-          换一批
+          {m.recommend.shuffle}
         </button>
       </div>
 

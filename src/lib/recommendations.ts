@@ -1,14 +1,10 @@
 import { MOCK_PEOPLE } from '@/data/people'
+import type { Locale } from '@/i18n'
+import { getMessages } from '@/i18n'
 import { mockReachForPerson } from '@/lib/mockReach'
 import { computePersonValue } from '@/lib/personValue'
 import type { Person } from '@/types/person'
 import type { RecommendFilter, RecommendItem } from '@/types/recommend'
-
-const FILTERS: { id: RecommendFilter; label: string }[] = [
-  { id: 'pick', label: '精选' },
-  { id: 'near', label: '更近' },
-  { id: 'resonance', label: '同频' },
-]
 
 function hash(s: string) {
   let h = 0
@@ -16,24 +12,42 @@ function hash(s: string) {
   return Math.abs(h)
 }
 
-const RESONANCE_SNIPPETS = [
-  '和你常搜的话题相似',
-  '朋友提起过 TA',
-  '最近在图谱里很活跃',
-  '适合随便打个招呼',
-  '也许能聊上半小时',
-]
+export function getRecommendFilters(locale: Locale) {
+  const m = getMessages(locale)
+  return [
+    { id: 'pick' as const, label: m.recommend.filters.pick },
+    { id: 'near' as const, label: m.recommend.filters.near },
+    { id: 'resonance' as const, label: m.recommend.filters.resonance },
+  ]
+}
 
-const NEAR_SNIPPETS = [
-  '1～2 层内可达',
-  '经一位朋友可引荐',
-  '不必绕太远的关系',
-]
+function assignFilter(personId: string, seed: string): RecommendFilter {
+  const roll = hash(personId + seed) % 10
+  if (roll < 4) return 'pick'
+  if (roll < 7) return 'near'
+  return 'resonance'
+}
 
-function enrichPerson(person: Person, seed: string): Person {
+function reasonFor(
+  filter: RecommendFilter,
+  personId: string,
+  seed: string,
+  locale: Locale,
+): string {
+  const sn = getMessages(locale).recommend.snippets
+  const h = hash(personId + filter + seed)
+  if (filter === 'near') return sn.near[h % sn.near.length]!
+  if (filter === 'resonance') return sn.resonance[h % sn.resonance.length]!
+  const pick = sn.pick[h % sn.pick.length]!
+  return typeof pick === 'function' ? pick((h % 3) + 2) : pick
+}
+
+function enrichPerson(person: Person, seed: string, locale: Locale): Person {
+  const m = getMessages(locale).recommend.snippets
   const reach = mockReachForPerson(person.id, person.name, seed, 3)
   const score = 62 + (hash(person.id + seed) % 28)
-  const layer = reach.degree === 1 ? '近在旁边' : `${reach.degree} 层内可触达`
+  const layer =
+    reach.degree === 1 ? m.layerNear : m.layerHops(reach.degree)
   const enriched = {
     ...person,
     degree: reach.degree,
@@ -44,38 +58,16 @@ function enrichPerson(person: Person, seed: string): Person {
   return { ...enriched, value: computePersonValue(enriched) }
 }
 
-function assignFilter(personId: string, seed: string): RecommendFilter {
-  const roll = hash(personId + seed) % 10
-  if (roll < 4) return 'pick'
-  if (roll < 7) return 'near'
-  return 'resonance'
-}
-
-function reasonFor(filter: RecommendFilter, personId: string, seed: string): string {
-  const h = hash(personId + filter + seed)
-  if (filter === 'near') return NEAR_SNIPPETS[h % NEAR_SNIPPETS.length]
-  if (filter === 'resonance') return RESONANCE_SNIPPETS[h % RESONANCE_SNIPPETS.length]
-  const mix = [
-    `${(h % 3) + 2} 位你们都认识`,
-    '像会在同一场合出现的人',
-    '值得一问，不必很正式',
-    '从闲聊开始就好',
-  ]
-  return mix[h % mix.length]
-}
-
-export const RECOMMEND_FILTERS = FILTERS
-
-export function buildRecommendations(userSeed = 'guest'): RecommendItem[] {
+export function buildRecommendations(userSeed = 'guest', locale: Locale = 'en'): RecommendItem[] {
   const ordered = [...MOCK_PEOPLE].sort((a, b) => hash(a.id + userSeed) - hash(b.id + userSeed))
 
   return ordered.slice(0, 12).map((p) => {
     const filter = assignFilter(p.id, userSeed)
-    const person = enrichPerson(p, `rec-${userSeed}`)
+    const person = enrichPerson(p, `rec-${userSeed}`, locale)
     return {
       person,
       filter,
-      reason: reasonFor(filter, p.id, userSeed),
+      reason: reasonFor(filter, p.id, userSeed, locale),
     }
   })
 }

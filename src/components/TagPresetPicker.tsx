@@ -1,11 +1,5 @@
-import {
-  PRESET_TAGS,
-  TAG_CATEGORIES,
-  TAG_CATEGORY_LABELS,
-  TAG_PICK_LIMIT,
-  type TagCategory,
-  type UserTagGroups,
-} from '@/data/presetTags'
+import { useLocale } from '@/context/LocaleContext'
+import { TAG_CATEGORIES, TAG_PICK_LIMIT, type TagCategory, type UserTagGroups } from '@/data/presetTags'
 
 type TagPresetPickerProps = {
   value: UserTagGroups
@@ -13,6 +7,8 @@ type TagPresetPickerProps = {
 }
 
 export function TagPresetPicker({ value, onChange }: TagPresetPickerProps) {
+  const { m } = useLocale()
+
   const toggle = (category: TagCategory, tag: string) => {
     const selected = value[category]
     const limit = TAG_PICK_LIMIT[category]
@@ -29,16 +25,18 @@ export function TagPresetPicker({ value, onChange }: TagPresetPickerProps) {
       {TAG_CATEGORIES.map((category) => {
         const selected = value[category]
         const limit = TAG_PICK_LIMIT[category]
+        const label = m.tagCategories[category]
+        const presets = m.presetTags[category]
         return (
           <fieldset key={category} className="tag-preset__group">
             <legend className="tag-preset__legend">
-              {TAG_CATEGORY_LABELS[category]}
+              {label}
               <span className="tag-preset__count">
                 {selected.length}/{limit}
               </span>
             </legend>
-            <div className="tag-preset__chips" role="listbox" aria-label={TAG_CATEGORY_LABELS[category]}>
-              {PRESET_TAGS[category].map((tag) => {
+            <div className="tag-preset__chips" role="listbox" aria-label={label}>
+              {presets.map((tag) => {
                 const on = selected.includes(tag)
                 const disabled = !on && selected.length >= limit
                 return (

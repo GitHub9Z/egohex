@@ -1,9 +1,10 @@
 import { AppBrand } from './AppBrand'
 import { AccountMenu } from './AccountMenu'
+import type { HubTab } from '@/types/profileHub'
 import './AppHeader.css'
 
 type AppHeaderProps = {
-  onOpenProfileHub: (tab: 'card' | 'network') => void
+  onOpenProfileHub: (tab: HubTab) => void
 }
 
 export function AppHeader({ onOpenProfileHub }: AppHeaderProps) {

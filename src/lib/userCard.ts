@@ -9,14 +9,14 @@ import {
   migrateLegacyFlatTags,
   sanitizeTagGroups,
   TAG_CATEGORIES,
-  TAG_CATEGORY_LABELS,
   type UserTagGroups,
 } from '@/data/presetTags'
+import type { Locale } from '@/i18n'
+import { getMessages } from '@/i18n'
 import { formatTotalValue } from '@/types/value'
 
 const CARDS_KEY = 'egohex.user.cards'
 
-const RELATION_LABELS = ['同事', '校友', '共创', '引荐人', '活动相识', '投资圈', '社群']
 
 function hash(s: string) {
   let h = 0
@@ -42,17 +42,18 @@ function saveAllCards(map: Record<string, UserCard>) {
   localStorage.setItem(CARDS_KEY, JSON.stringify(map))
 }
 
-export function defaultUserCard(user: UserProfile): UserCard {
+export function defaultUserCard(user: UserProfile, locale: Locale = 'en'): UserCard {
+  const d = getMessages(locale).userCardDefaults
   const now = new Date().toISOString()
   const displayName = user.displayName
   return {
     userId: user.id,
     displayName,
-    role: '探索者与连接者',
-    bio: '在 EgoHex 上完善你的名片，让别人用一句话就能找到你。',
+    role: d.role,
+    bio: d.bio,
     tagGroups: defaultTagGroups(),
-    location: '未填写',
-    scene: '适合：轻量交流、共创探路',
+    location: d.location,
+    scene: d.scene,
     image: defaultAvatarForUser(user.id, displayName),
     updatedAt: now,
   }
@@ -60,7 +61,8 @@ export function defaultUserCard(user: UserProfile): UserCard {
 
 type StoredUserCard = UserCard & { tags?: string[] }
 
-function normalizeStoredCard(raw: StoredUserCard, user: UserProfile): UserCard {
+function normalizeStoredCard(raw: StoredUserCard, user: UserProfile, locale: Locale): UserCard {
+  const defaults = defaultUserCard(user, locale)
   let tagGroups: UserTagGroups
   if (raw.tagGroups) {
     tagGroups = sanitizeTagGroups(raw.tagGroups)
@@ -73,21 +75,21 @@ function normalizeStoredCard(raw: StoredUserCard, user: UserProfile): UserCard {
   return {
     userId: user.id,
     displayName: user.displayName,
-    role: raw.role ?? defaultUserCard(user).role,
-    bio: raw.bio ?? defaultUserCard(user).bio,
+    role: raw.role ?? defaults.role,
+    bio: raw.bio ?? defaults.bio,
     tagGroups,
-    location: raw.location ?? defaultUserCard(user).location,
-    scene: raw.scene ?? defaultUserCard(user).scene,
+    location: raw.location ?? defaults.location,
+    scene: raw.scene ?? defaults.scene,
     image: raw.image ?? defaultAvatarForUser(user.id, user.displayName),
     updatedAt: raw.updatedAt ?? new Date().toISOString(),
   }
 }
 
-export function loadUserCard(user: UserProfile): UserCard {
+export function loadUserCard(user: UserProfile, locale: Locale = 'en'): UserCard {
   const map = loadAllCards() as Record<string, StoredUserCard>
   const existing = map[user.id]
-  if (!existing) return defaultUserCard(user)
-  return normalizeStoredCard(existing, user)
+  if (!existing) return defaultUserCard(user, locale)
+  return normalizeStoredCard(existing, user, locale)
 }
 
 export function saveUserCard(card: UserCard): UserCard {
@@ -121,8 +123,12 @@ export function userCardToPerson(card: UserCard): Person {
   }
 }
 
-export function buildUserCardView(user: UserProfile, card?: UserCard): UserCardView {
-  const base = card ?? loadUserCard(user)
+export function buildUserCardView(
+  user: UserProfile,
+  card?: UserCard,
+  locale: Locale = 'en',
+): UserCardView {
+  const base = card ?? loadUserCard(user, locale)
   const person = userCardToPerson(base)
   const value = computePersonValue(withPersonValueFields(person))
   const shareSlug = user.id.replace(/-/g, '').slice(0, 12)
@@ -140,31 +146,36 @@ function withPersonValueFields(person: Person): Person {
   return { ...person, matchScore: 72 }
 }
 
-function formatShareTags(groups: UserTagGroups): string {
+function formatShareTags(groups: UserTagGroups, locale: Locale): string {
+  const m = getMessages(locale)
+  const sep = locale === 'zh' ? '：' : ': '
   const lines = TAG_CATEGORIES.map((cat) => {
     const list = groups[cat]
     if (!list.length) return ''
-    return `${TAG_CATEGORY_LABELS[cat]}：${list.join(' · ')}`
+    return `${m.tagCategories[cat]}${sep}${list.join(' · ')}`
   }).filter(Boolean)
   return lines.join('\n')
 }
 
-export function buildShareText(view: UserCardView): string {
+export function buildShareText(view: UserCardView, locale: Locale = 'en'): string {
+  const m = getMessages(locale)
   const v = view.value
+  const tagLevelName = m.value.tagLevels[v.tagLevel]
   const url = `${typeof window !== 'undefined' ? window.location.origin : 'https://egohex.app'}/u/${view.shareSlug}`
   return [
-    `【EgoHex 名片】${view.displayName}`,
+    m.share.header(view.displayName),
     view.role,
     view.bio,
-    formatShareTags(view.tagGroups),
-    `总分 ${formatTotalValue(v.totalValue)} · 人脉 ${v.networkQuality} · 标签 ${v.tagLevelName}`,
+    formatShareTags(view.tagGroups, locale),
+    m.share.scoreLine(formatTotalValue(v.totalValue, locale), v.networkQuality, tagLevelName),
     url,
   ]
     .filter(Boolean)
     .join('\n')
 }
 
-export function buildUserNetwork(userId: string, limit = 14): NetworkLink[] {
+export function buildUserNetwork(userId: string, locale: Locale = 'en', limit = 14): NetworkLink[] {
+  const relations = getMessages(locale).networkRelations
   const h = hash(userId)
   const picked: NetworkLink[] = []
   for (let i = 0; i < MOCK_PEOPLE.length && picked.length < limit; i++) {
@@ -178,7 +189,7 @@ export function buildUserNetwork(userId: string, limit = 14): NetworkLink[] {
       name: p.name,
       role: p.role,
       image: p.image,
-      relation: RELATION_LABELS[(h + i) % RELATION_LABELS.length]!,
+      relation: relations[(h + i) % relations.length]!,
       degree,
       valueHint: value.totalValue,
     })

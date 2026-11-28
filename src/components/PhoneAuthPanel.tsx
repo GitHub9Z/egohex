@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { sendSmsCode, verifySmsCode } from '@/api/auth'
 import { useAuth } from '@/context/AuthContext'
+import { useLocale } from '@/context/LocaleContext'
 import './PhoneAuthPanel.css'
 
 type PhoneAuthPanelProps = {
@@ -11,6 +12,7 @@ type PhoneAuthPanelProps = {
 
 export function PhoneAuthPanel({ open, onClose }: PhoneAuthPanelProps) {
   const { login } = useAuth()
+  const { m } = useLocale()
   const [phone, setPhone] = useState('')
   const [code, setCode] = useState('')
   const [countdown, setCountdown] = useState(0)
@@ -44,10 +46,10 @@ export function PhoneAuthPanel({ open, onClose }: PhoneAuthPanelProps) {
       const res = await sendSmsCode(phone)
       setCountdown(60)
       if (res.mockCode) {
-        setMockHint(`演示验证码：${res.mockCode}`)
+        setMockHint(m.auth.mockCode(res.mockCode))
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : '发送失败')
+      setError(e instanceof Error ? e.message : m.auth.sendFailed)
     } finally {
       setSending(false)
     }
@@ -61,7 +63,7 @@ export function PhoneAuthPanel({ open, onClose }: PhoneAuthPanelProps) {
       login(result)
       onClose()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '验证失败')
+      setError(e instanceof Error ? e.message : m.auth.verifyFailed)
     } finally {
       setSubmitting(false)
     }
@@ -87,19 +89,17 @@ export function PhoneAuthPanel({ open, onClose }: PhoneAuthPanelProps) {
             aria-labelledby="phone-auth-title"
           >
             <h2 id="phone-auth-title" className="phone-auth-title">
-              手机号注册 / 登录
+              {m.auth.title}
             </h2>
-            <p className="phone-auth-desc">
-              演示登录：验证码会显示在下方，未注册手机号将自动开户。仅本地模拟，无真实短信。
-            </p>
+            <p className="phone-auth-desc">{m.auth.desc}</p>
 
             <label className="phone-auth-field">
-              <span>手机号</span>
+              <span>{m.auth.phone}</span>
               <input
                 type="tel"
                 inputMode="numeric"
                 autoComplete="tel"
-                placeholder="11 位大陆手机号"
+                placeholder={m.auth.phonePlaceholder}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 maxLength={13}
@@ -108,12 +108,12 @@ export function PhoneAuthPanel({ open, onClose }: PhoneAuthPanelProps) {
 
             <div className="phone-auth-row">
               <label className="phone-auth-field phone-auth-field--grow">
-                <span>验证码</span>
+                <span>{m.auth.code}</span>
                 <input
                   type="text"
                   inputMode="numeric"
                   autoComplete="one-time-code"
-                  placeholder="6 位数字"
+                  placeholder={m.auth.codePlaceholder}
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   maxLength={6}
@@ -125,7 +125,7 @@ export function PhoneAuthPanel({ open, onClose }: PhoneAuthPanelProps) {
                 disabled={sending || countdown > 0 || phone.replace(/\D/g, '').length < 11}
                 onClick={handleSendCode}
               >
-                {countdown > 0 ? `${countdown}s` : sending ? '发送中…' : '获取验证码'}
+                {countdown > 0 ? `${countdown}s` : sending ? m.auth.sending : m.auth.sendCode}
               </button>
             </div>
 
@@ -143,10 +143,10 @@ export function PhoneAuthPanel({ open, onClose }: PhoneAuthPanelProps) {
                 disabled={submitting || code.length < 6}
                 onClick={handleSubmit}
               >
-                {submitting ? '验证中…' : '完成注册 / 登录'}
+                {submitting ? m.auth.verifying : m.auth.submit}
               </button>
               <button type="button" className="phone-auth-ghost" onClick={onClose}>
-                取消
+                {m.auth.cancel}
               </button>
             </div>
           </motion.div>

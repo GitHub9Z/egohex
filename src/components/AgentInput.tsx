@@ -9,6 +9,7 @@ import {
   type KeyboardEvent,
 } from 'react'
 import { Attachment, type AttachmentStatus } from '@/components/ui/motif/attachment'
+import { useLocale } from '@/context/LocaleContext'
 import { cn } from '@/lib/utils'
 import type { SearchContext, SearchFlowPhase } from '@/types/person'
 
@@ -47,6 +48,7 @@ function mockUpload(
 }
 
 export function AgentInput({ onSubmit, statusMessage, busy = false }: AgentInputProps) {
+  const { m } = useLocale()
   const inputId = useId()
   const fileRef = useRef<HTMLInputElement>(null)
   const objectUrls = useRef<Set<string>>(new Set())
@@ -147,7 +149,7 @@ export function AgentInput({ onSubmit, statusMessage, busy = false }: AgentInput
             <div
               className="flex flex-wrap gap-2 border-b border-neutral-100 px-3.5 pt-3.5 pb-2.5"
               role="list"
-              aria-label="附件"
+              aria-label={m.agentInput.attach}
             >
               {attachments.map((file) => (
                 <Attachment
@@ -173,12 +175,12 @@ export function AgentInput({ onSubmit, statusMessage, busy = false }: AgentInput
                 '[scrollbar-width:thin] [scrollbar-color:rgb(212_212_212)_transparent]',
                 thinking && 'opacity-70',
               )}
-              placeholder={'描述你想找的人…\n可多行补充背景、技能与性格偏好'}
+              placeholder={m.agentInput.placeholder}
               value={value}
               onChange={(e) => setValue(e.target.value)}
               onKeyDown={onKeyDown}
               disabled={thinking}
-              aria-label="Agent 搜索"
+              aria-label={m.agentInput.search}
             />
           </div>
 
@@ -203,14 +205,14 @@ export function AgentInput({ onSubmit, statusMessage, busy = false }: AgentInput
                   'disabled:pointer-events-none disabled:opacity-40',
                 )}
                 disabled={thinking}
-                aria-label="添加参考附件"
+                aria-label={m.agentInput.addAttachment}
                 onClick={() => fileRef.current?.click()}
               >
                 <Paperclip className="size-[17px]" strokeWidth={1.75} />
               </button>
             </div>
 
-            <span className="text-[10px] tracking-wide text-neutral-400 uppercase">Enter 发送</span>
+            <span className="text-[10px] tracking-wide text-neutral-400 uppercase">{m.agentInput.sendHint}</span>
 
             <button
               type="submit"
@@ -221,7 +223,7 @@ export function AgentInput({ onSubmit, statusMessage, busy = false }: AgentInput
                 'hover:bg-neutral-800 active:scale-95',
                 'disabled:bg-neutral-100 disabled:text-neutral-300 disabled:shadow-none',
               )}
-              aria-label={thinking ? '检索中' : '发送'}
+              aria-label={thinking ? m.agentInput.sending : m.agentInput.send}
             >
               {thinking ? (
                 <Loader2 className="size-4 animate-spin" strokeWidth={2} />

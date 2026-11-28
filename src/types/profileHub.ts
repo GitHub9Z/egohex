@@ -1,0 +1,1 @@
+export type HubTab = 'card' | 'network' | 'settings'

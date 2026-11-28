@@ -1,0 +1,48 @@
+.language-picker {
+  display: inline-flex;
+  gap: 0.35rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: rgb(245 245 245);
+}
+
+.language-picker--inline {
+  padding: 0.15rem;
+  background: transparent;
+  gap: 0.25rem;
+}
+
+.language-picker__option {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgb(115 115 115);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.language-picker--inline .language-picker__option {
+  padding: 0.28rem 0.55rem;
+  font-size: 0.6875rem;
+}
+
+.language-picker__option:hover {
+  color: rgb(23 23 23);
+}
+
+.language-picker__option.is-active {
+  color: rgb(23 23 23);
+  background: white;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
+}
+
+.language-picker--inline .language-picker__option.is-active {
+  background: rgb(245 245 245);
+  box-shadow: none;
+}

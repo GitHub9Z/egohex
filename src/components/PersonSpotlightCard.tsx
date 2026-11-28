@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import type { Person } from '../types/person'
 import { buildPersonDisplay } from '../lib/personDisplay'
 import { withPersonValue } from '../lib/personValue'
+import { useLocale } from '@/context/LocaleContext'
 import { formatTotalValue } from '../types/value'
 import { RelationPathGraph } from './RelationPathGraph'
 import './PersonSpotlightCard.css'
@@ -21,11 +22,13 @@ export function PersonSpotlightCard({
   onRequestIntro,
   onClose,
 }: PersonSpotlightCardProps) {
+  const { locale, m } = useLocale()
   const enriched = withPersonValue(person)
   const display = buildPersonDisplay(enriched)
   const value = enriched.value
   const score = enriched.matchScore ?? 0
   const isHighlighted = score >= 58
+  const tagLevelName = value ? m.value.tagLevels[value.tagLevel] : ''
 
   return (
     <motion.article
@@ -52,9 +55,9 @@ export function PersonSpotlightCard({
       </header>
 
       {isHighlighted && enriched.matchScore != null ? (
-        <section className="person-card__match" aria-label={`匹配度 ${enriched.matchScore}%`}>
+        <section className="person-card__match" aria-label={m.personCard.matchAria(enriched.matchScore)}>
           <div className="person-card__match-row">
-            <span className="person-card__match-label">匹配</span>
+            <span className="person-card__match-label">{m.personCard.match}</span>
             <span className="person-card__match-value">{enriched.matchScore}%</span>
           </div>
           <div className="person-card__meter">
@@ -72,17 +75,17 @@ export function PersonSpotlightCard({
       ) : null}
 
       {value ? (
-        <section className="person-card__value" aria-label="人脉与标签价值">
+        <section className="person-card__value" aria-label={m.personCard.valueAria}>
           <div className="person-card__value-total">
-            <span className="person-card__value-label">总价值</span>
-            <span className="person-card__value-number">{formatTotalValue(value.totalValue)}</span>
+            <span className="person-card__value-label">{m.profile.totalValue}</span>
+            <span className="person-card__value-number">{formatTotalValue(value.totalValue, locale)}</span>
           </div>
           <div className="person-card__value-grid">
             <span>
-              人脉 <strong>{value.networkQuality}</strong>
+              {m.profile.network} <strong>{value.networkQuality}</strong>
             </span>
             <span>
-              标签 <strong>{value.tagLevelName}</strong>
+              {m.profile.tags} <strong>{tagLevelName}</strong>
             </span>
           </div>
         </section>
@@ -90,7 +93,7 @@ export function PersonSpotlightCard({
 
       <section className="person-card__body">
         <p className="person-card__bio">{enriched.bio}</p>
-        <ul className="person-card__tags" aria-label="标签">
+        <ul className="person-card__tags" aria-label={m.personCard.tagsAria}>
           {display.tags.map((tag) => (
             <li key={tag}>{tag}</li>
           ))}
@@ -99,7 +102,7 @@ export function PersonSpotlightCard({
       </section>
 
       {enriched.degree != null && enriched.pathNames && enriched.pathNames.length > 0 ? (
-        <section className="person-card__graph" aria-label="关系图谱">
+        <section className="person-card__graph" aria-label={m.personCard.graphAria}>
           <RelationPathGraph
             pathNames={enriched.pathNames}
             degree={enriched.degree}
@@ -108,12 +111,12 @@ export function PersonSpotlightCard({
           />
         </section>
       ) : enriched.degree != null ? (
-        <p className="person-card__degree-only">{enriched.degree} 层关系</p>
+        <p className="person-card__degree-only">{m.personCard.degreeRelation(enriched.degree)}</p>
       ) : null}
 
       {enriched.url ? (
         <a className="person-card__source" href={enriched.url} target="_blank" rel="noopener noreferrer">
-          查看公开资料
+          {m.personCard.publicProfile}
         </a>
       ) : null}
 
@@ -125,13 +128,13 @@ export function PersonSpotlightCard({
           onClick={onRequestIntro}
         >
           {introState === 'idle'
-            ? '请求引荐'
+            ? m.personCard.requestIntro
             : introState === 'pending'
-              ? '等待对方同意…'
-              : '对方已同意'}
+              ? m.personCard.introPending
+              : m.personCard.introApproved}
         </button>
         <button type="button" className="person-card__dismiss" onClick={onClose}>
-          关闭
+          {m.personCard.close}
         </button>
       </footer>
     </motion.article>
