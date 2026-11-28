@@ -12,20 +12,41 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Deploy over SSH
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve app directory
+        id: paths
+        run: |
+          APP_DIR="${{ secrets.ECS_APP_DIR }}"
+          if [ -z "$APP_DIR" ]; then APP_DIR="/opt/egohex"; fi
+          echo "app_dir=$APP_DIR" >> "$GITHUB_OUTPUT"
+
+      # 轻量/国内机器 git fetch GitHub 常不稳定；由 Actions 推代码，服务器只做 build
+      - name: Sync code to server
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.ECS_HOST }}
+          username: ${{ secrets.ECS_USER }}
+          key: ${{ secrets.ECS_SSH_KEY }}
+          port: ${{ secrets.ECS_PORT }}
+          source: ".,!node_modules,!.next,!.git,!.deploy"
+          target: ${{ steps.paths.outputs.app_dir }}
+          overwrite: true
+
+      - name: Build and restart containers
         uses: appleboy/ssh-action@v1.2.2
         with:
           host: ${{ secrets.ECS_HOST }}
           username: ${{ secrets.ECS_USER }}
           key: ${{ secrets.ECS_SSH_KEY }}
+          port: ${{ secrets.ECS_PORT }}
           command_timeout: 30m
           script: |
             set -euo pipefail
             APP_DIR="${{ secrets.ECS_APP_DIR }}"
             if [ -z "$APP_DIR" ]; then APP_DIR="/opt/egohex"; fi
             cd "$APP_DIR"
-            git fetch origin main
-            git reset --hard origin/main
             docker compose build
             docker compose up -d
             docker image prune -f
