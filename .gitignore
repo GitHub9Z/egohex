@@ -18,6 +18,7 @@ out
 .env.*
 !.env.example
 server/data/accounts.json
+.deploy/
 
 # Editor directories and files
 .vscode/*
