@@ -168,7 +168,7 @@ export function AgentInput({ onSubmit, statusMessage, busy = false }: AgentInput
               rows={3}
               className={cn(
                 'block h-[clamp(2.75rem,7.5dvh,4.25rem)] w-full resize-none overflow-y-auto overflow-x-hidden border-0 bg-transparent p-0',
-                'text-[0.9375rem] leading-[1.65] text-neutral-900 placeholder:text-neutral-400',
+                'text-[0.9375rem] leading-[1.65] text-neutral-900 placeholder:text-[0.8125rem] placeholder:leading-[1.5] placeholder:text-neutral-400',
                 'outline-none focus-visible:ring-0',
                 '[scrollbar-width:thin] [scrollbar-color:rgb(212_212_212)_transparent]',
                 thinking && 'opacity-70',
