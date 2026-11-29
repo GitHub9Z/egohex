@@ -40,6 +40,8 @@ type ImageSphereProps = {
 const SPHERE_SLOTS = 72
 const SPHERE_RADIUS = 128
 const AVATAR_SIZE = 24
+/** Design canvas so tiles (radius + avatar) fit the stage without spilling into the input */
+const DESIGN_SPAN = SPHERE_RADIUS * 2 + AVATAR_SIZE
 /** z 从 0 跨过赤道时的淡入淡出宽度 */
 const HEMISPHERE_FADE = 28
 
@@ -66,6 +68,7 @@ export function ImageSphere({
   const [selected, setSelected] = useState<Person | null>(null)
   const [hoveredSlot, setHoveredSlot] = useState<number | null>(null)
   const [introState, setIntroState] = useState<'idle' | 'pending' | 'approved'>('idle')
+  const [fitScale, setFitScale] = useState(1)
 
   useEffect(() => {
     setIntroState('idle')
@@ -76,6 +79,23 @@ export function ImageSphere({
     const timer = window.setTimeout(() => setIntroState('approved'), 1600)
     return () => window.clearTimeout(timer)
   }, [introState])
+
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+
+    const update = () => {
+      const { width, height } = el.getBoundingClientRect()
+      const size = Math.min(width, height)
+      if (size <= 0) return
+      setFitScale(Math.min(1, size / DESIGN_SPAN))
+    }
+
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
 
   const resolvePerson = useCallback(
     (p: Person) => withPersonValue(personOverrides?.get(p.id) ?? p),
@@ -186,7 +206,10 @@ export function ImageSphere({
         onPointerCancel={onPointerUp}
       >
         <div className="sphere-world" style={{ perspective: 1000 }}>
-          <div className="sphere-assembly">
+          <div
+            className="sphere-assembly"
+            style={fitScale < 0.999 ? { transform: `scale(${fitScale})` } : undefined}
+          >
             {projected.map((pt) => (
               <button
                 key={pt.slot}

@@ -29,7 +29,7 @@ body {
   }
 
   .app-center {
-    --sphere-cap: min(30dvh, 17.5rem);
+    --sphere-cap: min(28dvh, 16rem);
     padding-top: clamp(2.5rem, 7vh, 3.75rem);
   }
 
@@ -42,6 +42,16 @@ body {
   .egohex-intent {
     font-size: 0.75rem;
     padding: 0 0.25rem;
+  }
+
+  /* Clearance + compact composer so the input stays below the sphere */
+  .app-input-stack {
+    gap: 0.35rem;
+    padding-top: 0.65rem;
+  }
+
+  .app-bottom textarea {
+    height: clamp(2.25rem, 5dvh, 3rem) !important;
   }
 }
 
@@ -60,11 +70,12 @@ body {
 @media (max-width: 480px) {
   .sphere-stage {
     max-width: min(100%, 72vw, 22rem) !important;
-    max-height: min(30dvh, 22rem) !important;
+    max-height: min(28dvh, 16rem) !important;
   }
 
   .app-sphere-slot .sphere-stage {
-    max-width: min(100%, var(--sphere-cap), 22rem);
+    max-width: min(100%, var(--sphere-cap), 16rem);
+    max-height: var(--sphere-cap);
   }
 
   .spotlight-backdrop {
@@ -131,13 +142,21 @@ body {
 
 @media (max-height: 640px) and (max-width: 480px) {
   .app-center {
-    --sphere-cap: min(26dvh, 14.5rem);
+    --sphere-cap: min(24dvh, 13.5rem);
     padding-top: 2.35rem;
   }
 
   .egohex-slogan {
     margin-bottom: 0.65rem;
     font-size: 1.2rem;
+  }
+
+  .app-input-stack {
+    padding-top: 0.45rem;
+  }
+
+  .app-bottom textarea {
+    height: clamp(2rem, 4.5dvh, 2.75rem) !important;
   }
 }
 

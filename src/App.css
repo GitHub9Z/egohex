@@ -37,7 +37,7 @@
   width: 100%;
   min-height: 0;
   max-height: var(--sphere-cap);
-  overflow: visible;
+  overflow: hidden;
 }
 
 .app-sphere-slot .image-sphere-section {
