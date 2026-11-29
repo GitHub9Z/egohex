@@ -11,7 +11,9 @@ FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ARG NEXT_PUBLIC_AUTH_MOCK=true
+ARG NEXT_PUBLIC_VIBE_ENABLED=false
 ENV NEXT_PUBLIC_AUTH_MOCK=$NEXT_PUBLIC_AUTH_MOCK
+ENV NEXT_PUBLIC_VIBE_ENABLED=$NEXT_PUBLIC_VIBE_ENABLED
 RUN npm run build
 
 FROM base AS runner

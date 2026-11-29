@@ -405,3 +405,18 @@
   line-height: 1.45;
   color: var(--text-muted);
 }
+
+.profile-hub__vibe-entry {
+  margin: 1.15rem 0 0;
+  font-size: 0.8125rem;
+}
+
+.profile-hub__vibe-entry a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(15, 15, 15, 0.12);
+}
+
+.profile-hub__vibe-entry a:hover {
+  color: var(--text-primary);
+}

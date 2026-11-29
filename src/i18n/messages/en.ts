@@ -217,6 +217,30 @@ export const enMessages = {
     scoreLine: (total: string, network: number, tagLevel: string) =>
       `Score ${total} · Network ${network} · Tags ${tagLevel}`,
   },
+  vibe: {
+    openFromSettings: 'Open mobile vibe coding →',
+    title: 'Vibe coding',
+    lead: 'Describe a change in plain language. Cursor Agent runs in GitHub Actions, commits to main, and triggers deploy.',
+    backHome: 'Home',
+    loading: 'Loading…',
+    disabled: 'Remote coding is not enabled on this deployment.',
+    gateTitle: 'Gate token',
+    gateHint: 'Same value as server VIBE_GATE_SECRET. Stored in this browser session only.',
+    gatePlaceholder: 'Paste gate token',
+    gateSave: 'Save token',
+    gateSaved: 'Gate token saved for this session.',
+    promptTitle: 'Prompt',
+    promptPlaceholder:
+      'e.g. Make the slogan one line on mobile, or add a subtle gradient to the sphere…',
+    promptRequired: 'Enter a prompt first.',
+    submit: 'Run agent & deploy',
+    submitting: 'Dispatching…',
+    submitOk: 'Started. Watch the run below; deploy follows push to main.',
+    submitFailed: 'Could not start run',
+    runsTitle: 'Recent runs',
+    runsHint: 'Opens GitHub Actions logs. Success → push → Deploy ECS workflow.',
+    runsEmpty: 'No runs yet (save gate token first).',
+  },
 } as const
 
 export type EnMessages = typeof enMessages

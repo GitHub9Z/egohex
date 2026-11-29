@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
+import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -16,6 +17,7 @@ import { UserCardTagGroups } from '@/components/UserCardTagGroups'
 import type { HubTab } from '@/types/profileHub'
 import type { UserCard } from '@/types/userCard'
 import { formatTotalValue } from '@/types/value'
+import { fetchVibeConfig } from '@/lib/vibeClient'
 import './UserProfileHub.css'
 
 type UserProfileHubProps = {
@@ -25,7 +27,15 @@ type UserProfileHubProps = {
   onSelectPerson: (personId: string) => void
 }
 
-function SettingsPanel({ onClose }: { onClose: () => void }) {
+function SettingsPanel({
+  onClose,
+  vibePageEnabled,
+  vibeLinkLabel,
+}: {
+  onClose: () => void
+  vibePageEnabled: boolean
+  vibeLinkLabel: string
+}) {
   const { m } = useLocale()
   return (
     <>
@@ -39,8 +49,18 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
         <p className="profile-hub__settings-title">{m.profile.settingsLanguageTitle}</p>
         <p className="profile-hub__settings-hint">{m.profile.settingsLanguageHint}</p>
         <LanguagePicker variant="panel" />
+        <SettingsExtras vibePageEnabled={vibePageEnabled} vibeLinkLabel={vibeLinkLabel} />
       </div>
     </>
+  )
+}
+
+function SettingsExtras({ vibePageEnabled, vibeLinkLabel }: { vibePageEnabled: boolean; vibeLinkLabel: string }) {
+  if (!vibePageEnabled) return null
+  return (
+    <p className="profile-hub__vibe-entry">
+      <Link href="/vibe">{vibeLinkLabel}</Link>
+    </p>
   )
 }
 
@@ -51,8 +71,13 @@ export function UserProfileHub({ open, initialTab, onClose, onSelectPerson }: Us
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<UserCard | null>(null)
   const [shareNote, setShareNote] = useState<string | null>(null)
+  const [vibePageEnabled, setVibePageEnabled] = useState(false)
 
   const settingsOnly = tab === 'settings' && !user
+
+  useEffect(() => {
+    void fetchVibeConfig().then((c) => setVibePageEnabled(c.enabled))
+  }, [])
 
   useEffect(() => {
     if (open) {
@@ -120,7 +145,11 @@ export function UserProfileHub({ open, initialTab, onClose, onSelectPerson }: Us
             aria-labelledby="profile-hub-title"
           >
             {settingsOnly ? (
-              <SettingsPanel onClose={onClose} />
+              <SettingsPanel
+                onClose={onClose}
+                vibePageEnabled={vibePageEnabled}
+                vibeLinkLabel={m.vibe.openFromSettings}
+              />
             ) : (
               <>
                 <header className="profile-hub__head">
@@ -170,6 +199,7 @@ export function UserProfileHub({ open, initialTab, onClose, onSelectPerson }: Us
                     <p className="profile-hub__settings-title">{m.profile.settingsLanguageTitle}</p>
                     <p className="profile-hub__settings-hint">{m.profile.settingsLanguageHint}</p>
                     <LanguagePicker variant="panel" />
+                    <SettingsExtras vibePageEnabled={vibePageEnabled} vibeLinkLabel={m.vibe.openFromSettings} />
                   </div>
                 ) : null}
 

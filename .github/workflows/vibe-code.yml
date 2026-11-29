@@ -1,0 +1,101 @@
+name: Vibe Code
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: Change request (natural language)
+        required: true
+        type: string
+  repository_dispatch:
+    types: [vibe-code]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vibe-code-main
+  cancel-in-progress: false
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Install Cursor Agent CLI
+        run: |
+          set -euo pipefail
+          curl https://cursor.com/install -fsS | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.cursor/bin" >> "$GITHUB_PATH"
+          command -v agent
+
+      - name: Resolve user prompt
+        id: prompt
+        env:
+          DISPATCH_B64: ${{ github.event.client_payload.prompt_b64 }}
+          INPUT_PROMPT: ${{ github.event.inputs.prompt }}
+        run: |
+          set -euo pipefail
+          if [ -n "${DISPATCH_B64:-}" ]; then
+            PROMPT=$(printf '%s' "$DISPATCH_B64" | base64 -d)
+          else
+            PROMPT="${INPUT_PROMPT:-}"
+          fi
+          if [ -z "$PROMPT" ]; then
+            echo "Missing prompt"
+            exit 1
+          fi
+          printf '%s' "$PROMPT" > /tmp/vibe-user-prompt.txt
+          wc -c /tmp/vibe-user-prompt.txt
+
+      - name: Run Cursor Agent
+        env:
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+        run: |
+          set -euo pipefail
+          {
+            cat /tmp/vibe-user-prompt.txt
+            echo ""
+            echo "---"
+            cat <<'INSTRUCTIONS'
+
+          Project: egohex (Next.js 15 App Router, src/, app/). Match existing conventions.
+          After edits run: npm run lint && NEXT_PUBLIC_AUTH_MOCK=true npm run build
+          If both pass, git add intentional changes, commit with a clear message, and push to main.
+          Do not touch: .env*, .deploy/, server/data/, secrets, or weaken auth on /api/vibe.
+          INSTRUCTIONS
+          } > /tmp/vibe-full-prompt.txt
+          agent -p --force --trust --output-format text "$(cat /tmp/vibe-full-prompt.txt)"
+
+      - name: Verify lint and build
+        run: npm run lint && npm run build
+        env:
+          NEXT_PUBLIC_AUTH_MOCK: 'true'
+
+      - name: Commit and push (fallback)
+        run: |
+          set -euo pipefail
+          git config user.name "egohex-vibe"
+          git config user.email "41898282+GitHub9Z@users.noreply.github.com"
+          if git diff --quiet && git diff --cached --quiet; then
+            echo "No remaining changes to push"
+            exit 0
+          fi
+          git add -A
+          git commit -m "chore(vibe): apply mobile prompt"
+          git push origin HEAD:main

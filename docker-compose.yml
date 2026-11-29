@@ -4,6 +4,7 @@ services:
       context: .
       args:
         NEXT_PUBLIC_AUTH_MOCK: ${NEXT_PUBLIC_AUTH_MOCK:-true}
+        NEXT_PUBLIC_VIBE_ENABLED: ${NEXT_PUBLIC_VIBE_ENABLED:-false}
     image: egohex:web
     container_name: egohex-web
     restart: unless-stopped
