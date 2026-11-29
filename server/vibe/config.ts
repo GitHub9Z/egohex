@@ -1,4 +1,8 @@
+/** 服务端开关；勿依赖 NEXT_PUBLIC_*（Next 构建期内联，改 .env 不生效） */
 export function vibePublicEnabled(): boolean {
+  const runtime = process.env.VIBE_ENABLED?.trim()
+  if (runtime === 'true' || runtime === '1') return true
+  if (runtime === 'false' || runtime === '0') return false
   return process.env.NEXT_PUBLIC_VIBE_ENABLED === 'true'
 }
 

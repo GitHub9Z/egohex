@@ -8,7 +8,7 @@
 | `VIBE_DISPATCH_TOKEN` | GitHub **Fine-grained PAT**（见下；勿用 `GITHUB_` 前缀，仓库不允许） |
 | `VIBE_GATE_SECRET` | 与服务器一致，见本机 `.deploy/vibe-gate-secret.txt` |
 | `VIBE_GITHUB_REPOSITORY` | `GitHub9Z/egohex` |
-| `NEXT_PUBLIC_VIBE_ENABLED` | `true` |
+| `NEXT_PUBLIC_VIBE_ENABLED` | `true`（构建用；部署会同步写入运行时 `VIBE_ENABLED=true`） |
 
 ## 创建 `VIBE_DISPATCH_TOKEN`
 

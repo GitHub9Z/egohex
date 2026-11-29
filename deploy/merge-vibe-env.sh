@@ -21,6 +21,12 @@ upsert_env() {
 }
 
 upsert_env NEXT_PUBLIC_VIBE_ENABLED "${NEXT_PUBLIC_VIBE_ENABLED:-}"
+# 运行时开关（API /api/vibe/config 看这个，不依赖构建期 NEXT_PUBLIC）
+if [ "${NEXT_PUBLIC_VIBE_ENABLED:-}" = "true" ]; then
+  upsert_env VIBE_ENABLED "true"
+elif [ "${VIBE_ENABLED:-}" = "true" ]; then
+  upsert_env VIBE_ENABLED "true"
+fi
 upsert_env VIBE_GATE_SECRET "${VIBE_GATE_SECRET:-}"
 upsert_env GITHUB_REPOSITORY "${GITHUB_REPOSITORY:-}"
 upsert_env VIBE_DISPATCH_TOKEN "${VIBE_DISPATCH_TOKEN:-}"
