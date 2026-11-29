@@ -5,12 +5,12 @@
 | Secret 名称 | 值 |
 |-------------|-----|
 | `CURSOR_API_KEY` | [Cursor → API Keys](https://cursor.com/settings) 创建并粘贴 |
-| `GITHUB_VIBE_DISPATCH_TOKEN` | GitHub **Fine-grained PAT**（见下） |
+| `VIBE_DISPATCH_TOKEN` | GitHub **Fine-grained PAT**（见下；勿用 `GITHUB_` 前缀，仓库不允许） |
 | `VIBE_GATE_SECRET` | 与服务器一致，见本机 `.deploy/vibe-gate-secret.txt` |
 | `VIBE_GITHUB_REPOSITORY` | `GitHub9Z/egohex` |
 | `NEXT_PUBLIC_VIBE_ENABLED` | `true` |
 
-## 创建 `GITHUB_VIBE_DISPATCH_TOKEN`
+## 创建 `VIBE_DISPATCH_TOKEN`
 
 1. [GitHub → Developer settings → Fine-grained tokens](https://github.com/settings/personal-access-tokens/new)
 2. Repository access：仅 **egohex**
@@ -18,7 +18,7 @@
    - **Actions**：Read and write
    - **Metadata**：Read-only
    - **Contents**：Read-only（用于 `repository_dispatch`）
-4. 生成后整段复制为 `GITHUB_VIBE_DISPATCH_TOKEN`
+4. 生成后整段复制为仓库 Secret **`VIBE_DISPATCH_TOKEN`**
 
 ## 服务器
 

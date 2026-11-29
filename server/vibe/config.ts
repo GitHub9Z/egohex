@@ -4,7 +4,7 @@ export function vibePublicEnabled(): boolean {
 
 export function vibeServerReady(): boolean {
   return Boolean(
-    process.env.GITHUB_VIBE_DISPATCH_TOKEN?.trim() &&
+    process.env.VIBE_DISPATCH_TOKEN?.trim() &&
       process.env.GITHUB_REPOSITORY?.trim() &&
       process.env.VIBE_GATE_SECRET?.trim(),
   )

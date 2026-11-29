@@ -3,8 +3,8 @@ import { parseGithubRepository } from './config'
 const API_VERSION = '2022-11-28'
 
 function githubHeaders(): HeadersInit {
-  const token = process.env.GITHUB_VIBE_DISPATCH_TOKEN?.trim()
-  if (!token) throw new Error('GITHUB_VIBE_DISPATCH_TOKEN missing')
+  const token = process.env.VIBE_DISPATCH_TOKEN?.trim()
+  if (!token) throw new Error('VIBE_DISPATCH_TOKEN missing')
   return {
     Authorization: `Bearer ${token}`,
     Accept: 'application/vnd.github+json',

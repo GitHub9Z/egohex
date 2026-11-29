@@ -40,14 +40,14 @@ jobs:
           NEXT_PUBLIC_VIBE_ENABLED: ${{ secrets.NEXT_PUBLIC_VIBE_ENABLED }}
           VIBE_GATE_SECRET: ${{ secrets.VIBE_GATE_SECRET }}
           GITHUB_REPOSITORY: ${{ secrets.VIBE_GITHUB_REPOSITORY }}
-          GITHUB_VIBE_DISPATCH_TOKEN: ${{ secrets.GITHUB_VIBE_DISPATCH_TOKEN }}
+          VIBE_DISPATCH_TOKEN: ${{ secrets.VIBE_DISPATCH_TOKEN }}
         with:
           host: ${{ secrets.ECS_HOST }}
           username: ${{ secrets.ECS_USER }}
           key: ${{ secrets.ECS_SSH_KEY }}
           port: ${{ secrets.ECS_PORT }}
           command_timeout: 30m
-          envs: NEXT_PUBLIC_VIBE_ENABLED,VIBE_GATE_SECRET,GITHUB_REPOSITORY,GITHUB_VIBE_DISPATCH_TOKEN
+          envs: NEXT_PUBLIC_VIBE_ENABLED,VIBE_GATE_SECRET,GITHUB_REPOSITORY,VIBE_DISPATCH_TOKEN
           script: |
             set -euo pipefail
             APP_DIR="${{ secrets.ECS_APP_DIR }}"
