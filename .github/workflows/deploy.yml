@@ -36,17 +36,27 @@ jobs:
 
       - name: Build and restart containers
         uses: appleboy/ssh-action@v1.2.2
+        env:
+          NEXT_PUBLIC_VIBE_ENABLED: ${{ secrets.NEXT_PUBLIC_VIBE_ENABLED }}
+          VIBE_GATE_SECRET: ${{ secrets.VIBE_GATE_SECRET }}
+          GITHUB_REPOSITORY: ${{ secrets.VIBE_GITHUB_REPOSITORY }}
+          GITHUB_VIBE_DISPATCH_TOKEN: ${{ secrets.GITHUB_VIBE_DISPATCH_TOKEN }}
         with:
           host: ${{ secrets.ECS_HOST }}
           username: ${{ secrets.ECS_USER }}
           key: ${{ secrets.ECS_SSH_KEY }}
           port: ${{ secrets.ECS_PORT }}
           command_timeout: 30m
+          envs: NEXT_PUBLIC_VIBE_ENABLED,VIBE_GATE_SECRET,GITHUB_REPOSITORY,GITHUB_VIBE_DISPATCH_TOKEN
           script: |
             set -euo pipefail
             APP_DIR="${{ secrets.ECS_APP_DIR }}"
             if [ -z "$APP_DIR" ]; then APP_DIR="/opt/egohex"; fi
             cd "$APP_DIR"
+            chmod +x deploy/merge-vibe-env.sh 2>/dev/null || true
+            if [ -f deploy/merge-vibe-env.sh ]; then
+              bash deploy/merge-vibe-env.sh "$APP_DIR"
+            fi
             docker compose build
             docker compose up -d
             docker image prune -f

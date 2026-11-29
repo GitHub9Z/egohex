@@ -19,16 +19,18 @@
 
 工作流使用默认 `GITHUB_TOKEN` 推送（已设 `permissions: contents: write`）。
 
-### 服务器 `.env`（或 GitHub Variables + 部署时注入）
+### 服务器 `.env`（由 Deploy ECS 自动合并）
 
-| 变量 | 说明 |
-|------|------|
-| `NEXT_PUBLIC_VIBE_ENABLED` | 构建时 `true` 才会开放页面（改后需 `docker compose build`） |
-| `VIBE_GATE_SECRET` | 手机页「通行口令」，自行生成长随机字符串 |
-| `GITHUB_REPOSITORY` | 如 `GitHub9Z/egohex` |
-| `GITHUB_VIBE_DISPATCH_TOKEN` | GitHub PAT（fine-grained 推荐）：Repository **Actions: Read and write** + **Contents: Read**（仅触发 dispatch 不需写内容；查 runs 要 Actions 读） |
+推荐把下列项配成 **GitHub Repository Secrets**（见 `deploy/VIBE-SETUP-GITHUB.md`），部署时写入 `/opt/egohex/.env`：
 
-PAT 用于 `repository_dispatch` 与查询 workflow runs。
+| GitHub Secret | 写入 `.env` 的 key |
+|---------------|-------------------|
+| `NEXT_PUBLIC_VIBE_ENABLED` | `NEXT_PUBLIC_VIBE_ENABLED` |
+| `VIBE_GATE_SECRET` | `VIBE_GATE_SECRET` |
+| `VIBE_GITHUB_REPOSITORY` | `GITHUB_REPOSITORY` |
+| `GITHUB_VIBE_DISPATCH_TOKEN` | `GITHUB_VIBE_DISPATCH_TOKEN` |
+
+通行口令已生成本机：`.deploy/vibe-gate-secret.txt`（勿提交）。
 
 ## 使用
 
