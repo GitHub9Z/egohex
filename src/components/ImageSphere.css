@@ -18,11 +18,14 @@
 
 .sphere-stage {
   flex: 0 0 auto;
+  box-sizing: border-box;
   width: min(100%, 28rem);
   max-width: min(100%, 40dvh, 28rem);
   aspect-ratio: 1;
   height: auto;
   max-height: min(40dvh, 28rem);
+  min-width: 9rem;
+  min-height: 9rem;
   position: relative;
   overflow: hidden;
   cursor: grab;

@@ -89,9 +89,11 @@ export function ImageSphere({
     if (!el || typeof ResizeObserver === 'undefined') return
 
     const update = () => {
-      const { width, height } = el.getBoundingClientRect()
+      const rect = el.getBoundingClientRect()
+      const width = rect.width || el.clientWidth
+      const height = rect.height || el.clientHeight
       const size = Math.min(width, height)
-      if (size <= 0) return
+      if (size < 8) return
       setFitScale(Math.min(1, size / DESIGN_SPAN))
     }
 
