@@ -124,8 +124,9 @@ export function UserProfileHub({ open, initialTab, onClose, onSelectPerson }: Us
       const { url } = await createInviteLink()
       await navigator.clipboard.writeText(url)
       setShareNote(m.profile.inviteCopied)
-    } catch {
-      setShareNote(m.profile.inviteFailed)
+    } catch (e) {
+      const detail = e instanceof Error ? e.message : ''
+      setShareNote(detail ? `${m.profile.inviteFailed}（${detail}）` : m.profile.inviteFailed)
     }
     window.setTimeout(() => setShareNote(null), 2800)
   }, [m.profile.inviteCopied, m.profile.inviteFailed])

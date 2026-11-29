@@ -3,6 +3,7 @@ import { loadStoredToken } from '@/lib/authStorage'
 
 const CN_MOBILE = /^1[3-9]\d{9}$/
 const STORE_KEY = 'egohex.mock.accounts'
+const INVITE_KEY = 'egohex.mock.invites'
 const OTP_KEY = 'egohex.mock.otp'
 const OTP_TTL_MS = 5 * 60 * 1000
 const RESEND_COOLDOWN_MS = 60 * 1000
@@ -253,6 +254,57 @@ export async function mockLogoutApi(): Promise<void> {
   const data = loadStore()
   data.sessions = data.sessions.filter((s) => s.token !== token)
   saveStore(data)
+}
+
+type MockInvite = {
+  token: string
+  inviterUserId: string
+  inviterName: string
+  createdAt: string
+}
+
+function loadInvites(): MockInvite[] {
+  try {
+    const raw = localStorage.getItem(INVITE_KEY)
+    return raw ? (JSON.parse(raw) as MockInvite[]) : []
+  } catch {
+    return []
+  }
+}
+
+function saveInvites(rows: MockInvite[]) {
+  localStorage.setItem(INVITE_KEY, JSON.stringify(rows))
+}
+
+function inviteToken() {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+    return crypto.randomUUID().replace(/-/g, '').slice(0, 16)
+  }
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`
+}
+
+export async function mockCreateInviteLink(): Promise<{ url: string; token: string }> {
+  await pause()
+  const user = await mockFetchMe()
+  const token = inviteToken()
+  const row: MockInvite = {
+    token,
+    inviterUserId: user.id,
+    inviterName: user.displayName?.trim().slice(0, 24) || '好友',
+    createdAt: new Date().toISOString(),
+  }
+  const list = loadInvites()
+  list.push(row)
+  saveInvites(list)
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'
+  return { url: `${origin}/invite/${token}`, token }
+}
+
+export async function mockFetchInviteMeta(token: string): Promise<{ inviterName: string }> {
+  await pause()
+  const row = loadInvites().find((r) => r.token === token)
+  if (!row) throw new Error('邀请无效')
+  return { inviterName: row.inviterName }
 }
 
 function pause() {
