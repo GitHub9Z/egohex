@@ -23,7 +23,16 @@ export async function dispatchVibePrompt(prompt: string): Promise<{ ok: true } |
   if (trimmed.length < 4) {
     return { ok: false, status: 400, error: 'Prompt is too short' }
   }
-  if (trimmed.length > 12_000) {
+  // Leave headroom for the Chinese commit convention appendix below
+  if (trimmed.length > 11_500) {
+    return { ok: false, status: 400, error: 'Prompt is too long' }
+  }
+
+  const promptWithCommitPolicy = `${trimmed}
+
+---
+提交约定（始终遵守）：lint/build 通过后，git commit 必须使用中文撰写，写清「改动范围」与「影响面」，再 push 到 main。`
+  if (promptWithCommitPolicy.length > 12_000) {
     return { ok: false, status: 400, error: 'Prompt is too long' }
   }
 
@@ -35,7 +44,7 @@ export async function dispatchVibePrompt(prompt: string): Promise<{ ok: true } |
       headers: githubHeaders(),
       body: JSON.stringify({
         ref: 'main',
-        inputs: { prompt: trimmed },
+        inputs: { prompt: promptWithCommitPolicy },
       }),
     },
   )

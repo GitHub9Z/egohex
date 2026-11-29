@@ -134,11 +134,11 @@ export function AgentInput({ onSubmit, statusMessage, busy = false }: AgentInput
   const canSend = Boolean(value.trim()) && !thinking && !attachments.some((a) => a.status === 'uploading')
 
   return (
-    <footer className="w-full shrink-0">
+    <footer className="agent-input w-full shrink-0">
       <form className="mx-auto w-full max-w-[42rem]" onSubmit={handleSubmit}>
         <div
           className={cn(
-            'overflow-hidden rounded-[1.25rem] border border-neutral-200/90 bg-white',
+            'agent-input__card overflow-hidden rounded-[1.25rem] border border-neutral-200/90 bg-white',
             'shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.04)]',
             'transition-[box-shadow,border-color] duration-200',
             'focus-within:border-neutral-300 focus-within:shadow-[0_2px_4px_rgba(0,0,0,0.04),0_12px_32px_rgba(0,0,0,0.07)]',
@@ -165,9 +165,9 @@ export function AgentInput({ onSubmit, statusMessage, busy = false }: AgentInput
             </div>
           )}
 
-          <div className="px-4 pt-3 pb-1.5">
+          <div className="agent-input__field px-4 pt-3 pb-1.5">
             <textarea
-              rows={3}
+              rows={1}
               className={cn(
                 'block h-[clamp(2.75rem,7.5dvh,4.25rem)] w-full resize-none overflow-y-auto overflow-x-hidden border-0 bg-transparent p-0',
                 'text-[0.9375rem] leading-[1.65] text-neutral-900 placeholder:text-[0.8125rem] placeholder:leading-[1.5] placeholder:text-neutral-400',
@@ -184,7 +184,7 @@ export function AgentInput({ onSubmit, statusMessage, busy = false }: AgentInput
             />
           </div>
 
-          <div className="flex items-center justify-between gap-2 border-t border-neutral-100 px-2.5 py-2">
+          <div className="agent-input__toolbar flex items-center justify-between gap-2 border-t border-neutral-100 px-2.5 py-2">
             <div className="flex items-center gap-0.5">
               <input
                 ref={fileRef}

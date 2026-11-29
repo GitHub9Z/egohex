@@ -40,8 +40,12 @@ type ImageSphereProps = {
 const SPHERE_SLOTS = 72
 const SPHERE_RADIUS = 128
 const AVATAR_SIZE = 24
-/** Design canvas so tiles (radius + avatar) fit the stage without spilling into the input */
-const DESIGN_SPAN = SPHERE_RADIUS * 2 + AVATAR_SIZE
+const SPHERE_PERSPECTIVE = 1000
+/** Near-face foreshortening from perspective + small hover buffer */
+const PERSPECTIVE_PAD =
+  (SPHERE_PERSPECTIVE / (SPHERE_PERSPECTIVE - SPHERE_RADIUS)) * 1.1
+/** Design canvas so tiles stay inside the stage (radius + avatar + perspective spill) */
+const DESIGN_SPAN = (SPHERE_RADIUS * 2 + AVATAR_SIZE) * PERSPECTIVE_PAD
 /** z 从 0 跨过赤道时的淡入淡出宽度 */
 const HEMISPHERE_FADE = 28
 
@@ -205,7 +209,7 @@ export function ImageSphere({
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       >
-        <div className="sphere-world" style={{ perspective: 1000 }}>
+        <div className="sphere-world" style={{ perspective: SPHERE_PERSPECTIVE }}>
           <div
             className="sphere-assembly"
             style={fitScale < 0.999 ? { transform: `scale(${fitScale})` } : undefined}

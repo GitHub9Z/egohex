@@ -4,8 +4,10 @@
 
 1. 安装 [Cursor Agent CLI](https://cursor.com/docs/cli/overview)
 2. 在仓库里执行 `agent -p --force --trust`
-3. `lint` + `build` 通过后 push 到 `main`
+3. `lint` + `build` 通过后，用**中文** commit（写清改动范围与影响面）再 push 到 `main`
 4. 现有 **Deploy ECS** workflow 自动部署
+
+> Commit 约定：vibe 提交始终用中文说明「改动范围」和「影响面」。`/vibe` 派发时会自动附带该约定；workflow 内 Agent 指引与 fallback commit 文案同样要求中文。
 
 > Agent **不会**在腾讯云 Docker 里跑（生产镜像只有 Next.js），而是在 GitHub 云端改代码并推送。
 

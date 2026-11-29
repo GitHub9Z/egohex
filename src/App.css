@@ -38,17 +38,24 @@
   min-height: 0;
   max-height: var(--sphere-cap);
   overflow: hidden;
+  isolation: isolate;
 }
 
 .app-sphere-slot .image-sphere-section {
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   width: 100%;
+  height: 100%;
   max-height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
 }
 
 .app-sphere-slot .sphere-stage {
+  width: auto;
   max-width: min(100%, var(--sphere-cap), 28rem);
-  max-height: var(--sphere-cap);
+  max-height: min(100%, var(--sphere-cap));
 }
 
 .app-input-stack {
@@ -57,7 +64,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  padding-top: clamp(0.35rem, 1vh, 0.55rem);
+  margin-top: auto;
+  padding-top: clamp(0.5rem, 1.5vh, 0.85rem);
 }
 
 .app-bottom {
