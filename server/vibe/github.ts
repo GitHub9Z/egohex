@@ -27,22 +27,29 @@ export async function dispatchVibePrompt(prompt: string): Promise<{ ok: true } |
     return { ok: false, status: 400, error: 'Prompt is too long' }
   }
 
-  const prompt_b64 = Buffer.from(trimmed, 'utf8').toString('base64')
-  const res = await fetch(`https://api.github.com/repos/${repo.owner}/${repo.repo}/dispatches`, {
-    method: 'POST',
-    headers: githubHeaders(),
-    body: JSON.stringify({
-      event_type: 'vibe-code',
-      client_payload: { prompt_b64 },
-    }),
-  })
+  // workflow_dispatch 与 fine-grained PAT（Actions: Read and write）兼容更好
+  const res = await fetch(
+    `https://api.github.com/repos/${repo.owner}/${repo.repo}/actions/workflows/vibe-code.yml/dispatches`,
+    {
+      method: 'POST',
+      headers: githubHeaders(),
+      body: JSON.stringify({
+        ref: 'main',
+        inputs: { prompt: trimmed },
+      }),
+    },
+  )
 
   if (res.status === 204) return { ok: true }
 
   let detail = res.statusText
   try {
-    const body = (await res.json()) as { message?: string }
+    const body = (await res.json()) as { message?: string; documentation_url?: string }
     if (body.message) detail = body.message
+    if (detail.includes('Resource not accessible by personal access token')) {
+      detail +=
+        ' — 请将 PAT 设为：仅 egohex 仓库；Actions 与 Contents 均为 Read and write（或 classic PAT 勾选 repo）。'
+    }
   } catch {
     /* ignore */
   }

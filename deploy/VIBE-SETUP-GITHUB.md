@@ -14,10 +14,12 @@
 
 1. [GitHub → Developer settings → Fine-grained tokens](https://github.com/settings/personal-access-tokens/new)
 2. Repository access：仅 **egohex**
-3. Permissions：
-   - **Actions**：Read and write
-   - **Metadata**：Read-only
-   - **Contents**：Read-only（用于 `repository_dispatch`）
+3. Permissions（**两项都要 Read and write**）：
+   - **Actions**：Read and write（触发 Vibe Code、查看 runs）
+   - **Contents**：Read and write（部分 PAT 类型仍需要；否则会报 *Resource not accessible by personal access token*）
+   - **Metadata**：Read-only（勾选 Contents 时自动带上）
+
+若仍报错，可改用 **Classic PAT**，勾选 **`repo`** 整库权限（权限更大，但最省事）。
 4. 生成后整段复制为仓库 Secret **`VIBE_DISPATCH_TOKEN`**
 
 ## 服务器
