@@ -14,7 +14,7 @@ cd /opt/egohex
 git clone <你的仓库地址> .
 
 cp .env.example .env
-# 编辑 .env：NEXT_PUBLIC_AUTH_MOCK、AUTH_SHOW_SMS_CODE 等
+# 编辑 .env：MONGODB_URI、AUTH_SHOW_SMS_CODE、SMS_PROVIDER 等
 
 docker compose build
 docker compose up -d

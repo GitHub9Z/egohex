@@ -18,7 +18,6 @@
 生产建议：
 
 ```env
-NEXT_PUBLIC_AUTH_MOCK=false
 NEXT_PUBLIC_MONGODB_ENABLED=true
 MONGODB_URI=mongodb://mongo:27017/egohex
 AUTH_SHOW_SMS_CODE=false

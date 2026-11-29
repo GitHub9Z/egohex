@@ -12,9 +12,9 @@ cp .env.example .env.local   # 可选
 npm run dev                    # http://localhost:3000
 ```
 
-默认 `NEXT_PUBLIC_AUTH_MOCK=true`：登录走浏览器 mock，无需真实短信。
+本地需配置 `MONGODB_URI`（`docker compose up mongo` 或本机 Mongo），登录、名片、邀请均走 `/api/*`。
 
-生产：配置 `MONGODB_URI` + `NEXT_PUBLIC_AUTH_MOCK=false` + 腾讯云 `SMS_PROVIDER=tencent`（详见 [`deploy/MONGODB.md`](deploy/MONGODB.md)）。
+生产见 [`deploy/MONGODB.md`](deploy/MONGODB.md)（`SMS_PROVIDER=tencent` 等）。
 
 ## 构建
 

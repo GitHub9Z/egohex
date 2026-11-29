@@ -76,7 +76,7 @@ jobs:
             cat <<'INSTRUCTIONS'
 
           Project: egohex (Next.js 15 App Router, src/, app/). Match existing conventions.
-          After edits run: npm run lint && NEXT_PUBLIC_AUTH_MOCK=true npm run build
+          After edits run: npm run lint && npm run build
           If both pass, git add intentional changes, commit with a clear message, and push to main.
           Do not touch: .env*, .deploy/, server/data/, secrets, or weaken auth on /api/vibe.
           INSTRUCTIONS
@@ -85,8 +85,6 @@ jobs:
 
       - name: Verify lint and build
         run: npm run lint && npm run build
-        env:
-          NEXT_PUBLIC_AUTH_MOCK: 'true'
 
       - name: Commit and push (fallback)
         run: |

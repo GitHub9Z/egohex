@@ -19,8 +19,7 @@ import { mongoEnabledClient } from '@/lib/runtimeFlags'
 
 const CARDS_KEY = 'egohex.user.cards'
 
-export const useServerProfile = () =>
-  process.env.NEXT_PUBLIC_AUTH_MOCK === 'false' && mongoEnabledClient()
+export const useServerProfile = () => mongoEnabledClient()
 
 
 function hash(s: string) {

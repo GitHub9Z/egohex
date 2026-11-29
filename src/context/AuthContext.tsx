@@ -10,7 +10,6 @@ import {
   type ReactNode,
 } from 'react'
 import { fetchMe, logoutApi } from '@/api/auth'
-import { mockUpdateUserProfile } from '@/lib/mockAuth'
 import { clearStoredToken, loadStoredToken, saveStoredToken } from '@/lib/authStorage'
 import type { PhoneAuthResult, UserProfile } from '@/types/auth'
 
@@ -74,14 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const updateProfile = useCallback(
     (patch: ProfilePatch) => {
-      setUser((prev) => {
-        if (!prev) return prev
-        if (process.env.NEXT_PUBLIC_AUTH_MOCK !== 'false') {
-          const next = mockUpdateUserProfile(prev.id, patch)
-          if (next) return next
-        }
-        return { ...prev, ...patch }
-      })
+      setUser((prev) => (prev ? { ...prev, ...patch } : prev))
     },
     [],
   )

@@ -28,5 +28,3 @@ jobs:
 
       - name: Build
         run: npm run build
-        env:
-          NEXT_PUBLIC_AUTH_MOCK: 'true'
