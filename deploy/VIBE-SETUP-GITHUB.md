@@ -20,6 +20,10 @@
    - **Metadata**：Read-only（勾选 Contents 时自动带上）
 
 若仍报错，可改用 **Classic PAT**，勾选 **`repo`** 整库权限（权限更大，但最省事）。
+
+同一 PAT 用于手机触发与 Vibe 内 `git push`。**必须含 Contents: Read and write**，否则能触发 Vibe 但推不上去或推了也不部署。
+
+说明：仅用默认 `GITHUB_TOKEN` push 时 **不会** 触发 Deploy ECS（GitHub 限制）。现已改为 `VIBE_DISPATCH_TOKEN` checkout/push，并在 Vibe Code 成功后会自动再跑 Deploy ECS。
 4. 生成后整段复制为仓库 Secret **`VIBE_DISPATCH_TOKEN`**
 
 ## 服务器

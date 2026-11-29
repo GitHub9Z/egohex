@@ -22,11 +22,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      # 用 PAT push 才会触发 Deploy ECS；GITHUB_TOKEN 的 push 不会触发后续 workflow
       - uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.VIBE_DISPATCH_TOKEN }}
 
       - uses: actions/setup-node@v4
         with:
