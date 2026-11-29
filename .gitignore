@@ -18,7 +18,12 @@ out
 .env.*
 !.env.example
 server/data/accounts.json
+server/data/invites.json
 .deploy/
+egohex.com_nginx.zip
+egohex.com_nginx/
+**/egohex.com.key
+**/egohex.com_bundle.*
 
 # Editor directories and files
 .vscode/*

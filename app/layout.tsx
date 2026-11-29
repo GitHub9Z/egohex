@@ -4,7 +4,7 @@ import './globals.css'
 
 export const metadata: Metadata = {
   title: 'EgoHex',
-  description: 'Intent, distilled. The right person, within reach.',
+  description: '用更优雅的方式维护人脉。',
   icons: { icon: '/favicon.svg' },
   appleWebApp: {
     capable: true,
@@ -25,7 +25,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="zh-CN">
       <body>
         <Providers>{children}</Providers>
       </body>

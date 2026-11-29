@@ -14,7 +14,7 @@ npm run dev                    # http://localhost:3000
 
 默认 `NEXT_PUBLIC_AUTH_MOCK=true`：登录走浏览器 mock，无需真实短信。
 
-关闭 mock 后使用 `app/api/auth/*`（账号数据写入 `server/data/accounts.json`，已 gitignore）。
+生产：配置 `MONGODB_URI` + `NEXT_PUBLIC_AUTH_MOCK=false` + 腾讯云 `SMS_PROVIDER=tencent`（详见 [`deploy/MONGODB.md`](deploy/MONGODB.md)）。
 
 ## 构建
 

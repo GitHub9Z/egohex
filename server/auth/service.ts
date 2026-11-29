@@ -1,9 +1,12 @@
 import { createSession, getUserByToken, revokeToken, upsertUserByPhone } from './store'
-import { issueOtp, verifyOtp } from './sms'
+import { issueOtp, verifyOtp } from './otp'
+import { deliverSmsCode } from './smsDeliver'
 import { normalizePhone } from './phone'
+import { tencentSmsConfigured } from './tencentSms'
 import type { AccountUser } from './types'
 
-const SHOW_SMS_CODE = process.env.AUTH_SHOW_SMS_CODE === 'true'
+const SHOW_SMS_CODE =
+  process.env.AUTH_SHOW_SMS_CODE === 'true' && process.env.NODE_ENV !== 'production'
 
 export type AuthServiceError = { status: number; error: string }
 
@@ -23,12 +26,13 @@ export async function sendSmsCode(
   if (!phone) return { status: 400, error: '请输入有效的中国大陆手机号' }
 
   try {
-    const { code, ttlSec } = issueOtp(phone)
-    console.log(`[auth][sms] ${phone} → ${code} (${ttlSec}s)`)
+    const { code, ttlSec } = await issueOtp(phone)
+    await deliverSmsCode(phone, code)
+    const useTencent = tencentSmsConfigured() && (process.env.SMS_PROVIDER || 'log') !== 'log'
     return {
       ok: true,
       ttl: ttlSec,
-      ...(SHOW_SMS_CODE ? { mockCode: code } : {}),
+      ...(SHOW_SMS_CODE && !useTencent ? { mockCode: code } : {}),
     }
   } catch (err) {
     const status = (err as Error & { status?: number }).status ?? 500
@@ -52,7 +56,7 @@ export async function verifySmsCode(
   const phone = normalizePhone(phoneRaw)
   const trimmed = code.trim()
   if (!phone || !trimmed) return { status: 400, error: '请输入手机号与验证码' }
-  if (!verifyOtp(phone, trimmed)) return { status: 401, error: '验证码错误或已过期' }
+  if (!(await verifyOtp(phone, trimmed))) return { status: 401, error: '验证码错误或已过期' }
 
   try {
     const { user, isNew } = await upsertUserByPhone(phone, displayName)

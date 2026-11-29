@@ -14,8 +14,13 @@ import {
 import type { Locale } from '@/i18n'
 import { getMessages } from '@/i18n'
 import { formatTotalValue } from '@/types/value'
+import { fetchUserCardRemote, saveUserCardRemote } from '@/api/profileCard'
+import { mongoEnabledClient } from '@/lib/runtimeFlags'
 
 const CARDS_KEY = 'egohex.user.cards'
+
+export const useServerProfile = () =>
+  process.env.NEXT_PUBLIC_AUTH_MOCK === 'false' && mongoEnabledClient()
 
 
 function hash(s: string) {
@@ -85,11 +90,32 @@ function normalizeStoredCard(raw: StoredUserCard, user: UserProfile, locale: Loc
   }
 }
 
+export async function loadUserCardAsync(user: UserProfile, locale: Locale = 'en'): Promise<UserCard> {
+  if (useServerProfile()) {
+    try {
+      const remote = await fetchUserCardRemote()
+      if (remote) {
+        return normalizeStoredCard(remote, user, locale)
+      }
+    } catch {
+      /* fall back to local */
+    }
+  }
+  return loadUserCard(user, locale)
+}
+
 export function loadUserCard(user: UserProfile, locale: Locale = 'en'): UserCard {
   const map = loadAllCards() as Record<string, StoredUserCard>
   const existing = map[user.id]
   if (!existing) return defaultUserCard(user, locale)
   return normalizeStoredCard(existing, user, locale)
+}
+
+export async function saveUserCardAsync(card: UserCard): Promise<UserCard> {
+  if (useServerProfile()) {
+    return saveUserCardRemote(card)
+  }
+  return saveUserCard(card)
 }
 
 export function saveUserCard(card: UserCard): UserCard {

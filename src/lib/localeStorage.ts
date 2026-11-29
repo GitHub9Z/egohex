@@ -21,4 +21,4 @@ export function writeStoredLocale(locale: Locale) {
   }
 }
 
-export const DEFAULT_LOCALE: Locale = 'en'
+export const DEFAULT_LOCALE: Locale = 'zh'

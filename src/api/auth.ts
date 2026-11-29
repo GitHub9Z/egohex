@@ -1,8 +1,13 @@
-import type { UserProfile, VerifySmsResult } from '@/types/auth'
+import type { PhoneAuthMode, PhoneAuthResult, UserProfile } from '@/types/auth'
 import { loadStoredToken } from '@/lib/authStorage'
-import { mockFetchMe, mockLogoutApi, mockSendSmsCode, mockVerifySmsCode } from '@/lib/mockAuth'
+import {
+  mockFetchMe,
+  mockLoginWithPassword,
+  mockLogoutApi,
+  mockPhoneAuthMode,
+} from '@/lib/mockAuth'
 
-const useMockAuth = process.env.NEXT_PUBLIC_AUTH_MOCK !== 'false'
+export const useMockAuth = process.env.NEXT_PUBLIC_AUTH_MOCK !== 'false'
 
 async function parseError(res: Response) {
   const body = (await res.json().catch(() => ({}))) as { error?: string }
@@ -14,30 +19,31 @@ function authHeaders(): HeadersInit {
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
-export async function sendSmsCode(phone: string): Promise<{ ttl: number; mockCode?: string }> {
-  if (useMockAuth) return mockSendSmsCode(phone)
-  const res = await fetch('/api/auth/sms/send', {
+export async function fetchPhoneAuthMode(phone: string): Promise<PhoneAuthMode> {
+  if (useMockAuth) return mockPhoneAuthMode(phone)
+  const res = await fetch('/api/auth/phone/status', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ phone }),
   })
   if (!res.ok) await parseError(res)
-  return (await res.json()) as { ttl: number; mockCode?: string }
+  const data = (await res.json()) as { mode: PhoneAuthMode }
+  return data.mode
 }
 
-export async function verifySmsCode(
+export async function loginWithPhonePassword(
   phone: string,
-  code: string,
+  password: string,
   displayName?: string,
-): Promise<VerifySmsResult> {
-  if (useMockAuth) return mockVerifySmsCode(phone, code, displayName)
-  const res = await fetch('/api/auth/sms/verify', {
+): Promise<PhoneAuthResult> {
+  if (useMockAuth) return mockLoginWithPassword(phone, password, displayName)
+  const res = await fetch('/api/auth/password', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ phone, code, displayName }),
+    body: JSON.stringify({ phone, password, displayName }),
   })
   if (!res.ok) await parseError(res)
-  return (await res.json()) as VerifySmsResult
+  return (await res.json()) as PhoneAuthResult
 }
 
 export async function fetchMe(): Promise<UserProfile> {

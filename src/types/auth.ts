@@ -16,3 +16,7 @@ export type VerifySmsResult = {
   expiresAt: string
   isNewUser: boolean
 }
+
+export type PhoneAuthMode = 'login' | 'register'
+
+export type PhoneAuthResult = VerifySmsResult

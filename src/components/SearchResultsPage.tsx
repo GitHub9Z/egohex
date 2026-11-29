@@ -1,0 +1,129 @@
+import { useEffect, useMemo, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { useLocale } from '@/context/LocaleContext'
+import type { FindPeopleResponse, Person } from '@/types/person'
+import { AvatarImage } from './AvatarImage'
+import { PersonSpotlightCard } from './PersonSpotlightCard'
+import './SearchResultsPage.css'
+
+type SearchResultsPageProps = {
+  result: FindPeopleResponse
+  onClose: () => void
+}
+
+export function SearchResultsPage({ result, onClose }: SearchResultsPageProps) {
+  const { m } = useLocale()
+  const [selected, setSelected] = useState<Person | null>(null)
+  const [introState, setIntroState] = useState<'idle' | 'pending' | 'approved'>('idle')
+
+  const matches = useMemo(() => {
+    const byId = new Map(result.people.map((p) => [p.id, p]))
+    return result.matchedIds
+      .map((id) => byId.get(id))
+      .filter((p): p is Person => Boolean(p))
+  }, [result])
+
+  useEffect(() => {
+    setIntroState('idle')
+  }, [selected?.id])
+
+  useEffect(() => {
+    if (introState !== 'pending') return
+    const timer = window.setTimeout(() => setIntroState('approved'), 1600)
+    return () => window.clearTimeout(timer)
+  }, [introState])
+
+  return (
+    <motion.div
+      className="search-results"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 8 }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="search-results-title"
+    >
+      <header className="search-results__head">
+        <button type="button" className="search-results__back" onClick={onClose}>
+          {m.searchResults.back}
+        </button>
+        <h1 id="search-results-title" className="search-results__title">
+          {m.searchResults.title}
+        </h1>
+      </header>
+
+      <div className="search-results__meta">
+        {result.intent ? <p className="search-results__intent">{result.intent}</p> : null}
+        {result.summary ? <p className="search-results__summary">{result.summary}</p> : null}
+        {result.query ? (
+          <p className="search-results__query">
+            {m.searchResults.queryLabel}：{result.query}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="search-results__scroll">
+        {matches.length === 0 ? (
+          <p className="search-results__empty">{m.searchResults.empty}</p>
+        ) : (
+          <ul className="search-results__list" aria-label={m.searchResults.matches(matches.length)}>
+            {matches.map((person) => (
+              <li key={person.id}>
+                <button
+                  type="button"
+                  className="search-results__card"
+                  onClick={() => setSelected(person)}
+                >
+                  <AvatarImage
+                    src={person.image}
+                    alt={person.name}
+                    className="search-results__avatar"
+                  />
+                  <span className="search-results__body">
+                    <span className="search-results__row">
+                      <span className="search-results__name">{person.name}</span>
+                      {person.matchScore != null ? (
+                        <span className="search-results__score">
+                          {m.searchResults.score} {Math.round(person.matchScore)}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="search-results__role">{person.role}</span>
+                    {person.degree != null ? (
+                      <span className="search-results__reason">
+                        {m.searchResults.degree(person.degree)}
+                        {person.matchReason ? ` · ${person.matchReason}` : ''}
+                      </span>
+                    ) : person.matchReason ? (
+                      <span className="search-results__reason">{person.matchReason}</span>
+                    ) : null}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <AnimatePresence>
+        {selected ? (
+          <motion.div
+            className="spotlight-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSelected(null)}
+          >
+            <PersonSpotlightCard
+              person={selected}
+              introState={introState}
+              onRequestIntro={() => setIntroState('pending')}
+              onClose={() => setSelected(null)}
+            />
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </motion.div>
+  )
+}

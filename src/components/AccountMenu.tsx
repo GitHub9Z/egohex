@@ -2,17 +2,16 @@ import { useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import type { HubTab } from '@/types/profileHub'
-import { PhoneAuthPanel } from './PhoneAuthPanel'
 import './AccountMenu.css'
 
 type AccountMenuProps = {
   onOpenProfileHub: (tab: HubTab) => void
+  onRequestSignIn: () => void
 }
 
-export function AccountMenu({ onOpenProfileHub }: AccountMenuProps) {
+export function AccountMenu({ onOpenProfileHub, onRequestSignIn }: AccountMenuProps) {
   const { user, loading, logout } = useAuth()
   const { m } = useLocale()
-  const [authOpen, setAuthOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
   if (loading) {
@@ -28,33 +27,34 @@ export function AccountMenu({ onOpenProfileHub }: AccountMenuProps) {
   if (!user) {
     return (
       <div className="account-menu account-menu--guest">
-        <button
-          type="button"
-          className="account-menu__item account-menu__item--quiet"
-          onClick={() => onOpenProfileHub('settings')}
-        >
-          {m.account.settings}
-        </button>
-        <button type="button" className="account-menu__signin" onClick={() => setAuthOpen(true)}>
+        <button type="button" className="account-menu__signin" onClick={onRequestSignIn}>
           {m.account.signIn}
         </button>
-        <PhoneAuthPanel open={authOpen} onClose={() => setAuthOpen(false)} />
       </div>
     )
   }
 
   return (
-    <div className="account-menu">
+    <div
+      className="account-menu"
+      onMouseLeave={() => setMenuOpen(false)}
+    >
       <button
         type="button"
         className="account-menu__trigger"
         aria-expanded={menuOpen}
+        onMouseEnter={() => setMenuOpen(true)}
+        onFocus={() => setMenuOpen(true)}
         onClick={() => setMenuOpen((v) => !v)}
       >
         {user.displayName}
       </button>
       {menuOpen ? (
-        <div className="account-menu__popover" role="menu">
+        <div
+          className="account-menu__popover"
+          role="menu"
+          onMouseEnter={() => setMenuOpen(true)}
+        >
           <button
             type="button"
             className="account-menu__item"

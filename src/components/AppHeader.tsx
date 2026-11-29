@@ -5,13 +5,14 @@ import './AppHeader.css'
 
 type AppHeaderProps = {
   onOpenProfileHub: (tab: HubTab) => void
+  onRequestSignIn: () => void
 }
 
-export function AppHeader({ onOpenProfileHub }: AppHeaderProps) {
+export function AppHeader({ onOpenProfileHub, onRequestSignIn }: AppHeaderProps) {
   return (
     <header className="app-header">
       <AppBrand />
-      <AccountMenu onOpenProfileHub={onOpenProfileHub} />
+      <AccountMenu onOpenProfileHub={onOpenProfileHub} onRequestSignIn={onRequestSignIn} />
     </header>
   )
 }

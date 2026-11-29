@@ -7,8 +7,8 @@ import {
   buildShareText,
   buildUserCardView,
   buildUserNetwork,
-  loadUserCard,
-  saveUserCard,
+  loadUserCardAsync,
+  saveUserCardAsync,
 } from '@/lib/userCard'
 import { AvatarImage } from '@/components/AvatarImage'
 import { LanguagePicker } from '@/components/LanguagePicker'
@@ -18,6 +18,7 @@ import type { HubTab } from '@/types/profileHub'
 import type { UserCard } from '@/types/userCard'
 import { formatTotalValue } from '@/types/value'
 import { fetchVibeConfig } from '@/lib/vibeClient'
+import { createInviteLink } from '@/api/invite'
 import './UserProfileHub.css'
 
 type UserProfileHubProps = {
@@ -89,7 +90,13 @@ export function UserProfileHub({ open, initialTab, onClose, onSelectPerson }: Us
 
   useEffect(() => {
     if (!user || !open || settingsOnly) return
-    setDraft(loadUserCard(user, locale))
+    let active = true
+    void loadUserCardAsync(user, locale).then((card) => {
+      if (active) setDraft(card)
+    })
+    return () => {
+      active = false
+    }
   }, [user, open, locale, settingsOnly])
 
   const view = useMemo(() => {
@@ -103,13 +110,25 @@ export function UserProfileHub({ open, initialTab, onClose, onSelectPerson }: Us
 
   const handleSave = useCallback(() => {
     if (!draft || !user) return
-    const saved = saveUserCard(draft)
-    if (saved.displayName !== user.displayName) {
-      updateProfile({ displayName: saved.displayName })
-    }
-    setDraft(saved)
-    setEditing(false)
+    void saveUserCardAsync(draft).then((saved) => {
+      if (saved.displayName !== user.displayName) {
+        updateProfile({ displayName: saved.displayName })
+      }
+      setDraft(saved)
+      setEditing(false)
+    })
   }, [draft, user, updateProfile])
+
+  const handleInvite = useCallback(async () => {
+    try {
+      const { url } = await createInviteLink()
+      await navigator.clipboard.writeText(url)
+      setShareNote(m.profile.inviteCopied)
+    } catch {
+      setShareNote(m.profile.inviteFailed)
+    }
+    window.setTimeout(() => setShareNote(null), 2800)
+  }, [m.profile.inviteCopied, m.profile.inviteFailed])
 
   const handleShare = useCallback(async () => {
     if (!view) return
@@ -312,7 +331,7 @@ export function UserProfileHub({ open, initialTab, onClose, onSelectPerson }: Us
                             type="button"
                             className="profile-hub__ghost"
                             onClick={() => {
-                              if (user) setDraft(loadUserCard(user, locale))
+                              if (user) void loadUserCardAsync(user, locale).then(setDraft)
                               setEditing(false)
                             }}
                           >
@@ -323,6 +342,9 @@ export function UserProfileHub({ open, initialTab, onClose, onSelectPerson }: Us
                         <>
                           <button type="button" className="profile-hub__primary" onClick={() => setEditing(true)}>
                             {m.profile.edit}
+                          </button>
+                          <button type="button" className="profile-hub__ghost" onClick={() => void handleInvite()}>
+                            {m.profile.inviteFriend}
                           </button>
                           <button type="button" className="profile-hub__ghost" onClick={() => void handleShare()}>
                             {m.profile.share}

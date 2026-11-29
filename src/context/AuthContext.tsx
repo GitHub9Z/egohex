@@ -12,14 +12,14 @@ import {
 import { fetchMe, logoutApi } from '@/api/auth'
 import { mockUpdateUserProfile } from '@/lib/mockAuth'
 import { clearStoredToken, loadStoredToken, saveStoredToken } from '@/lib/authStorage'
-import type { UserProfile, VerifySmsResult } from '@/types/auth'
+import type { PhoneAuthResult, UserProfile } from '@/types/auth'
 
 type ProfilePatch = { displayName?: string }
 
 type AuthContextValue = {
   user: UserProfile | null
   loading: boolean
-  login: (result: VerifySmsResult) => void
+  login: (result: PhoneAuthResult) => void
   logout: () => Promise<void>
   refresh: () => Promise<void>
   updateProfile: (patch: ProfilePatch) => void
@@ -57,7 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [refresh])
 
-  const login = useCallback((result: VerifySmsResult) => {
+  const login = useCallback((result: PhoneAuthResult) => {
     saveStoredToken(result.token, result.expiresAt)
     setUser(result.user)
   }, [])

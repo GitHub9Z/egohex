@@ -1,18 +1,47 @@
 services:
+  mongo:
+    image: mongo:7
+    container_name: egohex-mongo
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
   web:
     build:
       context: .
       args:
         NEXT_PUBLIC_AUTH_MOCK: ${NEXT_PUBLIC_AUTH_MOCK:-true}
         NEXT_PUBLIC_VIBE_ENABLED: ${NEXT_PUBLIC_VIBE_ENABLED:-false}
+        NEXT_PUBLIC_MONGODB_ENABLED: ${NEXT_PUBLIC_MONGODB_ENABLED:-false}
     image: egohex:web
     container_name: egohex-web
     restart: unless-stopped
-    ports:
-      - "80:3000"
+    expose:
+      - "3000"
     env_file:
       - .env
     environment:
       NODE_ENV: production
+      MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/egohex}
+    depends_on:
+      - mongo
     volumes:
       - ./server/data:/app/server/data
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: egohex-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx-egohex.com.docker.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${EGOHEX_SSL_DIR:-/etc/nginx/ssl/egohex.com}:/etc/nginx/ssl/egohex.com:ro
+    depends_on:
+      - web
+
+volumes:
+  mongo_data:

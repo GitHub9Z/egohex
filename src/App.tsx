@@ -1,29 +1,32 @@
 'use client'
 
 import { useCallback, useMemo, useState } from 'react'
+import { AnimatePresence } from 'framer-motion'
 import { AppHeader } from './components/AppHeader'
 import { UserProfileHub } from './components/UserProfileHub'
 import { ImageSphere } from './components/ImageSphere'
+import { SearchResultsPage } from './components/SearchResultsPage'
 import { AgentInput } from './components/AgentInput'
 import { RecommendDock } from './components/RecommendDock'
+import { PhoneAuthPanel } from './components/PhoneAuthPanel'
 import { findPeopleClient } from './api/findPeople'
 import { runMockFlowSteps } from './lib/searchFlow'
 import { buildRecommendations } from './lib/recommendations'
 import { useAuth } from './context/AuthContext'
 import { useLocale } from './context/LocaleContext'
 import { MOCK_PEOPLE } from './data/people'
-import type { Person, SearchContext, SearchFlowPhase } from './types/person'
+import type { FindPeopleResponse, Person, SearchContext, SearchFlowPhase } from './types/person'
 import type { HubTab } from './types/profileHub'
 import './App.css'
 
 function App() {
   const { user } = useAuth()
   const { locale, m } = useLocale()
-  const [people, setPeople] = useState<Person[]>(MOCK_PEOPLE)
-  const [layoutSeed, setLayoutSeed] = useState(1)
+  const people = MOCK_PEOPLE
+  const layoutSeed = 1
   const [highlightIds, setHighlightIds] = useState<ReadonlySet<string>>(new Set())
+  const [searchResults, setSearchResults] = useState<FindPeopleResponse | null>(null)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
-  const [intentLine, setIntentLine] = useState<string | null>(null)
   const [, setFlowPhase] = useState<SearchFlowPhase>('idle')
   const [isSearching, setIsSearching] = useState(false)
   const [openPersonId, setOpenPersonId] = useState<string | null>(null)
@@ -32,6 +35,7 @@ function App() {
     open: false,
     tab: 'card',
   })
+  const [authOpen, setAuthOpen] = useState(false)
 
   const recommendSeed = `${user?.id ?? 'guest'}-${recommendBatch}-${locale}`
 
@@ -51,7 +55,7 @@ function App() {
   const handleSearch = useCallback(
     async (query: string, context: SearchContext) => {
       setIsSearching(true)
-      setIntentLine(null)
+      setSearchResults(null)
       setStatusMessage(null)
 
       await runMockFlowSteps((phase, label) => {
@@ -61,11 +65,8 @@ function App() {
 
       try {
         const result = await findPeopleClient(query, context)
-        setPeople(result.people.length > 0 ? result.people : MOCK_PEOPLE)
-        setHighlightIds(new Set(result.matchedIds))
-        setLayoutSeed((s) => s + 1)
-        setIntentLine(result.intent ?? null)
-        setStatusMessage(result.summary ?? result.message ?? m.search.done)
+        setSearchResults(result)
+        setStatusMessage(null)
         setFlowPhase('done')
       } catch (err) {
         setStatusMessage(err instanceof Error ? err.message : m.search.failed)
@@ -86,29 +87,35 @@ function App() {
     })
   }, [])
 
-  const showRecommend = !intentLine && !isSearching
+  const showRecommend = !searchResults && !isSearching
 
   return (
     <div className="app">
       <AppHeader
         onOpenProfileHub={(tab) => {
-          if (tab !== 'settings' && !user) return
+          if (!user) return
           setProfileHub({ open: true, tab })
         }}
+        onRequestSignIn={() => setAuthOpen(true)}
       />
+      <PhoneAuthPanel open={authOpen} onClose={() => setAuthOpen(false)} />
       <UserProfileHub
-        open={profileHub.open && (profileHub.tab === 'settings' || Boolean(user))}
+        open={profileHub.open && Boolean(user)}
         initialTab={profileHub.tab}
         onClose={() => setProfileHub((s) => ({ ...s, open: false }))}
         onSelectPerson={handleRecommendSelect}
       />
-      <div className="app-center">
-        <p className="egohex-slogan">{m.slogan}</p>
-        {intentLine && !isSearching ? (
-          <p className="egohex-intent" role="status">
-            {intentLine}
-          </p>
+      <AnimatePresence>
+        {searchResults ? (
+          <SearchResultsPage
+            key="search-results"
+            result={searchResults}
+            onClose={() => setSearchResults(null)}
+          />
         ) : null}
+      </AnimatePresence>
+      <div className="app-center" aria-hidden={Boolean(searchResults)}>
+        <p className="egohex-slogan">{m.slogan}</p>
         <div className="app-sphere-slot">
           <ImageSphere
             people={people}
@@ -131,6 +138,7 @@ function App() {
           <div className="app-bottom">
             <AgentInput
               onSubmit={handleSearch}
+              onRequireAuth={() => setAuthOpen(true)}
               statusMessage={statusMessage}
               busy={isSearching}
             />

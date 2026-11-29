@@ -9,6 +9,7 @@ export type AccountUser = {
 export type AccountRecord = AccountUser & {
   /** 仅服务端存储，不下发 */
   phoneE164?: string
+  passwordHash?: string
 }
 
 export type SessionRecord = {

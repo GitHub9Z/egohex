@@ -1,4 +1,4 @@
-import type { UserProfile, VerifySmsResult } from '@/types/auth'
+import type { PhoneAuthMode, UserProfile, VerifySmsResult } from '@/types/auth'
 import { loadStoredToken } from '@/lib/authStorage'
 
 const CN_MOBILE = /^1[3-9]\d{9}$/
@@ -8,7 +8,7 @@ const OTP_TTL_MS = 5 * 60 * 1000
 const RESEND_COOLDOWN_MS = 60 * 1000
 const SESSION_DAYS = 30
 
-type MockUserRecord = UserProfile & { phone: string }
+type MockUserRecord = UserProfile & { phone: string; passwordHash?: string }
 type MockSession = { token: string; userId: string; expiresAt: string }
 type MockStore = { users: MockUserRecord[]; sessions: MockSession[] }
 type OtpEntry = { code: string; expiresAt: number; lastSentAt: number }
@@ -79,6 +79,71 @@ function publicUser(user: MockUserRecord): UserProfile {
     phoneMasked: user.phoneMasked,
     displayName: user.displayName,
     createdAt: user.createdAt,
+  }
+}
+
+function mockPasswordHash(password: string): string {
+  return `mock:${password}`
+}
+
+function mockPasswordOk(password: string, stored?: string): boolean {
+  return stored === mockPasswordHash(password)
+}
+
+export async function mockPhoneAuthMode(phoneRaw: string): Promise<PhoneAuthMode> {
+  await pause()
+  const phone = normalizePhone(phoneRaw)
+  if (!phone) throw new Error('请输入有效的中国大陆手机号')
+  const data = loadStore()
+  const user = data.users.find((u) => u.phone === phone)
+  return user?.passwordHash ? 'login' : 'register'
+}
+
+export async function mockLoginWithPassword(
+  phoneRaw: string,
+  password: string,
+  displayName?: string,
+): Promise<VerifySmsResult> {
+  await pause()
+  const phone = normalizePhone(phoneRaw)
+  const pwd = password.trim()
+  if (!phone) throw new Error('请输入有效的中国大陆手机号')
+  if (pwd.length < 6) throw new Error('密码至少 6 位')
+
+  const data = loadStore()
+  let record = data.users.find((u) => u.phone === phone)
+  let isNew = false
+
+  if (!record) {
+    isNew = true
+    record = {
+      id: randomId(),
+      phone,
+      phoneMasked: maskPhone(phone),
+      displayName: displayName?.trim().slice(0, 24) || `用户 ${phone.slice(-4)}`,
+      createdAt: new Date().toISOString(),
+      passwordHash: mockPasswordHash(pwd),
+    }
+    data.users.push(record)
+  } else if (!record.passwordHash) {
+    record.passwordHash = mockPasswordHash(pwd)
+    if (displayName?.trim()) record.displayName = displayName.trim().slice(0, 24)
+  } else if (!mockPasswordOk(pwd, record.passwordHash)) {
+    throw new Error('密码错误')
+  } else if (displayName?.trim()) {
+    record.displayName = displayName.trim().slice(0, 24)
+  }
+
+  const token = randomToken()
+  const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000).toISOString()
+  data.sessions.push({ token, userId: record.id, expiresAt })
+  saveStore(data)
+
+  return {
+    user: publicUser(record),
+    token,
+    expiresAt,
+    isNewUser: isNew,
   }
 }
 
