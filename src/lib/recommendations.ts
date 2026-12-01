@@ -1,7 +1,5 @@
-import { MOCK_PEOPLE } from '@/data/people'
 import type { Locale } from '@/i18n'
 import { getMessages } from '@/i18n'
-import { mockReachForPerson } from '@/lib/mockReach'
 import { computePersonValue } from '@/lib/personValue'
 import type { Person } from '@/types/person'
 import type { RecommendFilter, RecommendItem } from '@/types/recommend'
@@ -44,22 +42,28 @@ function reasonFor(
 
 function enrichPerson(person: Person, seed: string, locale: Locale): Person {
   const m = getMessages(locale).recommend.snippets
-  const reach = mockReachForPerson(person.id, person.name, seed, 3)
-  const score = 62 + (hash(person.id + seed) % 28)
-  const layer =
-    reach.degree === 1 ? m.layerNear : m.layerHops(reach.degree)
+  const degree = (person.degree ?? 1) as 1 | 2 | 3
+  const pathNames = person.pathNames?.length ? person.pathNames : ['你', person.name]
+  const score = person.matchScore ?? 62 + (hash(person.id + seed) % 28)
+  const layer = degree === 1 ? m.layerNear : m.layerHops(degree)
   const enriched = {
     ...person,
-    degree: reach.degree,
-    pathNames: reach.pathNames,
+    degree,
+    pathNames,
     matchScore: score,
-    matchReason: layer,
+    matchReason: person.matchReason ?? layer,
   }
   return { ...enriched, value: computePersonValue(enriched) }
 }
 
-export function buildRecommendations(userSeed = 'guest', locale: Locale = 'en'): RecommendItem[] {
-  const ordered = [...MOCK_PEOPLE].sort((a, b) => hash(a.id + userSeed) - hash(b.id + userSeed))
+/** 基于真实人脉池生成推荐；无人脉时返回空列表 */
+export function buildRecommendations(
+  people: Person[],
+  userSeed = 'guest',
+  locale: Locale = 'en',
+): RecommendItem[] {
+  if (!people.length) return []
+  const ordered = [...people].sort((a, b) => hash(a.id + userSeed) - hash(b.id + userSeed))
 
   return ordered.slice(0, 12).map((p) => {
     const filter = assignFilter(p.id, userSeed)

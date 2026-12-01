@@ -27,7 +27,7 @@ export const enMessages = {
     failed: 'Search failed',
     flow: {
       parse: 'Parsing intent and network scope…',
-      search: 'Scanning the relationship graph (demo)…',
+      search: 'Scanning the relationship graph…',
       rank: 'Ranking by fit and distance…',
     },
   },
@@ -108,8 +108,8 @@ export const enMessages = {
     share: 'Share',
     shareCopied: 'Card text and link copied',
     shareFailed: 'Could not copy—please copy manually',
-    networkHint:
-      'First- and second-degree ties (demo). Tap someone to view their card on the sphere.',
+    networkHint: 'Your real first- and second-degree ties. Tap someone to view their card on the sphere.',
+    networkEmpty: 'No connections yet. Invite a friend and they’ll appear here and on the sphere.',
     degree: (n: number) => `${n}°`,
     value: 'Value',
     settingsLanguageTitle: 'Display language',

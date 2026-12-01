@@ -6,7 +6,7 @@ import { useLocale } from '@/context/LocaleContext'
 import {
   buildShareText,
   buildUserCardView,
-  buildUserNetwork,
+  peopleToNetworkLinks,
   loadUserCardAsync,
   saveUserCardAsync,
 } from '@/lib/userCard'
@@ -15,6 +15,7 @@ import { LanguagePicker } from '@/components/LanguagePicker'
 import { TagPresetPicker } from '@/components/TagPresetPicker'
 import { UserCardTagGroups } from '@/components/UserCardTagGroups'
 import type { HubTab } from '@/types/profileHub'
+import type { Person } from '@/types/person'
 import type { UserCard } from '@/types/userCard'
 import { formatTotalValue } from '@/types/value'
 import { fetchVibeConfig } from '@/lib/vibeClient'
@@ -24,6 +25,7 @@ import './UserProfileHub.css'
 type UserProfileHubProps = {
   open: boolean
   initialTab: HubTab
+  networkPeople?: Person[]
   onClose: () => void
   onSelectPerson: (personId: string) => void
 }
@@ -65,7 +67,13 @@ function SettingsExtras({ vibePageEnabled, vibeLinkLabel }: { vibePageEnabled: b
   )
 }
 
-export function UserProfileHub({ open, initialTab, onClose, onSelectPerson }: UserProfileHubProps) {
+export function UserProfileHub({
+  open,
+  initialTab,
+  networkPeople = [],
+  onClose,
+  onSelectPerson,
+}: UserProfileHubProps) {
   const { user, updateProfile } = useAuth()
   const { locale, m } = useLocale()
   const [tab, setTab] = useState<HubTab>(initialTab)
@@ -104,7 +112,10 @@ export function UserProfileHub({ open, initialTab, onClose, onSelectPerson }: Us
     return buildUserCardView(user, draft, locale)
   }, [user, draft, locale])
 
-  const network = useMemo(() => (user ? buildUserNetwork(user.id, locale) : []), [user, locale])
+  const network = useMemo(
+    () => (user ? peopleToNetworkLinks(networkPeople, locale) : []),
+    [user, networkPeople, locale],
+  )
 
   const tagLevelName = view ? m.value.tagLevels[view.value.tagLevel] : ''
 
@@ -365,32 +376,36 @@ export function UserProfileHub({ open, initialTab, onClose, onSelectPerson }: Us
                     animate={{ opacity: 1 }}
                   >
                     <p className="profile-hub__list-hint">{m.profile.networkHint}</p>
-                    <ul className="profile-hub__network">
-                      {network.map((link) => (
-                        <li key={link.personId}>
-                          <button
-                            type="button"
-                            className="profile-hub__network-row"
-                            onClick={() => {
-                              onSelectPerson(link.personId)
-                              onClose()
-                            }}
-                          >
-                            <AvatarImage src={link.image} alt={link.name} />
-                            <span className="profile-hub__network-body">
-                              <span className="profile-hub__network-name">{link.name}</span>
-                              <span className="profile-hub__network-role">{link.role}</span>
-                              <span className="profile-hub__network-meta">
-                                {link.relation} · {m.profile.degree(link.degree)}
-                                {link.valueHint != null
-                                  ? ` · ${m.profile.value} ${formatTotalValue(link.valueHint, locale)}`
-                                  : ''}
+                    {network.length === 0 ? (
+                      <p className="profile-hub__list-hint">{m.profile.networkEmpty}</p>
+                    ) : (
+                      <ul className="profile-hub__network">
+                        {network.map((link) => (
+                          <li key={link.personId}>
+                            <button
+                              type="button"
+                              className="profile-hub__network-row"
+                              onClick={() => {
+                                onSelectPerson(link.personId)
+                                onClose()
+                              }}
+                            >
+                              <AvatarImage src={link.image} alt={link.name} />
+                              <span className="profile-hub__network-body">
+                                <span className="profile-hub__network-name">{link.name}</span>
+                                <span className="profile-hub__network-role">{link.role}</span>
+                                <span className="profile-hub__network-meta">
+                                  {link.relation} · {m.profile.degree(link.degree)}
+                                  {link.valueHint != null
+                                    ? ` · ${m.profile.value} ${formatTotalValue(link.valueHint, locale)}`
+                                    : ''}
+                                </span>
                               </span>
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </motion.div>
                 ) : null}
               </>

@@ -114,7 +114,7 @@ export function parseFindIntentLocal(query: string): FindIntent {
           .join('、')}`
       : '',
     keywords.length ? `关键词 ${keywords.slice(0, 4).join('、')}` : '',
-    maxDegree === 1 ? '只看直接好友' : maxDegree === 2 ? '含朋友的朋友' : '含更远人脉（演示）',
+    maxDegree === 1 ? '只看直接好友' : maxDegree === 2 ? '含朋友的朋友' : '含更远人脉',
   ].filter(Boolean)
 
   return {

@@ -118,14 +118,16 @@ export function ImageSphere({
   const radius = SPHERE_RADIUS
   const imageSize = AVATAR_SIZE
 
-  const slotCount = useMemo(
-    () => Math.min(96, Math.max(SPHERE_SLOTS, people.length)),
-    [people.length],
-  )
+  const slotCount = useMemo(() => {
+    if (people.length === 0) return 0
+    if (people.length <= 12) return Math.max(people.length, Math.min(SPHERE_SLOTS, people.length * 3))
+    return Math.min(96, Math.max(SPHERE_SLOTS, people.length))
+  }, [people.length])
 
   const items = useMemo(() => {
+    if (people.length === 0 || slotCount === 0) return []
     const base = randomSphereLayout(slotCount, radius, layoutSeed)
-    return base.map((p, i) => ({ ...p, slot: i, person: people[i % people.length] }))
+    return base.map((p, i) => ({ ...p, slot: i, person: people[i % people.length]! }))
   }, [people, radius, layoutSeed, slotCount])
 
   const bump = useCallback(() => setTick((t) => t + 1), [])

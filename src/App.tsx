@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { AppHeader } from './components/AppHeader'
 import { UserProfileHub } from './components/UserProfileHub'
@@ -10,11 +10,11 @@ import { AgentInput } from './components/AgentInput'
 import { RecommendDock } from './components/RecommendDock'
 import { PhoneAuthPanel } from './components/PhoneAuthPanel'
 import { findPeopleClient } from './api/findPeople'
+import { fetchNetworkPeople } from './api/network'
 import { runMockFlowSteps } from './lib/searchFlow'
 import { buildRecommendations } from './lib/recommendations'
 import { useAuth } from './context/AuthContext'
 import { useLocale } from './context/LocaleContext'
-import { MOCK_PEOPLE } from './data/people'
 import type { FindPeopleResponse, Person, SearchContext, SearchFlowPhase } from './types/person'
 import type { HubTab } from './types/profileHub'
 import './App.css'
@@ -22,7 +22,7 @@ import './App.css'
 function App() {
   const { user } = useAuth()
   const { locale, m } = useLocale()
-  const people = MOCK_PEOPLE
+  const [people, setPeople] = useState<Person[]>([])
   const layoutSeed = 1
   const [highlightIds, setHighlightIds] = useState<ReadonlySet<string>>(new Set())
   const [searchResults, setSearchResults] = useState<FindPeopleResponse | null>(null)
@@ -37,11 +37,29 @@ function App() {
   })
   const [authOpen, setAuthOpen] = useState(false)
 
+  useEffect(() => {
+    if (!user) {
+      setPeople([])
+      return
+    }
+    let active = true
+    void fetchNetworkPeople()
+      .then((list) => {
+        if (active) setPeople(list)
+      })
+      .catch(() => {
+        if (active) setPeople([])
+      })
+    return () => {
+      active = false
+    }
+  }, [user?.id])
+
   const recommendSeed = `${user?.id ?? 'guest'}-${recommendBatch}-${locale}`
 
   const recommendItems = useMemo(
-    () => buildRecommendations(recommendSeed, locale),
-    [recommendSeed, locale],
+    () => buildRecommendations(people, recommendSeed, locale),
+    [people, recommendSeed, locale],
   )
 
   const personOverrides = useMemo(() => {
@@ -87,7 +105,7 @@ function App() {
     })
   }, [])
 
-  const showRecommend = !searchResults && !isSearching
+  const showRecommend = !searchResults && !isSearching && recommendItems.length > 0
 
   return (
     <div className="app">
@@ -102,6 +120,7 @@ function App() {
       <UserProfileHub
         open={profileHub.open && Boolean(user)}
         initialTab={profileHub.tab}
+        networkPeople={people}
         onClose={() => setProfileHub((s) => ({ ...s, open: false }))}
         onSelectPerson={handleRecommendSelect}
       />
@@ -131,6 +150,7 @@ function App() {
         <div className="app-input-stack">
           <RecommendDock
             active={showRecommend}
+            people={people}
             onSelectPerson={handleRecommendSelect}
             recommendSeed={recommendSeed}
             onShuffle={() => setRecommendBatch((n) => n + 1)}

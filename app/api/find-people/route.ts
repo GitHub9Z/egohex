@@ -12,10 +12,10 @@ export async function POST(req: Request) {
       query?: string
       attachmentNames?: string[]
     }
-    const result = await findPeople(body.query ?? '', body.attachmentNames ?? [])
-
     const token = bearerTokenFromRequest(req)
     const user = token ? await getUserByToken(token) : null
+    const result = await findPeople(body.query ?? '', body.attachmentNames ?? [], user?.id ?? null)
+
     void saveSearch({
       userId: user?.id ?? null,
       query: result.query,

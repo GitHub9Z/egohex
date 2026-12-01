@@ -2,7 +2,6 @@ import { Fragment } from 'react'
 import { motion } from 'framer-motion'
 import { useLocale } from '@/context/LocaleContext'
 import { AvatarImage } from './AvatarImage'
-import { MOCK_PEOPLE } from '../data/people'
 import './RelationPathGraph.css'
 
 type RelationPathGraphProps = {
@@ -20,8 +19,6 @@ function isSelf(name: string) {
 
 function imageForNode(name: string, targetImage?: string, isTarget?: boolean): string | null {
   if (isSelf(name)) return null
-  const local = MOCK_PEOPLE.find((p) => p.name === name)
-  if (local) return local.image
   if (isTarget && targetImage) return targetImage
   return `https://api.dicebear.com/9.x/notionists/png?seed=${encodeURIComponent(name)}&size=96&backgroundColor=f5f5f7`
 }

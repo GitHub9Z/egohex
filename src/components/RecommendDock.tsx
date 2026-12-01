@@ -1,9 +1,11 @@
 import { useLocale } from '@/context/LocaleContext'
+import type { Person } from '@/types/person'
 import { RecommendPanel } from './RecommendPanel'
 import './RecommendDock.css'
 
 type RecommendDockProps = {
   active: boolean
+  people: Person[]
   onSelectPerson: (personId: string) => void
   recommendSeed: string
   onShuffle: () => void
@@ -11,18 +13,20 @@ type RecommendDockProps = {
 
 export function RecommendDock({
   active,
+  people,
   onSelectPerson,
   recommendSeed,
   onShuffle,
 }: RecommendDockProps) {
   const { m } = useLocale()
 
-  if (!active) return null
+  if (!active || people.length === 0) return null
 
   return (
     <section className="recommend-strip" aria-label={m.recommend.aria}>
       <RecommendPanel
         layout="strip"
+        people={people}
         recommendSeed={recommendSeed}
         onShuffle={onShuffle}
         onSelectPerson={onSelectPerson}

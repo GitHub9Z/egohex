@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'framer-motion'
 import { fetchInviteMeta } from '@/api/invite'
+import { acceptInvite } from '@/api/network'
 import { fetchPhoneAuthMode, loginWithPhonePassword } from '@/api/auth'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -116,6 +117,11 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
         updatedAt: new Date().toISOString(),
       }
       await saveUserCardAsync(card)
+      try {
+        await acceptInvite(token)
+      } catch {
+        /* 名片已保存；人脉边失败不阻断注册完成 */
+      }
       setStep(6)
     } catch (e) {
       setError(e instanceof Error ? e.message : m.auth.verifyFailed)

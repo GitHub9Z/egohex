@@ -1,4 +1,3 @@
-import { MOCK_PEOPLE } from '@/data/people'
 import type { Person } from '@/types/person'
 import type { UserCard, UserCardView, NetworkLink } from '@/types/userCard'
 import type { UserProfile } from '@/types/auth'
@@ -199,25 +198,24 @@ export function buildShareText(view: UserCardView, locale: Locale = 'en'): strin
     .join('\n')
 }
 
-export function buildUserNetwork(userId: string, locale: Locale = 'en', limit = 14): NetworkLink[] {
+/** 将真实人脉 Person 转为资料中心「我的人脉」列表 */
+export function peopleToNetworkLinks(
+  people: Person[],
+  locale: Locale = 'en',
+  limit = 48,
+): NetworkLink[] {
   const relations = getMessages(locale).networkRelations
-  const h = hash(userId)
-  const picked: NetworkLink[] = []
-  for (let i = 0; i < MOCK_PEOPLE.length && picked.length < limit; i++) {
-    const idx = (h + i * 7) % MOCK_PEOPLE.length
-    const p = MOCK_PEOPLE[idx]!
-    if (p.id === userId) continue
-    const degree = (hash(userId + p.id) % 5) === 0 ? 2 : 1
+  return people.slice(0, limit).map((p) => {
+    const degree = (p.degree === 2 ? 2 : 1) as 1 | 2
     const value = computePersonValue({ ...p, degree })
-    picked.push({
+    return {
       personId: p.id,
       name: p.name,
       role: p.role,
       image: p.image,
-      relation: relations[(h + i) % relations.length]!,
+      relation: relations[hash(p.id) % relations.length]!,
       degree,
       valueHint: value.totalValue,
-    })
-  }
-  return picked.sort((a, b) => a.degree - b.degree)
+    }
+  })
 }

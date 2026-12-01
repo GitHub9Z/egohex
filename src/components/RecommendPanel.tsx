@@ -5,6 +5,7 @@ import {
   filterRecommendations,
   getRecommendFilters,
 } from '@/lib/recommendations'
+import type { Person } from '@/types/person'
 import type { RecommendFilter } from '@/types/recommend'
 import { AvatarImage } from './AvatarImage'
 import './RecommendPanel.css'
@@ -12,6 +13,7 @@ import './RecommendPanel.css'
 type RecommendPanelProps = {
   layout?: 'dock' | 'strip'
   disabled?: boolean
+  people: Person[]
   recommendSeed: string
   onShuffle: () => void
   onSelectPerson: (personId: string) => void
@@ -20,6 +22,7 @@ type RecommendPanelProps = {
 export function RecommendPanel({
   layout = 'strip',
   disabled = false,
+  people,
   recommendSeed,
   onShuffle,
   onSelectPerson,
@@ -30,11 +33,13 @@ export function RecommendPanel({
   const filters = useMemo(() => getRecommendFilters(locale), [locale])
 
   const allItems = useMemo(
-    () => buildRecommendations(recommendSeed, locale),
-    [recommendSeed, locale],
+    () => buildRecommendations(people, recommendSeed, locale),
+    [people, recommendSeed, locale],
   )
 
   const visible = useMemo(() => filterRecommendations(allItems, filter), [allItems, filter])
+
+  if (allItems.length === 0) return null
 
   return (
     <section

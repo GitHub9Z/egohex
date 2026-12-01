@@ -1,23 +1,27 @@
-import { mockFindPeople } from '@/lib/rankPeople'
+import { listNetworkPeople } from '@server/network/people'
+import { rankPeopleInPool } from '@/lib/rankPeople'
 import type { FindPeopleResponse } from '@/types/person'
-import { MOCK_PEOPLE } from '@/data/people'
 
-/** 演示环境：API 与前端一致，全部为 mock（含「全网检索」阶段文案） */
+/** 在登录用户的真实人脉中检索；未登录或无人脉时返回空结果 */
 export async function findPeople(
   query: string,
   attachmentNames: string[] = [],
+  userId: string | null = null,
 ): Promise<FindPeopleResponse> {
   const trimmed = query.trim()
+  const pool = userId ? await listNetworkPeople(userId) : []
+
   if (!trimmed) {
     return {
-      people: MOCK_PEOPLE.map((p) => ({ ...p, source: 'mock' as const })),
+      people: pool,
       matchedIds: [],
       query: trimmed,
-      source: 'mock',
+      source: 'local',
       message: '请输入检索描述',
+      summary: pool.length ? `当前人脉 ${pool.length} 人` : '暂无人脉，可先邀请好友加入',
     }
   }
 
-  await new Promise((r) => setTimeout(r, 280))
-  return mockFindPeople(trimmed, attachmentNames)
+  await new Promise((r) => setTimeout(r, 180))
+  return rankPeopleInPool(pool, trimmed, attachmentNames)
 }

@@ -1,6 +1,4 @@
-import { MOCK_PEOPLE } from '../data/people'
 import { parseFindIntentLocal } from './findIntent'
-import { mockReachForPerson } from './mockReach'
 import { withPersonValue } from './personValue'
 import type { FindPeopleResponse, Person } from '../types/person'
 
@@ -36,7 +34,7 @@ function scorePerson(
   labels: string[],
   degree: number,
 ) {
-  const hay = `${person.name} ${person.role} ${person.bio}`.toLowerCase()
+  const hay = `${person.name} ${person.role} ${person.bio} ${(person.highlights ?? []).join(' ')}`.toLowerCase()
   let score = 38
 
   for (const t of intentTags) {
@@ -57,56 +55,65 @@ function scorePerson(
   return Math.min(97, score)
 }
 
-function mockWebExtras(query: string, count = 2): Person[] {
-  const h = hashQuery(query)
-  return Array.from({ length: count }, (_, i) => {
-    const id = `web-mock-${h}-${i}`
-    const name = i === 0 ? '公开线索 · 沈予川' : '公开线索 · Mira Okada'
-    return {
-      id,
-      name,
-      role: '公开资料（演示）',
-      bio: `来自网络检索的演示条目，与「${query.slice(0, 20)}${query.length > 20 ? '…' : ''}」语义相关。`,
-      image: `https://api.dicebear.com/9.x/notionists/png?seed=${encodeURIComponent(id)}&size=128&backgroundColor=f5f5f7`,
-      url: `https://example.com/profile/${id}`,
-      source: 'mock' as const,
-    }
-  })
+function reachOf(person: Person): { degree: 1 | 2 | 3; pathNames: string[] } {
+  const degree = (person.degree ?? 1) as 1 | 2 | 3
+  const pathNames = person.pathNames?.length ? person.pathNames : ['你', person.name]
+  return { degree, pathNames }
 }
 
-/** 全流程 mock：意图 → 人脉度数与路径 → 打分排序 → 球面高亮（理念同 egomax，无真实外网） */
-export function mockFindPeople(query: string, attachmentNames: string[] = []): FindPeopleResponse {
+/** 在真实人脉池中按意图打分排序 */
+export function rankPeopleInPool(
+  pool: Person[],
+  query: string,
+  attachmentNames: string[] = [],
+): FindPeopleResponse {
   const trimmed = query.trim()
   const intent = parseFindIntentLocal(trimmed)
   const intentHay = [...intent.keywords, ...intent.tags, ...intent.cities, ...intent.occupations]
 
-  const pool = [...MOCK_PEOPLE, ...mockWebExtras(trimmed, /全网|公开|linkedin/i.test(trimmed) ? 2 : 0)]
+  if (pool.length === 0) {
+    const attachNote =
+      attachmentNames.length > 0
+        ? `已参考附件 ${attachmentNames.slice(0, 2).join('、')}${attachmentNames.length > 2 ? ' 等' : ''}。`
+        : ''
+    return {
+      people: [],
+      matchedIds: [],
+      query: trimmed,
+      source: 'local',
+      intent: intent.summary,
+      summary: `${attachNote}人脉为空，邀请好友加入后即可检索。`,
+      message: '暂无人脉可检索',
+    }
+  }
 
-  const scored = pool.map((p) => {
-    const labels: string[] = []
-    const reach = mockReachForPerson(p.id, p.name, trimmed, intent.maxDegree)
-    if (reach.degree > intent.maxDegree) {
+  const scored = pool
+    .map((p) => {
+      const labels: string[] = []
+      const reach = reachOf(p)
+      if (reach.degree > intent.maxDegree) {
+        return {
+          ...p,
+          source: 'local' as const,
+          matchScore: 0,
+          degree: reach.degree,
+          pathNames: reach.pathNames,
+          matchReason: '',
+        }
+      }
+      const raw = scorePerson(p, trimmed, intentHay, labels, reach.degree)
+      const jitter = (hashQuery(p.id + trimmed) % 9) - 4
+      const matchScore = Math.max(0, Math.min(97, raw + jitter))
       return {
         ...p,
-        source: 'mock' as const,
-        matchScore: 0,
+        source: 'local' as const,
+        matchScore,
         degree: reach.degree,
         pathNames: reach.pathNames,
-        matchReason: '',
+        matchReason: matchScore > 0 ? buildReason(labels, matchScore, reach.degree) : '',
       }
-    }
-    const raw = scorePerson(p, trimmed, intentHay, labels, reach.degree)
-    const jitter = (hashQuery(p.id + trimmed) % 9) - 4
-    const matchScore = Math.max(0, Math.min(97, raw + jitter))
-    return {
-      ...p,
-      source: 'mock' as const,
-      matchScore,
-      degree: reach.degree,
-      pathNames: reach.pathNames,
-      matchReason: matchScore > 0 ? buildReason(labels, matchScore, reach.degree) : '',
-    }
-  }).sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0))
+    })
+    .sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0))
 
   let matches = scored.filter((p) => (p.matchScore ?? 0) >= 58 && (p.degree ?? 3) <= intent.maxDegree)
   if (matches.length === 0) {
@@ -115,7 +122,7 @@ export function mockFindPeople(query: string, attachmentNames: string[] = []): F
       .slice(0, 5)
       .map((p, i) => ({
         ...p,
-        matchScore: 72 - i * 4,
+        matchScore: Math.max(40, 72 - i * 4),
         matchReason: buildReason(intent.tags.slice(0, 1), 72 - i * 4, p.degree ?? 2),
       }))
   } else {
@@ -140,9 +147,9 @@ export function mockFindPeople(query: string, attachmentNames: string[] = []): F
     people,
     matchedIds,
     query: trimmed,
-    source: 'mock',
+    source: 'local',
     intent: intentLine,
-    summary: `${attachNote}在 ${intent.maxDegree} 度人脉内找到 ${matches.length} 位匹配（演示数据）。仅显示关系层数，同意后可见引荐路径。`,
+    summary: `${attachNote}在 ${intent.maxDegree} 度人脉内找到 ${matches.length} 位匹配。仅显示关系层数，同意后可见引荐路径。`,
     message: `匹配完成 · ${matches.length} 位 · ${intent.maxDegree} 度内`,
   }
 }
@@ -153,8 +160,11 @@ export function attachScores(people: Person[], query: string): Person[] {
   return people.map((p, i) => {
     if (p.matchScore != null) return p
     const labels: string[] = []
-    const reach = mockReachForPerson(p.id, p.name, query, intent.maxDegree)
-    const matchScore = Math.max(55, Math.min(92, scorePerson(p, query, intentHay, labels, reach.degree) - i))
+    const reach = reachOf(p)
+    const matchScore = Math.max(
+      55,
+      Math.min(92, scorePerson(p, query, intentHay, labels, reach.degree) - i),
+    )
     return withPersonValue({
       ...p,
       matchScore,

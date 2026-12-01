@@ -19,6 +19,7 @@ out
 !.env.example
 server/data/accounts.json
 server/data/invites.json
+server/data/connections.json
 .deploy/
 egohex.com_nginx.zip
 egohex.com_nginx/

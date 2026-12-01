@@ -27,7 +27,7 @@ export const zhMessages = {
     failed: '检索失败',
     flow: {
       parse: '解析找人意图与人脉范围…',
-      search: '在关系图谱中检索（演示）…',
+      search: '在关系图谱中检索…',
       rank: '按匹配度与距离排序…',
     },
   },
@@ -108,7 +108,8 @@ export const zhMessages = {
     share: '分享',
     shareCopied: '已复制名片文案与链接',
     shareFailed: '无法写入剪贴板，请手动复制',
-    networkHint: '一度与二层关系（演示数据），点按可在球面上查看对方名片。',
+    networkHint: '一度与二度真实人脉，点按可在球面上查看对方名片。',
+    networkEmpty: '还没有人脉。邀请好友加入后，对方会出现在这里与球面上。',
     degree: (n: number) => `${n} 度`,
     value: '价值',
     settingsLanguageTitle: '界面语言',

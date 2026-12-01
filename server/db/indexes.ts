@@ -9,4 +9,7 @@ export async function ensureDbIndexes(db: Db) {
   await db.collection('user_cards').createIndex({ userId: 1 }, { unique: true })
   await db.collection('searches').createIndex({ userId: 1, createdAt: -1 })
   await db.collection('invites').createIndex({ token: 1 }, { unique: true })
+  await db.collection('connections').createIndex({ userLow: 1, userHigh: 1 }, { unique: true })
+  await db.collection('connections').createIndex({ userLow: 1 })
+  await db.collection('connections').createIndex({ userHigh: 1 })
 }
