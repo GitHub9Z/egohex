@@ -19,7 +19,7 @@ import { mongoEnabledClient } from '@/lib/runtimeFlags'
 
 const CARDS_KEY = 'egohex.user.cards'
 
-export const useServerProfile = () => mongoEnabledClient()
+export const isServerProfileEnabled = () => mongoEnabledClient()
 
 
 function hash(s: string) {
@@ -90,7 +90,7 @@ function normalizeStoredCard(raw: StoredUserCard, user: UserProfile, locale: Loc
 }
 
 export async function loadUserCardAsync(user: UserProfile, locale: Locale = 'en'): Promise<UserCard> {
-  if (useServerProfile()) {
+  if (isServerProfileEnabled()) {
     try {
       const remote = await fetchUserCardRemote()
       if (remote) {
@@ -111,7 +111,7 @@ export function loadUserCard(user: UserProfile, locale: Locale = 'en'): UserCard
 }
 
 export async function saveUserCardAsync(card: UserCard): Promise<UserCard> {
-  if (useServerProfile()) {
+  if (isServerProfileEnabled()) {
     return saveUserCardRemote(card)
   }
   return saveUserCard(card)

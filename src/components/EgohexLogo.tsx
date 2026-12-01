@@ -19,7 +19,7 @@ export function EgohexLogo({ size = 28, className, title = 'EgoHex' }: EgohexLog
       aria-label={title}
     >
       <title>{title}</title>
-      <path fill="#eab308" d={LOGO_PATH} />
+      <path fill="#2563eb" d={LOGO_PATH} />
     </svg>
   )
 }
