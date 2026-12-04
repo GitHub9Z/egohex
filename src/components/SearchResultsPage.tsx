@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
+import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
+import { useNetworkPurchase } from '@/hooks/useNetworkPurchase'
+import { canOfferNetworkPurchase } from '@/lib/networkPurchaseUi'
 import type { FindPeopleResponse, Person } from '@/types/person'
 import { AvatarImage } from './AvatarImage'
 import { PersonSpotlightCard } from './PersonSpotlightCard'
@@ -9,12 +12,24 @@ import './SearchResultsPage.css'
 type SearchResultsPageProps = {
   result: FindPeopleResponse
   onClose: () => void
+  onRequireAuth?: () => void
+  onNetworkRefresh?: () => void
+  dmEligibleIds?: ReadonlySet<string>
+  onOpenDm?: (peerId: string) => void
 }
 
-export function SearchResultsPage({ result, onClose }: SearchResultsPageProps) {
+export function SearchResultsPage({
+  result,
+  onClose,
+  onRequireAuth,
+  onNetworkRefresh,
+  dmEligibleIds,
+  onOpenDm,
+}: SearchResultsPageProps) {
   const { m } = useLocale()
+  const { user } = useAuth()
   const [selected, setSelected] = useState<Person | null>(null)
-  const [introState, setIntroState] = useState<'idle' | 'pending' | 'approved'>('idle')
+  const purchase = useNetworkPurchase(selected, user?.id, onNetworkRefresh)
 
   const matches = useMemo(() => {
     const byId = new Map(result.people.map((p) => [p.id, p]))
@@ -22,16 +37,6 @@ export function SearchResultsPage({ result, onClose }: SearchResultsPageProps) {
       .map((id) => byId.get(id))
       .filter((p): p is Person => Boolean(p))
   }, [result])
-
-  useEffect(() => {
-    setIntroState('idle')
-  }, [selected?.id])
-
-  useEffect(() => {
-    if (introState !== 'pending') return
-    const timer = window.setTimeout(() => setIntroState('approved'), 1600)
-    return () => window.clearTimeout(timer)
-  }, [introState])
 
   return (
     <motion.div
@@ -117,9 +122,35 @@ export function SearchResultsPage({ result, onClose }: SearchResultsPageProps) {
           >
             <PersonSpotlightCard
               person={selected}
-              introState={introState}
-              onRequestIntro={() => setIntroState('pending')}
               onClose={() => setSelected(null)}
+              dmAvailable={Boolean(
+                (selected.canDm || dmEligibleIds?.has(selected.id) || purchase.completed) &&
+                  onOpenDm,
+              )}
+              onOpenDm={
+                onOpenDm
+                  ? () => {
+                      onOpenDm(selected.id)
+                      setSelected(null)
+                    }
+                  : undefined
+              }
+              purchase={
+                canOfferNetworkPurchase(selected, user?.id)
+                  ? {
+                      offer: true,
+                      needLogin: !user,
+                      quote: purchase.quote,
+                      loading: purchase.loading,
+                      paying: purchase.paying,
+                      error: purchase.error,
+                      completed: purchase.completed,
+                      pathNames: purchase.pathNames,
+                      onPay: () => void purchase.pay(),
+                      onNeedLogin: onRequireAuth,
+                    }
+                  : undefined
+              }
             />
           </motion.div>
         ) : null}

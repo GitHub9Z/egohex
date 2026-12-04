@@ -38,7 +38,7 @@
   min-height: 0;
   max-height: var(--sphere-cap);
   overflow: hidden;
-  isolation: isolate;
+  /* 勿 isolate：否则内部 fixed 详情弹窗无法盖过下方推荐条 */
 }
 
 .app-sphere-slot .image-sphere-section {
@@ -64,6 +64,8 @@
 }
 
 .app-input-stack {
+  position: relative;
+  z-index: 1;
   flex-shrink: 0;
   width: 100%;
   display: flex;

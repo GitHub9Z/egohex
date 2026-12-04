@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
+import { useAuth } from '@/context/AuthContext'
+import { useNetworkPurchase } from '@/hooks/useNetworkPurchase'
+import { canOfferNetworkPurchase } from '@/lib/networkPurchaseUi'
 import type { Person } from '../types/person'
 import { randomSphereLayout } from '../lib/sphereLayout'
 import { withPersonValue } from '../lib/personValue'
@@ -27,6 +30,8 @@ function smoothstep(edge0: number, edge1: number, x: number) {
 
 type ImageSphereProps = {
   people: Person[]
+  /** 无障碍：说明球面为示意展示 */
+  ariaLabel?: string
   autoRotate?: boolean
   layoutSeed?: number
   highlightIds?: ReadonlySet<string>
@@ -35,6 +40,10 @@ type ImageSphereProps = {
   openPersonId?: string | null
   onOpenPersonConsumed?: () => void
   personOverrides?: ReadonlyMap<string, Person>
+  dmEligibleIds?: ReadonlySet<string>
+  onOpenDm?: (peerId: string) => void
+  onNetworkRefresh?: () => void
+  onRequireAuth?: () => void
 }
 
 const SPHERE_SLOTS = 72
@@ -51,6 +60,7 @@ const HEMISPHERE_FADE = 28
 
 export function ImageSphere({
   people,
+  ariaLabel = '示意人脉球',
   autoRotate = true,
   layoutSeed = 1,
   highlightIds,
@@ -58,7 +68,12 @@ export function ImageSphere({
   openPersonId = null,
   onOpenPersonConsumed,
   personOverrides,
+  dmEligibleIds,
+  onOpenDm,
+  onNetworkRefresh,
+  onRequireAuth,
 }: ImageSphereProps) {
+  const { user } = useAuth()
   const containerRef = useRef<HTMLDivElement>(null)
   const rotX = useRef(0)
   const rotY = useRef(0)
@@ -71,18 +86,9 @@ export function ImageSphere({
   const [, setTick] = useState(0)
   const [selected, setSelected] = useState<Person | null>(null)
   const [hoveredSlot, setHoveredSlot] = useState<number | null>(null)
-  const [introState, setIntroState] = useState<'idle' | 'pending' | 'approved'>('idle')
   const [fitScale, setFitScale] = useState(1)
 
-  useEffect(() => {
-    setIntroState('idle')
-  }, [selected?.id])
-
-  useEffect(() => {
-    if (introState !== 'pending') return
-    const timer = window.setTimeout(() => setIntroState('approved'), 1600)
-    return () => window.clearTimeout(timer)
-  }, [introState])
+  const purchase = useNetworkPurchase(selected, user?.id, onNetworkRefresh)
 
   useEffect(() => {
     const el = containerRef.current
@@ -111,9 +117,14 @@ export function ImageSphere({
   useEffect(() => {
     if (!openPersonId) return
     const base = people.find((p) => p.id === openPersonId)
-    if (base) setSelected(resolvePerson(base))
+    const override = personOverrides?.get(openPersonId)
+    if (base) {
+      setSelected(resolvePerson(base))
+    } else if (override) {
+      setSelected(withPersonValue(override))
+    }
     onOpenPersonConsumed?.()
-  }, [openPersonId, people, onOpenPersonConsumed, resolvePerson])
+  }, [openPersonId, people, personOverrides, onOpenPersonConsumed, resolvePerson])
 
   const radius = SPHERE_RADIUS
   const imageSize = AVATAR_SIZE
@@ -204,7 +215,10 @@ export function ImageSphere({
   projected.sort((a, b) => a.z - b.z)
 
   return (
-    <section className={`image-sphere-section${dimmed ? ' is-searching' : ''}`}>
+    <section
+      className={`image-sphere-section${dimmed ? ' is-searching' : ''}`}
+      aria-label={ariaLabel}
+    >
       <div
         ref={containerRef}
         className="sphere-stage"
@@ -257,9 +271,37 @@ export function ImageSphere({
           >
             <PersonSpotlightCard
               person={selected}
-              introState={introState}
-              onRequestIntro={() => setIntroState('pending')}
               onClose={() => setSelected(null)}
+              dmAvailable={Boolean(
+                (selected.canDm ||
+                  dmEligibleIds?.has(selected.id) ||
+                  purchase.completed) &&
+                  onOpenDm,
+              )}
+              onOpenDm={
+                onOpenDm
+                  ? () => {
+                      onOpenDm(selected.id)
+                      setSelected(null)
+                    }
+                  : undefined
+              }
+              purchase={
+                canOfferNetworkPurchase(selected, user?.id)
+                  ? {
+                      offer: true,
+                      needLogin: !user,
+                      quote: purchase.quote,
+                      loading: purchase.loading,
+                      paying: purchase.paying,
+                      error: purchase.error,
+                      completed: purchase.completed,
+                      pathNames: purchase.pathNames,
+                      onPay: () => void purchase.pay(),
+                      onNeedLogin: onRequireAuth,
+                    }
+                  : undefined
+              }
             />
           </motion.div>
         )}

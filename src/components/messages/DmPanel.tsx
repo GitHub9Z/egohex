@@ -1,0 +1,468 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { ArrowUp, ChevronLeft } from 'lucide-react'
+import { fetchDmThread, fetchDmThreads, sendDmMessage } from '@/api/messages'
+import { AvatarImage } from '@/components/AvatarImage'
+import { useAuth } from '@/context/AuthContext'
+import { useLocale } from '@/context/LocaleContext'
+import { DmChatHeadSkeleton, DmInboxSkeleton, DmThreadSkeleton } from '@/components/messages/DmSkeletons'
+import type { DmMessage, DmThread } from '@/types/messages'
+import './DmPanel.css'
+
+function isOptimisticId(id: string) {
+  return id.startsWith('opt-')
+}
+
+const DM_TYPING_DELAY_MS = 450
+
+function mergeThreadMessages(server: DmMessage[], prev: DmMessage[]) {
+  const pending = prev.filter((m) => isOptimisticId(m.id))
+  if (pending.length === 0) return server
+  return [...server, ...pending].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+}
+
+type DmPanelProps = {
+  activePeerId: string | null
+  onActivePeerChange: (peerId: string | null) => void
+}
+
+function formatClock(iso: string, locale: string) {
+  try {
+    return new Date(iso).toLocaleTimeString(locale === 'zh' ? 'zh-CN' : 'en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  } catch {
+    return ''
+  }
+}
+
+function dayKey(iso: string) {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+}
+
+function formatDaySeparator(iso: string, locale: string, labels: { today: string; yesterday: string }) {
+  const d = new Date(iso)
+  const now = new Date()
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const startThat = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  const diff = (startToday.getTime() - startThat.getTime()) / 86400000
+  if (diff === 0) return labels.today
+  if (diff === 1) return labels.yesterday
+  return d.toLocaleDateString(locale === 'zh' ? 'zh-CN' : 'en-US', {
+    month: 'short',
+    day: 'numeric',
+    weekday: 'short',
+  })
+}
+
+export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
+  const { user } = useAuth()
+  const { locale, m } = useLocale()
+  const dm = m.messages
+
+  const [threads, setThreads] = useState<DmThread[]>([])
+  const [messages, setMessages] = useState<DmMessage[]>([])
+  const [peerName, setPeerName] = useState('')
+  const [peerImage, setPeerImage] = useState('')
+  const [peerRole, setPeerRole] = useState('')
+  const [input, setInput] = useState('')
+  const [loadingInbox, setLoadingInbox] = useState(true)
+  const [loadingThread, setLoadingThread] = useState(false)
+  const [peerTyping, setPeerTyping] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const feedRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const aiReplyPendingRef = useRef(0)
+
+  const finishAiReplyWait = useCallback(() => {
+    if (aiReplyPendingRef.current > 0) aiReplyPendingRef.current -= 1
+    if (aiReplyPendingRef.current <= 0) {
+      aiReplyPendingRef.current = 0
+      setPeerTyping(false)
+    }
+  }, [])
+
+  const startAiReplyWait = useCallback(() => {
+    aiReplyPendingRef.current += 1
+    setPeerTyping(true)
+  }, [])
+
+  const loadInbox = useCallback(() => {
+    setLoadingInbox(true)
+    void fetchDmThreads()
+      .then(setThreads)
+      .catch((e) => setError(e instanceof Error ? e.message : dm.loadFailed))
+      .finally(() => setLoadingInbox(false))
+  }, [dm.loadFailed])
+
+  const loadThread = useCallback(
+    (peerId: string, silent = false) => {
+      if (!silent) setLoadingThread(true)
+      setError(null)
+      void fetchDmThread(peerId)
+        .then(({ peer, messages: list }) => {
+          setPeerName(peer.name)
+          setPeerImage(peer.image)
+          setPeerRole(peer.role)
+          setMessages((prev) => mergeThreadMessages(list, prev))
+          loadInbox()
+        })
+        .catch((e) => setError(e instanceof Error ? e.message : dm.loadFailed))
+        .finally(() => {
+          if (!silent) setLoadingThread(false)
+          if (!silent) setPeerTyping(false)
+        })
+    },
+    [dm.loadFailed, loadInbox],
+  )
+
+  useEffect(() => {
+    if (!user) return
+    loadInbox()
+  }, [user, loadInbox])
+
+  useEffect(() => {
+    if (!activePeerId) {
+      setMessages([])
+      aiReplyPendingRef.current = 0
+      setPeerTyping(false)
+      return
+    }
+    loadThread(activePeerId)
+    const poll = window.setInterval(() => loadThread(activePeerId, true), 12_000)
+    return () => window.clearInterval(poll)
+  }, [activePeerId, loadThread])
+
+  useEffect(() => {
+    if (activePeerId) inputRef.current?.focus()
+  }, [activePeerId])
+
+  useEffect(() => {
+    const el = feedRef.current
+    if (!el) return
+    el.scrollTop = el.scrollHeight
+  }, [messages, loadingThread, peerTyping])
+
+  const timeline = useMemo(() => {
+    const items: ({ kind: 'day'; key: string; label: string } | { kind: 'msg'; msg: DmMessage })[] = []
+    let lastDay = ''
+    for (const msg of messages) {
+      const dk = dayKey(msg.createdAt)
+      if (dk !== lastDay) {
+        lastDay = dk
+        items.push({
+          kind: 'day',
+          key: dk,
+          label: formatDaySeparator(msg.createdAt, locale, { today: dm.today, yesterday: dm.yesterday }),
+        })
+      }
+      items.push({ kind: 'msg', msg })
+    }
+    return items
+  }, [messages, locale, dm.today, dm.yesterday])
+
+  const handleSend = () => {
+    if (!activePeerId || !input.trim() || !user) return
+    const text = input.trim()
+    const optId = `opt-${Date.now()}`
+    const optimistic: DmMessage = {
+      id: optId,
+      senderId: user.id,
+      body: text,
+      createdAt: new Date().toISOString(),
+    }
+
+    setError(null)
+    setInput('')
+    setMessages((prev) => [...prev, optimistic])
+    let typingShown = false
+    const typingTimer = window.setTimeout(() => {
+      typingShown = true
+      startAiReplyWait()
+    }, DM_TYPING_DELAY_MS)
+
+    void sendDmMessage(activePeerId, text)
+      .then(({ message, reply }) => {
+        setMessages((prev) => {
+          const base = prev.filter((m) => m.id !== optId)
+          return reply ? [...base, message, reply] : [...base, message]
+        })
+        loadInbox()
+      })
+      .catch((e) => {
+        setMessages((prev) => prev.filter((m) => m.id !== optId))
+        setError(e instanceof Error ? e.message : dm.sendFailed)
+      })
+      .finally(() => {
+        window.clearTimeout(typingTimer)
+        if (typingShown) finishAiReplyWait()
+      })
+  }
+
+  const activeThread = threads.find((t) => t.peerId === activePeerId)
+
+  return (
+    <div className={`dm-shell${activePeerId ? ' dm-shell--detail' : ''}`}>
+      <aside className="dm-inbox" aria-label={dm.inboxAria}>
+        <div className="dm-inbox__head">
+          <p className="dm-inbox__title">{dm.inboxTitle}</p>
+          <p className="dm-inbox__hint">{dm.inboxHint}</p>
+        </div>
+        {error && !activePeerId ? (
+          <p className="dm-panel__error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        {loadingInbox ? <DmInboxSkeleton /> : null}
+        {!loadingInbox && threads.length === 0 ? (
+          <div className="dm-inbox__empty" role="status">
+            <p className="dm-inbox__empty-title">{dm.emptyTitle}</p>
+            <p className="dm-inbox__empty-lead">{dm.emptyLead}</p>
+          </div>
+        ) : (
+          <ul className="dm-inbox__list">
+            {threads.map((t) => {
+              const active = t.peerId === activePeerId
+              return (
+                <li key={t.peerId}>
+                  <button
+                    type="button"
+                    className={`dm-inbox__row${active ? ' is-active' : ''}`}
+                    onClick={() => onActivePeerChange(t.peerId)}
+                  >
+                    <span className="dm-inbox__avatar-wrap">
+                      <AvatarImage src={t.image} alt="" className="dm-inbox__avatar" />
+                      {t.unreadCount > 0 ? <span className="dm-inbox__dot" aria-hidden /> : null}
+                    </span>
+                    <span className="dm-inbox__row-body">
+                      <span className="dm-inbox__row-top">
+                        <span className="dm-inbox__name">{t.name}</span>
+                        {t.lastAt ? (
+                          <span className="dm-inbox__time">{formatClock(t.lastAt, locale)}</span>
+                        ) : null}
+                      </span>
+                      <span className="dm-inbox__preview">{t.lastBody || dm.noMessagesYet}</span>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </aside>
+
+      <main className={`dm-chat${activePeerId ? ' dm-chat--open' : ''}`}>
+        {!activePeerId ? (
+          <div className="dm-chat__placeholder dm-chat__placeholder--desktop">
+            <MessageBubbleIcon />
+            <p className="dm-chat__placeholder-title">{dm.selectConversation}</p>
+            <p className="dm-chat__placeholder-lead">{dm.selectConversationLead}</p>
+          </div>
+        ) : (
+          <>
+            <header className="dm-chat__head">
+              <button
+                type="button"
+                className="dm-chat__back"
+                aria-label={dm.back}
+                onClick={() => onActivePeerChange(null)}
+              >
+                <ChevronLeft size={20} strokeWidth={2} aria-hidden />
+              </button>
+              {loadingThread && messages.length === 0 ? (
+                <DmChatHeadSkeleton />
+              ) : (
+                <>
+                  <AvatarImage src={peerImage} alt="" className="dm-chat__head-avatar" />
+                  <span className="dm-chat__head-text">
+                    <span className="dm-chat__head-name">{peerName}</span>
+                    {peerRole ? <span className="dm-chat__head-role">{peerRole}</span> : null}
+                  </span>
+                </>
+              )}
+            </header>
+
+            <div className="dm-chat__feed" ref={feedRef} aria-live="polite">
+              {loadingThread && messages.length === 0 ? <DmThreadSkeleton /> : null}
+              {timeline.map((item) =>
+                item.kind === 'day' ? (
+                  <DaySeparator key={item.key} label={item.label} />
+                ) : (
+                  <Bubble
+                    key={item.msg.id}
+                    msg={item.msg}
+                    mine={item.msg.senderId === user?.id}
+                    peerImage={peerImage}
+                    peerName={peerName}
+                    clock={formatClock(item.msg.createdAt, locale)}
+                    iso={item.msg.createdAt}
+                  />
+                ),
+              )}
+              {peerTyping ? (
+                <div className="dm-bubble dm-bubble--theirs dm-bubble--typing" aria-live="polite">
+                  <AvatarImage src={peerImage} alt="" className="dm-bubble__avatar" />
+                  <span className="dm-typing">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                </div>
+              ) : null}
+            </div>
+
+            {error ? (
+              <p className="dm-panel__error dm-chat__error" role="alert">
+                {error}
+              </p>
+            ) : null}
+
+            <ComposerBar
+              input={input}
+              setInput={setInput}
+              onSend={handleSend}
+              placeholder={activeThread?.lastBody ? dm.inputPlaceholder : dm.inputPlaceholderCold(peerName)}
+              sendAria={dm.sendAria}
+              inputRef={inputRef}
+            />
+          </>
+        )}
+      </main>
+    </div>
+  )
+}
+
+function DaySeparator({ label }: { label: string }) {
+  return (
+    <div className="dm-chat__day" role="separator">
+      <span>{label}</span>
+    </div>
+  )
+}
+
+function Bubble({
+  msg,
+  mine,
+  peerImage,
+  peerName,
+  clock,
+  iso,
+}: {
+  msg: DmMessage
+  mine: boolean
+  peerImage: string
+  peerName: string
+  clock: string
+  iso: string
+}) {
+  return (
+    <div className={`dm-bubble-row${mine ? ' dm-bubble-row--mine' : ''}`}>
+      {!mine ? <AvatarImage src={peerImage} alt="" className="dm-bubble__avatar" /> : <span className="dm-bubble__avatar-spacer" />}
+      <ChatBubbleBody mine={mine} clock={clock} iso={iso} body={msg.body} label={mine ? undefined : peerName} />
+    </div>
+  )
+}
+
+function ChatBubbleBody({
+  mine,
+  body,
+  clock,
+  iso,
+  label,
+}: {
+  mine: boolean
+  body: string
+  clock: string
+  iso: string
+  label?: string
+}) {
+  return (
+    <div className={`dm-bubble${mine ? ' dm-bubble--mine' : ' dm-bubble--theirs'}`}>
+      <p className="dm-bubble__text">{body}</p>
+      <time className="dm-bubble__time" dateTime={iso}>
+        {clock}
+      </time>
+      {label ? <span className="dm-bubble__sr-only">{label}</span> : null}
+    </div>
+  )
+}
+
+function ComposerBar({
+  input,
+  setInput,
+  onSend,
+  placeholder,
+  sendAria,
+  inputRef,
+}: {
+  input: string
+  setInput: (v: string) => void
+  onSend: () => void
+  placeholder: string
+  sendAria: string
+  inputRef: RefObject<HTMLTextAreaElement | null>
+}) {
+  const { m } = useLocale()
+  return (
+    <div className="dm-composer">
+      <ComposerInput inputRef={inputRef} input={input} setInput={setInput} placeholder={placeholder} onSend={onSend} />
+      <button
+        type="button"
+        className="dm-composer__send"
+        disabled={!input.trim()}
+        aria-label={sendAria}
+        title={m.messages.send}
+        onClick={onSend}
+      >
+        <ArrowUp size={18} strokeWidth={2.25} aria-hidden />
+      </button>
+    </div>
+  )
+}
+
+function ComposerInput({
+  inputRef,
+  input,
+  setInput,
+  placeholder,
+  onSend,
+}: {
+  inputRef: RefObject<HTMLTextAreaElement | null>
+  input: string
+  setInput: (v: string) => void
+  placeholder: string
+  onSend: () => void
+}) {
+  return (
+    <textarea
+      ref={inputRef}
+      className="dm-composer__input"
+      rows={1}
+      value={input}
+      onChange={(e) => setInput(e.target.value)}
+      placeholder={placeholder}
+      maxLength={2000}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault()
+          onSend()
+        }
+      }}
+    />
+  )
+}
+
+function MessageBubbleIcon() {
+  return (
+    <svg className="dm-chat__placeholder-icon" width="40" height="40" viewBox="0 0 40 40" aria-hidden>
+      <path
+        fill="currentColor"
+        fillOpacity="0.12"
+        d="M8 10a4 4 0 0 1 4-4h16a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4h-9.8L12 32v-4H12a4 4 0 0 1-4-4V10Z"
+      />
+    </svg>
+  )
+}

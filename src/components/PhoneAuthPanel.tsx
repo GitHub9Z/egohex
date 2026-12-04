@@ -3,12 +3,14 @@ import { useEffect, useState } from 'react'
 import { fetchPhoneAuthMode, loginWithPhonePassword } from '@/api/auth'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
-import type { PhoneAuthMode } from '@/types/auth'
+import type { PhoneAuthMode, PhoneAuthResult } from '@/types/auth'
 import './PhoneAuthPanel.css'
 
 type PhoneAuthPanelProps = {
   open: boolean
   onClose: () => void
+  /** 注册成功（需完善名片） */
+  onRegistered?: (result: PhoneAuthResult) => void
 }
 
 type Step = 'phone' | 'password'
@@ -17,7 +19,7 @@ function phoneDigits(raw: string) {
   return raw.replace(/\D/g, '')
 }
 
-export function PhoneAuthPanel({ open, onClose }: PhoneAuthPanelProps) {
+export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelProps) {
   const { login } = useAuth()
   const { m } = useLocale()
   const [step, setStep] = useState<Step>('phone')
@@ -61,6 +63,7 @@ export function PhoneAuthPanel({ open, onClose }: PhoneAuthPanelProps) {
       const result = await loginWithPhonePassword(phone, password)
       login(result)
       onClose()
+      if (result.isNewUser) onRegistered?.(result)
     } catch (e) {
       setError(e instanceof Error ? e.message : m.auth.verifyFailed)
     } finally {

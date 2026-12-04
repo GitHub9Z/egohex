@@ -1,0 +1,109 @@
+.sphere-skel-stage {
+  pointer-events: none;
+  cursor: default;
+}
+
+.sphere-skel-world {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1000px;
+}
+
+.sphere-skel-assembly {
+  position: relative;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.sphere-skel-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+
+.recommend-skel {
+  width: 100%;
+  min-width: 0;
+}
+
+.recommend-skel__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.recommend-skel__tabs {
+  display: flex;
+  gap: 0.35rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.recommend-skel__tab {
+  width: 2.75rem;
+  height: 0.55rem;
+  flex-shrink: 0;
+}
+
+.recommend-skel__shuffle {
+  width: 2.5rem;
+  height: 0.55rem;
+  flex-shrink: 0;
+}
+
+.recommend-skel__list {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0 0.15rem 0.05rem;
+  list-style: none;
+  overflow: hidden;
+}
+
+.recommend-skel__list > li {
+  flex: 0 0 auto;
+}
+
+.recommend-skel__card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 8.25rem;
+  max-width: 10.5rem;
+  padding: 0.4rem 0.55rem 0.4rem 0.4rem;
+  border-radius: 0.75rem;
+  background: rgba(15, 15, 15, 0.02);
+}
+
+.recommend-skel__avatar {
+  width: 2.35rem;
+  height: 2.35rem;
+  flex-shrink: 0;
+}
+
+.recommend-skel__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.recommend-skel__name {
+  height: 0.5rem;
+  width: 72%;
+}
+
+.recommend-skel__role {
+  height: 0.45rem;
+  width: 55%;
+}

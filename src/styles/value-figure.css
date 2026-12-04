@@ -1,0 +1,13 @@
+/* 价值数字容器（E-Coin 见 ecoin.css） */
+.value-figure {
+  line-height: 1.05;
+}
+
+.value-panel .value-figure {
+  color: var(--vp-figure, #eef8f2);
+  text-shadow: var(--vp-figure-shadow, 0 0 24px rgba(186, 228, 205, 0.45));
+}
+
+.value-panel .ecoin__unit {
+  text-shadow: none;
+}

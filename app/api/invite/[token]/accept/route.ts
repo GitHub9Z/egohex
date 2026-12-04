@@ -4,6 +4,7 @@ import { getUserByToken } from '@server/auth/store'
 import { getInvite } from '@server/invite/repository'
 import { connectUsers } from '@server/network/repository'
 import { listNetworkPeople } from '@server/network/people'
+import { toClientPeople } from '@server/sanitize/clientFacing'
 
 export const runtime = 'nodejs'
 
@@ -28,7 +29,7 @@ export async function POST(req: Request, { params }: Params) {
       ok: true,
       inviterUserId: invite.inviterUserId,
       inviterName: invite.inviterName,
-      people,
+      people: toClientPeople(people),
     })
   } catch (e) {
     const message = e instanceof Error ? e.message : '建立人脉失败'

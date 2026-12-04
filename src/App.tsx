@@ -4,13 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { AppHeader } from './components/AppHeader'
 import { UserProfileHub } from './components/UserProfileHub'
+import { SphereSkeleton } from './components/home/HomeSkeletons'
 import { ImageSphere } from './components/ImageSphere'
 import { SearchResultsPage } from './components/SearchResultsPage'
 import { AgentInput } from './components/AgentInput'
 import { RecommendDock } from './components/RecommendDock'
 import { PhoneAuthPanel } from './components/PhoneAuthPanel'
 import { findPeopleClient } from './api/findPeople'
-import { fetchNetworkPeople } from './api/network'
+import { fetchHomePeople } from './api/home'
 import { runMockFlowSteps } from './lib/searchFlow'
 import { buildRecommendations } from './lib/recommendations'
 import { useAuth } from './context/AuthContext'
@@ -22,7 +23,8 @@ import './App.css'
 function App() {
   const { user } = useAuth()
   const { locale, m } = useLocale()
-  const [people, setPeople] = useState<Person[]>([])
+  const [homePeople, setHomePeople] = useState<Person[]>([])
+  const [homeBootstrapping, setHomeBootstrapping] = useState(true)
   const layoutSeed = 1
   const [highlightIds, setHighlightIds] = useState<ReadonlySet<string>>(new Set())
   const [searchResults, setSearchResults] = useState<FindPeopleResponse | null>(null)
@@ -36,39 +38,51 @@ function App() {
     tab: 'card',
   })
   const [authOpen, setAuthOpen] = useState(false)
+  const [profileSetupRequired, setProfileSetupRequired] = useState(false)
+  const [dmPeerId, setDmPeerId] = useState<string | null>(null)
+
+  const refreshHome = useCallback(() => {
+    void fetchHomePeople()
+      .then(setHomePeople)
+      .catch(() => setHomePeople([]))
+      .finally(() => setHomeBootstrapping(false))
+  }, [])
 
   useEffect(() => {
-    if (!user) {
-      setPeople([])
-      return
-    }
-    let active = true
-    void fetchNetworkPeople()
-      .then((list) => {
-        if (active) setPeople(list)
-      })
-      .catch(() => {
-        if (active) setPeople([])
-      })
-    return () => {
-      active = false
-    }
-  }, [user?.id])
+    refreshHome()
+  }, [refreshHome, user?.id])
+
+  const networkPeople = useMemo(
+    () => homePeople.filter((p) => p.visibility !== 'public'),
+    [homePeople],
+  )
 
   const recommendSeed = `${user?.id ?? 'guest'}-${recommendBatch}-${locale}`
 
   const recommendItems = useMemo(
-    () => buildRecommendations(people, recommendSeed, locale),
-    [people, recommendSeed, locale],
+    () => buildRecommendations(homePeople, recommendSeed, locale),
+    [homePeople, recommendSeed, locale],
   )
 
   const personOverrides = useMemo(() => {
     const map = new Map<string, Person>()
+    for (const p of homePeople) {
+      map.set(p.id, {
+        ...p,
+        source: p.source ?? 'local',
+        canDm: p.canDm ?? p.degree === 1,
+      })
+    }
     for (const item of recommendItems) {
       map.set(item.person.id, item.person)
     }
     return map
-  }, [recommendItems])
+  }, [homePeople, recommendItems])
+
+  const dmEligibleIds = useMemo(
+    () => new Set(networkPeople.filter((p) => p.degree === 1).map((p) => p.id)),
+    [networkPeople],
+  )
 
   const handleSearch = useCallback(
     async (query: string, context: SearchContext) => {
@@ -105,7 +119,8 @@ function App() {
     })
   }, [])
 
-  const showRecommend = !searchResults && !isSearching && recommendItems.length > 0
+  const showRecommend =
+    !searchResults && !isSearching && (homeBootstrapping || recommendItems.length > 0)
 
   return (
     <div className="app">
@@ -116,13 +131,28 @@ function App() {
         }}
         onRequestSignIn={() => setAuthOpen(true)}
       />
-      <PhoneAuthPanel open={authOpen} onClose={() => setAuthOpen(false)} />
+      <PhoneAuthPanel
+        open={authOpen}
+        onClose={() => setAuthOpen(false)}
+        onRegistered={() => {
+          setProfileSetupRequired(true)
+          setProfileHub({ open: true, tab: 'card' })
+        }}
+      />
       <UserProfileHub
-        open={profileHub.open && Boolean(user)}
+        open={(profileHub.open && Boolean(user)) || profileSetupRequired}
         initialTab={profileHub.tab}
-        networkPeople={people}
+        networkPeople={networkPeople}
+        initialDmPeerId={dmPeerId}
+        onDmPeerConsumed={() => setDmPeerId(null)}
+        profileSetupRequired={profileSetupRequired}
+        onProfileSetupComplete={() => setProfileSetupRequired(false)}
         onClose={() => setProfileHub((s) => ({ ...s, open: false }))}
         onSelectPerson={handleRecommendSelect}
+        onOpenDm={(peerId) => {
+          setDmPeerId(peerId)
+          setProfileHub({ open: true, tab: 'messages' })
+        }}
       />
       <AnimatePresence>
         {searchResults ? (
@@ -130,27 +160,53 @@ function App() {
             key="search-results"
             result={searchResults}
             onClose={() => setSearchResults(null)}
+            onRequireAuth={() => setAuthOpen(true)}
+            onNetworkRefresh={refreshHome}
+            dmEligibleIds={dmEligibleIds}
+            onOpenDm={(peerId) => {
+              setDmPeerId(peerId)
+              setProfileHub({ open: true, tab: 'messages' })
+            }}
           />
         ) : null}
       </AnimatePresence>
       <div className="app-center" aria-hidden={Boolean(searchResults)}>
         <p className="egohex-slogan">{m.slogan}</p>
         <div className="app-sphere-slot">
-          <ImageSphere
-            people={people}
-            autoRotate={!isSearching}
-            layoutSeed={layoutSeed}
-            highlightIds={highlightIds}
-            dimmed={isSearching}
-            openPersonId={openPersonId}
-            onOpenPersonConsumed={() => setOpenPersonId(null)}
-            personOverrides={personOverrides}
-          />
+          {homeBootstrapping ? (
+            <section
+              className={`image-sphere-section${isSearching ? ' is-searching' : ''}`}
+              aria-busy="true"
+              aria-label={user ? m.sphere.ariaNetwork : m.sphere.ariaPublic}
+            >
+              <SphereSkeleton />
+            </section>
+          ) : (
+            <ImageSphere
+              people={homePeople}
+              ariaLabel={user ? m.sphere.ariaNetwork : m.sphere.ariaPublic}
+              autoRotate={!isSearching}
+              layoutSeed={layoutSeed}
+              highlightIds={highlightIds}
+              dimmed={isSearching}
+              openPersonId={openPersonId}
+              onOpenPersonConsumed={() => setOpenPersonId(null)}
+              personOverrides={personOverrides}
+              dmEligibleIds={dmEligibleIds}
+              onOpenDm={(peerId) => {
+                setDmPeerId(peerId)
+                setProfileHub({ open: true, tab: 'messages' })
+              }}
+              onNetworkRefresh={refreshHome}
+              onRequireAuth={() => setAuthOpen(true)}
+            />
+          )}
         </div>
         <div className="app-input-stack">
           <RecommendDock
             active={showRecommend}
-            people={people}
+            loading={homeBootstrapping}
+            people={homePeople}
             onSelectPerson={handleRecommendSelect}
             recommendSeed={recommendSeed}
             onShuffle={() => setRecommendBatch((n) => n + 1)}

@@ -19,10 +19,11 @@ export function getRecommendFilters(locale: Locale) {
   ]
 }
 
-function assignFilter(personId: string, seed: string): RecommendFilter {
-  const roll = hash(personId + seed) % 10
-  if (roll < 4) return 'pick'
-  if (roll < 7) return 'near'
+function assignFilter(person: Person, seed: string): RecommendFilter {
+  if (person.degree === 1 || person.canDm) return 'near'
+  if (person.degree === 2 || person.visibility === 'public') return 'resonance'
+  const roll = hash(person.id + seed) % 10
+  if (roll < 6) return 'pick'
   return 'resonance'
 }
 
@@ -45,13 +46,14 @@ function enrichPerson(person: Person, seed: string, locale: Locale): Person {
   const degree = (person.degree ?? 1) as 1 | 2 | 3
   const pathNames = person.pathNames?.length ? person.pathNames : ['你', person.name]
   const score = person.matchScore ?? 62 + (hash(person.id + seed) % 28)
-  const layer = degree === 1 ? m.layerNear : m.layerHops(degree)
+  const layer = degree === 1 ? m.layerDirect : m.layerHops(degree)
   const enriched = {
     ...person,
     degree,
     pathNames,
     matchScore: score,
-    matchReason: person.matchReason ?? layer,
+    matchReason:
+      person.matchReason ?? (degree === 1 ? undefined : layer),
   }
   return { ...enriched, value: computePersonValue(enriched) }
 }
@@ -66,7 +68,7 @@ export function buildRecommendations(
   const ordered = [...people].sort((a, b) => hash(a.id + userSeed) - hash(b.id + userSeed))
 
   return ordered.slice(0, 12).map((p) => {
-    const filter = assignFilter(p.id, userSeed)
+    const filter = assignFilter(p, userSeed)
     const person = enrichPerson(p, `rec-${userSeed}`, locale)
     return {
       person,

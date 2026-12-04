@@ -1,0 +1,102 @@
+@import './value-panel-themes.css';
+
+/* 总价值卡片基础（主题变量见 value-panel-themes.css） */
+.value-panel {
+  position: relative;
+  overflow: hidden;
+  margin-top: 0.85rem;
+  padding: 1.05rem 1.1rem 0.95rem;
+  border-radius: 1rem;
+  background: var(--vp-bg, rgba(28, 42, 38, 0.92));
+  border: 1px solid var(--vp-border, rgba(164, 198, 178, 0.28));
+  box-shadow:
+    inset 0 1px 0 rgba(220, 245, 232, 0.18),
+    inset 0 -16px 32px rgba(0, 0, 0, 0.22),
+    inset 8px 0 24px rgba(72, 120, 98, 0.1),
+    var(--vp-outer-shadow, 0 12px 28px rgba(12, 28, 24, 0.35));
+}
+
+.value-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 120% 80% at 18% 12%, var(--vp-shine-a, rgba(186, 228, 205, 0.28)), transparent 55%),
+    radial-gradient(ellipse 90% 70% at 88% 85%, var(--vp-shine-b, rgba(118, 168, 142, 0.22)), transparent 52%),
+    radial-gradient(ellipse 60% 50% at 50% 40%, var(--vp-shine-c, rgba(232, 248, 240, 0.08)), transparent 70%);
+  opacity: 0.95;
+}
+
+.value-panel::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: 0;
+  border-radius: 0.92rem;
+  pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.value-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+.person-card__value.value-panel {
+  margin-top: 0.75rem;
+}
+
+.profile-hub__scores.value-panel {
+  margin-top: 0.85rem;
+}
+
+.value-panel__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.value-panel__label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--vp-label, rgba(178, 205, 189, 0.75));
+}
+
+.value-panel__metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--vp-divider, rgba(164, 198, 178, 0.18));
+}
+
+.value-panel__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.36rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  color: var(--vp-chip-text, rgba(204, 224, 212, 0.88));
+  background: var(--vp-chip-bg, rgba(52, 76, 66, 0.55));
+  border: 1px solid var(--vp-chip-border, rgba(170, 210, 188, 0.22));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.value-panel__chip strong {
+  font-weight: 600;
+  color: var(--vp-chip-strong, #ecf8f1);
+  text-shadow: 0 0 16px color-mix(in srgb, var(--vp-shine-a, #fff) 35%, transparent);
+}

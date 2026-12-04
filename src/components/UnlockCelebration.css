@@ -1,0 +1,30 @@
+.unlock-celebration {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.unlock-celebration__burst {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 0;
+  height: 0;
+}
+
+.unlock-celebration__piece {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin-left: calc(-1 * var(--w, 4px) / 2);
+  margin-top: calc(-1 * var(--h, 8px) / 2);
+  border-radius: 1px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.unlock-celebration__piece--ribbon {
+  border-radius: 2px;
+}

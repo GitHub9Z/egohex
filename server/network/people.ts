@@ -1,6 +1,11 @@
 import { findUserById } from '@server/auth/store'
 import { getUserCard, getUserCardsByIds } from '@server/profile/cardRepository'
-import { flattenTagGroups } from '@/data/presetTags'
+import { flattenTagGroups, defaultTagGroups, type UserTagGroups } from '@/data/presetTags'
+import { syncTagMeta } from '@/lib/tagMeta'
+import { formatUserRegion } from '@/lib/userCard'
+import { migrateLegacyRegion } from '@/lib/userRegion'
+import { resolveValuePanelStyle } from '@/types/valuePanelStyle'
+import type { ValuePanelStyle } from '@/types/valuePanelStyle'
 import type { Person } from '@/types/person'
 import { listPeerIds } from './repository'
 
@@ -13,19 +18,32 @@ async function resolvePerson(userId: string): Promise<Person | null> {
   const [card, user] = await Promise.all([getUserCard(userId), findUserById(userId)])
   if (!card && !user) return null
   const displayName = (card?.displayName || user?.displayName || '用户').trim() || '用户'
+  const region = card
+    ? migrateLegacyRegion({
+        country: card.country ?? '',
+        province: card.province ?? '',
+        location: card.location ?? '',
+      })
+    : { country: '', province: '', location: '' }
   return {
     id: userId,
     name: displayName,
     role: card?.role ?? '',
     bio: card?.bio ?? '',
     image: card?.image?.trim() || defaultAvatar(userId, displayName),
-    location: card?.location || undefined,
+    location: card ? formatUserRegion(region) : undefined,
+    country: region.country || undefined,
+    province: region.province || undefined,
+    regionCity: region.location || undefined,
+    valuePanelStyle: resolveValuePanelStyle(card?.valuePanelStyle) as ValuePanelStyle,
+    tagGroups: (card?.tagGroups ?? defaultTagGroups()) as UserTagGroups,
+    tagMeta: syncTagMeta(card?.tagGroups ?? defaultTagGroups(), card?.tagMeta),
     highlights: card?.tagGroups ? flattenTagGroups(card.tagGroups) : [],
     source: 'local',
   }
 }
 
-async function resolvePeople(ids: string[]): Promise<Map<string, Person>> {
+export async function resolvePeople(ids: string[]): Promise<Map<string, Person>> {
   const unique = [...new Set(ids.filter(Boolean))]
   const map = new Map<string, Person>()
   if (unique.length === 0) return map
@@ -37,13 +55,26 @@ async function resolvePeople(ids: string[]): Promise<Map<string, Person>> {
       const user = await findUserById(id)
       if (!card && !user) return
       const displayName = (card?.displayName || user?.displayName || '用户').trim() || '用户'
+      const region = card
+        ? migrateLegacyRegion({
+            country: card.country ?? '',
+            province: card.province ?? '',
+            location: card.location ?? '',
+          })
+        : { country: '', province: '', location: '' }
       map.set(id, {
         id,
         name: displayName,
         role: card?.role ?? '',
         bio: card?.bio ?? '',
         image: card?.image?.trim() || defaultAvatar(id, displayName),
-        location: card?.location || undefined,
+        location: card ? formatUserRegion(region) : undefined,
+        country: region.country || undefined,
+        province: region.province || undefined,
+        regionCity: region.location || undefined,
+        valuePanelStyle: resolveValuePanelStyle(card?.valuePanelStyle) as ValuePanelStyle,
+        tagGroups: (card?.tagGroups ?? defaultTagGroups()) as UserTagGroups,
+        tagMeta: syncTagMeta(card?.tagGroups ?? defaultTagGroups(), card?.tagMeta),
         highlights: card?.tagGroups ? flattenTagGroups(card.tagGroups) : [],
         source: 'local',
       })
@@ -93,7 +124,10 @@ export async function listNetworkPeople(userId: string): Promise<Person[]> {
     })
   }
 
-  return result.sort((a, b) => (a.degree ?? 3) - (b.degree ?? 3) || a.name.localeCompare(b.name, 'zh'))
+  const direct = new Set(directIds)
+  return result
+    .map((p) => ({ ...p, canDm: direct.has(p.id) }))
+    .sort((a, b) => (a.degree ?? 3) - (b.degree ?? 3) || a.name.localeCompare(b.name, 'zh'))
 }
 
 export async function resolvePersonById(userId: string): Promise<Person | null> {

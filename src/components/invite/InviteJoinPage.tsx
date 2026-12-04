@@ -9,27 +9,22 @@ import { fetchPhoneAuthMode, loginWithPhonePassword } from '@/api/auth'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { AppBrand } from '@/components/AppBrand'
-import { TagPresetPicker } from '@/components/TagPresetPicker'
-import { defaultTagGroups, type UserTagGroups } from '@/data/presetTags'
-import { defaultAvatarForUser } from '@/lib/userCard'
-import { saveUserCardAsync } from '@/lib/userCard'
+import { Skeleton, SkeletonLines } from '@/components/ui/Skeleton'
+import { ProfileAgentGuide } from '@/components/profile/ProfileAgentGuide'
+import { defaultTagGroups } from '@/data/presetTags'
+import { syncTagMeta } from '@/lib/tagMeta'
+import { defaultAvatarForUser, defaultValuePanelStyleForUser, saveUserCardAsync } from '@/lib/userCard'
+import type { ProfileGuideDraft } from '@/lib/profileGuideSteps'
 import type { UserCard } from '@/types/userCard'
 import './InviteJoinPage.css'
 
-const FORM_STEPS = 5
+const FORM_STEPS = 2
 
 type InviteJoinPageProps = {
   token: string
 }
 
-type Draft = {
-  displayName: string
-  role: string
-  bio: string
-  tagGroups: UserTagGroups
-  location: string
-  scene: string
-}
+type Draft = ProfileGuideDraft
 
 export function InviteJoinPage({ token }: InviteJoinPageProps) {
   const { login } = useAuth()
@@ -42,7 +37,13 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
     displayName: '',
     role: '',
     bio: '',
+    helpOffer: '',
+    currentFocus: '',
+    meetIntent: '',
+    hangout: '',
     tagGroups: defaultTagGroups(),
+    country: '',
+    province: '',
     location: '',
     scene: '',
   })
@@ -73,31 +74,22 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
   const progressIndex = step >= 1 && step <= FORM_STEPS ? step : 0
 
   const canNext = useMemo(() => {
-    if (step === 1) return draft.displayName.trim().length >= 1 && draft.role.trim().length >= 1
-    if (step === 2) return true
-    if (step === 3) return draft.bio.trim().length >= 4
-    if (step === 4) return draft.location.trim().length >= 1
-    if (step === 5) return phone.replace(/\D/g, '').length === 11 && password.trim().length >= 6
+    if (step === 2) return phone.replace(/\D/g, '').length === 11 && password.trim().length >= 6
     return true
-  }, [step, draft, phone, password])
+  }, [step, phone, password])
 
-  const goNext = useCallback(async () => {
+  useEffect(() => {
+    if (step !== 2) return
     setError(null)
-    if (step === 4) {
-      setBusy(true)
-      try {
-        const mode = await fetchPhoneAuthMode(phone)
-        setAuthMode(mode)
-        setStep(5)
-      } catch (e) {
-        setError(e instanceof Error ? e.message : m.auth.sendFailed)
-      } finally {
-        setBusy(false)
-      }
-      return
-    }
-  setStep((s) => Math.min(6, s + 1))
+    void fetchPhoneAuthMode(phone)
+      .then(setAuthMode)
+      .catch((e) => setError(e instanceof Error ? e.message : m.auth.sendFailed))
   }, [step, phone, m.auth.sendFailed])
+
+  const handleGuideComplete = useCallback((guide: ProfileGuideDraft) => {
+    setDraft(guide)
+    setStep(2)
+  }, [])
 
   const finishAccount = async () => {
     setError(null)
@@ -111,9 +103,13 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
         role: draft.role.trim().slice(0, 48),
         bio: draft.bio.trim().slice(0, 280),
         tagGroups: draft.tagGroups,
+        tagMeta: syncTagMeta(draft.tagGroups),
+        country: draft.country.trim().slice(0, 32),
+        province: draft.province.trim().slice(0, 32),
         location: draft.location.trim().slice(0, 32),
         scene: draft.scene.trim().slice(0, 80),
         image: defaultAvatarForUser(result.user.id, draft.displayName),
+        valuePanelStyle: defaultValuePanelStyleForUser(result.user.id),
         updatedAt: new Date().toISOString(),
       }
       await saveUserCardAsync(card)
@@ -122,7 +118,7 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
       } catch {
         /* 名片已保存；人脉边失败不阻断注册完成 */
       }
-      setStep(6)
+      setStep(3)
     } catch (e) {
       setError(e instanceof Error ? e.message : m.auth.verifyFailed)
     } finally {
@@ -132,8 +128,12 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
 
   if (loading) {
     return (
-      <main className="invite-join">
-        <p className="invite-join__invalid">{m.invite.loading}</p>
+      <main className="invite-join" aria-busy="true" aria-label={m.invite.loading}>
+        <div className="invite-join__shell invite-join__shell--loading">
+          <Skeleton className="invite-join__skel-brand" />
+          <SkeletonLines lines={3} />
+          <Skeleton className="invite-join__skel-cta" />
+        </div>
       </main>
     )
   }
@@ -152,9 +152,9 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
 
   return (
     <main className="invite-join">
-      <div className="invite-join__shell">
+      <div className="invite-join__shell invite-join__shell--wide">
         <AppBrand />
-        {step > 0 && step < 6 ? (
+        {step > 0 && step <= FORM_STEPS ? (
           <motion.div
             className="invite-join__progress"
             aria-hidden
@@ -193,101 +193,17 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
             ) : null}
 
             {step === 1 ? (
-              <>
-                <p className="invite-join__kicker">{m.invite.stepProgress(1, FORM_STEPS)}</p>
-                <h1 className="invite-join__title">{m.invite.nameTitle}</h1>
-                <p className="invite-join__lead">{m.invite.nameHint}</p>
-                <label className="invite-join__field">
-                  <input
-                    value={draft.displayName}
-                    onChange={(e) => setDraft({ ...draft, displayName: e.target.value })}
-                    placeholder={m.invite.namePlaceholder}
-                    maxLength={24}
-                    autoFocus
-                  />
-                </label>
-                <label className="invite-join__field">
-                  <input
-                    value={draft.role}
-                    onChange={(e) => setDraft({ ...draft, role: e.target.value })}
-                    placeholder={m.invite.rolePlaceholder}
-                    maxLength={48}
-                  />
-                </label>
-              </>
+              <ProfileAgentGuide
+                variant="invite"
+                inviterName={inviterName}
+                initialDraft={draft}
+                onComplete={handleGuideComplete}
+              />
             ) : null}
 
             {step === 2 ? (
               <>
                 <p className="invite-join__kicker">{m.invite.stepProgress(2, FORM_STEPS)}</p>
-                <h1 className="invite-join__title">{m.invite.tagsTitle}</h1>
-                <p className="invite-join__lead">{m.invite.tagsHint}</p>
-                <TagPresetPicker
-                  value={draft.tagGroups}
-                  onChange={(tagGroups) => setDraft({ ...draft, tagGroups })}
-                />
-              </>
-            ) : null}
-
-            {step === 3 ? (
-              <>
-                <p className="invite-join__kicker">{m.invite.stepProgress(3, FORM_STEPS)}</p>
-                <h1 className="invite-join__title">{m.invite.storyTitle}</h1>
-                <p className="invite-join__lead">{m.invite.storyHint}</p>
-                <div className="invite-join__chips">
-                  {m.invite.prompts.map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      className="invite-join__chip"
-                      onClick={() =>
-                        setDraft((d) => ({
-                          ...d,
-                          bio: d.bio ? `${d.bio}\n${p}` : p,
-                        }))
-                      }
-                    >
-                      {p}
-                    </button>
-                  ))}
-                </div>
-                <label className="invite-join__field">
-                  <textarea
-                    value={draft.bio}
-                    onChange={(e) => setDraft({ ...draft, bio: e.target.value })}
-                    placeholder={m.invite.storyPlaceholder}
-                    maxLength={280}
-                  />
-                </label>
-              </>
-            ) : null}
-
-            {step === 4 ? (
-              <>
-                <p className="invite-join__kicker">{m.invite.stepProgress(4, FORM_STEPS)}</p>
-                <h1 className="invite-join__title">{m.invite.sceneTitle}</h1>
-                <label className="invite-join__field">
-                  <input
-                    value={draft.location}
-                    onChange={(e) => setDraft({ ...draft, location: e.target.value })}
-                    placeholder={m.invite.scenePlaceholder}
-                    maxLength={32}
-                  />
-                </label>
-                <label className="invite-join__field">
-                  <input
-                    value={draft.scene}
-                    onChange={(e) => setDraft({ ...draft, scene: e.target.value })}
-                    placeholder={m.invite.sceneContextPlaceholder}
-                    maxLength={80}
-                  />
-                </label>
-              </>
-            ) : null}
-
-            {step === 5 ? (
-              <>
-                <p className="invite-join__kicker">{m.invite.stepProgress(5, FORM_STEPS)}</p>
                 <h1 className="invite-join__title">{m.invite.accountTitle}</h1>
                 <p className="invite-join__lead">
                   {authMode === 'register' ? m.invite.accountHint : m.auth.descLogin}
@@ -316,11 +232,15 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
               </>
             ) : null}
 
-            {step === 6 ? (
+            {step === 3 ? (
               <>
                 <h1 className="invite-join__title">{m.invite.doneTitle}</h1>
                 <p className="invite-join__lead">{m.invite.doneLead}</p>
-                <Link href="/" className="invite-join__primary" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>
+                <Link
+                  href="/"
+                  className="invite-join__primary"
+                  style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}
+                >
                   {m.invite.doneCta}
                 </Link>
               </>
@@ -332,31 +252,23 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
               </p>
             ) : null}
 
-            {step >= 1 && step <= 5 ? (
+            {step === 2 ? (
               <div className="invite-join__actions">
                 <button
                   type="button"
                   className="invite-join__primary"
                   disabled={!canNext || busy}
-                  onClick={() => {
-                    if (step === 5) void finishAccount()
-                    else if (step === 4) void goNext()
-                    else setStep((s) => s + 1)
-                  }}
+                  onClick={() => void finishAccount()}
                 >
                   {busy
                     ? m.auth.working
-                    : step === 5
-                      ? authMode === 'register'
-                        ? m.auth.submitRegister
-                        : m.auth.submitLogin
-                      : m.auth.next}
+                    : authMode === 'register'
+                      ? m.auth.submitRegister
+                      : m.auth.submitLogin}
                 </button>
-                {step > 1 ? (
-                  <button type="button" className="invite-join__ghost" onClick={() => setStep((s) => s - 1)}>
-                    {m.auth.back}
-                  </button>
-                ) : null}
+                <button type="button" className="invite-join__ghost" onClick={() => setStep(1)}>
+                  {m.auth.back}
+                </button>
               </div>
             ) : null}
           </motion.div>

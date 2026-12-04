@@ -80,6 +80,33 @@ export const TAG_PICK_LIMIT: Record<TagCategory, number> = {
 
 export const TAG_CATEGORIES: TagCategory[] = ['career', 'skill', 'hobby']
 
+/** 新手引导：一屏可选的常见标签（跨职业/技能/爱好） */
+export const ONBOARDING_QUICK_TAGS = [
+  '产品经理',
+  '工程师',
+  '设计师',
+  '创始人',
+  '运营',
+  'AI/大模型',
+  'TypeScript',
+  '用户研究',
+  '增长',
+  '融资',
+  '咖啡',
+  '摄影',
+  '阅读',
+  '徒步',
+  '开源',
+  '骑行',
+] as const
+
+export function categoryForPresetTag(tag: string): TagCategory | null {
+  for (const cat of TAG_CATEGORIES) {
+    if (PRESET_TAGS[cat].includes(tag)) return cat
+  }
+  return null
+}
+
 const presetSet = new Map<TagCategory, Set<string>>()
 for (const cat of TAG_CATEGORIES) {
   presetSet.set(cat, new Set(PRESET_TAGS[cat]))

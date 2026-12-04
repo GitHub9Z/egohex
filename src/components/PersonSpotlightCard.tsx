@@ -1,45 +1,148 @@
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
+import { Share2, X } from 'lucide-react'
 import type { Person } from '../types/person'
 import { buildPersonDisplay } from '../lib/personDisplay'
 import { withPersonValue } from '../lib/personValue'
 import { useLocale } from '@/context/LocaleContext'
-import { formatTotalValue } from '../types/value'
+import { ECoinDisplay } from '@/components/ECoinDisplay'
+import { ECoinMark } from '@/components/ECoinMark'
+import { UserCardTagGroups } from '@/components/UserCardTagGroups'
+import { defaultTagGroups } from '@/data/presetTags'
+import { syncTagMeta, demoTagMetaForShowcase } from '@/lib/tagMeta'
+import type { PurchaseQuote } from '@/api/networkPurchase'
+import { canDmPerson } from '@/lib/networkPurchaseUi'
 import { AvatarImage } from './AvatarImage'
 import { RelationPathGraph } from './RelationPathGraph'
+import { regionFromPerson } from '@/lib/userRegion'
+import { valuePanelClassName } from '@/types/valuePanelStyle'
+import { UserRegionDisplay } from './UserRegionDisplay'
+import { UnlockCelebration } from './UnlockCelebration'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { buildPersonShareText } from '@/lib/personShare'
+import '@/styles/value-figure.css'
+import '@/styles/value-panel.css'
 import './PersonSpotlightCard.css'
 
-type IntroState = 'idle' | 'pending' | 'approved'
+export type PersonPurchaseUi = {
+  offer: boolean
+  needLogin?: boolean
+  quote: PurchaseQuote | null
+  loading: boolean
+  paying: boolean
+  error: string | null
+  completed: boolean
+  pathNames?: string[]
+  onPay: () => void
+  onNeedLogin?: () => void
+}
 
 type PersonSpotlightCardProps = {
   person: Person
-  introState: IntroState
-  onRequestIntro: () => void
   onClose: () => void
+  dmAvailable?: boolean
+  onOpenDm?: () => void
+  purchase?: PersonPurchaseUi
 }
 
 export function PersonSpotlightCard({
   person,
-  introState,
-  onRequestIntro,
   onClose,
+  dmAvailable = false,
+  onOpenDm,
+  purchase,
 }: PersonSpotlightCardProps) {
   const { locale, m } = useLocale()
-  const enriched = withPersonValue(person)
+  const tagGroups = person.tagGroups ?? {
+    ...defaultTagGroups(),
+    skill: (person.highlights ?? []).slice(0, 5),
+  }
+  const tagMeta =
+    person.tagMeta ??
+    (person.source === 'local'
+      ? syncTagMeta(tagGroups)
+      : demoTagMetaForShowcase(person.id, tagGroups))
+  const enriched = withPersonValue({ ...person, tagGroups, tagMeta, value: undefined })
   const display = buildPersonDisplay(enriched)
+  const region = regionFromPerson(person)
   const value = enriched.value
   const score = enriched.matchScore ?? 0
   const isHighlighted = score >= 58
   const tagLevelName = value ? m.value.tagLevels[value.tagLevel] : ''
 
+  const isPublicOnly = person.visibility === 'public'
+  const isDirectPeer = canDmPerson(person)
+  const degree = (person.degree ?? 2) as 1 | 2 | 3
+  const pathNames =
+    purchase?.pathNames ??
+    (purchase?.quote?.pathNames.length ? purchase.quote.pathNames : person.pathNames)
+  const showGraph =
+    degree >= 1 &&
+    (pathNames?.length ?? 0) > 0 &&
+    (!isPublicOnly || Boolean(purchase?.quote || purchase?.completed))
+  const graphRevealed = Boolean(purchase?.quote || purchase?.completed || isDirectPeer)
+
+  const showDm = dmAvailable || purchase?.completed
+
+  const [celebrateKey, setCelebrateKey] = useState(0)
+  const [shareNote, setShareNote] = useState<string | null>(null)
+  const completedRef = useRef(false)
+
+  const handleShare = async () => {
+    const text = buildPersonShareText(enriched, locale)
+    try {
+      await navigator.clipboard.writeText(text)
+      setShareNote(m.personCard.shareCopied)
+    } catch {
+      setShareNote(m.personCard.shareFailed)
+    }
+    window.setTimeout(() => setShareNote(null), 2400)
+  }
+  useEffect(() => {
+    if (purchase?.completed && !completedRef.current) {
+      completedRef.current = true
+      setCelebrateKey((k) => k + 1)
+    }
+    if (!purchase?.completed) {
+      completedRef.current = false
+    }
+  }, [purchase?.completed])
+
   return (
     <motion.article
-      className="person-card"
+      className={`person-card${purchase?.completed ? ' person-card--unlocked' : ''}`}
       initial={{ opacity: 0, scale: 0.96, y: 14 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.98, y: 8 }}
       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
       onClick={(e) => e.stopPropagation()}
     >
+      <UnlockCelebration burstKey={celebrateKey} />
+      <div className="person-card__toolbar">
+        <button
+          type="button"
+          className="person-card__share"
+          onClick={() => void handleShare()}
+          aria-label={m.personCard.share}
+        >
+          <Share2 size={16} strokeWidth={2} aria-hidden />
+          <span>{m.personCard.share}</span>
+        </button>
+        <button
+          type="button"
+          className="person-card__close"
+          onClick={onClose}
+          aria-label={m.personCard.close}
+        >
+          <X size={18} strokeWidth={2} aria-hidden />
+        </button>
+      </div>
+      {shareNote ? (
+        <p className="person-card__share-toast" role="status">
+          {shareNote}
+        </p>
+      ) : null}
+
       <header className="person-card__hero">
         <div className="person-card__avatar-wrap">
           <AvatarImage src={enriched.image} alt={enriched.name} className="person-card__avatar" />
@@ -48,7 +151,12 @@ export function PersonSpotlightCard({
           <h2 className="person-card__name">{enriched.name}</h2>
           <p className="person-card__role">{enriched.role}</p>
           <p className="person-card__meta">
-            <span>{display.location}</span>
+            <UserRegionDisplay
+              country={region.country}
+              province={region.province}
+              location={region.location}
+              emptyLabel={display.location || m.userCardDefaults.location}
+            />
             <span className="person-card__meta-dot" aria-hidden />
             <span>{display.provenance}</span>
           </p>
@@ -76,16 +184,19 @@ export function PersonSpotlightCard({
       ) : null}
 
       {value ? (
-        <section className="person-card__value" aria-label={m.personCard.valueAria}>
-          <div className="person-card__value-total">
-            <span className="person-card__value-label">{m.profile.totalValue}</span>
-            <span className="person-card__value-number">{formatTotalValue(value.totalValue, locale)}</span>
+        <section
+          className={`person-card__value ${valuePanelClassName(person.valuePanelStyle)}`}
+          aria-label={m.personCard.valueAria}
+        >
+          <div className="value-panel__head person-card__value-total">
+            <ECoinMark className="value-panel__mark" />
+            <ECoinDisplay value={value.totalValue} variant="card" locale={locale} />
           </div>
-          <div className="person-card__value-grid">
-            <span>
+          <div className="value-panel__metrics person-card__value-grid">
+            <span className="value-panel__chip">
               {m.profile.network} <strong>{value.networkQuality}</strong>
             </span>
-            <span>
+            <span className="value-panel__chip">
               {m.profile.tags} <strong>{tagLevelName}</strong>
             </span>
           </div>
@@ -94,25 +205,40 @@ export function PersonSpotlightCard({
 
       <section className="person-card__body">
         <p className="person-card__bio">{enriched.bio}</p>
-        <ul className="person-card__tags" aria-label={m.personCard.tagsAria}>
-          {display.tags.map((tag) => (
-            <li key={tag}>{tag}</li>
-          ))}
-        </ul>
+        <UserCardTagGroups
+          groups={tagGroups}
+          tagMeta={tagMeta}
+          className="person-card__tag-groups"
+        />
         <p className="person-card__scene">{display.scene}</p>
       </section>
 
-      {enriched.degree != null && enriched.pathNames && enriched.pathNames.length > 0 ? (
+      {showGraph && pathNames ? (
         <section className="person-card__graph" aria-label={m.personCard.graphAria}>
           <RelationPathGraph
-            pathNames={enriched.pathNames}
-            degree={enriched.degree}
-            revealed={introState === 'approved'}
+            pathNames={pathNames}
+            degree={degree <= 3 ? degree : 2}
+            revealed={graphRevealed}
             targetImage={enriched.image}
           />
+          {purchase?.offer && purchase.quote ? (
+            <p className="person-card__purchase-hint">{m.personCard.purchaseSplitHint}</p>
+          ) : null}
         </section>
+      ) : isPublicOnly && purchase?.needLogin ? (
+        <p className="person-card__degree-only">{m.personCard.publicDiscoverableNote}</p>
+      ) : isPublicOnly && purchase?.offer && !purchase.completed ? (
+        <p className="person-card__degree-only">{m.personCard.publicPurchaseHint}</p>
+      ) : isDirectPeer ? (
+        <p className="person-card__degree-only">{m.personCard.firstDegreeNote}</p>
       ) : enriched.degree != null ? (
         <p className="person-card__degree-only">{m.personCard.degreeRelation(enriched.degree)}</p>
+      ) : null}
+
+      {purchase?.error ? (
+        <p className="person-card__purchase-error" role="alert">
+          {purchase.error}
+        </p>
       ) : null}
 
       {enriched.url ? (
@@ -122,21 +248,34 @@ export function PersonSpotlightCard({
       ) : null}
 
       <footer className="person-card__footer">
-        <button
-          type="button"
-          className="person-card__cta"
-          disabled={introState !== 'idle'}
-          onClick={onRequestIntro}
-        >
-          {introState === 'idle'
-            ? m.personCard.requestIntro
-            : introState === 'pending'
-              ? m.personCard.introPending
-              : m.personCard.introApproved}
-        </button>
-        <button type="button" className="person-card__dismiss" onClick={onClose}>
-          {m.personCard.close}
-        </button>
+        {showDm && onOpenDm ? (
+          <button type="button" className="person-card__cta" onClick={onOpenDm}>
+            {purchase?.completed ? m.personCard.purchaseDone : m.personCard.sendMessage}
+          </button>
+        ) : null}
+
+        {purchase?.offer && !purchase.completed ? (
+          purchase.needLogin ? (
+            <button type="button" className="person-card__cta" onClick={() => purchase.onNeedLogin?.()}>
+              {m.personCard.purchaseNeedLogin}
+            </button>
+          ) : purchase.loading || !purchase.quote ? (
+            <Skeleton className="person-card__cta-skel" aria-hidden />
+          ) : (
+            <button
+              type="button"
+              className="person-card__cta"
+              disabled={purchase.paying || Boolean(purchase.quote && !purchase.quote.canAfford)}
+              onClick={() => purchase.onPay()}
+            >
+              {purchase.paying
+                ? m.personCard.purchasePaying
+                : m.personCard.purchasePay(
+                    `${new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US').format(purchase.quote.price)} E-Coin`,
+                  )}
+            </button>
+          )
+        ) : null}
       </footer>
     </motion.article>
   )

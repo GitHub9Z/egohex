@@ -1,0 +1,93 @@
+@import '@fontsource-variable/outfit';
+@import '@fontsource/cinzel/500.css';
+@import '@fontsource/cinzel/600.css';
+
+/* E-Coin：Outfit 轻量数字 + Cinzel 铭牌单位 */
+.ecoin {
+  --ecoin-amount-font: 'Outfit Variable', var(--font-sans), system-ui, sans-serif;
+  --ecoin-unit-font: 'Cinzel', 'Songti SC', 'STSong', serif;
+
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45em;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.ecoin__amount {
+  font-family: var(--ecoin-amount-font);
+  font-style: normal;
+  font-weight: 300;
+  font-variation-settings: 'wght' 320;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' on, 'ss01' on;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.ecoin__unit {
+  font-family: var(--ecoin-unit-font);
+  font-size: 0.44em;
+  font-weight: 600;
+  font-style: normal;
+  letter-spacing: 0.14em;
+  text-transform: none;
+  line-height: 1;
+  padding-bottom: 0.14em;
+  opacity: 0.92;
+}
+
+.ecoin--hero .ecoin__amount {
+  font-size: clamp(1.55rem, 5vw, 2.1rem);
+  font-variation-settings: 'wght' 300;
+  letter-spacing: -0.04em;
+}
+
+.ecoin--hero .ecoin__unit {
+  font-size: 0.4em;
+  letter-spacing: 0.16em;
+}
+
+.ecoin--card .ecoin__amount {
+  font-size: clamp(1.22rem, 3.6vw, 1.55rem);
+  font-variation-settings: 'wght' 340;
+}
+
+.ecoin--card .ecoin__unit {
+  font-size: 0.42em;
+  letter-spacing: 0.14em;
+}
+
+.ecoin--inline {
+  color: var(--text-primary, #0a0a0a);
+}
+
+.ecoin--inline .ecoin__amount {
+  font-size: 0.98rem;
+  font-variation-settings: 'wght' 360;
+  letter-spacing: -0.02em;
+  color: inherit;
+}
+
+.ecoin--inline .ecoin__unit {
+  font-size: 0.46em;
+  letter-spacing: 0.1em;
+  color: var(--text-muted, #6b6b6b);
+  opacity: 1;
+}
+
+.value-panel .ecoin--inline,
+.value-panel .ecoin--card,
+.value-panel .ecoin--hero {
+  color: var(--vp-figure, #eef8f2);
+}
+
+.value-panel .ecoin__unit {
+  color: color-mix(in srgb, var(--vp-figure, #eef8f2) 88%, transparent);
+  text-shadow: none;
+}
+
+.value-panel .ecoin__amount {
+  color: inherit;
+}

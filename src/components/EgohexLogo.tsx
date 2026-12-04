@@ -5,9 +5,17 @@ type EgohexLogoProps = {
   size?: number
   className?: string
   title?: string
+  /** 深色价值卡片等场景：灰白 currentColor */
+  tone?: 'brand' | 'on-dark'
 }
 
-export function EgohexLogo({ size = 28, className, title = 'EgoHex' }: EgohexLogoProps) {
+export function EgohexLogo({
+  size = 28,
+  className,
+  title = 'EgoHex',
+  tone = 'brand',
+}: EgohexLogoProps) {
+  const fill = tone === 'on-dark' ? 'currentColor' : '#2563eb'
   return (
     <svg
       className={className}
@@ -19,7 +27,7 @@ export function EgohexLogo({ size = 28, className, title = 'EgoHex' }: EgohexLog
       aria-label={title}
     >
       <title>{title}</title>
-      <path fill="#2563eb" d={LOGO_PATH} />
+      <path fill={fill} d={LOGO_PATH} />
     </svg>
   )
 }

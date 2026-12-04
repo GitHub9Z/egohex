@@ -22,6 +22,31 @@
   backdrop-filter: blur(12px);
 }
 
+.invite-join__shell--loading {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.invite-join__skel-brand {
+  width: 5.5rem;
+  height: 1.1rem;
+}
+
+.invite-join__skel-cta {
+  width: 100%;
+  height: 2.65rem;
+  border-radius: 999px;
+  margin-top: 0.35rem;
+}
+
+.invite-join__shell--wide {
+  width: min(28rem, 100%);
+  min-height: min(70dvh, 36rem);
+  display: flex;
+  flex-direction: column;
+}
+
 .invite-join__progress {
   display: flex;
   gap: 0.35rem;

@@ -1,0 +1,19 @@
+.user-region {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.user-region__flag {
+  font-size: 1.15em;
+  line-height: 1;
+}
+
+.user-region__country {
+  font-weight: 500;
+}
+
+.user-region__place {
+  color: inherit;
+}

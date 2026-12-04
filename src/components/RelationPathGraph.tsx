@@ -57,7 +57,9 @@ export function RelationPathGraph({
     >
       <p className="relation-path-graph__kicker">
         {m.relationGraph.degree(degree)}
-        {!revealed ? <span className="relation-path-graph__kicker-hint">{m.relationGraph.hiddenHint}</span> : null}
+        {!revealed && degree >= 2 ? (
+          <span className="relation-path-graph__kicker-hint">{m.relationGraph.hiddenHint}</span>
+        ) : null}
       </p>
 
       <div className="relation-path-graph__track">

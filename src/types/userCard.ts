@@ -1,4 +1,6 @@
 import type { UserTagGroups } from '@/data/presetTags'
+import type { UserTagMeta } from '@/types/tagMeta'
+import type { ValuePanelStyle } from '@/types/valuePanelStyle'
 import type { PersonValue } from './value'
 
 /** 登录用户的可编辑名片（每人一张） */
@@ -8,9 +10,18 @@ export type UserCard = {
   role: string
   bio: string
   tagGroups: UserTagGroups
+  tagMeta: UserTagMeta
+  country: string
+  province: string
+  /** 城市 */
   location: string
   scene: string
   image: string
+  /** 总价值卡片背景样式 */
+  valuePanelStyle: ValuePanelStyle
+  /** 公开账户：全网可搜 */
+  isPublicAccount?: boolean
+  publicAccountEnabledAt?: string
   updatedAt: string
 }
 

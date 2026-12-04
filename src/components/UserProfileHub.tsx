@@ -1,8 +1,12 @@
 import { AnimatePresence, motion } from 'framer-motion'
+import { ChevronRight, MessageSquare } from 'lucide-react'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
+import { UserRegionDisplay } from '@/components/UserRegionDisplay'
+import { ValuePanelStylePicker } from '@/components/ValuePanelStylePicker'
+import { valuePanelClassName } from '@/types/valuePanelStyle'
 import {
   buildShareText,
   buildUserCardView,
@@ -13,21 +17,57 @@ import {
 import { AvatarImage } from '@/components/AvatarImage'
 import { LanguagePicker } from '@/components/LanguagePicker'
 import { TagPresetPicker } from '@/components/TagPresetPicker'
+import { ProfileAgentGuide } from '@/components/profile/ProfileAgentGuide'
+import type { ProfileGuideDraft } from '@/lib/profileGuideSteps'
 import { UserCardTagGroups } from '@/components/UserCardTagGroups'
 import type { HubTab } from '@/types/profileHub'
 import type { Person } from '@/types/person'
 import type { UserCard } from '@/types/userCard'
-import { formatTotalValue } from '@/types/value'
+import { verifyTagRemote } from '@/api/tagVerify'
+import type { TagCategory } from '@/data/presetTags'
+import { flattenTagGroups } from '@/data/presetTags'
+import { bumpTagLevel, syncTagMeta } from '@/lib/tagMeta'
+import { isServerProfileEnabled } from '@/lib/userCard'
+import { tagMetaKey } from '@/types/tagMeta'
+import { ECoinDisplay } from '@/components/ECoinDisplay'
+import { ECoinMark } from '@/components/ECoinMark'
 import { fetchVibeConfig } from '@/lib/vibeClient'
 import { createInviteLink } from '@/api/invite'
+import { DmPanel } from '@/components/messages/DmPanel'
+import { PublicAccountSettings } from '@/components/profile/PublicAccountSettings'
+import '@/styles/value-figure.css'
+import '@/styles/ecoin.css'
+import '@/styles/value-panel.css'
 import './UserProfileHub.css'
 
 type UserProfileHubProps = {
   open: boolean
   initialTab: HubTab
   networkPeople?: Person[]
+  initialDmPeerId?: string | null
+  onDmPeerConsumed?: () => void
+  onOpenDm?: (peerId: string) => void
+  profileSetupRequired?: boolean
+  onProfileSetupComplete?: () => void
   onClose: () => void
   onSelectPerson: (personId: string) => void
+}
+
+function regionFilledOnCard(card: UserCard): boolean {
+  const country = card.country.trim()
+  const province = card.province.trim()
+  const city = card.location.trim()
+  return country.length >= 1 && (province.length >= 1 || city.length >= 1)
+}
+
+function isProfileSetupComplete(card: UserCard): boolean {
+  return (
+    card.displayName.trim().length >= 1 &&
+    card.role.trim().length >= 2 &&
+    card.bio.trim().length >= 8 &&
+    flattenTagGroups(card.tagGroups).length >= 1 &&
+    regionFilledOnCard(card)
+  )
 }
 
 function SettingsPanel({
@@ -52,6 +92,7 @@ function SettingsPanel({
         <p className="profile-hub__settings-title">{m.profile.settingsLanguageTitle}</p>
         <p className="profile-hub__settings-hint">{m.profile.settingsLanguageHint}</p>
         <LanguagePicker variant="panel" />
+        <p className="profile-hub__settings-hint">{m.profile.publicAccount.signInRequired}</p>
         <SettingsExtras vibePageEnabled={vibePageEnabled} vibeLinkLabel={vibeLinkLabel} />
       </div>
     </>
@@ -71,6 +112,11 @@ export function UserProfileHub({
   open,
   initialTab,
   networkPeople = [],
+  initialDmPeerId = null,
+  onDmPeerConsumed,
+  onOpenDm,
+  profileSetupRequired = false,
+  onProfileSetupComplete,
   onClose,
   onSelectPerson,
 }: UserProfileHubProps) {
@@ -80,7 +126,10 @@ export function UserProfileHub({
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<UserCard | null>(null)
   const [shareNote, setShareNote] = useState<string | null>(null)
+  const [setupError, setSetupError] = useState<string | null>(null)
   const [vibePageEnabled, setVibePageEnabled] = useState(false)
+  const [verifyingTagKey, setVerifyingTagKey] = useState<string | null>(null)
+  const [activeDmPeerId, setActiveDmPeerId] = useState<string | null>(null)
 
   const settingsOnly = tab === 'settings' && !user
 
@@ -90,11 +139,31 @@ export function UserProfileHub({
 
   useEffect(() => {
     if (open) {
-      setTab(initialTab)
+      setTab(profileSetupRequired ? 'card' : initialTab)
       setEditing(false)
       setShareNote(null)
+      setSetupError(null)
     }
-  }, [open, initialTab])
+  }, [open, initialTab, profileSetupRequired])
+
+  useEffect(() => {
+    if (!open || !initialDmPeerId) return
+    setTab('messages')
+    setActiveDmPeerId(initialDmPeerId)
+    onDmPeerConsumed?.()
+  }, [open, initialDmPeerId, onDmPeerConsumed])
+
+  const startDm = useCallback(
+    (peerId: string) => {
+      if (onOpenDm) {
+        onOpenDm(peerId)
+        return
+      }
+      setTab('messages')
+      setActiveDmPeerId(peerId)
+    },
+    [onOpenDm],
+  )
 
   useEffect(() => {
     if (!user || !open || settingsOnly) return
@@ -119,16 +188,82 @@ export function UserProfileHub({
 
   const tagLevelName = view ? m.value.tagLevels[view.value.tagLevel] : ''
 
+  const handleVerifyTag = useCallback(
+    (category: TagCategory, tag: string) => {
+      if (!draft || !user) return
+      const key = tagMetaKey(category, tag)
+      setVerifyingTagKey(key)
+      const applyMeta = (tagMeta: UserCard['tagMeta']) => {
+        setDraft({ ...draft, tagMeta })
+        setVerifyingTagKey(null)
+      }
+      if (isServerProfileEnabled()) {
+        void verifyTagRemote(category, tag)
+          .then(({ tagMeta }) => applyMeta(tagMeta))
+          .catch((e) => {
+            setSetupError(e instanceof Error ? e.message : '认证失败')
+            setVerifyingTagKey(null)
+          })
+      } else {
+        const next = { ...draft.tagMeta }
+        const cur = next[key] ?? { level: 1, verified: false }
+        next[key] = bumpTagLevel(cur)
+        applyMeta(next)
+      }
+    },
+    [draft, user],
+  )
+
+  const handleGuideComplete = useCallback(
+    (guide: ProfileGuideDraft) => {
+      if (!draft || !user) return
+      setSetupError(null)
+      const tagGroups = guide.tagGroups
+      const merged: UserCard = {
+        ...draft,
+        displayName: guide.displayName,
+        role: guide.role,
+        bio: guide.bio,
+        tagGroups,
+        tagMeta: syncTagMeta(tagGroups, draft.tagMeta),
+        country: guide.country,
+        province: guide.province,
+        location: guide.location,
+        scene: guide.scene,
+        updatedAt: new Date().toISOString(),
+      }
+      void saveUserCardAsync(merged).then((saved) => {
+        if (saved.displayName !== user.displayName) {
+          updateProfile({ displayName: saved.displayName })
+        }
+        setDraft(saved)
+        onProfileSetupComplete?.()
+        onClose()
+      })
+    },
+    [draft, user, updateProfile, onProfileSetupComplete, onClose],
+  )
+
   const handleSave = useCallback(() => {
     if (!draft || !user) return
+    if (profileSetupRequired && !isProfileSetupComplete(draft)) {
+      setSetupError(m.profile.setupIncomplete)
+      return
+    }
+    setSetupError(null)
     void saveUserCardAsync(draft).then((saved) => {
       if (saved.displayName !== user.displayName) {
         updateProfile({ displayName: saved.displayName })
       }
       setDraft(saved)
+      if (profileSetupRequired) {
+        onProfileSetupComplete?.()
+        onClose()
+        return
+      }
       setEditing(false)
     })
-  }, [draft, user, updateProfile])
+  }, [draft, user, updateProfile, profileSetupRequired, onProfileSetupComplete, onClose, m.profile.setupIncomplete])
 
   const handleInvite = useCallback(async () => {
     try {
@@ -164,10 +299,14 @@ export function UserProfileHub({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          onClick={onClose}
+          onClick={() => {
+            if (!profileSetupRequired) onClose()
+          }}
         >
           <motion.div
-            className="profile-hub"
+            className={`profile-hub${tab === 'messages' ? ' profile-hub--messaging' : ''}${
+              tab === 'network' ? ' profile-hub--network' : ''
+            }`}
             initial={{ opacity: 0, y: 18, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.99 }}
@@ -184,17 +323,26 @@ export function UserProfileHub({
             ) : (
               <>
                 <header className="profile-hub__head">
-                  <h2 id="profile-hub-title">{m.profile.title}</h2>
-                  <button
-                    type="button"
-                    className="profile-hub__close"
-                    onClick={onClose}
-                    aria-label={m.profile.close}
-                  >
-                    ✕
-                  </button>
+                  <h2 id="profile-hub-title">
+                    {profileSetupRequired ? m.profile.onboardingTitle : m.profile.title}
+                  </h2>
+                  {!profileSetupRequired ? (
+                    <button
+                      type="button"
+                      className="profile-hub__close"
+                      onClick={onClose}
+                      aria-label={m.profile.close}
+                    >
+                      ✕
+                    </button>
+                  ) : null}
                 </header>
 
+                {profileSetupRequired ? (
+                  <p className="profile-hub__onboarding-hint">{m.profile.onboardingHint}</p>
+                ) : null}
+
+                {!profileSetupRequired ? (
                 <div className="profile-hub__tabs" role="tablist">
                   <button
                     type="button"
@@ -217,6 +365,18 @@ export function UserProfileHub({
                   <button
                     type="button"
                     role="tab"
+                    aria-selected={tab === 'messages'}
+                    className={`profile-hub__tab${tab === 'messages' ? ' is-active' : ''}`}
+                    onClick={() => {
+                      setTab('messages')
+                      setActiveDmPeerId(null)
+                    }}
+                  >
+                    {m.profile.tabMessages}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
                     aria-selected={tab === 'settings'}
                     className={`profile-hub__tab${tab === 'settings' ? ' is-active' : ''}`}
                     onClick={() => setTab('settings')}
@@ -224,17 +384,41 @@ export function UserProfileHub({
                     {m.profile.tabSettings}
                   </button>
                 </div>
+                ) : null}
 
                 {tab === 'settings' ? (
                   <div className="profile-hub__panel profile-hub__panel--settings">
                     <p className="profile-hub__settings-title">{m.profile.settingsLanguageTitle}</p>
                     <p className="profile-hub__settings-hint">{m.profile.settingsLanguageHint}</p>
                     <LanguagePicker variant="panel" />
+                    {user ? (
+                      <PublicAccountSettings
+                        onUpdated={(isPublic) =>
+                          setDraft((d) => (d ? { ...d, isPublicAccount: isPublic } : d))
+                        }
+                      />
+                    ) : null}
                     <SettingsExtras vibePageEnabled={vibePageEnabled} vibeLinkLabel={m.vibe.openFromSettings} />
                   </div>
                 ) : null}
 
-                {tab === 'card' && view && draft ? (
+                {tab === 'card' && draft && user && profileSetupRequired ? (
+                  <motion.div
+                    key="card-agent"
+                    className="profile-hub__panel profile-hub__panel--agent"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                  >
+                    <ProfileAgentGuide variant="onboarding" initialDraft={draft} onComplete={handleGuideComplete} />
+                    {setupError ? (
+                      <p className="profile-hub__setup-error" role="alert">
+                        {setupError}
+                      </p>
+                    ) : null}
+                  </motion.div>
+                ) : null}
+
+                {tab === 'card' && view && draft && !profileSetupRequired ? (
                   <motion.div
                     key="card"
                     className="profile-hub__panel"
@@ -270,28 +454,45 @@ export function UserProfileHub({
                           <p className="profile-hub__role">{view.role}</p>
                         )}
                         <p className="profile-hub__phone">{view.phoneMasked}</p>
+                        {!editing && !profileSetupRequired ? (
+                          <p className="profile-hub__region">
+                            <UserRegionDisplay
+                              country={view.country}
+                              province={view.province}
+                              location={view.location}
+                              emptyLabel={m.userCardDefaults.location}
+                            />
+                          </p>
+                        ) : null}
                       </div>
                     </div>
 
-                    <section className="profile-hub__scores" aria-label={m.profile.scoresAria}>
-                      <div className="profile-hub__score-main">
-                        <span>{m.profile.totalValue}</span>
-                        <strong>{formatTotalValue(view.value.totalValue, locale)}</strong>
+                    {profileSetupRequired ? null : (
+                    <section
+                      className={`profile-hub__scores ${valuePanelClassName(
+                        editing ? draft.valuePanelStyle : view.valuePanelStyle,
+                      )}`}
+                      aria-label={m.profile.scoresAria}
+                    >
+                      <div className="value-panel__head profile-hub__score-main">
+                        <ECoinMark className="value-panel__mark" />
+                        <ECoinDisplay value={view.value.totalValue} variant="hero" locale={locale} />
                       </div>
-                      <div className="profile-hub__score-grid">
-                        <span>
+                      <div className="value-panel__metrics profile-hub__score-grid">
+                        <span className="value-panel__chip">
                           {m.profile.network} <strong>{view.value.networkQuality}</strong>
                         </span>
-                        <span>
+                        <span className="value-panel__chip">
                           {m.profile.tags} <strong>{tagLevelName}</strong>
                         </span>
-                        <span>
+                        <span className="value-panel__chip">
                           {m.profile.tagScore} <strong>{view.value.tagScore}</strong>
                         </span>
                       </div>
                     </section>
+                    )}
 
-                    {editing ? (
+                    {editing || profileSetupRequired ? (
                       <div className="profile-hub__form">
                         <label>
                           {m.profile.bio}
@@ -304,8 +505,42 @@ export function UserProfileHub({
                         </label>
                         <TagPresetPicker
                           value={draft.tagGroups}
-                          onChange={(tagGroups) => setDraft({ ...draft, tagGroups })}
+                          onChange={(tagGroups) =>
+                            setDraft({
+                              ...draft,
+                              tagGroups,
+                              tagMeta: syncTagMeta(tagGroups, draft.tagMeta),
+                            })
+                          }
                         />
+                        <UserCardTagGroups
+                          groups={draft.tagGroups}
+                          tagMeta={draft.tagMeta}
+                          className="profile-hub__tag-groups"
+                          interactive
+                          onVerify={handleVerifyTag}
+                          verifyingKey={verifyingTagKey}
+                        />
+                        <ValuePanelStylePicker
+                          value={draft.valuePanelStyle}
+                          onChange={(valuePanelStyle) => setDraft({ ...draft, valuePanelStyle })}
+                        />
+                        <label>
+                          {m.profile.country}
+                          <input
+                            value={draft.country}
+                            onChange={(e) => setDraft({ ...draft, country: e.target.value })}
+                            maxLength={32}
+                          />
+                        </label>
+                        <label>
+                          {m.profile.province}
+                          <input
+                            value={draft.province}
+                            onChange={(e) => setDraft({ ...draft, province: e.target.value })}
+                            maxLength={32}
+                          />
+                        </label>
                         <label>
                           {m.profile.city}
                           <input
@@ -326,29 +561,44 @@ export function UserProfileHub({
                     ) : (
                       <div className="profile-hub__body">
                         <p className="profile-hub__bio">{view.bio}</p>
-                        <UserCardTagGroups groups={view.tagGroups} className="profile-hub__tag-groups" />
-                        <p className="profile-hub__meta">
-                          {view.location} · {view.scene}
-                        </p>
+                        <UserCardTagGroups
+                          groups={view.tagGroups}
+                          tagMeta={view.tagMeta}
+                          className="profile-hub__tag-groups"
+                        />
+                        {view.scene.trim() ? (
+                          <p className="profile-hub__meta">
+                            <span className="profile-hub__meta-label">{m.profile.scene}</span>
+                            {view.scene}
+                          </p>
+                        ) : null}
                       </div>
                     )}
 
+                    {setupError ? (
+                      <p className="profile-hub__setup-error" role="alert">
+                        {setupError}
+                      </p>
+                    ) : null}
+
                     <footer className="profile-hub__footer">
-                      {editing ? (
+                      {editing || profileSetupRequired ? (
                         <>
                           <button type="button" className="profile-hub__primary" onClick={handleSave}>
-                            {m.profile.save}
+                            {profileSetupRequired ? m.profile.finishSetup : m.profile.save}
                           </button>
-                          <button
-                            type="button"
-                            className="profile-hub__ghost"
-                            onClick={() => {
-                              if (user) void loadUserCardAsync(user, locale).then(setDraft)
-                              setEditing(false)
-                            }}
-                          >
-                            {m.profile.cancel}
-                          </button>
+                          {!profileSetupRequired ? (
+                            <button
+                              type="button"
+                              className="profile-hub__ghost"
+                              onClick={() => {
+                                if (user) void loadUserCardAsync(user, locale).then(setDraft)
+                                setEditing(false)
+                              }}
+                            >
+                              {m.profile.cancel}
+                            </button>
+                          ) : null}
                         </>
                       ) : (
                         <>
@@ -368,40 +618,107 @@ export function UserProfileHub({
                   </motion.div>
                 ) : null}
 
-                {tab === 'network' ? (
+                {tab === 'messages' ? (
                   <motion.div
-                    key="network"
-                    className="profile-hub__panel profile-hub__panel--list"
+                    key="messages"
+                    className="profile-hub__panel profile-hub__panel--dm"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                   >
-                    <p className="profile-hub__list-hint">{m.profile.networkHint}</p>
+                    <DmPanel activePeerId={activeDmPeerId} onActivePeerChange={setActiveDmPeerId} />
+                  </motion.div>
+                ) : null}
+
+                {tab === 'network' ? (
+                  <motion.div
+                    key="network"
+                    className="profile-hub__panel profile-hub__panel--network"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                  >
+                    <header className="profile-hub__network-intro">
+                      <p className="profile-hub__network-intro-title">{m.profile.tabNetwork}</p>
+                      <p className="profile-hub__network-intro-hint">{m.profile.networkHint}</p>
+                    </header>
                     {network.length === 0 ? (
-                      <p className="profile-hub__list-hint">{m.profile.networkEmpty}</p>
+                      <div className="profile-hub__empty profile-hub__empty--network" role="status">
+                        <p className="profile-hub__empty-title">{m.profile.networkEmptyTitle}</p>
+                        <p className="profile-hub__empty-lead">{m.profile.networkEmpty}</p>
+                        <button type="button" className="profile-hub__primary" onClick={() => void handleInvite()}>
+                          {m.profile.networkEmptyCta}
+                        </button>
+                        {shareNote ? <p className="profile-hub__toast">{shareNote}</p> : null}
+                      </div>
                     ) : (
                       <ul className="profile-hub__network">
                         {network.map((link) => (
                           <li key={link.personId}>
-                            <button
-                              type="button"
-                              className="profile-hub__network-row"
-                              onClick={() => {
-                                onSelectPerson(link.personId)
-                                onClose()
-                              }}
-                            >
-                              <AvatarImage src={link.image} alt={link.name} />
-                              <span className="profile-hub__network-body">
-                                <span className="profile-hub__network-name">{link.name}</span>
-                                <span className="profile-hub__network-role">{link.role}</span>
-                                <span className="profile-hub__network-meta">
-                                  {link.relation} · {m.profile.degree(link.degree)}
-                                  {link.valueHint != null
-                                    ? ` · ${m.profile.value} ${formatTotalValue(link.valueHint, locale)}`
-                                    : ''}
+                            <article className="profile-hub__network-card">
+                              <button
+                                type="button"
+                                className="profile-hub__network-card-main"
+                                onClick={() => {
+                                  onSelectPerson(link.personId)
+                                  onClose()
+                                }}
+                              >
+                                <AvatarImage
+                                  src={link.image}
+                                  alt=""
+                                  className="profile-hub__network-card-avatar"
+                                />
+                                <span className="profile-hub__network-card-copy">
+                                  <span className="profile-hub__network-card-head">
+                                    <span className="profile-hub__network-card-name">{link.name}</span>
+                                    <span
+                                      className={`profile-hub__network-chip${
+                                        link.degree === 1 ? ' profile-hub__network-chip--direct' : ''
+                                      }`}
+                                    >
+                                      {m.profile.degree(link.degree)}
+                                    </span>
+                                  </span>
+                                  {link.role ? (
+                                    <span className="profile-hub__network-card-role">{link.role}</span>
+                                  ) : null}
+                                  <span className="profile-hub__network-card-relation">{link.relation}</span>
                                 </span>
-                              </span>
-                            </button>
+                                <span className="profile-hub__network-card-aside">
+                                  {link.valueHint != null ? (
+                                    <span className="profile-hub__network-card-value">
+                                      <ECoinMark variant="inline" />
+                                      <ECoinDisplay
+                                        value={link.valueHint}
+                                        variant="inline"
+                                        locale={locale}
+                                      />
+                                    </span>
+                                  ) : null}
+                                  <ChevronRight
+                                    size={16}
+                                    strokeWidth={2}
+                                    className="profile-hub__network-card-chevron"
+                                    aria-hidden
+                                  />
+                                </span>
+                              </button>
+                              {link.degree === 1 ? (
+                                <div className="profile-hub__network-card-foot">
+                                  <button
+                                    type="button"
+                                    className="profile-hub__network-card-dm"
+                                    onClick={() => startDm(link.personId)}
+                                  >
+                                    <MessageSquare size={15} strokeWidth={2} aria-hidden />
+                                    {m.messages.networkDm}
+                                  </button>
+                                </div>
+                              ) : (
+                                <p className="profile-hub__network-card-foot profile-hub__network-card-foot--muted">
+                                  {m.messages.networkDmDisabled}
+                                </p>
+                              )}
+                            </article>
                           </li>
                         ))}
                       </ul>

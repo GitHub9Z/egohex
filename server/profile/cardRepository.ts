@@ -1,4 +1,5 @@
 import type { UserTagGroups } from '@/data/presetTags'
+import type { UserTagMeta } from '@/types/tagMeta'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 
 export type UserCardDoc = {
@@ -7,9 +8,18 @@ export type UserCardDoc = {
   role: string
   bio: string
   tagGroups: UserTagGroups
+  tagMeta?: UserTagMeta
+  country: string
+  province: string
   location: string
   scene: string
   image: string
+  valuePanelStyle?: string
+  isPublicAccount?: boolean
+  publicAccountEnabledAt?: string
+  /** 平台虚构 AI 人设（非真实注册用户） */
+  isAiPersona?: boolean
+  aiPersonaPrompt?: string
   updatedAt: string
 }
 

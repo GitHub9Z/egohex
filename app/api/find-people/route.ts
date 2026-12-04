@@ -3,6 +3,7 @@ import { findPeople } from '@server/findPeople'
 import { bearerTokenFromRequest } from '@server/auth/request'
 import { getUserByToken } from '@server/auth/store'
 import { saveSearch } from '@server/search/repository'
+import { toClientPeople } from '@server/sanitize/clientFacing'
 
 export const runtime = 'nodejs'
 
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
       summary: result.summary,
     })
 
-    return NextResponse.json(result)
+    return NextResponse.json({ ...result, people: toClientPeople(result.people) })
   } catch (err) {
     const message = err instanceof Error ? err.message : '检索失败'
     return NextResponse.json({ error: message }, { status: 500 })

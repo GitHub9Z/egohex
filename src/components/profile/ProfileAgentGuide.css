@@ -1,0 +1,243 @@
+.profile-agent {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  flex: 1;
+}
+
+.profile-agent--wizard {
+  gap: 1rem;
+}
+
+.profile-agent__step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  flex: 1;
+  min-height: 0;
+}
+
+.profile-agent__step-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.profile-agent__step-hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.profile-agent__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.profile-agent__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.profile-agent__label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.profile-agent__tag-groups--quick {
+  max-height: none;
+  overflow: visible;
+}
+
+.profile-agent__actions--split {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: auto;
+  padding-top: 0.35rem;
+}
+
+.profile-agent__actions--split .profile-agent__primary {
+  flex: none;
+  width: 100%;
+}
+
+.profile-agent__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.profile-agent__progress-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.profile-agent__progress-track {
+  height: 0.35rem;
+  border-radius: 999px;
+  background: rgba(15, 15, 15, 0.08);
+  overflow: hidden;
+}
+
+.profile-agent__progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(234, 179, 8, 0.85), rgba(202, 138, 4, 0.95));
+  transition: width 0.35s ease;
+}
+
+.profile-agent__feed {
+  flex: 1;
+  min-height: 12rem;
+  max-height: min(42vh, 22rem);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.25rem 0.1rem;
+  scrollbar-width: thin;
+}
+
+.profile-agent__bubble {
+  max-width: 92%;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.85rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.profile-agent__bubble--agent {
+  align-self: flex-start;
+  background: rgba(15, 15, 15, 0.06);
+  color: var(--text-primary);
+  border-bottom-left-radius: 0.25rem;
+}
+
+.profile-agent__bubble--user {
+  align-self: flex-end;
+  background: rgba(234, 179, 8, 0.22);
+  color: var(--text-primary);
+  border-bottom-right-radius: 0.25rem;
+}
+
+.profile-agent__composer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(15, 15, 15, 0.06);
+}
+
+.profile-agent__input,
+.profile-agent__textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--border);
+  font-size: 0.875rem;
+  font-family: inherit;
+  background: #fff;
+}
+
+.profile-agent__textarea {
+  min-height: 4.5rem;
+  resize: vertical;
+}
+
+.profile-agent__tag-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-height: min(38vh, 20rem);
+  overflow-y: auto;
+}
+
+.profile-agent__tag-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.profile-agent__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.profile-agent__chip {
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #fff;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.profile-agent__chip.is-on {
+  border-color: rgba(234, 179, 8, 0.65);
+  background: rgba(234, 179, 8, 0.18);
+  font-weight: 500;
+}
+
+.profile-agent__chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.profile-agent__meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.profile-agent__actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.profile-agent__primary {
+  flex: 1;
+  min-width: 6rem;
+  padding: 0.55rem 1rem;
+  border: none;
+  border-radius: 0.65rem;
+  background: var(--text-primary);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.profile-agent__primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.profile-agent__ghost {
+  padding: 0.55rem 0.85rem;
+  border: none;
+  border-radius: 0.65rem;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.profile-agent__error {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #b42318;
+}

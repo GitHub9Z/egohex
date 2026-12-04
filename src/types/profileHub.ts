@@ -1,1 +1,1 @@
-export type HubTab = 'card' | 'network' | 'settings'
+export type HubTab = 'card' | 'network' | 'messages' | 'settings'

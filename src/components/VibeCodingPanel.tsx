@@ -12,6 +12,7 @@ import {
   type VibeRun,
 } from '@/lib/vibeClient'
 import { AppBrand } from './AppBrand'
+import { SkeletonLines } from '@/components/ui/Skeleton'
 import './VibeCodingPanel.css'
 
 export function VibeCodingPanel() {
@@ -72,8 +73,11 @@ export function VibeCodingPanel() {
 
   if (enabled === null) {
     return (
-      <div className="vibe-page">
-        <p className="vibe-muted">{m.vibe.loading}</p>
+      <div className="vibe-page" aria-busy="true" aria-label={m.vibe.loading}>
+        <header className="vibe-top">
+          <SkeletonLines lines={1} />
+        </header>
+        <SkeletonLines lines={4} />
       </div>
     )
   }

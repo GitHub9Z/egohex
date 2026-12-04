@@ -1,0 +1,102 @@
+.dm-skel-inbox {
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem 0.4rem;
+}
+
+.dm-skel-inbox__row {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.5rem 0.35rem;
+}
+
+.dm-skel-inbox__avatar {
+  width: 2.1rem;
+  height: 2.1rem;
+  flex-shrink: 0;
+}
+
+.dm-skel-inbox__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-top: 0.15rem;
+}
+
+.dm-skel-inbox__name {
+  height: 0.55rem;
+  width: 42%;
+}
+
+.dm-skel-inbox__preview {
+  height: 0.5rem;
+  width: 78%;
+}
+
+.dm-skel-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.5rem 0.35rem;
+}
+
+.dm-skel-thread__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+.dm-skel-thread__row--mine {
+  justify-content: flex-end;
+}
+
+.dm-skel-thread__avatar {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.dm-skel-thread__bubble {
+  height: 2.1rem;
+  width: 58%;
+  border-radius: 0.85rem;
+}
+
+.dm-skel-thread__bubble--wide {
+  width: 72%;
+}
+
+.dm-skel-thread__bubble--mid {
+  width: 48%;
+}
+
+.dm-skel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+
+.dm-skel-head__avatar {
+  width: 2rem;
+  height: 2rem;
+}
+
+.dm-skel-head__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.dm-skel-head__name {
+  height: 0.55rem;
+  width: 36%;
+}
+
+.dm-skel-head__role {
+  height: 0.45rem;
+  width: 52%;
+}

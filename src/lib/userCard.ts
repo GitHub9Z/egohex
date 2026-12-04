@@ -10,9 +10,16 @@ import {
   TAG_CATEGORIES,
   type UserTagGroups,
 } from '@/data/presetTags'
+import { syncTagMeta } from '@/lib/tagMeta'
 import type { Locale } from '@/i18n'
 import { getMessages } from '@/i18n'
 import { formatTotalValue } from '@/types/value'
+import { migrateLegacyRegion, normalizeRegion, uniqueRegionTokens } from '@/lib/userRegion'
+import {
+  resolveValuePanelStyle,
+  VALUE_PANEL_STYLES,
+  type ValuePanelStyle,
+} from '@/types/valuePanelStyle'
 import { fetchUserCardRemote, saveUserCardRemote } from '@/api/profileCard'
 import { mongoEnabledClient } from '@/lib/runtimeFlags'
 
@@ -25,6 +32,10 @@ function hash(s: string) {
   let h = 0
   for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0
   return Math.abs(h)
+}
+
+export function defaultValuePanelStyleForUser(userId: string): ValuePanelStyle {
+  return VALUE_PANEL_STYLES[hash(userId) % VALUE_PANEL_STYLES.length]!
 }
 
 export function defaultAvatarForUser(userId: string, displayName: string): string {
@@ -45,6 +56,15 @@ function saveAllCards(map: Record<string, UserCard>) {
   localStorage.setItem(CARDS_KEY, JSON.stringify(map))
 }
 
+export function formatUserRegion(
+  card: Pick<UserCard, 'country' | 'province' | 'location'>,
+  emptyLabel = '—',
+): string {
+  const normalized = normalizeRegion(migrateLegacyRegion(card))
+  const parts = uniqueRegionTokens(normalized.country, normalized.province, normalized.location)
+  return parts.length ? parts.join(' · ') : emptyLabel
+}
+
 export function defaultUserCard(user: UserProfile, locale: Locale = 'en'): UserCard {
   const d = getMessages(locale).userCardDefaults
   const now = new Date().toISOString()
@@ -55,14 +75,18 @@ export function defaultUserCard(user: UserProfile, locale: Locale = 'en'): UserC
     role: d.role,
     bio: d.bio,
     tagGroups: defaultTagGroups(),
-    location: d.location,
+    tagMeta: syncTagMeta(defaultTagGroups()),
+    country: '',
+    province: '',
+    location: '',
     scene: d.scene,
     image: defaultAvatarForUser(user.id, displayName),
+    valuePanelStyle: defaultValuePanelStyleForUser(user.id),
     updatedAt: now,
   }
 }
 
-type StoredUserCard = UserCard & { tags?: string[] }
+type StoredUserCard = Partial<UserCard> & { tags?: string[] }
 
 function normalizeStoredCard(raw: StoredUserCard, user: UserProfile, locale: Locale): UserCard {
   const defaults = defaultUserCard(user, locale)
@@ -75,15 +99,30 @@ function normalizeStoredCard(raw: StoredUserCard, user: UserProfile, locale: Loc
     tagGroups = defaultTagGroups()
   }
 
+  const region = normalizeRegion(
+    migrateLegacyRegion({
+      country: raw.country ?? defaults.country,
+      province: raw.province ?? defaults.province,
+      location: raw.location ?? defaults.location,
+    }),
+  )
+  const tagMeta = syncTagMeta(tagGroups, raw.tagMeta ?? defaults.tagMeta)
+
   return {
     userId: user.id,
     displayName: user.displayName,
     role: raw.role ?? defaults.role,
     bio: raw.bio ?? defaults.bio,
     tagGroups,
-    location: raw.location ?? defaults.location,
+    tagMeta,
+    country: region.country,
+    province: region.province,
+    location: region.location,
     scene: raw.scene ?? defaults.scene,
     image: raw.image ?? defaultAvatarForUser(user.id, user.displayName),
+    valuePanelStyle: resolveValuePanelStyle(raw.valuePanelStyle ?? defaults.valuePanelStyle),
+    isPublicAccount: Boolean(raw.isPublicAccount),
+    publicAccountEnabledAt: raw.publicAccountEnabledAt,
     updatedAt: raw.updatedAt ?? new Date().toISOString(),
   }
 }
@@ -117,14 +156,23 @@ export async function saveUserCardAsync(card: UserCard): Promise<UserCard> {
 }
 
 export function saveUserCard(card: UserCard): UserCard {
+  const region = normalizeRegion({
+    country: card.country,
+    province: card.province,
+    location: card.location,
+  })
   const trimmed: UserCard = {
     ...card,
     displayName: card.displayName.trim().slice(0, 24) || card.displayName,
     role: card.role.trim().slice(0, 48),
     bio: card.bio.trim().slice(0, 280),
-    location: card.location.trim().slice(0, 32),
+    country: region.country.slice(0, 32),
+    province: region.province.slice(0, 32),
+    location: region.location.slice(0, 32),
     scene: card.scene.trim().slice(0, 80),
     tagGroups: sanitizeTagGroups(card.tagGroups),
+    tagMeta: syncTagMeta(sanitizeTagGroups(card.tagGroups), card.tagMeta),
+    valuePanelStyle: resolveValuePanelStyle(card.valuePanelStyle),
     updatedAt: new Date().toISOString(),
   }
   const map = loadAllCards()
@@ -134,14 +182,25 @@ export function saveUserCard(card: UserCard): UserCard {
 }
 
 export function userCardToPerson(card: UserCard): Person {
+  const region = normalizeRegion({
+    country: card.country,
+    province: card.province,
+    location: card.location,
+  })
   return {
     id: card.userId,
     name: card.displayName,
     role: card.role,
     bio: card.bio,
     image: card.image,
-    location: card.location,
+    location: formatUserRegion(card),
+    country: region.country,
+    province: region.province,
+    regionCity: region.location,
+    valuePanelStyle: card.valuePanelStyle,
     highlights: flattenTagGroups(card.tagGroups),
+    tagGroups: card.tagGroups,
+    tagMeta: card.tagMeta,
     degree: 1,
     source: 'local',
   }
@@ -154,7 +213,7 @@ export function buildUserCardView(
 ): UserCardView {
   const base = card ?? loadUserCard(user, locale)
   const person = userCardToPerson(base)
-  const value = computePersonValue(withPersonValueFields(person))
+  const value = computePersonValue(withPersonValueFields(person), base.tagMeta)
   const shareSlug = user.id.replace(/-/g, '').slice(0, 12)
 
   return {
@@ -191,6 +250,7 @@ export function buildShareText(view: UserCardView, locale: Locale = 'en'): strin
     view.role,
     view.bio,
     formatShareTags(view.tagGroups, locale),
+    formatUserRegion(view, m.userCardDefaults.location),
     m.share.scoreLine(formatTotalValue(v.totalValue, locale), v.networkQuality, tagLevelName),
     url,
   ]

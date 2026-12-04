@@ -36,7 +36,7 @@ export function buildPersonDisplay(person: Person): PersonDisplay {
   const location =
     person.location ??
     CITIES.find((c) => person.bio.includes(c) || person.role.includes(c)) ??
-    '多地'
+    ''
 
   const fromBio = SKILL_SNIPPETS.filter((t) => person.bio.includes(t) || person.role.includes(t))
   const fromRole = person.role.split(/[、/·\s]+/).filter((s) => s.length >= 2 && s.length <= 12)

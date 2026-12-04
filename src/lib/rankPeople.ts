@@ -1,4 +1,4 @@
-import { parseFindIntentLocal } from './findIntent'
+import { parseFindIntentLocal, type FindIntent } from './findIntent'
 import { withPersonValue } from './personValue'
 import type { FindPeopleResponse, Person } from '../types/person'
 
@@ -18,7 +18,18 @@ function hashQuery(s: string) {
   return Math.abs(h)
 }
 
-function buildReason(labels: string[], score: number, degree: 1 | 2 | 3) {
+function buildReason(
+  labels: string[],
+  score: number,
+  degree: 1 | 2 | 3,
+  isPublic: boolean,
+) {
+  if (isPublic) {
+    const hit = labels[0] ?? '履历标签'
+    if (score >= 85) return `公开账户 · 与「${hit}」高度吻合。`
+    if (score >= 70) return `公开账户 · ${hit}与需求较一致。`
+    return '公开账户 · 可被全网发现。'
+  }
   const hit = labels[0] ?? '履历标签'
   const layer = `${degree} 层关系`
   const closeness = degree === 1 ? '可直接触达' : degree === 2 ? '需经一层引荐' : '需经两层引荐'
@@ -55,10 +66,20 @@ function scorePerson(
   return Math.min(97, score)
 }
 
-function reachOf(person: Person): { degree: 1 | 2 | 3; pathNames: string[] } {
-  const degree = (person.degree ?? 1) as 1 | 2 | 3
-  const pathNames = person.pathNames?.length ? person.pathNames : ['你', person.name]
-  return { degree, pathNames }
+function reachOf(person: Person): { degree: 1 | 2 | 3; pathNames: string[]; isPublic: boolean } {
+  if (person.visibility === 'public' && person.degree == null) {
+    return { degree: 2, pathNames: ['全网', person.name], isPublic: true }
+  }
+  if (person.degree === 1) {
+    const pathNames = person.pathNames?.length ? person.pathNames : ['你', person.name]
+    return { degree: 1, pathNames, isPublic: false }
+  }
+  if (person.degree === 2 || person.degree === 3) {
+    const pathNames = person.pathNames?.length ? person.pathNames : ['你', '…', person.name]
+    return { degree: person.degree, pathNames, isPublic: false }
+  }
+  const pathNames = person.pathNames?.length ? person.pathNames : ['你', '…', person.name]
+  return { degree: 2, pathNames, isPublic: false }
 }
 
 /** 在真实人脉池中按意图打分排序 */
@@ -66,9 +87,10 @@ export function rankPeopleInPool(
   pool: Person[],
   query: string,
   attachmentNames: string[] = [],
+  intentOverride?: FindIntent,
 ): FindPeopleResponse {
   const trimmed = query.trim()
-  const intent = parseFindIntentLocal(trimmed)
+  const intent = intentOverride ?? parseFindIntentLocal(trimmed)
   const intentHay = [...intent.keywords, ...intent.tags, ...intent.cities, ...intent.occupations]
 
   if (pool.length === 0) {
@@ -91,13 +113,14 @@ export function rankPeopleInPool(
     .map((p) => {
       const labels: string[] = []
       const reach = reachOf(p)
-      if (reach.degree > intent.maxDegree) {
+      if (!reach.isPublic && reach.degree > intent.maxDegree) {
         return {
           ...p,
           source: 'local' as const,
           matchScore: 0,
           degree: reach.degree,
           pathNames: reach.pathNames,
+          visibility: p.visibility,
           matchReason: '',
         }
       }
@@ -110,20 +133,30 @@ export function rankPeopleInPool(
         matchScore,
         degree: reach.degree,
         pathNames: reach.pathNames,
-        matchReason: matchScore > 0 ? buildReason(labels, matchScore, reach.degree) : '',
+        matchReason:
+          matchScore > 0 ? buildReason(labels, matchScore, reach.degree, reach.isPublic) : '',
+        visibility: p.visibility,
       }
     })
     .sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0))
 
-  let matches = scored.filter((p) => (p.matchScore ?? 0) >= 58 && (p.degree ?? 3) <= intent.maxDegree)
+  const inReach = (p: Person) =>
+    p.visibility === 'public' || (p.degree ?? 3) <= intent.maxDegree
+
+  let matches = scored.filter((p) => (p.matchScore ?? 0) >= 58 && inReach(p))
   if (matches.length === 0) {
     matches = scored
-      .filter((p) => (p.degree ?? 3) <= intent.maxDegree)
+      .filter(inReach)
       .slice(0, 5)
       .map((p, i) => ({
         ...p,
         matchScore: Math.max(40, 72 - i * 4),
-        matchReason: buildReason(intent.tags.slice(0, 1), 72 - i * 4, p.degree ?? 2),
+        matchReason: buildReason(
+          intent.tags.slice(0, 1),
+          72 - i * 4,
+          p.degree ?? 2,
+          p.visibility === 'public',
+        ),
       }))
   } else {
     matches = matches.slice(0, 10)
@@ -149,7 +182,7 @@ export function rankPeopleInPool(
     query: trimmed,
     source: 'local',
     intent: intentLine,
-    summary: `${attachNote}在 ${intent.maxDegree} 度人脉内找到 ${matches.length} 位匹配。仅显示关系层数，同意后可见引荐路径。`,
+    summary: `${attachNote}在人脉 ${intent.maxDegree} 度内及公开账户中找到 ${matches.length} 位匹配。`,
     message: `匹配完成 · ${matches.length} 位 · ${intent.maxDegree} 度内`,
   }
 }
@@ -170,7 +203,7 @@ export function attachScores(people: Person[], query: string): Person[] {
       matchScore,
       degree: reach.degree,
       pathNames: reach.pathNames,
-      matchReason: buildReason(labels, matchScore, reach.degree),
+      matchReason: buildReason(labels, matchScore, reach.degree, reach.isPublic),
     })
   })
 }
