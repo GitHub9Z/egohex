@@ -17,12 +17,9 @@ export function CountryFlag({ country, className = '' }: CountryFlagProps) {
     const Svg = getFlagSvgComponent(iso)
     if (Svg) {
       return (
-        <Svg
-          className={`country-flag country-flag--svg ${className}`.trim()}
-          title={label}
-          aria-label={label}
-          role="img"
-        />
+        <span className={`country-flag-wrap ${className}`.trim()} title={label}>
+          <Svg className="country-flag country-flag--svg" aria-label={label} role="img" />
+        </span>
       )
     }
   }
