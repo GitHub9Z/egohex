@@ -55,7 +55,7 @@
   right: 0;
   z-index: 200;
   min-width: 14.5rem;
-  max-width: min(19rem, calc(100vw - 1.5rem));
+  max-width: min(19rem, calc(100% - 0.5rem));
   padding: 0.4rem 0 0.15rem;
   margin: 0;
   border: none;

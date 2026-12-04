@@ -5,13 +5,19 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.25rem;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
   background: rgba(250, 250, 250, 0.6);
   backdrop-filter: blur(16px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .phone-auth-card {
-  width: min(22.5rem, 94vw);
+  width: min(22.5rem, 100%);
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 1.35rem 1.35rem 1.15rem;
   border-radius: 1.1rem;
   background: rgba(255, 255, 255, 0.94);

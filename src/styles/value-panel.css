@@ -4,6 +4,8 @@
 .value-panel {
   position: relative;
   overflow: hidden;
+  max-width: 100%;
+  box-sizing: border-box;
   margin-top: 0.85rem;
   padding: 1.05rem 1.1rem 0.95rem;
   border-radius: 1rem;

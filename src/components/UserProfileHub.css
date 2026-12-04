@@ -5,9 +5,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.25rem;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
   background: rgba(8, 8, 10, 0.28);
   backdrop-filter: blur(6px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .profile-hub__panel--dm {
@@ -20,8 +24,10 @@
 }
 
 .profile-hub {
-  width: min(26rem, 96vw);
+  width: min(26rem, 100%);
+  max-width: 100%;
   max-height: min(90dvh, 42rem);
+  box-sizing: border-box;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -33,9 +39,15 @@
 
 /* 私信 Tab：加宽（须在 .profile-hub 之后，提高优先级） */
 .profile-hub.profile-hub--messaging {
-  width: 70vw;
-  max-width: calc(100vw - 1.5rem);
+  width: min(56rem, 100%);
+  max-width: 100%;
   max-height: min(90dvh, 38rem);
+}
+
+@media (min-width: 900px) {
+  .profile-hub.profile-hub--messaging {
+    width: min(56rem, 70vw);
+  }
 }
 
 .profile-hub.profile-hub--messaging .profile-hub__tabs {
@@ -43,24 +55,12 @@
 }
 
 .profile-hub.profile-hub--network {
-  width: min(31rem, 96vw);
+  width: min(31rem, 100%);
+  max-width: 100%;
   max-height: min(90dvh, 44rem);
 }
 
 @media (max-width: 639px) {
-  .profile-hub-backdrop {
-    padding: 0.35rem;
-    align-items: stretch;
-  }
-
-  .profile-hub.profile-hub--messaging {
-    width: 100%;
-    max-width: 100%;
-    max-height: min(94dvh, 42rem);
-    height: min(94dvh, 42rem);
-    border-radius: 1rem;
-  }
-
   .profile-hub.profile-hub--messaging .profile-hub__panel--dm {
     padding: 0.5rem 0.55rem 0.6rem;
   }
@@ -117,9 +117,12 @@
 .profile-hub__panel {
   flex: 1;
   min-height: 0;
+  min-width: 0;
   padding: 1rem 1.15rem 1.15rem;
+  overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 
 .profile-hub__panel--agent {
