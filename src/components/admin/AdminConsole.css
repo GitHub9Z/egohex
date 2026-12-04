@@ -1,0 +1,221 @@
+.admin {
+  min-height: 100dvh;
+  padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem 2.5rem;
+  box-sizing: border-box;
+  background:
+    radial-gradient(120% 70% at 50% -20%, rgba(59, 130, 246, 0.08), transparent 55%),
+    var(--bg);
+}
+
+.admin__shell {
+  width: min(56rem, 100%);
+  margin: 0 auto;
+  padding: 1.35rem 1.25rem 1.5rem;
+  border-radius: 1.1rem;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 20px 48px rgba(15, 15, 15, 0.08);
+}
+
+.admin__shell--narrow {
+  width: min(22rem, 100%);
+  margin-top: 12vh;
+}
+
+.admin__eyebrow {
+  margin: 0;
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.admin__title {
+  margin: 0.25rem 0 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.admin__lead {
+  margin: 0.65rem 0 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.admin__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.admin__label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.admin__input {
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.55rem;
+  border: 1px solid rgba(15, 15, 15, 0.12);
+  font-size: 0.875rem;
+}
+
+.admin__primary,
+.admin__ghost {
+  padding: 0.5rem 0.85rem;
+  border-radius: 0.55rem;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.admin__primary {
+  border: none;
+  background: var(--text-primary);
+  color: #fff;
+  font-weight: 500;
+}
+
+.admin__ghost {
+  border: 1px solid rgba(15, 15, 15, 0.12);
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.admin__back {
+  display: inline-block;
+  margin-top: 1rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.admin__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.15rem;
+}
+
+.admin__head-actions {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.admin__meta {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.admin__error {
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  color: #8b2e2e;
+  background: rgba(220, 38, 38, 0.08);
+}
+
+.admin__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.55rem;
+}
+
+.admin__stat {
+  padding: 0.55rem 0.6rem;
+  border-radius: 0.65rem;
+  background: rgba(15, 15, 15, 0.03);
+}
+
+.admin__stat-label {
+  margin: 0;
+  font-size: 0.625rem;
+  color: var(--text-muted);
+}
+
+.admin__stat-value {
+  margin: 0.2rem 0 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.admin__ecoin {
+  margin: 1rem 0;
+  padding: 0.75rem 0.85rem;
+  border-radius: 0.65rem;
+  border: 1px solid rgba(15, 15, 15, 0.06);
+  font-size: 0.8125rem;
+}
+
+.admin__muted {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.admin__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.25rem;
+  margin-top: 0.5rem;
+}
+
+.admin__section-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.admin__table {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.admin__table li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 0.5rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid rgba(15, 15, 15, 0.05);
+  font-size: 0.75rem;
+}
+
+.admin__cell-name {
+  grid-column: 1 / -1;
+  font-weight: 500;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin__cell-muted {
+  color: var(--text-muted);
+}
+
+.admin__cell-time {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.admin__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(15, 15, 15, 0.06);
+  font-size: 0.75rem;
+}

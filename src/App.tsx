@@ -26,7 +26,6 @@ function App() {
   const [homePeople, setHomePeople] = useState<Person[]>([])
   const [homeBootstrapping, setHomeBootstrapping] = useState(true)
   const layoutSeed = 1
-  const [highlightIds, setHighlightIds] = useState<ReadonlySet<string>>(new Set())
   const [searchResults, setSearchResults] = useState<FindPeopleResponse | null>(null)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [, setFlowPhase] = useState<SearchFlowPhase>('idle')
@@ -112,11 +111,6 @@ function App() {
 
   const handleRecommendSelect = useCallback((personId: string) => {
     setOpenPersonId(personId)
-    setHighlightIds((prev) => {
-      const next = new Set(prev)
-      next.add(personId)
-      return next
-    })
   }, [])
 
   const showRecommend =
@@ -187,7 +181,6 @@ function App() {
               ariaLabel={user ? m.sphere.ariaNetwork : m.sphere.ariaPublic}
               autoRotate={!isSearching}
               layoutSeed={layoutSeed}
-              highlightIds={highlightIds}
               dimmed={isSearching}
               openPersonId={openPersonId}
               onOpenPersonConsumed={() => setOpenPersonId(null)}

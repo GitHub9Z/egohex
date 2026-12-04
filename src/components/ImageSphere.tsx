@@ -34,7 +34,6 @@ type ImageSphereProps = {
   ariaLabel?: string
   autoRotate?: boolean
   layoutSeed?: number
-  highlightIds?: ReadonlySet<string>
   dimmed?: boolean
   /** 从外链入（如推荐列表）打开名片 */
   openPersonId?: string | null
@@ -63,7 +62,6 @@ export function ImageSphere({
   ariaLabel = '示意人脉球',
   autoRotate = true,
   layoutSeed = 1,
-  highlightIds,
   dimmed = false,
   openPersonId = null,
   onOpenPersonConsumed,
@@ -206,10 +204,7 @@ export function ImageSphere({
     const opacity = hemisphere * depthMix
     const scale = (0.82 + Math.min(1, depth / radius) * 0.22) * (0.35 + 0.65 * hemisphere)
     const interactive = opacity > 0.12
-    const hasHighlights = Boolean(highlightIds && highlightIds.size > 0)
-    const isMatch = highlightIds?.has(item.person.id)
-    const tone = hasHighlights && !isMatch ? 0.32 : 1
-    return { ...item, x, y, z, scale, opacity: opacity * tone, interactive }
+    return { ...item, x, y, z, scale, opacity, interactive }
   })
 
   projected.sort((a, b) => a.z - b.z)
@@ -236,7 +231,7 @@ export function ImageSphere({
               <button
                 key={pt.slot}
                 type="button"
-                className={`sphere-tile${highlightIds?.has(pt.person.id) ? ' sphere-tile--match' : ''}`}
+                className="sphere-tile"
                 style={{
                   width: imageSize,
                   height: imageSize,

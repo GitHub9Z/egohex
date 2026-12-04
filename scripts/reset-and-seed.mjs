@@ -20,6 +20,7 @@ function hashPassword(password) {
 }
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
+config({ path: path.join(root, '.env') })
 config({ path: path.join(root, '.env.local') })
 
 const uri = process.env.MONGODB_URI?.trim()

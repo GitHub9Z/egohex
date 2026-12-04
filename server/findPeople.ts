@@ -5,6 +5,7 @@ import { rankPeopleInPool } from '@/lib/rankPeople'
 import type { FindPeopleResponse, Person } from '@/types/person'
 import { resolveFindIntent } from './findPeople/llmIntent'
 import { rerankFindCandidates } from './findPeople/llmRerank'
+import { spawnSyntheticPersonaIfNeeded } from './findPeople/syntheticPersona'
 
 function annotateCanDm(people: Person[], peerIds: Set<string>): Person[] {
   return people.map((p) => ({ ...p, canDm: peerIds.has(p.id) }))
@@ -88,6 +89,25 @@ export async function findPeople(
       .filter((p): p is Person => Boolean(p))
     const rerank = await rerankFindCandidates(trimmed, intent.summary, candidates)
     if (rerank) result = applyRerank(result, rerank)
+  }
+
+  const synthetic = await spawnSyntheticPersonaIfNeeded(
+    trimmed,
+    intent,
+    userId,
+    result.people,
+    result.matchedIds,
+  )
+  if (synthetic) {
+    const matchedIds = [synthetic.id, ...result.matchedIds.filter((id) => id !== synthetic.id)].slice(0, 10)
+    const restPeople = result.people.filter((p) => p.id !== synthetic.id)
+    result = {
+      ...result,
+      people: [synthetic, ...restPeople],
+      matchedIds,
+      summary: `${result.summary} 已有一位更贴近你描述的人选可供结识。`,
+      message: result.message ? `${result.message} · 已补充推荐` : '已补充一位更贴近描述的推荐',
+    }
   }
 
   return result

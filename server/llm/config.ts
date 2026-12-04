@@ -1,5 +1,5 @@
-/** OpenAI 兼容接口默认（DeepSeek）；环境变量优先，未配置时用下列常量 */
-const DEFAULT_LLM_API_KEY = 'sk-08ebefafc37742d9a0aebc831eeca300'
+/** OpenAI 兼容接口；密钥仅来自环境变量（见 .env.example） */
+const DEFAULT_LLM_API_KEY = ''
 const DEFAULT_LLM_BASE_URL = 'https://api.deepseek.com/v1'
 const DEFAULT_LLM_MODEL = 'deepseek-chat'
 

@@ -36,3 +36,4 @@ egohex.com_nginx/
 *.njsproj
 *.sln
 *.sw?
+tsconfig.tsbuildinfo
