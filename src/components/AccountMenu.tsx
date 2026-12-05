@@ -44,7 +44,7 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
   useEffect(() => {
     if (!menuOpen || !user) return
     let cancelled = false
-    setPanelLoading(true)
+    setPanelLoading(snapshot === null)
     void (async () => {
       try {
         const [bal, card] = await Promise.all([

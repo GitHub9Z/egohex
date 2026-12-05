@@ -94,12 +94,16 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
     setPeerTyping(true)
   }, [])
 
-  const loadInbox = useCallback(() => {
-    setLoadingInbox(true)
+  const loadInbox = useCallback((silent = false) => {
+    if (!silent) setLoadingInbox(true)
     void fetchDmThreads()
       .then(setThreads)
-      .catch((e) => setError(e instanceof Error ? e.message : dm.loadFailed))
-      .finally(() => setLoadingInbox(false))
+      .catch((e) => {
+        if (!silent) setError(e instanceof Error ? e.message : dm.loadFailed)
+      })
+      .finally(() => {
+        if (!silent) setLoadingInbox(false)
+      })
   }, [dm.loadFailed])
 
   const loadThread = useCallback(
@@ -113,7 +117,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
           setPeerImage(peer.image)
           setPeerRole(peer.role)
           setMessages((prev) => mergeThreadMessages(list, prev))
-          if (!silent) loadInbox()
+          loadInbox(true)
         })
         .catch((e) => {
           if (activePeerRef.current !== peerId) return
@@ -200,7 +204,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
           const base = prev.filter((m) => m.id !== optId)
           return reply ? [...base, message, reply] : [...base, message]
         })
-        loadInbox()
+        loadInbox(true)
       })
       .catch((e) => {
         setMessages((prev) => prev.filter((m) => m.id !== optId))
@@ -227,7 +231,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
             {error}
           </p>
         ) : null}
-        {loadingInbox ? <DmInboxSkeleton /> : null}
+        {loadingInbox && threads.length === 0 ? <DmInboxSkeleton /> : null}
         {!loadingInbox && threads.length === 0 ? (
           <div className="dm-inbox__empty" role="status">
             <p className="dm-inbox__empty-title">{dm.emptyTitle}</p>

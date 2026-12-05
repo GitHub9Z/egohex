@@ -26,6 +26,9 @@ export function useNetworkPurchase(
     setQuote(null)
     setError(null)
     setCompleted(false)
+  }, [person?.id, buyerId])
+
+  useEffect(() => {
     if (!eligible || !person || !buyerId) return
 
     let active = true

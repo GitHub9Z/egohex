@@ -155,8 +155,10 @@ function App() {
     setOpenPersonId(personId)
   }, [])
 
+  const showHomeSkeleton = homeBootstrapping && homePeople.length === 0
+
   const showRecommend =
-    !searchResults && !isSearching && (homeBootstrapping || recommendItems.length > 0)
+    !searchResults && !isSearching && (showHomeSkeleton || recommendItems.length > 0)
 
   return (
     <div className="app">
@@ -222,7 +224,7 @@ function App() {
       <div className="app-center" aria-hidden={Boolean(searchResults)}>
         <p className="egohex-slogan">{m.slogan}</p>
         <div className="app-sphere-slot">
-          {homeBootstrapping ? (
+          {showHomeSkeleton ? (
             <section
               className={`image-sphere-section${isSearching ? ' is-searching' : ''}`}
               aria-busy="true"
@@ -257,7 +259,7 @@ function App() {
         <div className="app-input-stack">
           <RecommendDock
             active={showRecommend}
-            loading={homeBootstrapping}
+            loading={showHomeSkeleton}
             people={homePeople}
             onSelectPerson={handleRecommendSelect}
             recommendSeed={recommendSeed}

@@ -26,8 +26,8 @@ export function PublicAccountSettings({ onUpdated }: PublicAccountSettingsProps)
   const [error, setError] = useState<string | null>(null)
   const [publicOn, setPublicOn] = useState(false)
 
-  const load = useCallback(() => {
-    setLoading(true)
+  const load = useCallback((silent = false) => {
+    if (!silent) setLoading(true)
     setError(null)
     void fetchPublicAccountQuote()
       .then((q) => {
@@ -35,7 +35,9 @@ export function PublicAccountSettings({ onUpdated }: PublicAccountSettingsProps)
         setPublicOn(q.isPublic)
       })
       .catch((e) => setError(e instanceof Error ? e.message : pa.loadFailed))
-      .finally(() => setLoading(false))
+      .finally(() => {
+        if (!silent) setLoading(false)
+      })
   }, [pa.loadFailed])
 
   useEffect(() => {
@@ -62,7 +64,7 @@ export function PublicAccountSettings({ onUpdated }: PublicAccountSettingsProps)
       .then(() => {
         setPublicOn(false)
         onUpdated?.(false)
-        load()
+        load(true)
       })
       .catch((e) => setError(e instanceof Error ? e.message : pa.disableFailed))
       .finally(() => setBusy(false))
@@ -75,13 +77,13 @@ export function PublicAccountSettings({ onUpdated }: PublicAccountSettingsProps)
       </h3>
       <p className="public-account__hint">{pa.hint}</p>
 
-      {loading ? (
+      {loading && !quote ? (
         <div className="public-account__facts-skel" aria-hidden>
           <SkeletonLines lines={4} />
         </div>
       ) : null}
 
-      {quote && !loading ? (
+      {quote ? (
         <ul className="public-account__facts">
           <li>
             {pa.networkValue}{' '}

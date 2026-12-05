@@ -259,13 +259,13 @@ export function PersonSpotlightCard({
             <button type="button" className="person-card__cta" onClick={() => purchase.onNeedLogin?.()}>
               {m.personCard.purchaseNeedLogin}
             </button>
-          ) : purchase.loading || !purchase.quote ? (
+          ) : purchase.loading && !purchase.quote ? (
             <Skeleton className="person-card__cta-skel" aria-hidden />
-          ) : (
+          ) : purchase.quote ? (
             <button
               type="button"
               className="person-card__cta"
-              disabled={purchase.paying || Boolean(purchase.quote && !purchase.quote.canAfford)}
+              disabled={purchase.paying || !purchase.quote.canAfford}
               onClick={() => purchase.onPay()}
             >
               {purchase.paying
@@ -274,7 +274,7 @@ export function PersonSpotlightCard({
                     `${new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US').format(purchase.quote.price)} E-Coin`,
                   )}
             </button>
-          )
+          ) : null
         ) : null}
       </footer>
     </motion.article>
