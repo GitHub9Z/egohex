@@ -1,5 +1,6 @@
 /* H5 / mobile web polish (imported from globals.css) */
 @import './h5-stack.css';
+@import './h5-keyboard.css';
 
 html {
   -webkit-text-size-adjust: 100%;
@@ -7,6 +8,12 @@ html {
   -webkit-tap-highlight-color: transparent;
   overflow-x: clip;
   max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  html {
+    touch-action: manipulation;
+  }
 }
 
 body {
@@ -215,6 +222,7 @@ body {
   .app-input-stack {
     gap: 0.35rem;
     padding-top: max(1rem, 2.5dvh);
+    transition: padding-bottom 0.28s cubic-bezier(0.25, 0.1, 0.25, 1);
   }
 
   .app-bottom textarea {

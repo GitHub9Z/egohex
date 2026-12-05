@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ChevronLeft, Share2, X } from 'lucide-react'
+import { Share2, X } from 'lucide-react'
+import { H5StackBack } from '@/components/H5StackBack'
 import type { Person } from '../types/person'
 import { buildPersonDisplay } from '../lib/personDisplay'
 import { withPersonValue } from '../lib/personValue'
@@ -249,10 +250,7 @@ export function PersonSpotlightCard({
       <UnlockCelebration burstKey={celebrateKey} />
       {stackMode ? (
         <header className="person-card__stack-bar">
-          <button type="button" className="person-card__stack-back" onClick={onClose}>
-            <ChevronLeft size={20} strokeWidth={2} aria-hidden />
-            {m.nav.back}
-          </button>
+          <H5StackBack onClick={onClose} label={m.nav.back} />
           <p className="person-card__stack-title">{enriched.name}</p>
           <div className="person-card__stack-actions">
             <button

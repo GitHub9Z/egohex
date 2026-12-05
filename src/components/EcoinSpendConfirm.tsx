@@ -4,9 +4,11 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ECoinDisplay } from '@/components/ECoinDisplay'
+import { H5StackBack } from '@/components/H5StackBack'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useH5Stack } from '@/hooks/useH5Stack'
 import { h5StackEnterTransition, h5StackExitTransition } from '@/lib/h5StackMotion'
+import { useLocale } from '@/context/LocaleContext'
 import type { Locale } from '@/i18n'
 import './EcoinSpendConfirm.css'
 
@@ -51,6 +53,7 @@ export function EcoinSpendConfirm({
 
   useBodyScrollLock(open)
   const h5Stack = useH5Stack()
+  const { m } = useLocale()
 
   if (!mounted) return null
 
@@ -81,6 +84,11 @@ export function EcoinSpendConfirm({
             transition={h5Stack ? undefined : { type: 'spring', stiffness: 420, damping: 34 }}
             onClick={(e) => e.stopPropagation()}
           >
+            {h5Stack ? (
+              <div className="ecoin-confirm__stack-bar">
+                <H5StackBack onClick={onCancel} label={m.nav.back} disabled={busy} />
+              </div>
+            ) : null}
             <h2 id="ecoin-confirm-title" className="ecoin-confirm-card__title">
               {title}
             </h2>
@@ -102,14 +110,16 @@ export function EcoinSpendConfirm({
               ) : null}
             </dl>
             <div className="ecoin-confirm-card__actions">
-              <button
-                type="button"
-                className="ecoin-confirm-card__ghost"
-                disabled={busy}
-                onClick={onCancel}
-              >
-                {cancelLabel}
-              </button>
+              {!h5Stack ? (
+                <button
+                  type="button"
+                  className="ecoin-confirm-card__ghost"
+                  disabled={busy}
+                  onClick={onCancel}
+                >
+                  {cancelLabel}
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="ecoin-confirm-card__primary"

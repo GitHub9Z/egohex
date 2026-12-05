@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronRight, MessageSquare } from 'lucide-react'
+import { H5StackBack } from '@/components/H5StackBack'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
@@ -77,21 +78,26 @@ function isProfileSetupComplete(card: UserCard): boolean {
 
 function SettingsPanel({
   onClose,
+  h5Stack,
   vibePageEnabled,
   vibeLinkLabel,
 }: {
   onClose: () => void
+  h5Stack: boolean
   vibePageEnabled: boolean
   vibeLinkLabel: string
 }) {
   const { m } = useLocale()
   return (
     <>
-      <header className="profile-hub__head">
+      <header className={`profile-hub__head${h5Stack ? ' profile-hub__head--h5' : ''}`}>
+        {h5Stack ? <H5StackBack onClick={onClose} label={m.nav.back} /> : null}
         <h2 id="profile-hub-title">{m.profile.tabSettings}</h2>
-        <button type="button" className="profile-hub__close" onClick={onClose} aria-label={m.profile.close}>
-          ✕
-        </button>
+        {!h5Stack ? (
+          <button type="button" className="profile-hub__close" onClick={onClose} aria-label={m.profile.close}>
+            ✕
+          </button>
+        ) : null}
       </header>
       <div className="profile-hub__panel profile-hub__panel--settings">
         <p className="profile-hub__settings-title">{m.profile.settingsLanguageTitle}</p>
@@ -385,16 +391,22 @@ export function UserProfileHub({
             {settingsOnly ? (
               <SettingsPanel
                 onClose={handleClose}
+                h5Stack={h5Stack}
                 vibePageEnabled={vibePageEnabled}
                 vibeLinkLabel={m.vibe.openFromSettings}
               />
             ) : (
               <>
-                <header className="profile-hub__head">
+                <header
+                  className={`profile-hub__head${h5Stack && !profileSetupRequired ? ' profile-hub__head--h5' : ''}`}
+                >
+                  {h5Stack && !profileSetupRequired ? (
+                    <H5StackBack onClick={handleClose} label={m.nav.back} />
+                  ) : null}
                   <h2 id="profile-hub-title">
                     {profileSetupRequired ? m.profile.onboardingTitle : m.profile.title}
                   </h2>
-                  {!profileSetupRequired ? (
+                  {!h5Stack && !profileSetupRequired ? (
                     <button
                       type="button"
                       className="profile-hub__close"
@@ -716,10 +728,6 @@ export function UserProfileHub({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                   >
-                    <header className="profile-hub__network-intro">
-                      <p className="profile-hub__network-intro-title">{m.profile.tabNetwork}</p>
-                      <p className="profile-hub__network-intro-hint">{m.profile.networkHint}</p>
-                    </header>
                     {network.length === 0 ? (
                       <div className="profile-hub__empty profile-hub__empty--network" role="status">
                         <p className="profile-hub__empty-title">{m.profile.networkEmptyTitle}</p>

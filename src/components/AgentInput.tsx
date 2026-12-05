@@ -11,6 +11,7 @@ import {
 import { Attachment, type AttachmentStatus } from '@/components/ui/motif/attachment'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
+import { focusInputSmooth } from '@/lib/focusInputSmooth'
 import { cn } from '@/lib/utils'
 import type { SearchContext, SearchFlowPhase } from '@/types/person'
 
@@ -185,6 +186,7 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
               placeholder={m.agentInput.placeholder}
               value={value}
               onChange={(e) => setValue(e.target.value)}
+              onFocus={(e) => focusInputSmooth(e.currentTarget)}
               onKeyDown={onKeyDown}
               disabled={thinking}
               aria-label={m.agentInput.search}

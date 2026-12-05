@@ -544,10 +544,6 @@
     padding: 0.55rem 0.45rem 0.45rem;
   }
 
-  .dm-composer {
-    padding: 0.45rem 0.45rem calc(0.45rem + env(safe-area-inset-bottom, 0px));
-  }
-
   .dm-bubble {
     max-width: min(90%, 18rem);
   }

@@ -1,0 +1,36 @@
+/* 输入法弹出：底栏随 visualViewport 上移，过渡避免突兀跳动 */
+
+:root {
+  --eh-keyboard-inset: 0px;
+}
+
+@media (max-width: 640px) {
+  html[data-keyboard-open] .app-input-stack {
+    padding-bottom: calc(var(--eh-keyboard-inset) + 0.15rem);
+    transition: padding-bottom 0.28s cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+
+  html[data-keyboard-open] .app-center {
+    transition: transform 0.28s cubic-bezier(0.25, 0.1, 0.25, 1);
+    transform: translateY(calc(var(--eh-keyboard-inset) * -0.12));
+  }
+
+  .dm-composer {
+    padding-bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px) + var(--eh-keyboard-inset));
+    transition: padding-bottom 0.28s cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+
+  .phone-auth-card {
+    padding-bottom: calc(1.15rem + env(safe-area-inset-bottom, 0px) + var(--eh-keyboard-inset));
+    transition: padding-bottom 0.28s cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+
+  .profile-hub.profile-hub--messaging .profile-hub__panel--dm {
+    padding-bottom: var(--eh-keyboard-inset);
+    transition: padding-bottom 0.28s cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+
+  html[data-keyboard-open] .dm-chat__feed {
+    scroll-padding-bottom: calc(4.5rem + var(--eh-keyboard-inset));
+  }
+}

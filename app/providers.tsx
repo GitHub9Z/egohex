@@ -5,6 +5,7 @@ import { AuthProvider } from '@/context/AuthContext'
 import { LocaleProvider } from '@/context/LocaleContext'
 import { PwaBootstrap } from '@/components/PwaBootstrap'
 import { PwaInstallHint } from '@/components/PwaInstallHint'
+import { KeyboardInsetBootstrap } from '@/components/KeyboardInsetBootstrap'
 import { PwaWelcome } from '@/components/PwaWelcome'
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -12,6 +13,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <LocaleProvider>
       <AuthProvider>
         <PwaBootstrap />
+        <KeyboardInsetBootstrap />
         <PwaWelcome />
         <PwaInstallHint />
         {children}

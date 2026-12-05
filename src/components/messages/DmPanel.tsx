@@ -3,9 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { ArrowUp, ChevronLeft } from 'lucide-react'
 import { fetchDmThread, fetchDmThreads, sendDmMessage } from '@/api/messages'
+import { H5StackBack } from '@/components/H5StackBack'
 import { AvatarImage } from '@/components/AvatarImage'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
+import { useH5Stack } from '@/hooks/useH5Stack'
+import { focusInputSmooth } from '@/lib/focusInputSmooth'
 import { DmChatHeadSkeleton, DmInboxSkeleton, DmThreadSkeleton } from '@/components/messages/DmSkeletons'
 import type { DmMessage, DmThread } from '@/types/messages'
 import './DmPanel.css'
@@ -78,6 +81,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
   const aiReplyPendingRef = useRef(0)
   const activePeerRef = useRef<string | null>(activePeerId)
   const [sending, setSending] = useState(false)
+  const h5Stack = useH5Stack()
 
   activePeerRef.current = activePeerId
 
@@ -150,14 +154,28 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
   }, [activePeerId, loadThread])
 
   useEffect(() => {
-    if (activePeerId) inputRef.current?.focus()
-  }, [activePeerId])
+    if (activePeerId && !h5Stack) inputRef.current?.focus()
+  }, [activePeerId, h5Stack])
 
   useEffect(() => {
     const el = feedRef.current
     if (!el) return
     el.scrollTop = el.scrollHeight
   }, [messages, loadingThread, peerTyping])
+
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const scrollFeedEnd = () => {
+      const el = feedRef.current
+      if (!el) return
+      requestAnimationFrame(() => {
+        el.scrollTop = el.scrollHeight
+      })
+    }
+    vv.addEventListener('resize', scrollFeedEnd)
+    return () => vv.removeEventListener('resize', scrollFeedEnd)
+  }, [])
 
   const timeline = useMemo(() => {
     const items: ({ kind: 'day'; key: string; label: string } | { kind: 'msg'; msg: DmMessage })[] = []
@@ -224,7 +242,6 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
       <aside className="dm-inbox" aria-label={dm.inboxAria}>
         <div className="dm-inbox__head">
           <p className="dm-inbox__title">{dm.inboxTitle}</p>
-          <p className="dm-inbox__hint">{dm.inboxHint}</p>
         </div>
         {error && !activePeerId ? (
           <p className="dm-panel__error" role="alert">
@@ -235,7 +252,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
         {!loadingInbox && threads.length === 0 ? (
           <div className="dm-inbox__empty" role="status">
             <p className="dm-inbox__empty-title">{dm.emptyTitle}</p>
-            <p className="dm-inbox__empty-lead">{dm.emptyLead}</p>
+            {dm.emptyLead ? <p className="dm-inbox__empty-lead">{dm.emptyLead}</p> : null}
           </div>
         ) : (
           <ul className="dm-inbox__list">
@@ -274,19 +291,29 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
           <div className="dm-chat__placeholder dm-chat__placeholder--desktop">
             <MessageBubbleIcon />
             <p className="dm-chat__placeholder-title">{dm.selectConversation}</p>
-            <p className="dm-chat__placeholder-lead">{dm.selectConversationLead}</p>
+            {dm.selectConversationLead ? (
+              <p className="dm-chat__placeholder-lead">{dm.selectConversationLead}</p>
+            ) : null}
           </div>
         ) : (
           <>
             <header className="dm-chat__head">
-              <button
-                type="button"
-                className="dm-chat__back"
-                aria-label={dm.back}
-                onClick={() => onActivePeerChange(null)}
-              >
-                <ChevronLeft size={20} strokeWidth={2} aria-hidden />
-              </button>
+              {h5Stack ? (
+                <H5StackBack
+                  onClick={() => onActivePeerChange(null)}
+                  label={m.nav.back}
+                  className="dm-chat__back"
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="dm-chat__back"
+                  aria-label={dm.back}
+                  onClick={() => onActivePeerChange(null)}
+                >
+                  <ChevronLeft size={20} strokeWidth={2} aria-hidden />
+                </button>
+              )}
               {loadingThread && messages.length === 0 ? (
                 <DmChatHeadSkeleton />
               ) : (
@@ -461,6 +488,7 @@ function ComposerInput({
       rows={1}
       value={input}
       onChange={(e) => setInput(e.target.value)}
+      onFocus={(e) => focusInputSmooth(e.currentTarget)}
       placeholder={placeholder}
       maxLength={2000}
       onKeyDown={(e) => {

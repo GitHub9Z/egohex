@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronLeft } from 'lucide-react'
+import { H5StackBack } from '@/components/H5StackBack'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useH5Stack } from '@/hooks/useH5Stack'
+import { focusInputSmooth } from '@/lib/focusInputSmooth'
 import { h5StackEnterTransition, h5StackExitTransition } from '@/lib/h5StackMotion'
 import { fetchPhoneAuthMode, loginWithPhonePassword } from '@/api/auth'
 import { useAuth } from '@/context/AuthContext'
@@ -126,10 +127,7 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
           >
             {h5Stack ? (
               <div className="phone-auth-stack-bar">
-                <button type="button" className="phone-auth-stack-back" onClick={tryClose}>
-                  <ChevronLeft size={20} strokeWidth={2} aria-hidden />
-                  {m.nav.back}
-                </button>
+                <H5StackBack onClick={tryClose} label={m.nav.back} />
               </div>
             ) : null}
             <h2 id="phone-auth-title" className="phone-auth-title">
@@ -147,6 +145,7 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
                   placeholder={m.auth.phonePlaceholder}
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
+                  onFocus={(e) => focusInputSmooth(e.currentTarget)}
                   maxLength={13}
                 />
               </label>
@@ -163,6 +162,7 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
                     placeholder={m.auth.passwordPlaceholder}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    onFocus={(e) => focusInputSmooth(e.currentTarget)}
                     maxLength={72}
                   />
                 </label>

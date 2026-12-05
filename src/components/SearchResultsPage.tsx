@@ -9,6 +9,7 @@ import { useLocale } from '@/context/LocaleContext'
 import { useNetworkPurchase } from '@/hooks/useNetworkPurchase'
 import { canOfferNetworkPurchase } from '@/lib/networkPurchaseUi'
 import type { FindPeopleResponse, Person } from '@/types/person'
+import { H5StackBack } from '@/components/H5StackBack'
 import { AvatarImage } from './AvatarImage'
 import { PersonSpotlightCard } from './PersonSpotlightCard'
 import './SearchResultsPage.css'
@@ -70,10 +71,14 @@ export function SearchResultsPage({
       aria-modal="true"
       aria-labelledby="search-results-title"
     >
-      <header className="search-results__head">
-        <button type="button" className="search-results__back" onClick={onClose}>
-          {m.searchResults.back}
-        </button>
+      <header className={`search-results__head${h5Stack ? ' search-results__head--h5' : ''}`}>
+        {h5Stack ? (
+          <H5StackBack onClick={onClose} label={m.nav.back} />
+        ) : (
+          <button type="button" className="search-results__back" onClick={onClose}>
+            {m.searchResults.back}
+          </button>
+        )}
         <h1 id="search-results-title" className="search-results__title">
           {m.searchResults.title}
         </h1>
