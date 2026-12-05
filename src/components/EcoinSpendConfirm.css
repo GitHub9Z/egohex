@@ -99,15 +99,3 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
-
-@media (max-width: 640px) {
-  .ecoin-confirm-backdrop {
-    align-items: flex-end;
-    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
-  }
-
-  .ecoin-confirm-card {
-    border-radius: 1rem 1rem 0 0;
-    width: 100%;
-  }
-}

@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
+import { useH5Stack } from '@/hooks/useH5Stack'
+import { h5StackEnterTransition, h5StackExitTransition } from '@/lib/h5StackMotion'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { UserRegionDisplay } from '@/components/UserRegionDisplay'
@@ -139,6 +141,7 @@ export function UserProfileHub({
 
   const settingsOnly = tab === 'settings' && !user
   const showHub = open && (settingsOnly || Boolean(user))
+  const h5Stack = useH5Stack()
 
   const handleClose = useCallback(() => {
     setActiveDmPeerId(null)
@@ -350,20 +353,30 @@ export function UserProfileHub({
       {showHub ? (
         <motion.div
           className="profile-hub-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={() => {
-            if (!profileSetupRequired) handleClose()
-          }}
+          data-h5-stack={h5Stack ? '' : undefined}
+          initial={h5Stack ? { x: '100%' } : { opacity: 0 }}
+          animate={h5Stack ? { x: 0 } : { opacity: 1 }}
+          exit={
+            h5Stack
+              ? { x: '100%', transition: h5StackExitTransition }
+              : { opacity: 0 }
+          }
+          transition={h5Stack ? h5StackEnterTransition : undefined}
+          onClick={
+            h5Stack
+              ? undefined
+              : () => {
+                  if (!profileSetupRequired) handleClose()
+                }
+          }
         >
           <motion.div
             className={`profile-hub${tab === 'messages' ? ' profile-hub--messaging' : ''}${
               tab === 'network' ? ' profile-hub--network' : ''
             }`}
-            initial={{ opacity: 0, y: 18, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.99 }}
+            initial={h5Stack ? false : { opacity: 0, y: 18, scale: 0.98 }}
+            animate={h5Stack ? undefined : { opacity: 1, y: 0, scale: 1 }}
+            exit={h5Stack ? undefined : { opacity: 0, y: 12, scale: 0.99 }}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"

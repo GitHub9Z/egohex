@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
+import { useH5Stack } from '@/hooks/useH5Stack'
+import { h5StackEnterTransition, h5StackExitTransition } from '@/lib/h5StackMotion'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -32,6 +34,7 @@ export function SearchResultsPage({
   const { user } = useAuth()
   const [selected, setSelected] = useState<Person | null>(null)
   const purchase = useNetworkPurchase(selected, user?.id, onNetworkRefresh)
+  const h5Stack = useH5Stack()
 
   useBodyScrollLock(Boolean(selected))
 
@@ -52,10 +55,17 @@ export function SearchResultsPage({
   return (
     <motion.div
       className={`search-results${selected ? ' search-results--spotlight-open' : ''}`}
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 8 }}
-      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      data-h5-stack={h5Stack ? '' : undefined}
+      initial={h5Stack ? { x: '100%' } : { opacity: 0, y: 12 }}
+      animate={h5Stack ? { x: 0 } : { opacity: 1, y: 0 }}
+      exit={
+        h5Stack
+          ? { x: '100%', transition: h5StackExitTransition }
+          : { opacity: 0, y: 8 }
+      }
+      transition={
+        h5Stack ? h5StackEnterTransition : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+      }
       role="dialog"
       aria-modal="true"
       aria-labelledby="search-results-title"
@@ -126,13 +136,20 @@ export function SearchResultsPage({
         {selected ? (
           <motion.div
             className="spotlight-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setSelected(null)}
+            data-h5-stack={h5Stack ? '' : undefined}
+            initial={h5Stack ? { x: '100%' } : { opacity: 0 }}
+            animate={h5Stack ? { x: 0 } : { opacity: 1 }}
+            exit={
+              h5Stack
+                ? { x: '100%', transition: h5StackExitTransition }
+                : { opacity: 0 }
+            }
+            transition={h5Stack ? h5StackEnterTransition : undefined}
+            onClick={h5Stack ? undefined : () => setSelected(null)}
           >
             <PersonSpotlightCard
               person={selected}
+              stackMode={h5Stack}
               onClose={() => setSelected(null)}
               dmAvailable={Boolean(
                 (selected.canDm || dmEligibleIds?.has(selected.id) || purchase.completed) &&

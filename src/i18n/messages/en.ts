@@ -6,6 +6,9 @@ export const enMessages = {
     description: 'Maintain your network, more elegantly.',
   },
   slogan: 'Maintain your network,\nmore elegantly.',
+  nav: {
+    back: 'Back',
+  },
   account: {
     signIn: 'Sign in',
     card: 'Profile card',

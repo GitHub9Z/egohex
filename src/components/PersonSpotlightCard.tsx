@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Share2, X } from 'lucide-react'
+import { ChevronLeft, Share2, X } from 'lucide-react'
 import type { Person } from '../types/person'
 import { buildPersonDisplay } from '../lib/personDisplay'
 import { withPersonValue } from '../lib/personValue'
@@ -44,6 +44,8 @@ type PersonSpotlightCardProps = {
   dmAvailable?: boolean
   onOpenDm?: () => void
   purchase?: PersonPurchaseUi
+  /** H5 页面栈：全屏 + 顶栏返回 */
+  stackMode?: boolean
 }
 
 export function PersonSpotlightCard({
@@ -52,6 +54,7 @@ export function PersonSpotlightCard({
   dmAvailable = false,
   onOpenDm,
   purchase,
+  stackMode = false,
 }: PersonSpotlightCardProps) {
   const { locale, m } = useLocale()
   const tagGroups = person.tagGroups ?? {
@@ -118,35 +121,8 @@ export function PersonSpotlightCard({
     setSpendConfirmOpen(false)
   }, [person.id])
 
-  return (
-    <motion.article
-      className={`person-card${purchase?.completed ? ' person-card--unlocked' : ''}`}
-      initial={{ opacity: 0, scale: 0.96, y: 14 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.98, y: 8 }}
-      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-      onClick={(e) => e.stopPropagation()}
-    >
-      <UnlockCelebration burstKey={celebrateKey} />
-      <div className="person-card__toolbar">
-        <button
-          type="button"
-          className="person-card__share"
-          onClick={() => void handleShare()}
-          aria-label={m.personCard.share}
-        >
-          <Share2 size={16} strokeWidth={2} aria-hidden />
-          <span>{m.personCard.share}</span>
-        </button>
-        <button
-          type="button"
-          className="person-card__close"
-          onClick={onClose}
-          aria-label={m.personCard.close}
-        >
-          <X size={18} strokeWidth={2} aria-hidden />
-        </button>
-      </div>
+  const main = (
+    <>
       {shareNote ? (
         <p className="person-card__share-toast" role="status">
           {shareNote}
@@ -256,6 +232,62 @@ export function PersonSpotlightCard({
           {m.personCard.publicProfile}
         </a>
       ) : null}
+    </>
+  )
+
+  return (
+    <motion.article
+      className={`person-card${purchase?.completed ? ' person-card--unlocked' : ''}${
+        stackMode ? ' person-card--stack' : ''
+      }`}
+      initial={stackMode ? false : { opacity: 0, scale: 0.96, y: 14 }}
+      animate={stackMode ? undefined : { opacity: 1, scale: 1, y: 0 }}
+      exit={stackMode ? undefined : { opacity: 0, scale: 0.98, y: 8 }}
+      transition={stackMode ? undefined : { type: 'spring', stiffness: 420, damping: 32 }}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <UnlockCelebration burstKey={celebrateKey} />
+      {stackMode ? (
+        <header className="person-card__stack-bar">
+          <button type="button" className="person-card__stack-back" onClick={onClose}>
+            <ChevronLeft size={20} strokeWidth={2} aria-hidden />
+            {m.nav.back}
+          </button>
+          <p className="person-card__stack-title">{enriched.name}</p>
+          <div className="person-card__stack-actions">
+            <button
+              type="button"
+              className="person-card__share"
+              onClick={() => void handleShare()}
+              aria-label={m.personCard.share}
+            >
+              <Share2 size={16} strokeWidth={2} aria-hidden />
+            </button>
+          </div>
+        </header>
+      ) : (
+        <div className="person-card__toolbar">
+          <button
+            type="button"
+            className="person-card__share"
+            onClick={() => void handleShare()}
+            aria-label={m.personCard.share}
+          >
+            <Share2 size={16} strokeWidth={2} aria-hidden />
+            <span>{m.personCard.share}</span>
+          </button>
+          <button
+            type="button"
+            className="person-card__close"
+            onClick={onClose}
+            aria-label={m.personCard.close}
+          >
+            <X size={18} strokeWidth={2} aria-hidden />
+          </button>
+        </div>
+      )}
+
+      {stackMode ? <div className="person-card__scroll">{main}</div> : main}
 
       <footer className="person-card__footer">
         {showDm && onOpenDm ? (

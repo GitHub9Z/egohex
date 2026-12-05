@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useAuth } from '@/context/AuthContext'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
+import { useH5Stack } from '@/hooks/useH5Stack'
 import { useNetworkPurchase } from '@/hooks/useNetworkPurchase'
+import { h5StackEnterTransition, h5StackExitTransition } from '@/lib/h5StackMotion'
 import { canOfferNetworkPurchase } from '@/lib/networkPurchaseUi'
 import type { Person } from '../types/person'
 import { randomSphereLayout } from '../lib/sphereLayout'
@@ -91,6 +93,7 @@ export function ImageSphere({
   const [fitScale, setFitScale] = useState(1)
 
   const purchase = useNetworkPurchase(selected, user?.id, onNetworkRefresh)
+  const h5Stack = useH5Stack()
 
   useBodyScrollLock(Boolean(selected))
 
@@ -270,13 +273,20 @@ export function ImageSphere({
         {selected && (
           <motion.div
             className="spotlight-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setSelected(null)}
+            data-h5-stack={h5Stack ? '' : undefined}
+            initial={h5Stack ? { x: '100%' } : { opacity: 0 }}
+            animate={h5Stack ? { x: 0 } : { opacity: 1 }}
+            exit={
+              h5Stack
+                ? { x: '100%', transition: h5StackExitTransition }
+                : { opacity: 0 }
+            }
+            transition={h5Stack ? h5StackEnterTransition : undefined}
+            onClick={h5Stack ? undefined : () => setSelected(null)}
           >
             <PersonSpotlightCard
               person={selected}
+              stackMode={h5Stack}
               onClose={() => setSelected(null)}
               dmAvailable={Boolean(
                 (selected.canDm ||

@@ -1,4 +1,5 @@
 /* H5 / mobile web polish (imported from globals.css) */
+@import './h5-stack.css';
 
 html {
   -webkit-text-size-adjust: 100%;
@@ -102,49 +103,12 @@ body {
     padding: 0.5rem 0.55rem;
   }
 
-  .spotlight-backdrop {
-    align-items: flex-end;
-    padding: 0;
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-
-  .person-card {
-    width: 100%;
-    max-width: 100%;
-    max-height: min(92dvh, 100%);
-    margin: 0;
-    padding: 2.65rem 1rem max(1rem, env(safe-area-inset-bottom)) 1rem;
-    border-radius: 1.25rem 1.25rem 0 0;
-    overflow-x: hidden;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
   .person-card__share span {
     display: none;
   }
 
   .person-card__name {
     word-break: break-word;
-  }
-
-  .profile-hub-backdrop {
-    align-items: flex-end;
-    padding: 0;
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-
-  .profile-hub,
-  .profile-hub.profile-hub--network,
-  .profile-hub.profile-hub--messaging {
-    width: 100%;
-    max-width: 100%;
-    max-height: min(92dvh, 100%);
-    border-radius: 1.15rem 1.15rem 0 0;
-  }
-
-  .profile-hub.profile-hub--messaging {
-    height: min(92dvh, 100%);
   }
 
   .profile-hub__tabs {
@@ -186,18 +150,6 @@ body {
     margin-top: 0.35rem;
     padding-top: 0.45rem;
     border-top: 1px solid rgba(15, 15, 15, 0.06);
-  }
-
-  .phone-auth-backdrop {
-    align-items: flex-end;
-    padding: 0 max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-bottom))
-      max(0.75rem, env(safe-area-inset-right));
-  }
-
-  .phone-auth-card {
-    width: 100%;
-    max-width: 100%;
-    border-radius: 1.1rem 1.1rem 0 0;
   }
 
   .profile-agent__actions--split {

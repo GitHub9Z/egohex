@@ -6,6 +6,9 @@ export const zhMessages = {
     description: '用更优雅的方式维护人脉。',
   },
   slogan: '用更优雅的方式维护人脉',
+  nav: {
+    back: '返回',
+  },
   account: {
     signIn: '登录',
     card: '名片',

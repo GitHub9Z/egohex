@@ -1,7 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useCallback, useEffect, useState } from 'react'
+import { ChevronLeft } from 'lucide-react'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
+import { useH5Stack } from '@/hooks/useH5Stack'
+import { h5StackEnterTransition, h5StackExitTransition } from '@/lib/h5StackMotion'
 import { fetchPhoneAuthMode, loginWithPhonePassword } from '@/api/auth'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -93,27 +96,42 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
 
   useEscapeKey(open, tryClose)
   useBodyScrollLock(open)
+  const h5Stack = useH5Stack()
 
   return (
     <AnimatePresence>
       {open ? (
         <motion.div
           className="phone-auth-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={tryClose}
+          data-h5-stack={h5Stack ? '' : undefined}
+          initial={h5Stack ? { x: '100%' } : { opacity: 0 }}
+          animate={h5Stack ? { x: 0 } : { opacity: 1 }}
+          exit={
+            h5Stack
+              ? { x: '100%', transition: h5StackExitTransition }
+              : { opacity: 0 }
+          }
+          transition={h5Stack ? h5StackEnterTransition : undefined}
+          onClick={h5Stack ? undefined : tryClose}
         >
           <motion.div
             className="phone-auth-card"
-            initial={{ opacity: 0, y: 16, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.98 }}
+            initial={h5Stack ? false : { opacity: 0, y: 16, scale: 0.97 }}
+            animate={h5Stack ? undefined : { opacity: 1, y: 0, scale: 1 }}
+            exit={h5Stack ? undefined : { opacity: 0, y: 10, scale: 0.98 }}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-labelledby="phone-auth-title"
           >
+            {h5Stack ? (
+              <div className="phone-auth-stack-bar">
+                <button type="button" className="phone-auth-stack-back" onClick={tryClose}>
+                  <ChevronLeft size={20} strokeWidth={2} aria-hidden />
+                  {m.nav.back}
+                </button>
+              </div>
+            ) : null}
             <h2 id="phone-auth-title" className="phone-auth-title">
               {title}
             </h2>

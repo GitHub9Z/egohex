@@ -1,0 +1,181 @@
+/* H5：弹层 → 全屏页面栈（与原生 App 推栈一致，非底部 sheet / 毛玻璃） */
+
+@media (max-width: 640px) {
+  .search-results .spotlight-backdrop[data-h5-stack] {
+    z-index: 115;
+  }
+
+  .spotlight-backdrop[data-h5-stack],
+  .profile-hub-backdrop[data-h5-stack],
+  .phone-auth-backdrop[data-h5-stack],
+  .ecoin-confirm-backdrop[data-h5-stack],
+  .search-results[data-h5-stack] {
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 0;
+    background: var(--bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: -1px 0 0 rgba(15, 15, 15, 0.05);
+    will-change: transform;
+  }
+
+  .spotlight-backdrop[data-h5-stack] .person-card,
+  .person-card.person-card--stack {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100dvh;
+    min-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0 0 max(1rem, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+  }
+
+  .person-card--stack .person-card__stack-bar {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.75rem;
+    padding: max(0.35rem, env(safe-area-inset-top)) max(0.65rem, env(safe-area-inset-right))
+      0.35rem max(0.45rem, env(safe-area-inset-left));
+    border-bottom: 1px solid rgba(15, 15, 15, 0.06);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+  }
+
+  .person-card--stack .person-card__stack-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    margin: 0;
+    padding: 0.35rem 0.5rem 0.35rem 0.25rem;
+    border: none;
+    border-radius: 0.5rem;
+    background: transparent;
+    font-size: var(--eh-text-base);
+    font-weight: 500;
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+
+  .person-card--stack .person-card__stack-title {
+    flex: 1;
+    margin: 0;
+    min-width: 0;
+    font-size: var(--eh-text-base);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .person-card--stack .person-card__stack-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+    flex-shrink: 0;
+  }
+
+  .person-card--stack .person-card__toolbar {
+    display: none;
+  }
+
+  .person-card--stack .person-card__scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 0.85rem max(1rem, env(safe-area-inset-right)) 0
+      max(1rem, env(safe-area-inset-left));
+  }
+
+  .profile-hub-backdrop[data-h5-stack] .profile-hub {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100dvh;
+    min-height: 100dvh;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .profile-hub-backdrop[data-h5-stack] .profile-hub.profile-hub--messaging {
+    height: 100dvh;
+  }
+
+  .phone-auth-backdrop[data-h5-stack] {
+    align-items: stretch;
+  }
+
+  .phone-auth-backdrop[data-h5-stack] .phone-auth-card {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100dvh;
+    min-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+  }
+
+  .phone-auth-stack-bar {
+    display: flex;
+    align-items: center;
+    margin: 0 0 0.85rem;
+    padding: 0 0 0.35rem;
+    border-bottom: 1px solid rgba(15, 15, 15, 0.06);
+  }
+
+  .phone-auth-stack-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.35rem 0.5rem 0.35rem 0.15rem;
+    border: none;
+    border-radius: 0.5rem;
+    background: transparent;
+    font-size: var(--eh-text-base);
+    font-weight: 500;
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+
+  .ecoin-confirm-backdrop[data-h5-stack] .ecoin-confirm-card {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100dvh;
+    min-height: 100dvh;
+    border-radius: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+  }
+
+  .search-results[data-h5-stack] {
+    box-shadow: none;
+  }
+
+  .person-card--stack .person-card__footer {
+    flex-shrink: 0;
+    margin-top: auto;
+    padding: 0.75rem max(1rem, env(safe-area-inset-right)) max(0.65rem, env(safe-area-inset-bottom))
+      max(1rem, env(safe-area-inset-left));
+    border-top: 1px solid rgba(15, 15, 15, 0.06);
+    background: rgba(255, 255, 255, 0.96);
+  }
+}
