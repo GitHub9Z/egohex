@@ -67,8 +67,11 @@
   transition:
     opacity 0.22s ease-out,
     border-color 0.2s;
-  will-change: opacity, transform;
   transform-style: preserve-3d;
+}
+
+.sphere-stage--dragging .sphere-tile {
+  will-change: transform, opacity;
 }
 
 .sphere-tile:hover {
@@ -109,7 +112,7 @@
 }
 
 .spotlight-backdrop--search-detail {
-  z-index: 100;
+  z-index: var(--eh-z-search-detail);
 }
 
 .spotlight-backdrop .person-card {

@@ -1,0 +1,11 @@
+/**
+ * 全站页面边距（H5 页面栈、内容与底栏统一使用）
+ */
+:root {
+  --eh-pad-page: 1rem;
+  --eh-pad-inline-start: max(var(--eh-pad-page), env(safe-area-inset-left, 0px));
+  --eh-pad-inline-end: max(var(--eh-pad-page), env(safe-area-inset-right, 0px));
+  --eh-pad-block-end: max(0.35rem, env(safe-area-inset-bottom, 0px));
+  --eh-pad-content-top: 0.85rem;
+  --eh-pad-footer-y: 0.65rem;
+}

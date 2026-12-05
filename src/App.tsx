@@ -161,7 +161,7 @@ function App() {
     !searchResults && !isSearching && (showHomeSkeleton || recommendItems.length > 0)
 
   return (
-    <div className="app">
+    <div className={`app${searchResults ? ' app--search-overlay' : ''}`}>
       <AppHeader
         overlayOpen={overlayOpen}
         onOpenProfileHub={(tab) => {
@@ -236,7 +236,7 @@ function App() {
             <ImageSphere
               people={homePeople}
               ariaLabel={user ? m.sphere.ariaNetwork : m.sphere.ariaPublic}
-              autoRotate={!isSearching}
+              autoRotate={!isSearching && !searchResults}
               layoutSeed={layoutSeed}
               dimmed={isSearching}
               hideSpotlight={Boolean(searchResults)}

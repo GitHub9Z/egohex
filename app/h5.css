@@ -14,6 +14,13 @@ html {
   html {
     touch-action: manipulation;
   }
+
+  /* 搜索结果挂到 body 后，首页/header 仍可能在部分 WebView 叠在上层，直接压住 */
+  .app.app--search-overlay > .app-header,
+  .app.app--search-overlay > .app-center {
+    visibility: hidden;
+    pointer-events: none;
+  }
 }
 
 body {
@@ -85,12 +92,12 @@ body {
     flex-shrink: 0;
     margin-top: auto;
     width: 100%;
-    padding-bottom: calc(max(0.35rem, env(safe-area-inset-bottom)) + var(--eh-keyboard-inset, 0px));
+    padding-bottom: calc(var(--eh-pad-block-end) + var(--eh-keyboard-inset, 0px));
     transition: padding-bottom 0.28s cubic-bezier(0.25, 0.1, 0.25, 1);
   }
-  .search-results {
-    padding-left: max(0.75rem, env(safe-area-inset-left));
-    padding-right: max(0.75rem, env(safe-area-inset-right));
+  .search-results:not([data-h5-stack]) {
+    padding-left: var(--eh-pad-inline-start);
+    padding-right: var(--eh-pad-inline-end);
   }
 
   .search-results__head:not(.search-results__head--h5) {
@@ -145,13 +152,13 @@ body {
     min-width: 5.25rem;
   }
 
-  .profile-hub__head,
+  .profile-hub__head:not(.profile-hub__head--h5),
   .profile-hub__tabs,
   .profile-hub__panel,
   .profile-hub__panel--network,
   .profile-hub__panel--settings {
-    padding-left: max(1rem, env(safe-area-inset-left));
-    padding-right: max(1rem, env(safe-area-inset-right));
+    padding-left: var(--eh-pad-inline-start);
+    padding-right: var(--eh-pad-inline-end);
   }
 
   .profile-hub__network-card-main {

@@ -43,7 +43,7 @@ export function SearchResultsPage({
     setPortalReady(true)
   }, [])
 
-  useBodyScrollLock(Boolean(selected))
+  useBodyScrollLock(true)
 
   const handleEscape = useCallback(() => {
     if (selected) setSelected(null)
@@ -113,9 +113,9 @@ export function SearchResultsPage({
     </AnimatePresence>
   )
 
-  return (
-  <>
-    <motion.div
+  const searchLayer = (
+    <>
+      <motion.div
       className={`search-results${selected ? ' search-results--spotlight-open' : ''}`}
       data-h5-stack={h5Stack ? '' : undefined}
       initial={h5Stack ? { x: '100%' } : { opacity: 0, y: 12 }}
@@ -197,8 +197,12 @@ export function SearchResultsPage({
           </ul>
         )}
       </div>
-    </motion.div>
-    {portalReady ? createPortal(spotlightLayer, document.body) : null}
-  </>
+      </motion.div>
+      {spotlightLayer}
+    </>
   )
+
+  if (!portalReady) return null
+
+  return createPortal(searchLayer, document.body)
 }

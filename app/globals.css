@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './typography.css';
+@import './page-spacing.css';
 @import './h5.css';
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -8,6 +9,12 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  --eh-z-header: 50;
+  --eh-z-search: 110;
+  --eh-z-search-detail: 112;
+  --eh-z-hub: 120;
+  --eh-z-ecoin: 210;
+
   --bg: #ffffff;
   --surface: #ffffff;
   --surface-elevated: #ffffff;
