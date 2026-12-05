@@ -21,4 +21,6 @@ export async function ensureDbIndexes(db: Db) {
   await db.collection('network_purchases').createIndex({ buyerId: 1, createdAt: -1 })
   await db.collection('ecoin_ledger').createIndex({ userId: 1, createdAt: -1 })
   await db.collection('synthetic_persona_cache').createIndex({ searcherId: 1, fingerprint: 1, createdAt: -1 })
+  await db.collection('push_subscriptions').createIndex({ userId: 1, endpoint: 1 }, { unique: true })
+  await db.collection('push_subscriptions').createIndex({ userId: 1 })
 }

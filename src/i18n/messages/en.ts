@@ -147,6 +147,17 @@ export const enMessages = {
     value: 'Value',
     settingsLanguageTitle: 'Display language',
     settingsLanguageHint: 'Applies across the app. Default is Chinese.',
+    push: {
+      title: 'Message notifications',
+      hint: 'After installing the app and turning this on, new DMs trigger a system notification (browser/OS permission required).',
+      turnOn: 'Enable DM notifications',
+      turnOff: 'Turn off notifications',
+      enabled: 'Notifications on—you’ll be alerted for new DMs.',
+      disabled: 'Notifications turned off.',
+      denied: 'Permission denied. Allow notifications for EgoHex in system settings.',
+      unsupported: 'Web Push isn’t available here. Try Chrome, Edge, or Safari added to the Home Screen.',
+      unconfigured: 'Push isn’t configured on the server yet—contact your operator.',
+    },
     publicAccount: {
       title: 'Public profile',
       signInRequired: 'Sign in and open Identity → Settings to enable a public profile.',

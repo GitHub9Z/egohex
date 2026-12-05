@@ -10,6 +10,7 @@ import {
   sendDirectMessage,
 } from '@server/messages/repository'
 import { getUserCard } from '@server/profile/cardRepository'
+import { notifyUserDmPush } from '@server/push/send'
 import { toClientDmPeer } from '@server/sanitize/clientFacing'
 
 export const runtime = 'nodejs'
@@ -50,7 +51,15 @@ export async function POST(req: Request, ctx: RouteContext) {
 
   try {
     const message = await sendDirectMessage(user.id, peerId, body.body ?? '')
-    const peerCard = await getUserCard(peerId)
+    const [peerCard, senderCard] = await Promise.all([getUserCard(peerId), getUserCard(user.id)])
+    const senderName =
+      (senderCard?.displayName || user.displayName || '用户').trim() || '用户'
+    void notifyUserDmPush(peerId, {
+      fromName: senderName,
+      body: message.body,
+      peerId: user.id,
+    })
+
     let reply = null as Awaited<ReturnType<typeof insertDirectMessage>> | null
     if (peerCard?.isAiPersona) {
       const text = await generateAiPersonaReply(user.id, peerId, message.body)
@@ -58,6 +67,12 @@ export async function POST(req: Request, ctx: RouteContext) {
         const low = user.id < peerId ? user.id : peerId
         const high = user.id < peerId ? peerId : user.id
         reply = await insertDirectMessage(draftAiMessage(peerId, { userLow: low, userHigh: high }, text))
+        const aiName = (peerCard.displayName || '对方').trim() || '对方'
+        void notifyUserDmPush(user.id, {
+          fromName: aiName,
+          body: text,
+          peerId,
+        })
       }
     }
     return NextResponse.json({ message, reply })

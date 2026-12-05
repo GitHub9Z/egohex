@@ -35,6 +35,7 @@ import { fetchVibeConfig } from '@/lib/vibeClient'
 import { createInviteLink } from '@/api/invite'
 import { DmPanel } from '@/components/messages/DmPanel'
 import { PublicAccountSettings } from '@/components/profile/PublicAccountSettings'
+import { PushNotificationSettings } from '@/components/profile/PushNotificationSettings'
 import '@/styles/value-figure.css'
 import '@/styles/ecoin.css'
 import '@/styles/value-panel.css'
@@ -391,6 +392,7 @@ export function UserProfileHub({
                     <p className="profile-hub__settings-title">{m.profile.settingsLanguageTitle}</p>
                     <p className="profile-hub__settings-hint">{m.profile.settingsLanguageHint}</p>
                     <LanguagePicker variant="panel" />
+                    {user ? <PushNotificationSettings /> : null}
                     {user ? (
                       <PublicAccountSettings
                         onUpdated={(isPublic) =>

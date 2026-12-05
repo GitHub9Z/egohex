@@ -51,6 +51,16 @@ function App() {
     refreshHome()
   }, [refreshHome, user?.id])
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('hub') !== 'messages') return
+    const peer = params.get('peer')
+    if (peer) setDmPeerId(peer)
+    if (user) setProfileHub({ open: true, tab: 'messages' })
+    window.history.replaceState({}, '', window.location.pathname)
+  }, [user])
+
   const networkPeople = useMemo(
     () => homePeople.filter((p) => p.visibility !== 'public'),
     [homePeople],

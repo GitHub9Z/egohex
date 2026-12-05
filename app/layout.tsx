@@ -5,7 +5,10 @@ import './globals.css'
 export const metadata: Metadata = {
   title: 'EgoHex',
   description: '用更优雅的方式维护人脉。',
-  icons: { icon: '/favicon.svg' },
+  icons: {
+    icon: '/favicon.svg',
+    apple: '/pwa/apple-touch-icon.png',
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',

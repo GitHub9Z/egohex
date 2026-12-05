@@ -147,6 +147,17 @@ export const zhMessages = {
     value: '',
     settingsLanguageTitle: '界面语言',
     settingsLanguageHint: '切换后立即生效，默认中文。',
+    push: {
+      title: '私信通知',
+      hint: '安装为 App 并开启后，收到新私信时系统会推送提醒（需浏览器/系统允许通知）。',
+      turnOn: '开启私信推送',
+      turnOff: '关闭私信推送',
+      enabled: '已开启，有新私信时会通知你。',
+      disabled: '已关闭推送。',
+      denied: '未获得通知权限，请在系统设置中允许 EgoHex 发送通知。',
+      unsupported: '当前浏览器不支持 Web 推送，请用 Chrome / Edge 或已添加到主屏幕的 Safari。',
+      unconfigured: '服务端尚未配置推送密钥，联系运维后即可开启。',
+    },
     publicAccount: {
       title: '公开账户',
       signInRequired: '登录并在「我的身份 → 设置」中可解锁公开账户。',
