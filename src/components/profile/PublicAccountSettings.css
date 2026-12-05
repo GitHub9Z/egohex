@@ -9,13 +9,13 @@
 
 .public-account__title {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--eh-text-base);
   font-weight: 600;
 }
 
 .public-account__hint {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   line-height: 1.45;
   color: var(--text-muted);
 }
@@ -23,7 +23,7 @@
 .public-account__facts {
   margin: 0;
   padding-left: 1.1rem;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   color: var(--text-secondary);
   display: flex;
   flex-direction: column;
@@ -32,7 +32,7 @@
 
 .public-account__muted {
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
 }
 
 .public-account__facts-skel {
@@ -41,14 +41,14 @@
 
 .public-account__status {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   font-weight: 500;
   color: #1a4d3a;
 }
 
 .public-account__error {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   color: #b42318;
 }
 
@@ -57,7 +57,7 @@
   align-self: flex-start;
   padding: 0.5rem 0.85rem;
   border-radius: 0.65rem;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   font-weight: 500;
   cursor: pointer;
 }

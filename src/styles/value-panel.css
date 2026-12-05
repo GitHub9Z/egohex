@@ -63,7 +63,7 @@
 }
 
 .value-panel__label {
-  font-size: 0.6875rem;
+  font-size: var(--eh-text-xs);
   font-weight: 600;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -85,7 +85,7 @@
   gap: 0.35rem;
   padding: 0.36rem 0.65rem;
   border-radius: 999px;
-  font-size: 0.6875rem;
+  font-size: var(--eh-text-xs);
   line-height: 1.2;
   color: var(--vp-chip-text, rgba(204, 224, 212, 0.88));
   background: var(--vp-chip-bg, rgba(52, 76, 66, 0.55));

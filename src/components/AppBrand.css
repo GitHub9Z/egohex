@@ -12,7 +12,7 @@
 
 .app-brand__wordmark {
   font-family: 'Geist Variable', var(--font-sans), system-ui, sans-serif;
-  font-size: 1.0625rem;
+  font-size: var(--eh-text-md);
   font-weight: 500;
   letter-spacing: -0.055em;
   line-height: 1;

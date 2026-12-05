@@ -17,6 +17,7 @@ import { RelationPathGraph } from './RelationPathGraph'
 import { regionFromPerson } from '@/lib/userRegion'
 import { valuePanelClassName } from '@/types/valuePanelStyle'
 import { UserRegionDisplay } from './UserRegionDisplay'
+import { EcoinSpendConfirm } from '@/components/EcoinSpendConfirm'
 import { UnlockCelebration } from './UnlockCelebration'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { buildPersonShareText } from '@/lib/personShare'
@@ -86,6 +87,7 @@ export function PersonSpotlightCard({
 
   const [celebrateKey, setCelebrateKey] = useState(0)
   const [shareNote, setShareNote] = useState<string | null>(null)
+  const [spendConfirmOpen, setSpendConfirmOpen] = useState(false)
   const completedRef = useRef(false)
 
   const handleShare = async () => {
@@ -107,6 +109,14 @@ export function PersonSpotlightCard({
       completedRef.current = false
     }
   }, [purchase?.completed])
+
+  useEffect(() => {
+    if (purchase?.completed) setSpendConfirmOpen(false)
+  }, [purchase?.completed])
+
+  useEffect(() => {
+    setSpendConfirmOpen(false)
+  }, [person.id])
 
   return (
     <motion.article
@@ -250,7 +260,7 @@ export function PersonSpotlightCard({
       <footer className="person-card__footer">
         {showDm && onOpenDm ? (
           <button type="button" className="person-card__cta" onClick={onOpenDm}>
-            {purchase?.completed ? m.personCard.purchaseDone : m.personCard.sendMessage}
+            {m.personCard.sendMessage}
           </button>
         ) : null}
 
@@ -266,7 +276,7 @@ export function PersonSpotlightCard({
               type="button"
               className="person-card__cta"
               disabled={purchase.paying || !purchase.quote.canAfford}
-              onClick={() => purchase.onPay()}
+              onClick={() => setSpendConfirmOpen(true)}
             >
               {purchase.paying
                 ? m.personCard.purchasePaying
@@ -277,6 +287,25 @@ export function PersonSpotlightCard({
           ) : null
         ) : null}
       </footer>
+
+      {purchase?.quote ? (
+        <EcoinSpendConfirm
+          open={spendConfirmOpen}
+          title={m.ecoinSpend.title}
+          lead={m.ecoinSpend.networkUnlockLead(enriched.name)}
+          amount={purchase.quote.price}
+          balance={purchase.quote.buyerBalance}
+          locale={locale}
+          amountLabel={m.ecoinSpend.amountLabel}
+          balanceLabel={m.ecoinSpend.balanceLabel}
+          cancelLabel={m.ecoinSpend.cancel}
+          confirmLabel={m.ecoinSpend.confirm}
+          confirmingLabel={m.ecoinSpend.confirming}
+          busy={purchase.paying}
+          onCancel={() => setSpendConfirmOpen(false)}
+          onConfirm={() => purchase.onPay()}
+        />
+      ) : null}
     </motion.article>
   )
 }

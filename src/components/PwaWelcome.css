@@ -76,7 +76,7 @@
   position: relative;
   z-index: 1;
   margin: 0.15rem 0 0;
-  font-size: clamp(1.35rem, 5.5vw, 1.65rem);
+  font-size: clamp(var(--eh-text-xl), 5.5vw, var(--eh-text-2xl));
   font-weight: 600;
   letter-spacing: -0.04em;
   animation: pwa-welcome-text-in 0.55s ease-out 0.22s both;
@@ -88,7 +88,7 @@
   margin: 0;
   max-width: 16rem;
   text-align: center;
-  font-size: clamp(0.875rem, 3.8vw, 1rem);
+  font-size: clamp(var(--eh-text-sm), 3.8vw, var(--eh-text-md));
   line-height: 1.45;
   color: rgba(15, 15, 15, 0.58);
   animation: pwa-welcome-text-in 0.55s ease-out 0.34s both;

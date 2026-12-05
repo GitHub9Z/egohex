@@ -90,7 +90,7 @@
   width: 100%;
   max-width: 42rem;
   text-align: center;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   line-height: 1.45;
   color: var(--text-secondary);
 }
@@ -101,7 +101,7 @@
   width: 100%;
   max-width: 42rem;
   text-align: center;
-  font-size: clamp(1.5rem, 4.2vw, 2.125rem);
+  font-size: clamp(var(--eh-text-xl), 4.2vw, var(--eh-text-2xl));
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.3;

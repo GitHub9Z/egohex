@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useAuth } from '@/context/AuthContext'
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useNetworkPurchase } from '@/hooks/useNetworkPurchase'
 import { canOfferNetworkPurchase } from '@/lib/networkPurchaseUi'
 import type { Person } from '../types/person'
@@ -90,6 +91,8 @@ export function ImageSphere({
   const [fitScale, setFitScale] = useState(1)
 
   const purchase = useNetworkPurchase(selected, user?.id, onNetworkRefresh)
+
+  useBodyScrollLock(Boolean(selected))
 
   useEffect(() => {
     if (hideSpotlight || dimmed) setSelected(null)

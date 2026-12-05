@@ -39,7 +39,7 @@
 }
 
 .ecoin--hero .ecoin__amount {
-  font-size: clamp(1.55rem, 5vw, 2.1rem);
+  font-size: clamp(var(--eh-text-xl), 5vw, var(--eh-text-2xl));
   font-variation-settings: 'wght' 300;
   letter-spacing: -0.04em;
 }
@@ -50,7 +50,7 @@
 }
 
 .ecoin--card .ecoin__amount {
-  font-size: clamp(1.22rem, 3.6vw, 1.55rem);
+  font-size: clamp(var(--eh-text-lg), 3.6vw, var(--eh-text-xl));
   font-variation-settings: 'wght' 340;
 }
 
@@ -64,7 +64,7 @@
 }
 
 .ecoin--inline .ecoin__amount {
-  font-size: 0.98rem;
+  font-size: var(--eh-text-base);
   font-variation-settings: 'wght' 360;
   letter-spacing: -0.02em;
   color: inherit;

@@ -28,8 +28,11 @@
   width: min(26.5rem, 100%);
   max-width: 100%;
   box-sizing: border-box;
-  max-height: none;
-  overflow: visible;
+  max-height: min(90dvh, 42rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   flex-shrink: 0;
   padding: 1.35rem 2.75rem 1.15rem 1.35rem;
   border-radius: 1.25rem;
@@ -62,7 +65,7 @@
   padding: 0 0.55rem;
   border: none;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   font-weight: 500;
   color: var(--text-muted);
   background: rgba(15, 15, 15, 0.05);
@@ -97,7 +100,7 @@
   margin: 0;
   padding: 0.35rem 0.55rem;
   border-radius: 0.45rem;
-  font-size: 0.6875rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-secondary);
   background: rgba(255, 255, 255, 0.96);
   box-shadow: 0 6px 18px rgba(15, 15, 15, 0.1);
@@ -131,7 +134,7 @@
 
 .person-card__name {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: var(--eh-text-lg);
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.2;
@@ -139,7 +142,7 @@
 
 .person-card__role {
   margin: 0.45rem 0 0;
-  font-size: 0.875rem;
+  font-size: var(--eh-text-sm);
   color: var(--text-secondary);
   line-height: 1.45;
 }
@@ -147,7 +150,7 @@
 .person-card__ai-badge {
   margin-left: 0.4rem;
   padding: 0.1rem 0.4rem;
-  font-size: 0.625rem;
+  font-size: var(--eh-text-xs);
   font-weight: 500;
   letter-spacing: 0.02em;
   color: #4a5568;
@@ -162,7 +165,7 @@
   align-items: center;
   gap: 0.35rem;
   margin: 0.35rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-muted);
 }
 
@@ -197,14 +200,14 @@
 }
 
 .person-card__match-label {
-  font-size: 0.6875rem;
+  font-size: var(--eh-text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
 
 .person-card__match-value {
-  font-size: 0.9375rem;
+  font-size: var(--eh-text-base);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
@@ -226,7 +229,7 @@
 
 .person-card__match-note {
   margin: 0.55rem 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   line-height: 1.45;
   color: var(--text-secondary);
 }
@@ -239,7 +242,7 @@
 
 .person-card__bio {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--eh-text-sm);
   line-height: 1.6;
   color: var(--text-secondary);
 }
@@ -259,7 +262,7 @@
 
 .person-card__tags li {
   padding: 0.22rem 0.55rem;
-  font-size: 0.6875rem;
+  font-size: var(--eh-text-xs);
   letter-spacing: 0.02em;
   color: var(--text-secondary);
   background: rgba(15, 15, 15, 0.04);
@@ -268,7 +271,7 @@
 
 .person-card__scene {
   margin: 0.65rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-muted);
 }
 
@@ -278,14 +281,14 @@
 
 .person-card__degree-only {
   margin: 1rem 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   color: var(--text-muted);
 }
 
 .person-card__source {
   display: inline-block;
   margin-top: 0.85rem;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   color: var(--text-secondary);
   text-decoration: none;
   border-bottom: 1px solid rgba(15, 15, 15, 0.15);
@@ -297,21 +300,21 @@
 
 .person-card__purchase-hint {
   margin: 0.45rem 0 0;
-  font-size: 0.6875rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-muted);
   line-height: 1.4;
 }
 
 .person-card__purchase-error {
   margin: 0.5rem 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   color: #b42318;
 }
 
 .person-card__purchase-meta {
   flex-basis: 100%;
   margin: 0.15rem 0 0;
-  font-size: 0.6875rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-muted);
   text-align: center;
 }
@@ -331,7 +334,7 @@
   padding: 0.62rem 1rem;
   border: none;
   border-radius: 999px;
-  font-size: 0.875rem;
+  font-size: var(--eh-text-sm);
   font-weight: 500;
   letter-spacing: -0.01em;
   color: var(--text-primary);

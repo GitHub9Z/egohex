@@ -20,14 +20,14 @@
 
 .profile-agent__step-title {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: var(--eh-text-lg);
   font-weight: 600;
   color: var(--text-primary);
 }
 
 .profile-agent__step-hint {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   line-height: 1.45;
   color: var(--text-muted);
 }
@@ -45,7 +45,7 @@
 }
 
 .profile-agent__label {
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   font-weight: 500;
   color: var(--text-muted);
 }
@@ -79,7 +79,7 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-muted);
 }
 
@@ -113,7 +113,7 @@
   max-width: 92%;
   padding: 0.55rem 0.75rem;
   border-radius: 0.85rem;
-  font-size: 0.875rem;
+  font-size: var(--eh-text-sm);
   line-height: 1.45;
   white-space: pre-wrap;
 }
@@ -147,7 +147,7 @@
   padding: 0.55rem 0.65rem;
   border-radius: 0.65rem;
   border: 1px solid var(--border);
-  font-size: 0.875rem;
+  font-size: var(--eh-text-sm);
   font-family: inherit;
   background: #fff;
 }
@@ -182,7 +182,7 @@
   border-radius: 999px;
   border: 1px solid var(--border);
   background: #fff;
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   cursor: pointer;
 }
 
@@ -198,7 +198,7 @@
 }
 
 .profile-agent__meta {
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-muted);
 }
 
@@ -216,7 +216,7 @@
   border-radius: 0.65rem;
   background: var(--text-primary);
   color: #fff;
-  font-size: 0.875rem;
+  font-size: var(--eh-text-sm);
   font-weight: 500;
   cursor: pointer;
 }
@@ -232,12 +232,12 @@
   border-radius: 0.65rem;
   background: transparent;
   color: var(--text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   cursor: pointer;
 }
 
 .profile-agent__error {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   color: #b42318;
 }

@@ -68,7 +68,7 @@
 
 .invite-join__kicker {
   margin: 0 0 0.35rem;
-  font-size: 0.6875rem;
+  font-size: var(--eh-text-xs);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -76,7 +76,7 @@
 
 .invite-join__title {
   margin: 0 0 0.5rem;
-  font-size: clamp(1.35rem, 5vw, 1.65rem);
+  font-size: clamp(var(--eh-text-xl), 5vw, var(--eh-text-2xl));
   font-weight: 650;
   letter-spacing: -0.03em;
   line-height: 1.25;
@@ -84,7 +84,7 @@
 
 .invite-join__lead {
   margin: 0 0 1.15rem;
-  font-size: 0.875rem;
+  font-size: var(--eh-text-sm);
   line-height: 1.55;
   color: var(--text-secondary);
 }
@@ -94,7 +94,7 @@
   flex-direction: column;
   gap: 0.35rem;
   margin-bottom: 0.85rem;
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-secondary);
 }
 
@@ -105,7 +105,7 @@
   padding: 0.55rem 0.65rem;
   border-radius: 0.65rem;
   border: 1px solid var(--border);
-  font-size: 0.9375rem;
+  font-size: var(--eh-text-base);
   color: var(--text-primary);
   background: #fff;
 }
@@ -127,7 +127,7 @@
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface-hover);
-  font-size: 0.6875rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-secondary);
   cursor: pointer;
 }
@@ -151,7 +151,7 @@
   border-radius: 0.75rem;
   background: var(--text-primary);
   color: #fff;
-  font-size: 0.9375rem;
+  font-size: var(--eh-text-base);
   font-weight: 600;
   cursor: pointer;
 }
@@ -167,18 +167,18 @@
   border: none;
   background: transparent;
   color: var(--text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   cursor: pointer;
 }
 
 .invite-join__error {
   margin: 0 0 0.65rem;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   color: #b42318;
 }
 
 .invite-join__spark {
-  font-size: 2rem;
+  font-size: var(--eh-text-2xl);
   margin-bottom: 0.35rem;
   animation: invite-spark 1.8s ease-in-out infinite;
 }

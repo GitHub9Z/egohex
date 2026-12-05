@@ -7,6 +7,7 @@ import {
   fetchPublicAccountQuote,
   type PublicAccountQuote,
 } from '@/api/publicAccount'
+import { EcoinSpendConfirm } from '@/components/EcoinSpendConfirm'
 import { ECoinDisplay } from '@/components/ECoinDisplay'
 import { SkeletonLines } from '@/components/ui/Skeleton'
 import { useLocale } from '@/context/LocaleContext'
@@ -19,8 +20,10 @@ type PublicAccountSettingsProps = {
 export function PublicAccountSettings({ onUpdated }: PublicAccountSettingsProps) {
   const { locale, m } = useLocale()
   const pa = m.profile.publicAccount
+  const spend = m.ecoinSpend
 
   const [quote, setQuote] = useState<PublicAccountQuote | null>(null)
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -44,7 +47,7 @@ export function PublicAccountSettings({ onUpdated }: PublicAccountSettingsProps)
     load()
   }, [load])
 
-  const handleEnable = () => {
+  const runEnable = () => {
     setBusy(true)
     setError(null)
     void enablePublicAccount()
@@ -52,6 +55,7 @@ export function PublicAccountSettings({ onUpdated }: PublicAccountSettingsProps)
         setQuote(q)
         setPublicOn(true)
         onUpdated?.(true)
+        setConfirmOpen(false)
       })
       .catch((e) => setError(e instanceof Error ? e.message : pa.enableFailed))
       .finally(() => setBusy(false))
@@ -135,12 +139,31 @@ export function PublicAccountSettings({ onUpdated }: PublicAccountSettingsProps)
             type="button"
             className="public-account__primary"
             disabled={busy || loading || !quote || !quote.canAfford}
-            onClick={handleEnable}
+            onClick={() => setConfirmOpen(true)}
           >
             {busy ? pa.working : pa.enable}
           </button>
         </>
       )}
+
+      {quote ? (
+        <EcoinSpendConfirm
+          open={confirmOpen}
+          title={spend.title}
+          lead={spend.publicAccountLead}
+          amount={quote.fee}
+          balance={quote.buyerBalance}
+          locale={locale}
+          amountLabel={spend.amountLabel}
+          balanceLabel={spend.balanceLabel}
+          cancelLabel={spend.cancel}
+          confirmLabel={spend.confirm}
+          confirmingLabel={spend.confirming}
+          busy={busy}
+          onCancel={() => setConfirmOpen(false)}
+          onConfirm={runEnable}
+        />
+      ) : null}
     </section>
   )
 }

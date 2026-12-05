@@ -9,15 +9,24 @@
     max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
   background: rgba(250, 250, 250, 0.6);
   backdrop-filter: blur(16px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
+.phone-auth-backdrop .phone-auth-card {
+  touch-action: pan-y;
 }
 
 .phone-auth-card {
   width: min(22.5rem, 100%);
   max-width: 100%;
+  max-height: min(88dvh, 36rem);
   box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 1.35rem 1.35rem 1.15rem;
   border-radius: 1.1rem;
   background: rgba(255, 255, 255, 0.94);
@@ -29,14 +38,14 @@
 
 .phone-auth-title {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: var(--eh-text-lg);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 
 .phone-auth-phone-readonly {
   margin: 0 0 0.75rem;
-  font-size: 1rem;
+  font-size: var(--eh-text-md);
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--text-primary);
@@ -44,7 +53,7 @@
 
 .phone-auth-desc {
   margin: 0.35rem 0 1rem;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   line-height: 1.45;
   color: var(--text-secondary);
 }
@@ -54,7 +63,7 @@
   flex-direction: column;
   gap: 0.35rem;
   margin-bottom: 0.85rem;
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-muted);
 }
 
@@ -64,7 +73,7 @@
   border: none;
   border-radius: 0.65rem;
   background: rgba(15, 15, 15, 0.04);
-  font-size: 0.9375rem;
+  font-size: var(--eh-text-base);
   color: var(--text-primary);
   outline: none;
 }
@@ -92,7 +101,7 @@
   padding: 0.55rem 0.75rem;
   border: none;
   border-radius: 999px;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   color: var(--text-primary);
   background: rgba(15, 15, 15, 0.07);
   cursor: pointer;
@@ -106,13 +115,13 @@
 
 .phone-auth-mock {
   margin: 0 0 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-secondary);
 }
 
 .phone-auth-error {
   margin: 0 0 0.65rem;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   color: #b42318;
 }
 
@@ -128,7 +137,7 @@
   padding: 0.62rem 1rem;
   border: none;
   border-radius: 999px;
-  font-size: 0.875rem;
+  font-size: var(--eh-text-sm);
   font-weight: 500;
   color: var(--text-primary);
   background: rgba(15, 15, 15, 0.09);
@@ -145,7 +154,7 @@
   padding: 0.45rem;
   border: none;
   background: transparent;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   color: var(--text-muted);
   cursor: pointer;
 }

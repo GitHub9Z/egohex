@@ -1,0 +1,52 @@
+/**
+ * EgoHex 字号规范（仅用以下 token，禁止随意写 rem）
+ *
+ * xs    0.75rem   辅助说明、时间戳、角标
+ * sm    0.8125rem 次要正文、标签、元信息
+ * base  0.9375rem 默认正文、按钮、列表
+ * md    1.0625rem 输入框、略强调正文
+ * lg    1.25rem   区块标题、名片姓名
+ * xl    1.5rem    页面标题、大标题
+ * 2xl   1.75rem   首页 Slogan / 开屏
+ */
+
+:root {
+  --eh-text-xs: 0.75rem;
+  --eh-text-sm: 0.8125rem;
+  --eh-text-base: 0.9375rem;
+  --eh-text-md: 1.0625rem;
+  --eh-text-lg: 1.25rem;
+  --eh-text-xl: 1.5rem;
+  --eh-text-2xl: 1.75rem;
+
+  --eh-leading-tight: 1.35;
+  --eh-leading-snug: 1.45;
+  --eh-leading-normal: 1.5;
+}
+
+body {
+  font-size: var(--eh-text-base);
+  line-height: var(--eh-leading-normal);
+}
+
+.eh-text-xs {
+  font-size: var(--eh-text-xs);
+}
+.eh-text-sm {
+  font-size: var(--eh-text-sm);
+}
+.eh-text-base {
+  font-size: var(--eh-text-base);
+}
+.eh-text-md {
+  font-size: var(--eh-text-md);
+}
+.eh-text-lg {
+  font-size: var(--eh-text-lg);
+}
+.eh-text-xl {
+  font-size: var(--eh-text-xl);
+}
+.eh-text-2xl {
+  font-size: var(--eh-text-2xl);
+}

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronRight, MessageSquare } from 'lucide-react'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -145,6 +146,7 @@ export function UserProfileHub({
   }, [onClose])
 
   useEscapeKey(showHub && !profileSetupRequired, handleClose)
+  useBodyScrollLock(showHub)
 
   useEffect(() => {
     void fetchVibeConfig().then((c) => setVibePageEnabled(c.enabled))

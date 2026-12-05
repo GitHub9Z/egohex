@@ -236,6 +236,17 @@ export const zhMessages = {
     networkDm: '私信',
     networkDmDisabled: '仅一度人脉可私信',
   },
+  ecoinSpend: {
+    title: '确认消耗 E-Coin',
+    amountLabel: '本次消耗',
+    balanceLabel: '当前余额',
+    cancel: '取消',
+    confirm: '确认支付',
+    confirming: '支付中…',
+    networkUnlockLead: (name: string) =>
+      `即将解锁与「${name}」的一度人脉，费用将按规则向链路上相关用户分成。`,
+    publicAccountLead: '解锁公开账户后名片可被全站检索，费用从余额扣除且不可退还。',
+  },
   personCard: {
     match: '匹配',
     matchAria: (n: number) => `匹配度 ${n}%`,

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useAuth } from '@/context/AuthContext'
@@ -32,6 +33,8 @@ export function SearchResultsPage({
   const [selected, setSelected] = useState<Person | null>(null)
   const purchase = useNetworkPurchase(selected, user?.id, onNetworkRefresh)
 
+  useBodyScrollLock(Boolean(selected))
+
   const handleEscape = useCallback(() => {
     if (selected) setSelected(null)
     else onClose()
@@ -48,7 +51,7 @@ export function SearchResultsPage({
 
   return (
     <motion.div
-      className="search-results"
+      className={`search-results${selected ? ' search-results--spotlight-open' : ''}`}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 8 }}

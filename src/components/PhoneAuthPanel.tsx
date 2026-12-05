@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useCallback, useEffect, useState } from 'react'
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { fetchPhoneAuthMode, loginWithPhonePassword } from '@/api/auth'
 import { useAuth } from '@/context/AuthContext'
@@ -91,6 +92,7 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
   }, [busy, onClose])
 
   useEscapeKey(open, tryClose)
+  useBodyScrollLock(open)
 
   return (
     <AnimatePresence>

@@ -9,9 +9,13 @@
     max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
   background: rgba(8, 8, 10, 0.28);
   backdrop-filter: blur(6px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
+.profile-hub-backdrop .profile-hub {
+  touch-action: pan-y;
 }
 
 .profile-hub__panel--dm {
@@ -75,7 +79,7 @@
 
 .profile-hub__head h2 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--eh-text-base);
   font-weight: 600;
   letter-spacing: -0.03em;
 }
@@ -83,7 +87,7 @@
 .profile-hub__close {
   border: none;
   background: transparent;
-  font-size: 1rem;
+  font-size: var(--eh-text-md);
   line-height: 1;
   color: var(--text-muted);
   cursor: pointer;
@@ -102,7 +106,7 @@
   padding: 0.45rem 0.5rem;
   border: none;
   border-radius: 0.55rem;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   color: var(--text-muted);
   background: transparent;
   cursor: pointer;
@@ -121,6 +125,7 @@
   padding: 1rem 1.15rem 1.15rem;
   overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
 }
@@ -134,14 +139,14 @@
 .profile-hub__onboarding-hint {
   margin: 0;
   padding: 0 1.15rem 0.65rem;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   line-height: 1.45;
   color: var(--text-muted);
 }
 
 .profile-hub__setup-error {
   margin: 0.75rem 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   color: #b42318;
 }
 
@@ -156,14 +161,14 @@
 
 .profile-hub__empty-title {
   margin: 0 0 0.5rem;
-  font-size: 0.9375rem;
+  font-size: var(--eh-text-base);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 
 .profile-hub__empty-lead {
   margin: 0 0 1rem;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   line-height: 1.5;
   color: var(--text-muted);
 }
@@ -194,26 +199,26 @@
 
 .profile-hub__name {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--eh-text-lg);
   font-weight: 600;
 }
 
 .profile-hub__role {
   margin: 0.4rem 0 0;
-  font-size: 0.875rem;
+  font-size: var(--eh-text-sm);
   color: var(--text-secondary);
   line-height: 1.45;
 }
 
 .profile-hub__region {
   margin: 0.35rem 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   color: var(--text-secondary);
 }
 
 .profile-hub__phone {
   margin: 0.3rem 0 0;
-  font-size: 0.6875rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-muted);
 }
 
@@ -230,7 +235,7 @@
 
 .profile-hub__bio {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--eh-text-sm);
   line-height: 1.55;
   color: var(--text-secondary);
 }
@@ -259,7 +264,7 @@
   justify-content: space-between;
   width: 100%;
   margin-bottom: 0.4rem;
-  font-size: 0.6875rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-muted);
 }
 
@@ -277,7 +282,7 @@
   padding: 0.28rem 0.5rem;
   border-radius: 0.45rem;
   border: 1px solid rgba(15, 15, 15, 0.1);
-  font-size: 0.6875rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-secondary);
   background: #fff;
   cursor: pointer;
@@ -311,7 +316,7 @@
   flex-wrap: nowrap;
   align-items: center;
   gap: 0.65rem;
-  font-size: 0.6875rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-muted);
 }
 
@@ -355,7 +360,7 @@
 
 .profile-hub__meta {
   margin: 0.55rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-muted);
   line-height: 1.45;
 }
@@ -376,7 +381,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  font-size: 0.6875rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-muted);
 }
 
@@ -386,14 +391,14 @@
   padding: 0.5rem 0.55rem;
   border-radius: 0.5rem;
   border: 1px solid rgba(15, 15, 15, 0.1);
-  font-size: 0.875rem;
+  font-size: var(--eh-text-sm);
   font-family: inherit;
   color: var(--text-primary);
   background: #fff;
 }
 
 .profile-hub__input--title {
-  font-size: 1rem;
+  font-size: var(--eh-text-md);
   font-weight: 600;
 }
 
@@ -408,7 +413,7 @@
   flex: 1;
   padding: 0.55rem 0.65rem;
   border-radius: 0.55rem;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   cursor: pointer;
 }
 
@@ -427,7 +432,7 @@
 
 .profile-hub__toast {
   margin: 0.55rem 0 0;
-  font-size: 0.6875rem;
+  font-size: var(--eh-text-xs);
   text-align: center;
   color: var(--text-muted);
 }
@@ -442,7 +447,7 @@
 
 .profile-hub__network-intro-title {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--eh-text-base);
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text-primary);
@@ -450,7 +455,7 @@
 
 .profile-hub__network-intro-hint {
   margin: 0.35rem 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   line-height: 1.5;
   color: var(--text-muted);
 }
@@ -519,7 +524,7 @@
 }
 
 .profile-hub__network-card-name {
-  font-size: 0.9375rem;
+  font-size: var(--eh-text-base);
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text-primary);
@@ -528,7 +533,7 @@
 .profile-hub__network-chip {
   padding: 0.12rem 0.45rem;
   border-radius: 999px;
-  font-size: 0.625rem;
+  font-size: var(--eh-text-xs);
   font-weight: 500;
   letter-spacing: 0.02em;
   color: var(--text-muted);
@@ -541,13 +546,13 @@
 }
 
 .profile-hub__network-card-role {
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   line-height: 1.4;
   color: var(--text-secondary);
 }
 
 .profile-hub__network-card-relation {
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   line-height: 1.45;
   color: var(--text-muted);
 }
@@ -565,7 +570,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-secondary);
   white-space: nowrap;
 }
@@ -584,7 +589,7 @@
 }
 
 .profile-hub__network-card-foot--muted {
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   line-height: 1.45;
   color: var(--text-muted);
 }
@@ -598,7 +603,7 @@
   padding: 0.55rem 0.75rem;
   border: none;
   border-radius: 0.65rem;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   font-weight: 500;
   color: var(--text-primary);
   background: rgba(15, 15, 15, 0.05);
@@ -616,21 +621,21 @@
 
 .profile-hub__settings-title {
   margin: 0 0 0.35rem;
-  font-size: 0.875rem;
+  font-size: var(--eh-text-sm);
   font-weight: 500;
   color: var(--text-primary);
 }
 
 .profile-hub__settings-hint {
   margin: 0 0 1rem;
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   line-height: 1.45;
   color: var(--text-muted);
 }
 
 .profile-hub__vibe-entry {
   margin: 1.15rem 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
 }
 
 .profile-hub__vibe-entry a {

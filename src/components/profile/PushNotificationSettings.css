@@ -6,20 +6,20 @@
 
 .push-settings__title {
   margin: 0 0 0.35rem;
-  font-size: 0.9375rem;
+  font-size: var(--eh-text-base);
   font-weight: 600;
 }
 
 .push-settings__hint {
   margin: 0 0 0.75rem;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   line-height: 1.5;
   color: var(--text-muted);
 }
 
 .push-settings__muted {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-muted);
 }
 
@@ -33,7 +33,7 @@
 .push-settings__ghost {
   padding: 0.5rem 0.85rem;
   border-radius: 0.65rem;
-  font-size: 0.8125rem;
+  font-size: var(--eh-text-sm);
   cursor: pointer;
 }
 
@@ -58,6 +58,6 @@
 
 .push-settings__note {
   margin: 0.55rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-secondary);
 }

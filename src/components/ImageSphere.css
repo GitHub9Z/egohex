@@ -99,11 +99,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden;
   width: 100%;
   max-width: 100%;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
+  touch-action: none;
   padding: max(1.25rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
     max(1.25rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+
+.spotlight-backdrop .person-card {
+  touch-action: pan-y;
 }

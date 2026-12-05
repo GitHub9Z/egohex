@@ -19,7 +19,7 @@
 
 .relation-path-graph__kicker {
   margin: 0 0 0.55rem;
-  font-size: 0.6875rem;
+  font-size: var(--eh-text-xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -28,7 +28,7 @@
 .relation-path-graph__kicker-hint {
   text-transform: none;
   letter-spacing: 0.02em;
-  font-size: 0.6875rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-secondary);
   opacity: 0.85;
 }
@@ -91,7 +91,7 @@
   background: #ffffff;
   box-shadow: 0 0 0 1px rgba(15, 15, 15, 0.08);
   overflow: hidden;
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -115,7 +115,7 @@
 }
 
 .relation-path-graph__initial {
-  font-size: 0.6875rem;
+  font-size: var(--eh-text-xs);
   font-weight: 500;
   color: var(--text-secondary);
 }
@@ -133,7 +133,7 @@
 .relation-path-graph__label {
   flex: 0 0 var(--relation-node-width);
   width: var(--relation-node-width);
-  font-size: 0.625rem;
+  font-size: var(--eh-text-xs);
   line-height: 1.25;
   color: var(--text-secondary);
   text-align: center;

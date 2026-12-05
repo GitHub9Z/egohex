@@ -1,0 +1,119 @@
+'use client'
+
+import { AnimatePresence, motion } from 'framer-motion'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { ECoinDisplay } from '@/components/ECoinDisplay'
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
+import type { Locale } from '@/i18n'
+import './EcoinSpendConfirm.css'
+
+export type EcoinSpendConfirmProps = {
+  open: boolean
+  title: string
+  lead: string
+  amount: number
+  balance?: number
+  locale: Locale
+  cancelLabel: string
+  confirmLabel: string
+  confirmingLabel: string
+  amountLabel: string
+  balanceLabel: string
+  busy?: boolean
+  onCancel: () => void
+  onConfirm: () => void
+}
+
+export function EcoinSpendConfirm({
+  open,
+  title,
+  lead,
+  amount,
+  balance,
+  locale,
+  cancelLabel,
+  confirmLabel,
+  confirmingLabel,
+  amountLabel,
+  balanceLabel,
+  busy = false,
+  onCancel,
+  onConfirm,
+}: EcoinSpendConfirmProps) {
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  useBodyScrollLock(open)
+
+  if (!mounted) return null
+
+  return createPortal(
+    <AnimatePresence>
+      {open ? (
+        <motion.div
+          className="ecoin-confirm-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ecoin-confirm-title"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={busy ? undefined : onCancel}
+        >
+          <motion.div
+            className="ecoin-confirm-card"
+            initial={{ opacity: 0, y: 14, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.99 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="ecoin-confirm-title" className="ecoin-confirm-card__title">
+              {title}
+            </h2>
+            <p className="ecoin-confirm-card__lead">{lead}</p>
+            <dl className="ecoin-confirm-card__rows">
+              <div className="ecoin-confirm-card__row">
+                <dt className="ecoin-confirm-card__label">{amountLabel}</dt>
+                <dd className="ecoin-confirm-card__amount">
+                  <ECoinDisplay value={amount} variant="inline" locale={locale} />
+                </dd>
+              </div>
+              {balance != null ? (
+                <div className="ecoin-confirm-card__row">
+                  <dt className="ecoin-confirm-card__label">{balanceLabel}</dt>
+                  <dd>
+                    <ECoinDisplay value={balance} variant="inline" locale={locale} />
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+            <div className="ecoin-confirm-card__actions">
+              <button
+                type="button"
+                className="ecoin-confirm-card__ghost"
+                disabled={busy}
+                onClick={onCancel}
+              >
+                {cancelLabel}
+              </button>
+              <button
+                type="button"
+                className="ecoin-confirm-card__primary"
+                disabled={busy}
+                onClick={onConfirm}
+              >
+                {busy ? confirmingLabel : confirmLabel}
+              </button>
+            </div>
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>,
+    document.body,
+  )
+}

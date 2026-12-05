@@ -236,6 +236,18 @@ export const enMessages = {
     networkDm: 'Message',
     networkDmDisabled: 'First-degree only',
   },
+  ecoinSpend: {
+    title: 'Confirm E-Coin spend',
+    amountLabel: 'Amount',
+    balanceLabel: 'Your balance',
+    cancel: 'Cancel',
+    confirm: 'Confirm',
+    confirming: 'Processing…',
+    networkUnlockLead: (name: string) =>
+      `You’re unlocking a first-degree connection to ${name}. Fees are split along the referral path per platform rules.`,
+    publicAccountLead:
+      'Your profile will be discoverable site-wide. The fee is deducted from your balance and is non-refundable.',
+  },
   personCard: {
     match: 'Match',
     matchAria: (n: number) => `Match ${n}%`,

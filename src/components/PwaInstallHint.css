@@ -36,14 +36,14 @@
 
 .pwa-hint__title {
   margin: 0 0 0.3rem;
-  font-size: 0.875rem;
+  font-size: var(--eh-text-sm);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 
 .pwa-hint__lead {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   line-height: 1.45;
   color: var(--text-secondary);
 }
@@ -51,7 +51,7 @@
 .pwa-hint__steps {
   margin: 0.45rem 0 0;
   padding-left: 1.1rem;
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   line-height: 1.5;
   color: var(--text-muted);
 }
@@ -62,7 +62,7 @@
   padding: 0.2rem 0.35rem;
   border: none;
   background: transparent;
-  font-size: 1rem;
+  font-size: var(--eh-text-md);
   line-height: 1;
   color: var(--text-muted);
   cursor: pointer;
@@ -79,7 +79,7 @@
   padding: 0.45rem 0.75rem;
   border: none;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   font-weight: 500;
   color: #fff;
   background: var(--text-primary);
@@ -90,7 +90,7 @@
   padding: 0.45rem 0.65rem;
   border: none;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--eh-text-xs);
   color: var(--text-muted);
   background: rgba(15, 15, 15, 0.05);
   cursor: pointer;
