@@ -45,6 +45,9 @@ export async function generateAiPersonaReply(
   const systemContent = buildAiPersonaSystemPrompt(card, humanName)
 
   const { apiKey, base, model } = resolveLlmConfig()
+  if (!apiKey) {
+    return fallbackReply(personaName, '未配置 DM_LLM_API_KEY / PROFILE_LLM_API_KEY')
+  }
 
   const messages = [
     { role: 'system' as const, content: systemContent },
