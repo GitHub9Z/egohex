@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'EgoHex',
     short_name: 'EgoHex',
     description: '用更优雅的方式维护人脉。',
-    start_url: '/',
+    start_url: '/?source=pwa',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
@@ -15,6 +15,12 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: 'zh-CN',
     categories: ['social', 'productivity'],
     icons: [
+      {
+        src: '/pwa/apple-touch-icon.png',
+        sizes: '180x180',
+        type: 'image/png',
+        purpose: 'any',
+      },
       {
         src: '/pwa/icon-192.png',
         sizes: '192x192',

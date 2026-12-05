@@ -1,0 +1,106 @@
+.pwa-hint {
+  position: fixed;
+  z-index: 45;
+  left: max(0.75rem, env(safe-area-inset-left));
+  right: max(0.75rem, env(safe-area-inset-right));
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: 0.85rem 0.95rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(15, 15, 15, 0.08);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 12px 40px rgba(15, 15, 15, 0.12);
+  backdrop-filter: blur(12px);
+}
+
+.pwa-hint__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+
+.pwa-hint__icon {
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.55rem;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(15, 15, 15, 0.06);
+}
+
+.pwa-hint__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.pwa-hint__title {
+  margin: 0 0 0.3rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.pwa-hint__lead {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.pwa-hint__steps {
+  margin: 0.45rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.pwa-hint__close {
+  flex-shrink: 0;
+  margin: -0.15rem -0.25rem 0 0;
+  padding: 0.2rem 0.35rem;
+  border: none;
+  background: transparent;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.pwa-hint__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+}
+
+.pwa-hint__primary {
+  padding: 0.45rem 0.75rem;
+  border: none;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #fff;
+  background: var(--text-primary);
+  cursor: pointer;
+}
+
+.pwa-hint__ghost {
+  padding: 0.45rem 0.65rem;
+  border: none;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  background: rgba(15, 15, 15, 0.05);
+  cursor: pointer;
+}
+
+@media (min-width: 768px) {
+  .pwa-hint {
+    left: auto;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    margin: 0;
+  }
+}

@@ -390,6 +390,17 @@ export const enMessages = {
     doneCta: 'Open EgoHex',
     prompts: ['I can help with…', 'Lately I’m…', 'Looking to meet…', 'You’ll find me at…'],
   },
+  pwa: {
+    title: 'Add EgoHex to your Home Screen',
+    iosSafariLead: 'On iPhone / iPad, use Safari—there is no Chrome-style install banner.',
+    iosInAppLead:
+      'You’re in Chrome or another in-app browser. Open this site in Safari first, then add it to the Home Screen.',
+    iosStepShare: 'Tap Share in Safari (square with an arrow)',
+    iosStepAdd: 'Scroll down, tap “Add to Home Screen”, then Add',
+    chromiumLead: 'Install as an app for a quicker launch from your desktop.',
+    install: 'Install app',
+    dismiss: 'Not now',
+  },
   vibe: {
     openFromSettings: 'Open mobile vibe coding →',
     title: 'Vibe coding',

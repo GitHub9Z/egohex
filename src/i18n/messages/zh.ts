@@ -152,7 +152,7 @@ export const zhMessages = {
     settingsLanguageHint: '切换后立即生效，默认中文。',
     push: {
       title: '私信通知',
-      hint: '安装为 App 并开启后，收到新私信时系统会推送提醒（需浏览器/系统允许通知）。',
+      hint: '安装为 App 并开启后，收到新私信时系统会推送提醒（需浏览器/系统允许通知）。iPhone 须先用 Safari「添加到主屏幕」再从图标打开。',
       turnOn: '开启私信推送',
       turnOff: '关闭私信推送',
       enabled: '已开启，有新私信时会通知你。',
@@ -388,6 +388,17 @@ export const zhMessages = {
     doneLead: '名片已就绪，去首页看看你周围还有谁。',
     doneCta: '进入 EgoHex',
     prompts: ['我能帮你…', '最近在忙…', '想认识…', '我一般出没在…'],
+  },
+  pwa: {
+    title: '把 EgoHex 装到主屏幕',
+    iosSafariLead: 'iPhone / iPad 请用 Safari 安装（没有 Chrome 那种一键安装按钮）。',
+    iosInAppLead:
+      '你正在 Chrome 等内置浏览器里：请点底部或顶部的「在 Safari 中打开」，用 Safari 打开本站后再添加到主屏幕。',
+    iosStepShare: '点 Safari 底部分享钮（方框带向上箭头）',
+    iosStepAdd: '向下滑动，点「添加到主屏幕」→ 添加',
+    chromiumLead: '可安装为桌面应用，离线也能快速打开首页。',
+    install: '安装应用',
+    dismiss: '暂不',
   },
   vibe: {
     openFromSettings: '打开手机远程改代码 →',

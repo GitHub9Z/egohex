@@ -5,9 +5,11 @@ import './globals.css'
 export const metadata: Metadata = {
   title: 'EgoHex',
   description: '用更优雅的方式维护人脉。',
+  applicationName: 'EgoHex',
+  manifest: '/manifest.webmanifest',
   icons: {
-    icon: '/favicon.svg',
-    apple: '/pwa/apple-touch-icon.png',
+    icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
+    apple: [{ url: '/pwa/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
   appleWebApp: {
     capable: true,
@@ -16,6 +18,11 @@ export const metadata: Metadata = {
   },
   formatDetection: {
     telephone: false,
+  },
+  other: {
+    'mobile-web-app-capable': 'yes',
+    'apple-mobile-web-app-capable': 'yes',
+    'apple-mobile-web-app-title': 'EgoHex',
   },
 }
 
