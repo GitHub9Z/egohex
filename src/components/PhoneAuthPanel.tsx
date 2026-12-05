@@ -128,11 +128,15 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
             {h5Stack ? (
               <div className="phone-auth-stack-bar">
                 <H5StackBack onClick={tryClose} label={m.nav.back} />
+                <h2 id="phone-auth-title" className="h5-stack-nav-title">
+                  {title}
+                </h2>
               </div>
-            ) : null}
-            <h2 id="phone-auth-title" className="phone-auth-title">
-              {title}
-            </h2>
+            ) : (
+              <h2 id="phone-auth-title" className="phone-auth-title">
+                {title}
+              </h2>
+            )}
             <p className="phone-auth-desc">{desc}</p>
 
             {step === 'phone' ? (

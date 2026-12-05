@@ -329,6 +329,12 @@
   border-top: 1px solid rgba(15, 15, 15, 0.06);
 }
 
+@media (max-width: 640px) {
+  .person-card--stack .person-card__footer {
+    margin-top: auto;
+  }
+}
+
 .person-card__cta {
   flex: 1;
   padding: 0.62rem 1rem;

@@ -87,11 +87,15 @@ export function EcoinSpendConfirm({
             {h5Stack ? (
               <div className="ecoin-confirm__stack-bar">
                 <H5StackBack onClick={onCancel} label={m.nav.back} disabled={busy} />
+                <h2 id="ecoin-confirm-title" className="h5-stack-nav-title">
+                  {title}
+                </h2>
               </div>
-            ) : null}
-            <h2 id="ecoin-confirm-title" className="ecoin-confirm-card__title">
-              {title}
-            </h2>
+            ) : (
+              <h2 id="ecoin-confirm-title" className="ecoin-confirm-card__title">
+                {title}
+              </h2>
+            )}
             <p className="ecoin-confirm-card__lead">{lead}</p>
             <dl className="ecoin-confirm-card__rows">
               <div className="ecoin-confirm-card__row">

@@ -1,7 +1,8 @@
 .search-results {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: 95;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   background: var(--bg);

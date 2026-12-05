@@ -6,7 +6,7 @@
 
 @media (max-width: 640px) {
   html[data-keyboard-open] .app-input-stack {
-    padding-bottom: calc(var(--eh-keyboard-inset) + 0.15rem);
+    padding-bottom: calc(max(0.35rem, env(safe-area-inset-bottom)) + var(--eh-keyboard-inset));
     transition: padding-bottom 0.28s cubic-bezier(0.25, 0.1, 0.25, 1);
   }
 
@@ -17,16 +17,6 @@
 
   .dm-composer {
     padding-bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px) + var(--eh-keyboard-inset));
-    transition: padding-bottom 0.28s cubic-bezier(0.25, 0.1, 0.25, 1);
-  }
-
-  .phone-auth-card {
-    padding-bottom: calc(1.15rem + env(safe-area-inset-bottom, 0px) + var(--eh-keyboard-inset));
-    transition: padding-bottom 0.28s cubic-bezier(0.25, 0.1, 0.25, 1);
-  }
-
-  .profile-hub.profile-hub--messaging .profile-hub__panel--dm {
-    padding-bottom: var(--eh-keyboard-inset);
     transition: padding-bottom 0.28s cubic-bezier(0.25, 0.1, 0.25, 1);
   }
 

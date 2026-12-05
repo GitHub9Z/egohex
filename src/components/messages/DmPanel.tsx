@@ -299,11 +299,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
           <>
             <header className="dm-chat__head">
               {h5Stack ? (
-                <H5StackBack
-                  onClick={() => onActivePeerChange(null)}
-                  label={m.nav.back}
-                  className="dm-chat__back"
-                />
+                <H5StackBack onClick={() => onActivePeerChange(null)} label={m.nav.back} />
               ) : (
                 <button
                   type="button"

@@ -108,6 +108,10 @@
     max(1.25rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 }
 
+.spotlight-backdrop--search-detail {
+  z-index: 100;
+}
+
 .spotlight-backdrop .person-card {
   touch-action: pan-y;
 }

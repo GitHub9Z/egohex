@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useH5Stack } from '@/hooks/useH5Stack'
@@ -34,8 +35,13 @@ export function SearchResultsPage({
   const { m } = useLocale()
   const { user } = useAuth()
   const [selected, setSelected] = useState<Person | null>(null)
+  const [portalReady, setPortalReady] = useState(false)
   const purchase = useNetworkPurchase(selected, user?.id, onNetworkRefresh)
   const h5Stack = useH5Stack()
+
+  useEffect(() => {
+    setPortalReady(true)
+  }, [])
 
   useBodyScrollLock(Boolean(selected))
 
@@ -53,7 +59,62 @@ export function SearchResultsPage({
       .filter((p): p is Person => Boolean(p))
   }, [result])
 
+  const spotlightLayer = (
+    <AnimatePresence>
+      {selected ? (
+        <motion.div
+          className="spotlight-backdrop spotlight-backdrop--search-detail"
+          data-h5-stack={h5Stack ? '' : undefined}
+          initial={h5Stack ? { x: '100%' } : { opacity: 0 }}
+          animate={h5Stack ? { x: 0 } : { opacity: 1 }}
+          exit={
+            h5Stack
+              ? { x: '100%', transition: h5StackExitTransition }
+              : { opacity: 0 }
+          }
+          transition={h5Stack ? h5StackEnterTransition : undefined}
+          onClick={h5Stack ? undefined : () => setSelected(null)}
+        >
+          <PersonSpotlightCard
+            person={selected}
+            stackMode={h5Stack}
+            onClose={() => setSelected(null)}
+            dmAvailable={Boolean(
+              (selected.canDm || dmEligibleIds?.has(selected.id) || purchase.completed) &&
+                onOpenDm,
+            )}
+            onOpenDm={
+              onOpenDm
+                ? () => {
+                    onOpenDm(selected.id)
+                    setSelected(null)
+                  }
+                : undefined
+            }
+            purchase={
+              canOfferNetworkPurchase(selected, user?.id)
+                ? {
+                    offer: true,
+                    needLogin: !user,
+                    quote: purchase.quote,
+                    loading: purchase.loading,
+                    paying: purchase.paying,
+                    error: purchase.error,
+                    completed: purchase.completed,
+                    pathNames: purchase.pathNames,
+                    onPay: () => void purchase.pay(),
+                    onNeedLogin: onRequireAuth,
+                  }
+                : undefined
+            }
+          />
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
+  )
+
   return (
+  <>
     <motion.div
       className={`search-results${selected ? ' search-results--spotlight-open' : ''}`}
       data-h5-stack={h5Stack ? '' : undefined}
@@ -136,58 +197,8 @@ export function SearchResultsPage({
           </ul>
         )}
       </div>
-
-      <AnimatePresence>
-        {selected ? (
-          <motion.div
-            className="spotlight-backdrop"
-            data-h5-stack={h5Stack ? '' : undefined}
-            initial={h5Stack ? { x: '100%' } : { opacity: 0 }}
-            animate={h5Stack ? { x: 0 } : { opacity: 1 }}
-            exit={
-              h5Stack
-                ? { x: '100%', transition: h5StackExitTransition }
-                : { opacity: 0 }
-            }
-            transition={h5Stack ? h5StackEnterTransition : undefined}
-            onClick={h5Stack ? undefined : () => setSelected(null)}
-          >
-            <PersonSpotlightCard
-              person={selected}
-              stackMode={h5Stack}
-              onClose={() => setSelected(null)}
-              dmAvailable={Boolean(
-                (selected.canDm || dmEligibleIds?.has(selected.id) || purchase.completed) &&
-                  onOpenDm,
-              )}
-              onOpenDm={
-                onOpenDm
-                  ? () => {
-                      onOpenDm(selected.id)
-                      setSelected(null)
-                    }
-                  : undefined
-              }
-              purchase={
-                canOfferNetworkPurchase(selected, user?.id)
-                  ? {
-                      offer: true,
-                      needLogin: !user,
-                      quote: purchase.quote,
-                      loading: purchase.loading,
-                      paying: purchase.paying,
-                      error: purchase.error,
-                      completed: purchase.completed,
-                      pathNames: purchase.pathNames,
-                      onPay: () => void purchase.pay(),
-                      onNeedLogin: onRequireAuth,
-                    }
-                  : undefined
-              }
-            />
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
     </motion.div>
+    {portalReady ? createPortal(spotlightLayer, document.body) : null}
+  </>
   )
 }

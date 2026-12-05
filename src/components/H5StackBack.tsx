@@ -17,9 +17,9 @@ export function H5StackBack({ onClick, label, className = '', disabled = false }
       className={`h5-stack-back${className ? ` ${className}` : ''}`}
       onClick={onClick}
       disabled={disabled}
+      aria-label={label}
     >
-      <ChevronLeft size={20} strokeWidth={2} aria-hidden />
-      <span>{label}</span>
+      <ChevronLeft size={22} strokeWidth={2} aria-hidden />
     </button>
   )
 }
