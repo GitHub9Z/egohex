@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useAuth } from '@/context/AuthContext'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
@@ -7,29 +7,12 @@ import { useNetworkPurchase } from '@/hooks/useNetworkPurchase'
 import { h5StackEnterTransition, h5StackExitTransition } from '@/lib/h5StackMotion'
 import { canOfferNetworkPurchase } from '@/lib/networkPurchaseUi'
 import type { Person } from '../types/person'
+import { projectSphereTiles } from '../lib/sphereProjection'
 import { randomSphereLayout } from '../lib/sphereLayout'
 import { withPersonValue } from '../lib/personValue'
 import { AvatarImage } from './AvatarImage'
 import { PersonSpotlightCard } from './PersonSpotlightCard'
 import './ImageSphere.css'
-
-function rotateY(x: number, z: number, rad: number) {
-  const c = Math.cos(rad)
-  const s = Math.sin(rad)
-  return { x: x * c + z * s, z: -x * s + z * c }
-}
-
-function rotateX(y: number, z: number, rad: number) {
-  const c = Math.cos(rad)
-  const s = Math.sin(rad)
-  return { y: y * c - z * s, z: y * s + z * c }
-}
-
-/** 0 below edge0, 1 above edge1, smooth in between */
-function smoothstep(edge0: number, edge1: number, x: number) {
-  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)))
-  return t * t * (3 - 2 * t)
-}
 
 type ImageSphereProps = {
   people: Person[]
@@ -51,6 +34,7 @@ type ImageSphereProps = {
 }
 
 const SPHERE_SLOTS = 72
+const SPHERE_SLOTS_H5 = 44
 const SPHERE_RADIUS = 128
 const AVATAR_SIZE = 24
 const SPHERE_PERSPECTIVE = 1000
@@ -86,11 +70,16 @@ export function ImageSphere({
   const dragging = useRef(false)
   const lastPos = useRef({ x: 0, y: 0 })
   const raf = useRef(0)
+  const startLoopRef = useRef<() => void>(() => {})
 
-  const [, setTick] = useState(0)
   const [selected, setSelected] = useState<Person | null>(null)
-  const [hoveredSlot, setHoveredSlot] = useState<number | null>(null)
   const [fitScale, setFitScale] = useState(1)
+  const [sphereDragging, setSphereDragging] = useState(false)
+  const hoveredSlotRef = useRef<number | null>(null)
+  const tileRefs = useRef<Map<number, HTMLButtonElement>>(new Map())
+  const itemsRef = useRef<
+    { slot: number; x: number; y: number; z: number; person: Person }[]
+  >([])
 
   const purchase = useNetworkPurchase(selected, user?.id, onNetworkRefresh)
   const h5Stack = useH5Stack()
@@ -141,11 +130,15 @@ export function ImageSphere({
   const radius = SPHERE_RADIUS
   const imageSize = AVATAR_SIZE
 
+  const slotCap = h5Stack ? SPHERE_SLOTS_H5 : SPHERE_SLOTS
+
   const slotCount = useMemo(() => {
     if (people.length === 0) return 0
-    if (people.length <= 12) return Math.max(people.length, Math.min(SPHERE_SLOTS, people.length * 3))
-    return Math.min(96, Math.max(SPHERE_SLOTS, people.length))
-  }, [people.length])
+    if (people.length <= 12) {
+      return Math.max(people.length, Math.min(slotCap, people.length * 3))
+    }
+    return Math.min(96, Math.max(slotCap, people.length))
+  }, [people.length, slotCap])
 
   const items = useMemo(() => {
     if (people.length === 0 || slotCount === 0) return []
@@ -153,16 +146,52 @@ export function ImageSphere({
     return base.map((p, i) => ({ ...p, slot: i, person: people[i % people.length]! }))
   }, [people, radius, layoutSeed, slotCount])
 
-  const bump = useCallback(() => setTick((t) => t + 1), [])
+  itemsRef.current = items
+
+  const paintTiles = useCallback(() => {
+    const list = itemsRef.current
+    if (list.length === 0) return
+    const projected = projectSphereTiles(list, rotX.current, rotY.current, radius, HEMISPHERE_FADE)
+    const hover = hoveredSlotRef.current
+    for (const pt of projected) {
+      const el = tileRefs.current.get(pt.slot)
+      if (!el) continue
+      const scaleMul = hover === pt.slot ? 1.12 : 1
+      el.style.transform = `translate3d(${pt.x}px, ${pt.y}px, ${pt.z}px) scale(${pt.scale * scaleMul})`
+      el.style.opacity = String(pt.opacity)
+      el.style.pointerEvents = pt.interactive ? 'auto' : 'none'
+      el.style.zIndex = String(pt.drawZ)
+      el.tabIndex = pt.interactive ? 0 : -1
+      el.setAttribute('aria-hidden', pt.interactive ? 'false' : 'true')
+    }
+  }, [radius])
+
+  useLayoutEffect(() => {
+    paintTiles()
+  }, [items, fitScale, paintTiles])
 
   useEffect(() => {
+    if (dimmed || hideSpotlight) return
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let last = performance.now()
+
     const loop = (now: number) => {
+      if (document.visibilityState === 'hidden') {
+        raf.current = requestAnimationFrame(loop)
+        return
+      }
+
       const dt = Math.min((now - last) / 16.67, 2)
       last = now
 
       if (!dragging.current) {
-        if (autoRotate && Math.abs(velX.current) < 0.02 && Math.abs(velY.current) < 0.02) {
+        if (
+          autoRotate &&
+          !reduceMotion.matches &&
+          Math.abs(velX.current) < 0.02 &&
+          Math.abs(velY.current) < 0.02
+        ) {
           velY.current = 0.002
         }
         velX.current *= 0.96
@@ -172,16 +201,34 @@ export function ImageSphere({
         rotX.current = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, rotX.current))
       }
 
-      bump()
+      const motion =
+        dragging.current ||
+        Math.abs(velX.current) + Math.abs(velY.current) > 0.00025 ||
+        (autoRotate && !reduceMotion.matches)
+
+      if (motion) {
+        paintTiles()
+        raf.current = requestAnimationFrame(loop)
+      }
+    }
+
+    const kick = () => {
+      cancelAnimationFrame(raf.current)
+      last = performance.now()
       raf.current = requestAnimationFrame(loop)
     }
-    raf.current = requestAnimationFrame(loop)
+    startLoopRef.current = kick
+  if (autoRotate || Math.abs(velX.current) + Math.abs(velY.current) > 0.00025) {
+      kick()
+    }
     return () => cancelAnimationFrame(raf.current)
-  }, [autoRotate, bump])
+  }, [autoRotate, dimmed, hideSpotlight, paintTiles])
 
   const onPointerDown = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest('.sphere-tile')) return
     dragging.current = true
+    setSphereDragging(true)
+    startLoopRef.current()
     lastPos.current = { x: e.clientX, y: e.clientY }
     velX.current = 0
     velY.current = 0
@@ -199,29 +246,14 @@ export function ImageSphere({
     rotX.current = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, rotX.current))
     velX.current = dy * sens * 0.3
     velY.current = dx * sens * 0.3
-    bump()
+    paintTiles()
   }
 
   const onPointerUp = () => {
     dragging.current = false
+    setSphereDragging(false)
+    paintTiles()
   }
-
-  const projected = items.map((item) => {
-    const y1 = rotateX(item.y, item.z, rotX.current)
-    const x1 = rotateY(item.x, y1.z, rotY.current)
-    const y = y1.y
-    const x = x1.x
-    const z = x1.z
-    const hemisphere = smoothstep(0, HEMISPHERE_FADE, z)
-    const depth = Math.max(0, z)
-    const depthMix = 0.55 + Math.min(1, depth / radius) * 0.45
-    const opacity = hemisphere * depthMix
-    const scale = (0.82 + Math.min(1, depth / radius) * 0.22) * (0.35 + 0.65 * hemisphere)
-    const interactive = opacity > 0.12
-    return { ...item, x, y, z, scale, opacity, interactive }
-  })
-
-  projected.sort((a, b) => a.z - b.z)
 
   return (
     <section
@@ -230,7 +262,7 @@ export function ImageSphere({
     >
       <div
         ref={containerRef}
-        className="sphere-stage"
+        className={`sphere-stage${sphereDragging ? ' sphere-stage--dragging' : ''}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -241,26 +273,33 @@ export function ImageSphere({
             className="sphere-assembly"
             style={fitScale < 0.999 ? { transform: `scale(${fitScale})` } : undefined}
           >
-            {projected.map((pt) => (
+            {items.map((pt) => (
               <button
                 key={pt.slot}
                 type="button"
                 className="sphere-tile"
+                ref={(el) => {
+                  if (el) tileRefs.current.set(pt.slot, el)
+                  else tileRefs.current.delete(pt.slot)
+                }}
                 style={{
                   width: imageSize,
                   height: imageSize,
                   marginLeft: -imageSize / 2,
                   marginTop: -imageSize / 2,
-                  transform: `translate3d(${pt.x}px, ${pt.y}px, ${pt.z}px) scale(${pt.scale * (hoveredSlot === pt.slot ? 1.12 : 1)})`,
-                  opacity: pt.opacity,
-                  pointerEvents: pt.interactive ? 'auto' : 'none',
-                  zIndex: Math.round(pt.z + radius),
                 }}
                 onClick={() => setSelected(resolvePerson(pt.person))}
-                onPointerEnter={() => pt.interactive ? setHoveredSlot(pt.slot) : undefined}
-                onPointerLeave={() => setHoveredSlot(null)}
-                tabIndex={pt.interactive ? 0 : -1}
-                aria-hidden={!pt.interactive}
+                onPointerEnter={(e) => {
+                  const opacity = Number((e.currentTarget as HTMLButtonElement).style.opacity || 0)
+                  if (opacity < 0.12) return
+                  hoveredSlotRef.current = pt.slot
+                  paintTiles()
+                }}
+                onPointerLeave={() => {
+                  if (hoveredSlotRef.current !== pt.slot) return
+                  hoveredSlotRef.current = null
+                  paintTiles()
+                }}
               >
                 <AvatarImage src={pt.person.image} alt={pt.person.name} />
               </button>

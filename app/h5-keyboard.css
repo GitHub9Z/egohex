@@ -10,7 +10,7 @@
     transition: padding-bottom 0.28s cubic-bezier(0.25, 0.1, 0.25, 1);
   }
 
-  html[data-keyboard-open] .app-center {
+  html[data-keyboard-open] .app-center:not([aria-hidden='true']) {
     transition: transform 0.28s cubic-bezier(0.25, 0.1, 0.25, 1);
     transform: translateY(calc(var(--eh-keyboard-inset) * -0.12));
   }
