@@ -11,6 +11,7 @@ import './AccountMenu.css'
 import '@/styles/ecoin.css'
 
 type AccountMenuProps = {
+  overlayOpen?: boolean
   onOpenProfileHub: (tab: HubTab) => void
   onRequestSignIn: () => void
 }
@@ -28,13 +29,17 @@ const MENU_ITEMS: { tab: HubTab; Icon: typeof CreditCard; labelKey: 'card' | 'ne
   { tab: 'settings', Icon: Settings, labelKey: 'settings' },
 ]
 
-export function AccountMenu({ onOpenProfileHub, onRequestSignIn }: AccountMenuProps) {
+export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSignIn }: AccountMenuProps) {
   const { user, loading, logout } = useAuth()
   const { m, locale } = useLocale()
   const [menuOpen, setMenuOpen] = useState(false)
   const [balance, setBalance] = useState<number | null>(null)
   const [snapshot, setSnapshot] = useState<MenuSnapshot | null>(null)
   const [panelLoading, setPanelLoading] = useState(false)
+
+  useEffect(() => {
+    if (overlayOpen) setMenuOpen(false)
+  }, [overlayOpen])
 
   useEffect(() => {
     if (!menuOpen || !user) return
@@ -83,6 +88,13 @@ export function AccountMenu({ onOpenProfileHub, onRequestSignIn }: AccountMenuPr
   if (!user) {
     return (
       <div className="account-menu account-menu--guest">
+        <button
+          type="button"
+          className="account-menu__signin account-menu__signin--muted"
+          onClick={() => onOpenProfileHub('settings')}
+        >
+          {m.account.settings}
+        </button>
         <button type="button" className="account-menu__signin" onClick={onRequestSignIn}>
           {m.account.signIn}
         </button>

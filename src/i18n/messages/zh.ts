@@ -25,6 +25,7 @@ export const zhMessages = {
     search: 'Agent 搜索',
     addAttachment: '添加参考附件',
     sendHint: 'Enter 发送',
+    signInToSearch: '登录后即可使用 Agent 找人',
     sending: '检索中',
     send: '发送',
   },
@@ -130,6 +131,7 @@ export const zhMessages = {
     valuePanelStyleHint: '别人打开你的名片时，总价值区域将使用所选质感。',
     valuePanelStyles: VALUE_PANEL_STYLE_LABELS_ZH,
     save: '保存名片',
+    saveFailed: '保存失败，请稍后重试',
     cancel: '取消',
     edit: '编辑名片',
     share: '分享',
@@ -145,6 +147,7 @@ export const zhMessages = {
     setupIncomplete: '请填写称呼与角色、至少 1 个标签，以及所在地（城市即可）。',
     degree: (n: number) => `${n} 度`,
     value: '',
+    loadingCard: '正在加载你的名片…',
     settingsLanguageTitle: '界面语言',
     settingsLanguageHint: '切换后立即生效，默认中文。',
     push: {

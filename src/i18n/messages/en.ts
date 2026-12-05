@@ -25,6 +25,7 @@ export const enMessages = {
     search: 'Agent search',
     addAttachment: 'Add reference files',
     sendHint: 'Enter to send',
+    signInToSearch: 'Sign in to run Agent search',
     sending: 'Searching',
     send: 'Send',
   },
@@ -130,6 +131,7 @@ export const enMessages = {
     valuePanelStyleHint: 'How your total-value block appears when others open your card.',
     valuePanelStyles: VALUE_PANEL_STYLE_LABELS_EN,
     save: 'Save card',
+    saveFailed: 'Could not save—try again',
     cancel: 'Cancel',
     edit: 'Edit card',
     share: 'Share',
@@ -145,6 +147,7 @@ export const enMessages = {
     setupIncomplete: 'Add your name and role, at least one tag, and where you’re based (city is enough).',
     degree: (n: number) => `${n}°`,
     value: 'Value',
+    loadingCard: 'Loading your card…',
     settingsLanguageTitle: 'Display language',
     settingsLanguageHint: 'Applies across the app. Default is Chinese.',
     push: {

@@ -1,6 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  captureDmDeepLinkFromUrl,
+  clearDmDeepLink,
+  consumeMessagesAfterSetup,
+  queueMessagesAfterSetup,
+  readDmDeepLink,
+} from '@/lib/dmDeepLink'
 import { AnimatePresence } from 'framer-motion'
 import { AppHeader } from './components/AppHeader'
 import { UserProfileHub } from './components/UserProfileHub'
@@ -39,6 +46,13 @@ function App() {
   const [authOpen, setAuthOpen] = useState(false)
   const [profileSetupRequired, setProfileSetupRequired] = useState(false)
   const [dmPeerId, setDmPeerId] = useState<string | null>(null)
+  const hadUserRef = useRef(false)
+
+  const overlayOpen =
+    authOpen ||
+    profileHub.open ||
+    profileSetupRequired ||
+    Boolean(searchResults)
 
   const refreshHome = useCallback(() => {
     void fetchHomePeople()
@@ -52,13 +66,30 @@ function App() {
   }, [refreshHome, user?.id])
 
   useEffect(() => {
-    if (typeof window === 'undefined') return
-    const params = new URLSearchParams(window.location.search)
-    if (params.get('hub') !== 'messages') return
-    const peer = params.get('peer')
-    if (peer) setDmPeerId(peer)
-    if (user) setProfileHub({ open: true, tab: 'messages' })
-    window.history.replaceState({}, '', window.location.pathname)
+    captureDmDeepLinkFromUrl()
+  }, [])
+
+  useEffect(() => {
+    if (!user) return
+    const pending = readDmDeepLink()
+    if (!pending) return
+    if (pending.peer) setDmPeerId(pending.peer)
+    setProfileHub({ open: true, tab: 'messages' })
+    clearDmDeepLink()
+  }, [user])
+
+  useEffect(() => {
+    if (user) {
+      hadUserRef.current = true
+      return
+    }
+    if (!hadUserRef.current) return
+    setProfileHub({ open: false, tab: 'card' })
+    setDmPeerId(null)
+    setProfileSetupRequired(false)
+    setAuthOpen(false)
+    setSearchResults(null)
+    setOpenPersonId(null)
   }, [user])
 
   const networkPeople = useMemo(
@@ -95,6 +126,7 @@ function App() {
 
   const handleSearch = useCallback(
     async (query: string, context: SearchContext) => {
+      setOpenPersonId(null)
       setIsSearching(true)
       setSearchResults(null)
       setStatusMessage(null)
@@ -129,8 +161,12 @@ function App() {
   return (
     <div className="app">
       <AppHeader
+        overlayOpen={overlayOpen}
         onOpenProfileHub={(tab) => {
-          if (!user) return
+          if (tab !== 'settings' && !user) {
+            setAuthOpen(true)
+            return
+          }
           setProfileHub({ open: true, tab })
         }}
         onRequestSignIn={() => setAuthOpen(true)}
@@ -139,18 +175,27 @@ function App() {
         open={authOpen}
         onClose={() => setAuthOpen(false)}
         onRegistered={() => {
+          const pending = readDmDeepLink()
+          if (pending?.peer) queueMessagesAfterSetup(pending.peer)
           setProfileSetupRequired(true)
           setProfileHub({ open: true, tab: 'card' })
         }}
       />
       <UserProfileHub
-        open={(profileHub.open && Boolean(user)) || profileSetupRequired}
+        open={profileHub.open || profileSetupRequired}
         initialTab={profileHub.tab}
         networkPeople={networkPeople}
         initialDmPeerId={dmPeerId}
         onDmPeerConsumed={() => setDmPeerId(null)}
         profileSetupRequired={profileSetupRequired}
-        onProfileSetupComplete={() => setProfileSetupRequired(false)}
+        onProfileSetupComplete={() => {
+          setProfileSetupRequired(false)
+          const peer = consumeMessagesAfterSetup()
+          if (peer) {
+            setDmPeerId(peer)
+            setProfileHub({ open: true, tab: 'messages' })
+          }
+        }}
         onClose={() => setProfileHub((s) => ({ ...s, open: false }))}
         onSelectPerson={handleRecommendSelect}
         onOpenDm={(peerId) => {
@@ -192,6 +237,7 @@ function App() {
               autoRotate={!isSearching}
               layoutSeed={layoutSeed}
               dimmed={isSearching}
+              hideSpotlight={Boolean(searchResults)}
               openPersonId={openPersonId}
               onOpenPersonConsumed={() => setOpenPersonId(null)}
               personOverrides={personOverrides}
@@ -201,7 +247,10 @@ function App() {
                 setProfileHub({ open: true, tab: 'messages' })
               }}
               onNetworkRefresh={refreshHome}
-              onRequireAuth={() => setAuthOpen(true)}
+              onRequireAuth={() => {
+                setStatusMessage(m.agentInput.signInToSearch)
+                setAuthOpen(true)
+              }}
             />
           )}
         </div>
@@ -217,7 +266,10 @@ function App() {
           <div className="app-bottom">
             <AgentInput
               onSubmit={handleSearch}
-              onRequireAuth={() => setAuthOpen(true)}
+              onRequireAuth={() => {
+                setStatusMessage(m.agentInput.signInToSearch)
+                setAuthOpen(true)
+              }}
               statusMessage={statusMessage}
               busy={isSearching}
             />

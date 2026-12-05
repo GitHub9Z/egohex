@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -30,6 +31,13 @@ export function SearchResultsPage({
   const { user } = useAuth()
   const [selected, setSelected] = useState<Person | null>(null)
   const purchase = useNetworkPurchase(selected, user?.id, onNetworkRefresh)
+
+  const handleEscape = useCallback(() => {
+    if (selected) setSelected(null)
+    else onClose()
+  }, [selected, onClose])
+
+  useEscapeKey(true, handleEscape)
 
   const matches = useMemo(() => {
     const byId = new Map(result.people.map((p) => [p.id, p]))

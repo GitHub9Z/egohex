@@ -35,6 +35,8 @@ type ImageSphereProps = {
   autoRotate?: boolean
   layoutSeed?: number
   dimmed?: boolean
+  /** 检索结果等全屏层打开时关闭球面详情，避免盖住上层 */
+  hideSpotlight?: boolean
   /** 从外链入（如推荐列表）打开名片 */
   openPersonId?: string | null
   onOpenPersonConsumed?: () => void
@@ -63,6 +65,7 @@ export function ImageSphere({
   autoRotate = true,
   layoutSeed = 1,
   dimmed = false,
+  hideSpotlight = false,
   openPersonId = null,
   onOpenPersonConsumed,
   personOverrides,
@@ -87,6 +90,10 @@ export function ImageSphere({
   const [fitScale, setFitScale] = useState(1)
 
   const purchase = useNetworkPurchase(selected, user?.id, onNetworkRefresh)
+
+  useEffect(() => {
+    if (hideSpotlight || dimmed) setSelected(null)
+  }, [hideSpotlight, dimmed])
 
   useEffect(() => {
     const el = containerRef.current
@@ -118,10 +125,11 @@ export function ImageSphere({
     const override = personOverrides?.get(openPersonId)
     if (base) {
       setSelected(resolvePerson(base))
+      onOpenPersonConsumed?.()
     } else if (override) {
       setSelected(withPersonValue(override))
+      onOpenPersonConsumed?.()
     }
-    onOpenPersonConsumed?.()
   }, [openPersonId, people, personOverrides, onOpenPersonConsumed, resolvePerson])
 
   const radius = SPHERE_RADIUS

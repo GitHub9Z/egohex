@@ -76,6 +76,10 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
   const feedRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const aiReplyPendingRef = useRef(0)
+  const activePeerRef = useRef<string | null>(activePeerId)
+  const [sending, setSending] = useState(false)
+
+  activePeerRef.current = activePeerId
 
   const finishAiReplyWait = useCallback(() => {
     if (aiReplyPendingRef.current > 0) aiReplyPendingRef.current -= 1
@@ -101,17 +105,22 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
   const loadThread = useCallback(
     (peerId: string, silent = false) => {
       if (!silent) setLoadingThread(true)
-      setError(null)
+      if (!silent) setError(null)
       void fetchDmThread(peerId)
         .then(({ peer, messages: list }) => {
+          if (activePeerRef.current !== peerId) return
           setPeerName(peer.name)
           setPeerImage(peer.image)
           setPeerRole(peer.role)
           setMessages((prev) => mergeThreadMessages(list, prev))
-          loadInbox()
+          if (!silent) loadInbox()
         })
-        .catch((e) => setError(e instanceof Error ? e.message : dm.loadFailed))
+        .catch((e) => {
+          if (activePeerRef.current !== peerId) return
+          setError(e instanceof Error ? e.message : dm.loadFailed)
+        })
         .finally(() => {
+          if (activePeerRef.current !== peerId) return
           if (!silent) setLoadingThread(false)
           if (!silent) setPeerTyping(false)
         })
@@ -165,7 +174,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
   }, [messages, locale, dm.today, dm.yesterday])
 
   const handleSend = () => {
-    if (!activePeerId || !input.trim() || !user) return
+    if (!activePeerId || !input.trim() || !user || sending) return
     const text = input.trim()
     const optId = `opt-${Date.now()}`
     const optimistic: DmMessage = {
@@ -176,6 +185,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
     }
 
     setError(null)
+    setSending(true)
     setInput('')
     setMessages((prev) => [...prev, optimistic])
     let typingShown = false
@@ -199,6 +209,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
       .finally(() => {
         window.clearTimeout(typingTimer)
         if (typingShown) finishAiReplyWait()
+        setSending(false)
       })
   }
 
@@ -324,6 +335,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
               input={input}
               setInput={setInput}
               onSend={handleSend}
+              sendDisabled={sending}
               placeholder={activeThread?.lastBody ? dm.inputPlaceholder : dm.inputPlaceholderCold(peerName)}
               sendAria={dm.sendAria}
               inputRef={inputRef}
@@ -394,6 +406,7 @@ function ComposerBar({
   input,
   setInput,
   onSend,
+  sendDisabled = false,
   placeholder,
   sendAria,
   inputRef,
@@ -401,6 +414,7 @@ function ComposerBar({
   input: string
   setInput: (v: string) => void
   onSend: () => void
+  sendDisabled?: boolean
   placeholder: string
   sendAria: string
   inputRef: RefObject<HTMLTextAreaElement | null>
@@ -412,7 +426,7 @@ function ComposerBar({
       <button
         type="button"
         className="dm-composer__send"
-        disabled={!input.trim()}
+        disabled={!input.trim() || sendDisabled}
         aria-label={sendAria}
         title={m.messages.send}
         onClick={onSend}

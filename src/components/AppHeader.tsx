@@ -4,15 +4,20 @@ import type { HubTab } from '@/types/profileHub'
 import './AppHeader.css'
 
 type AppHeaderProps = {
+  overlayOpen?: boolean
   onOpenProfileHub: (tab: HubTab) => void
   onRequestSignIn: () => void
 }
 
-export function AppHeader({ onOpenProfileHub, onRequestSignIn }: AppHeaderProps) {
+export function AppHeader({ overlayOpen = false, onOpenProfileHub, onRequestSignIn }: AppHeaderProps) {
   return (
     <header className="app-header">
       <AppBrand />
-      <AccountMenu onOpenProfileHub={onOpenProfileHub} onRequestSignIn={onRequestSignIn} />
+      <AccountMenu
+        overlayOpen={overlayOpen}
+        onOpenProfileHub={onOpenProfileHub}
+        onRequestSignIn={onRequestSignIn}
+      />
     </header>
   )
 }

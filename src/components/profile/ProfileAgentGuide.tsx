@@ -26,7 +26,7 @@ export type ProfileAgentGuideProps = {
   variant?: 'invite' | 'onboarding'
   inviterName?: string
   initialDraft?: Partial<ProfileGuideDraft>
-  onComplete: (draft: ProfileGuideDraft) => void
+  onComplete: (draft: ProfileGuideDraft) => void | Promise<void>
 }
 
 const QUICK_TAG_MAX = 4
@@ -118,24 +118,29 @@ export function ProfileAgentGuide({
   }, [draft, name, role, regionInput])
 
   const finish = () => {
-    setFinishing(true)
-    setError(null)
-    const merged = buildDraftFromFields()
-    if (!isGuideInputComplete(merged)) {
-      setError(m.profile.setupIncomplete)
-      setFinishing(false)
-      return
-    }
-    const card = synthesizeProfileCardLocal(merged, locale)
-    const finalized: ProfileGuideDraft = {
-      ...merged,
-      displayName: card.displayName || merged.displayName,
-      role: card.role || merged.role,
-      bio: card.bio,
-      scene: card.scene || merged.scene,
-    }
-    setFinishing(false)
-    onComplete(finalized)
+    void (async () => {
+      setFinishing(true)
+      setError(null)
+      const merged = buildDraftFromFields()
+      if (!isGuideInputComplete(merged)) {
+        setError(m.profile.setupIncomplete)
+        setFinishing(false)
+        return
+      }
+      const card = synthesizeProfileCardLocal(merged, locale)
+      const finalized: ProfileGuideDraft = {
+        ...merged,
+        displayName: card.displayName || merged.displayName,
+        role: card.role || merged.role,
+        bio: card.bio,
+        scene: card.scene || merged.scene,
+      }
+      try {
+        await onComplete(finalized)
+      } finally {
+        setFinishing(false)
+      }
+    })()
   }
 
   const goNext = () => {

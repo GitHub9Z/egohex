@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { fetchPhoneAuthMode, loginWithPhonePassword } from '@/api/auth'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -85,6 +86,12 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
         ? m.auth.descRegister
         : m.auth.descLogin
 
+  const tryClose = useCallback(() => {
+    if (!busy) onClose()
+  }, [busy, onClose])
+
+  useEscapeKey(open, tryClose)
+
   return (
     <AnimatePresence>
       {open ? (
@@ -93,7 +100,7 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          onClick={onClose}
+          onClick={tryClose}
         >
           <motion.div
             className="phone-auth-card"
@@ -102,6 +109,7 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
             exit={{ opacity: 0, y: 10, scale: 0.98 }}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
+            aria-modal="true"
             aria-labelledby="phone-auth-title"
           >
             <h2 id="phone-auth-title" className="phone-auth-title">

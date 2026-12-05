@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronRight, MessageSquare } from 'lucide-react'
 import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { UserRegionDisplay } from '@/components/UserRegionDisplay'
@@ -131,19 +132,37 @@ export function UserProfileHub({
   const [vibePageEnabled, setVibePageEnabled] = useState(false)
   const [verifyingTagKey, setVerifyingTagKey] = useState<string | null>(null)
   const [activeDmPeerId, setActiveDmPeerId] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const wasOpenRef = useRef(false)
+  const noteTimerRef = useRef<number | null>(null)
 
   const settingsOnly = tab === 'settings' && !user
+  const showHub = open && (settingsOnly || Boolean(user))
+
+  const handleClose = useCallback(() => {
+    setActiveDmPeerId(null)
+    onClose()
+  }, [onClose])
+
+  useEscapeKey(showHub && !profileSetupRequired, handleClose)
 
   useEffect(() => {
     void fetchVibeConfig().then((c) => setVibePageEnabled(c.enabled))
   }, [])
 
   useEffect(() => {
-    if (open) {
+    if (open && !wasOpenRef.current) {
       setTab(profileSetupRequired ? 'card' : initialTab)
+      setActiveDmPeerId(null)
       setEditing(false)
       setShareNote(null)
       setSetupError(null)
+    }
+    if (!open) {
+      wasOpenRef.current = false
+      setActiveDmPeerId(null)
+    } else {
+      wasOpenRef.current = true
     }
   }, [open, initialTab, profileSetupRequired])
 
@@ -156,12 +175,9 @@ export function UserProfileHub({
 
   const startDm = useCallback(
     (peerId: string) => {
-      if (onOpenDm) {
-        onOpenDm(peerId)
-        return
-      }
       setTab('messages')
       setActiveDmPeerId(peerId)
+      onOpenDm?.(peerId)
     },
     [onOpenDm],
   )
@@ -181,6 +197,8 @@ export function UserProfileHub({
     if (!user || !draft) return null
     return buildUserCardView(user, draft, locale)
   }, [user, draft, locale])
+
+  const cardReady = Boolean(user && draft && view)
 
   const network = useMemo(
     () => (user ? peopleToNetworkLinks(networkPeople, locale) : []),
@@ -233,16 +251,21 @@ export function UserProfileHub({
         scene: guide.scene,
         updatedAt: new Date().toISOString(),
       }
-      void saveUserCardAsync(merged).then((saved) => {
-        if (saved.displayName !== user.displayName) {
-          updateProfile({ displayName: saved.displayName })
-        }
-        setDraft(saved)
-        onProfileSetupComplete?.()
-        onClose()
-      })
+      return saveUserCardAsync(merged)
+        .then((saved) => {
+          if (saved.displayName !== user.displayName) {
+            updateProfile({ displayName: saved.displayName })
+          }
+          setDraft(saved)
+          onProfileSetupComplete?.()
+          handleClose()
+        })
+        .catch((e) => {
+          setSetupError(e instanceof Error ? e.message : m.profile.saveFailed)
+          throw e
+        })
     },
-    [draft, user, updateProfile, onProfileSetupComplete, onClose],
+    [draft, user, updateProfile, onProfileSetupComplete, handleClose, m.profile.saveFailed],
   )
 
   const handleSave = useCallback(() => {
@@ -252,56 +275,84 @@ export function UserProfileHub({
       return
     }
     setSetupError(null)
-    void saveUserCardAsync(draft).then((saved) => {
-      if (saved.displayName !== user.displayName) {
-        updateProfile({ displayName: saved.displayName })
-      }
-      setDraft(saved)
-      if (profileSetupRequired) {
-        onProfileSetupComplete?.()
-        onClose()
-        return
-      }
-      setEditing(false)
-    })
-  }, [draft, user, updateProfile, profileSetupRequired, onProfileSetupComplete, onClose, m.profile.setupIncomplete])
+    setSaving(true)
+    void saveUserCardAsync(draft)
+      .then((saved) => {
+        if (saved.displayName !== user.displayName) {
+          updateProfile({ displayName: saved.displayName })
+        }
+        setDraft(saved)
+        if (profileSetupRequired) {
+          onProfileSetupComplete?.()
+          handleClose()
+          return
+        }
+        setEditing(false)
+      })
+      .catch((e) => {
+        setSetupError(e instanceof Error ? e.message : m.profile.saveFailed)
+      })
+      .finally(() => setSaving(false))
+  }, [
+    draft,
+    user,
+    updateProfile,
+    profileSetupRequired,
+    onProfileSetupComplete,
+    handleClose,
+    m.profile.setupIncomplete,
+    m.profile.saveFailed,
+  ])
+
+  useEffect(() => {
+    return () => {
+      if (noteTimerRef.current) window.clearTimeout(noteTimerRef.current)
+    }
+  }, [])
+
+  const scheduleShareNote = useCallback((text: string | null, ms: number) => {
+    if (noteTimerRef.current) window.clearTimeout(noteTimerRef.current)
+    setShareNote(text)
+    if (text) {
+      noteTimerRef.current = window.setTimeout(() => setShareNote(null), ms)
+    }
+  }, [])
 
   const handleInvite = useCallback(async () => {
     try {
       const { url } = await createInviteLink()
       await navigator.clipboard.writeText(url)
-      setShareNote(m.profile.inviteCopied)
+      scheduleShareNote(m.profile.inviteCopied, 2800)
     } catch (e) {
       const detail = e instanceof Error ? e.message : ''
-      setShareNote(detail ? `${m.profile.inviteFailed}（${detail}）` : m.profile.inviteFailed)
+      scheduleShareNote(
+        detail ? `${m.profile.inviteFailed}（${detail}）` : m.profile.inviteFailed,
+        2800,
+      )
     }
-    window.setTimeout(() => setShareNote(null), 2800)
-  }, [m.profile.inviteCopied, m.profile.inviteFailed])
+  }, [m.profile.inviteCopied, m.profile.inviteFailed, scheduleShareNote])
 
   const handleShare = useCallback(async () => {
     if (!view) return
     const text = buildShareText(view, locale)
     try {
       await navigator.clipboard.writeText(text)
-      setShareNote(m.profile.shareCopied)
+      scheduleShareNote(m.profile.shareCopied, 2400)
     } catch {
-      setShareNote(m.profile.shareFailed)
+      scheduleShareNote(m.profile.shareFailed, 2400)
     }
-    window.setTimeout(() => setShareNote(null), 2400)
-  }, [view, locale, m.profile.shareCopied, m.profile.shareFailed])
-
-  const showIdentity = Boolean(user && view && draft) && !settingsOnly
+  }, [view, locale, m.profile.shareCopied, m.profile.shareFailed, scheduleShareNote])
 
   return (
     <AnimatePresence>
-      {open && (settingsOnly || showIdentity) ? (
+      {showHub ? (
         <motion.div
           className="profile-hub-backdrop"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={() => {
-            if (!profileSetupRequired) onClose()
+            if (!profileSetupRequired) handleClose()
           }}
         >
           <motion.div
@@ -313,11 +364,12 @@ export function UserProfileHub({
             exit={{ opacity: 0, y: 12, scale: 0.99 }}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
+            aria-modal="true"
             aria-labelledby="profile-hub-title"
           >
             {settingsOnly ? (
               <SettingsPanel
-                onClose={onClose}
+                onClose={handleClose}
                 vibePageEnabled={vibePageEnabled}
                 vibeLinkLabel={m.vibe.openFromSettings}
               />
@@ -331,7 +383,7 @@ export function UserProfileHub({
                     <button
                       type="button"
                       className="profile-hub__close"
-                      onClick={onClose}
+                      onClick={handleClose}
                       aria-label={m.profile.close}
                     >
                       ✕
@@ -401,6 +453,12 @@ export function UserProfileHub({
                       />
                     ) : null}
                     <SettingsExtras vibePageEnabled={vibePageEnabled} vibeLinkLabel={m.vibe.openFromSettings} />
+                  </div>
+                ) : null}
+
+                {tab === 'card' && user && !profileSetupRequired && !cardReady ? (
+                  <div className="profile-hub__panel">
+                    <p className="profile-hub__settings-hint">{m.profile.loadingCard}</p>
                   </div>
                 ) : null}
 
@@ -586,7 +644,12 @@ export function UserProfileHub({
                     <footer className="profile-hub__footer">
                       {editing || profileSetupRequired ? (
                         <>
-                          <button type="button" className="profile-hub__primary" onClick={handleSave}>
+                          <button
+                            type="button"
+                            className="profile-hub__primary"
+                            disabled={saving}
+                            onClick={handleSave}
+                          >
                             {profileSetupRequired ? m.profile.finishSetup : m.profile.save}
                           </button>
                           {!profileSetupRequired ? (
