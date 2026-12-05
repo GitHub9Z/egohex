@@ -1,0 +1,180 @@
+.pwa-welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: max(1.25rem, env(safe-area-inset-top)) 1.5rem max(1.25rem, env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  background: #ffffff;
+  color: #0f0f0f;
+  overflow: hidden;
+  pointer-events: auto;
+  animation: pwa-welcome-fade-in 0.45s ease-out both;
+}
+
+.pwa-welcome--exit {
+  animation: pwa-welcome-fade-out 0.55s ease-in both;
+  pointer-events: none;
+}
+
+.pwa-welcome__glow {
+  position: absolute;
+  width: min(72vw, 18rem);
+  height: min(72vw, 18rem);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.07) 0%, rgba(0, 0, 0, 0.02) 42%, transparent 70%);
+  animation: pwa-welcome-glow 2.2s ease-in-out infinite;
+}
+
+.pwa-welcome__stage {
+  position: relative;
+  width: min(44vw, 10.5rem);
+  height: min(44vw, 10.5rem);
+  display: grid;
+  place-items: center;
+  margin-bottom: 0.35rem;
+}
+
+.pwa-welcome__orbit {
+  position: absolute;
+  inset: 0;
+  animation: pwa-welcome-orbit 5.5s linear infinite;
+}
+
+.pwa-welcome__dot {
+  --angle: calc(var(--i) * 45deg);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin: -0.2rem;
+  border-radius: 50%;
+  background: rgba(15, 15, 15, 0.22);
+  transform: rotate(var(--angle)) translateY(calc(-1 * min(20vw, 4.75rem)));
+  animation: pwa-welcome-dot-pulse 1.4s ease-in-out calc(var(--i) * 0.08s) infinite;
+}
+
+.pwa-welcome__logo {
+  position: relative;
+  z-index: 1;
+  width: min(22vw, 5.5rem);
+  height: min(22vw, 5.5rem);
+  border-radius: 1.15rem;
+  object-fit: cover;
+  box-shadow:
+    0 0 0 1px rgba(15, 15, 15, 0.06),
+    0 18px 48px rgba(15, 15, 15, 0.12);
+  animation: pwa-welcome-logo-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.pwa-welcome__brand {
+  position: relative;
+  z-index: 1;
+  margin: 0.15rem 0 0;
+  font-size: clamp(1.35rem, 5.5vw, 1.65rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  animation: pwa-welcome-text-in 0.55s ease-out 0.22s both;
+}
+
+.pwa-welcome__tagline {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  max-width: 16rem;
+  text-align: center;
+  font-size: clamp(0.875rem, 3.8vw, 1rem);
+  line-height: 1.45;
+  color: rgba(15, 15, 15, 0.58);
+  animation: pwa-welcome-text-in 0.55s ease-out 0.34s both;
+}
+
+@keyframes pwa-welcome-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pwa-welcome-fade-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+}
+
+@keyframes pwa-welcome-logo-in {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pwa-welcome-text-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.45rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pwa-welcome-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pwa-welcome-glow {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes pwa-welcome-dot-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: rotate(var(--angle)) translateY(calc(-1 * min(20vw, 4.75rem))) scale(0.85);
+  }
+  50% {
+    opacity: 0.95;
+    transform: rotate(var(--angle)) translateY(calc(-1 * min(20vw, 4.75rem))) scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pwa-welcome,
+  .pwa-welcome--exit,
+  .pwa-welcome__glow,
+  .pwa-welcome__orbit,
+  .pwa-welcome__dot,
+  .pwa-welcome__logo,
+  .pwa-welcome__brand,
+  .pwa-welcome__tagline {
+    animation: none !important;
+  }
+}
