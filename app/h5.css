@@ -1,5 +1,6 @@
 /* H5 / mobile web polish (imported from globals.css) */
 @import './h5-stack.css';
+@import './h5-page-shell.css';
 @import './h5-keyboard.css';
 
 html {
@@ -152,19 +153,18 @@ body {
     min-width: 5.25rem;
   }
 
-  .profile-hub__head:not(.profile-hub__head--h5),
-  .profile-hub__tabs,
-  .profile-hub__panel,
-  .profile-hub__panel--network,
-  .profile-hub__panel--settings {
+  .profile-hub-backdrop:not([data-h5-stack]) .profile-hub__head:not(.profile-hub__head--h5),
+  .profile-hub-backdrop:not([data-h5-stack]) .profile-hub__tabs,
+  .profile-hub-backdrop:not([data-h5-stack]) .profile-hub__panel,
+  .profile-hub-backdrop:not([data-h5-stack]) .profile-hub__panel--network,
+  .profile-hub-backdrop:not([data-h5-stack]) .profile-hub__panel--settings {
     padding-left: var(--eh-pad-inline-start);
     padding-right: var(--eh-pad-inline-end);
   }
 
-  .profile-hub__network-card-main {
+  .profile-hub-backdrop:not([data-h5-stack]) .profile-hub__network-card-main {
     flex-wrap: wrap;
-    padding: 0.85rem max(0.75rem, env(safe-area-inset-right)) 0.75rem
-      max(0.75rem, env(safe-area-inset-left));
+    padding: 0.85rem var(--eh-pad-inline-end) 0.75rem var(--eh-pad-inline-start);
   }
 
   .profile-hub__network-card-aside {

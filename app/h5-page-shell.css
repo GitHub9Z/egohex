@@ -1,0 +1,132 @@
+/**
+ * H5 全屏页面栈：外边距为 0，仅导航/内容/底栏三层使用 page-spacing token
+ */
+@media (max-width: 640px) {
+  .profile-hub-backdrop[data-h5-stack],
+  .phone-auth-backdrop[data-h5-stack],
+  .ecoin-confirm-backdrop[data-h5-stack] {
+    padding: 0;
+  }
+
+  .spotlight-backdrop[data-h5-stack] {
+    padding: 0;
+  }
+
+  .search-results[data-h5-stack] {
+    padding: 0;
+  }
+
+  /* 导航栏 */
+  .person-card--stack .person-card__stack-bar,
+  .phone-auth-stack-bar,
+  .ecoin-confirm__stack-bar,
+  .profile-hub__head--h5,
+  .search-results__head--h5,
+  .profile-hub-backdrop[data-h5-stack] .dm-shell--detail .dm-chat__head {
+    padding-left: var(--eh-h5-nav-pad-start);
+    padding-right: var(--eh-h5-nav-pad-end);
+  }
+
+  .phone-auth-stack-bar,
+  .ecoin-confirm__stack-bar {
+    margin-bottom: 0;
+  }
+
+  .search-results__head--h5 {
+    margin-bottom: 0;
+  }
+
+  /* Profile 全屏栈：去掉弹层式 padding，正文区单边距 */
+  .profile-hub-backdrop[data-h5-stack] .profile-hub__tabs {
+    padding: 0 var(--eh-pad-inline-end) 0.5rem var(--eh-pad-inline-start);
+    margin: 0;
+  }
+
+  .profile-hub-backdrop[data-h5-stack] .profile-hub__panel:not(.profile-hub__panel--dm) {
+    padding: var(--eh-pad-content-top) var(--eh-pad-inline-end) var(--eh-h5-content-bottom)
+      var(--eh-pad-inline-start);
+  }
+
+  .profile-hub-backdrop[data-h5-stack] .profile-hub__onboarding-hint {
+    padding-left: var(--eh-pad-inline-start);
+    padding-right: var(--eh-pad-inline-end);
+  }
+
+  .profile-hub-backdrop[data-h5-stack] .profile-hub__network-card-main {
+    padding-left: var(--eh-pad-inline-start);
+    padding-right: var(--eh-pad-inline-end);
+  }
+
+  /* 搜索结果 */
+  .search-results[data-h5-stack] .search-results__meta {
+    padding: var(--eh-pad-content-top) var(--eh-pad-inline-end) 0.5rem var(--eh-pad-inline-start);
+    margin-left: 0;
+    margin-right: 0;
+    max-width: none;
+  }
+
+  .search-results[data-h5-stack] .search-results__scroll {
+    padding: 0 var(--eh-pad-inline-end) var(--eh-h5-content-bottom) var(--eh-pad-inline-start);
+    max-width: none;
+    margin: 0;
+  }
+
+  /* 手机验证 / E-Coin：卡片外皮 0，正文随 token */
+  .phone-auth-backdrop[data-h5-stack] .phone-auth-card {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .phone-auth-backdrop[data-h5-stack] .phone-auth-card > :not(.phone-auth-stack-bar):not(.phone-auth-actions) {
+    padding-left: var(--eh-pad-inline-start);
+    padding-right: var(--eh-pad-inline-end);
+  }
+
+  .phone-auth-backdrop[data-h5-stack] .phone-auth-stack-bar ~ .phone-auth-desc {
+    margin-top: 0;
+    padding-top: var(--eh-pad-content-top);
+  }
+
+  .ecoin-confirm-backdrop[data-h5-stack] .ecoin-confirm-card {
+    padding: 0;
+  }
+
+  .ecoin-confirm-backdrop[data-h5-stack] .ecoin-confirm-card__lead,
+  .ecoin-confirm-backdrop[data-h5-stack] .ecoin-confirm-card__rows {
+    margin-left: var(--eh-pad-inline-start);
+    margin-right: var(--eh-pad-inline-end);
+  }
+
+  .ecoin-confirm-backdrop[data-h5-stack] .ecoin-confirm__stack-bar ~ .ecoin-confirm-card__lead {
+    margin-top: 0;
+    padding-top: var(--eh-pad-content-top);
+  }
+
+  /* 人物卡全屏 */
+  .person-card.person-card--stack {
+    padding: 0;
+  }
+
+  .person-card--stack .person-card__footer {
+    margin-top: auto;
+    padding-top: var(--eh-pad-footer-y);
+    border-top: 1px solid rgba(15, 15, 15, 0.06);
+  }
+
+  /* 私信 */
+  .profile-hub-backdrop[data-h5-stack] .dm-inbox__head,
+  .profile-hub-backdrop[data-h5-stack] .dm-inbox__list {
+    padding-left: var(--eh-pad-inline-start);
+    padding-right: var(--eh-pad-inline-end);
+  }
+
+  .profile-hub-backdrop[data-h5-stack] .dm-shell--detail .dm-chat__feed {
+    padding-left: var(--eh-pad-inline-start);
+    padding-right: var(--eh-pad-inline-end);
+  }
+
+  .profile-hub-backdrop[data-h5-stack] .dm-shell--detail .dm-composer {
+    padding-left: var(--eh-pad-inline-start);
+    padding-right: var(--eh-pad-inline-end);
+  }
+}

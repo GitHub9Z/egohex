@@ -1,11 +1,20 @@
 /**
- * 全站页面边距（H5 页面栈、内容与底栏统一使用）
+ * 页面边距：桌面弹层 + H5 全屏栈共用 token（尽量接近原生 App 16pt 内容区）
  */
 :root {
   --eh-pad-page: 1rem;
   --eh-pad-inline-start: max(var(--eh-pad-page), env(safe-area-inset-left, 0px));
   --eh-pad-inline-end: max(var(--eh-pad-page), env(safe-area-inset-right, 0px));
   --eh-pad-block-end: max(0.35rem, env(safe-area-inset-bottom, 0px));
-  --eh-pad-content-top: 0.85rem;
+  --eh-pad-content-top: 0.75rem;
   --eh-pad-footer-y: 0.65rem;
+}
+
+@media (max-width: 640px) {
+  :root {
+    /* 导航栏略收窄，便于返回键；正文与列表统一 1rem */
+    --eh-h5-nav-pad-start: max(0.375rem, env(safe-area-inset-left, 0px));
+    --eh-h5-nav-pad-end: var(--eh-pad-inline-end);
+    --eh-h5-content-bottom: var(--eh-pad-page);
+  }
 }

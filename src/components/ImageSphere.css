@@ -115,6 +115,12 @@
   z-index: var(--eh-z-search-detail);
 }
 
+@media (max-width: 640px) {
+  .spotlight-backdrop[data-h5-stack] {
+    padding: 0;
+  }
+}
+
 .spotlight-backdrop .person-card {
   touch-action: pan-y;
 }

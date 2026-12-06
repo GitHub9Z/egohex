@@ -57,7 +57,8 @@
   width: 100%;
   max-width: 42rem;
   margin: 0 auto 0.65rem;
-  padding: 0 0.05rem;
+  padding: 0;
+  box-sizing: border-box;
 }
 
 .search-results__intent {
