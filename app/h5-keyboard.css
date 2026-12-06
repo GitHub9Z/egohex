@@ -2,6 +2,8 @@
 
 :root {
   --eh-keyboard-inset: 0px;
+  --eh-vv-offset-top: 0px;
+  --eh-vv-height: 100dvh;
 }
 
 @media (max-width: 640px) {
@@ -22,5 +24,38 @@
 
   html[data-keyboard-open] .dm-chat__feed {
     scroll-padding-bottom: calc(4.5rem + var(--eh-keyboard-inset));
+  }
+
+  /* 私信会话：栈对齐可视视口，顶栏不动，仅压缩消息区 + 底栏贴在键盘上（类微信） */
+  html[data-keyboard-open] .profile-hub-backdrop[data-h5-stack]:has(.profile-hub--dm-detail) {
+    top: var(--eh-vv-offset-top, 0px);
+    right: 0;
+    left: 0;
+    bottom: auto;
+    height: var(--eh-vv-height, 100dvh);
+    transition:
+      top 0.28s cubic-bezier(0.25, 0.1, 0.25, 1),
+      height 0.28s cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+
+  html[data-keyboard-open]
+    .profile-hub-backdrop[data-h5-stack]:has(.profile-hub--dm-detail)
+    .profile-hub.profile-hub--messaging {
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+  }
+
+  html[data-keyboard-open]
+    .profile-hub-backdrop[data-h5-stack]:has(.profile-hub--dm-detail)
+    .dm-composer {
+    padding-bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px));
+    transition: padding-bottom 0.28s cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+
+  html[data-keyboard-open]
+    .profile-hub-backdrop[data-h5-stack]:has(.profile-hub--dm-detail)
+    .dm-chat__feed {
+    scroll-padding-bottom: 4.5rem;
   }
 }

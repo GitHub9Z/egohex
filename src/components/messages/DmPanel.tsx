@@ -163,19 +163,20 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
     el.scrollTop = el.scrollHeight
   }, [messages, loadingThread, peerTyping])
 
+  const scrollFeedToEnd = useCallback(() => {
+    const el = feedRef.current
+    if (!el) return
+    requestAnimationFrame(() => {
+      el.scrollTop = el.scrollHeight
+    })
+  }, [])
+
   useEffect(() => {
     const vv = window.visualViewport
     if (!vv) return
-    const scrollFeedEnd = () => {
-      const el = feedRef.current
-      if (!el) return
-      requestAnimationFrame(() => {
-        el.scrollTop = el.scrollHeight
-      })
-    }
-    vv.addEventListener('resize', scrollFeedEnd)
-    return () => vv.removeEventListener('resize', scrollFeedEnd)
-  }, [])
+    vv.addEventListener('resize', scrollFeedToEnd)
+    return () => vv.removeEventListener('resize', scrollFeedToEnd)
+  }, [scrollFeedToEnd])
 
   const timeline = useMemo(() => {
     const items: ({ kind: 'day'; key: string; label: string } | { kind: 'msg'; msg: DmMessage })[] = []
@@ -368,6 +369,8 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
               placeholder={activeThread?.lastBody ? dm.inputPlaceholder : dm.inputPlaceholderCold(peerName)}
               sendAria={dm.sendAria}
               inputRef={inputRef}
+              h5Stack={h5Stack}
+              onInputFocus={h5Stack ? scrollFeedToEnd : undefined}
             />
           </>
         )}
@@ -439,6 +442,8 @@ function ComposerBar({
   placeholder,
   sendAria,
   inputRef,
+  h5Stack = false,
+  onInputFocus,
 }: {
   input: string
   setInput: (v: string) => void
@@ -447,11 +452,21 @@ function ComposerBar({
   placeholder: string
   sendAria: string
   inputRef: RefObject<HTMLTextAreaElement | null>
+  h5Stack?: boolean
+  onInputFocus?: () => void
 }) {
   const { m } = useLocale()
   return (
     <div className="dm-composer">
-      <ComposerInput inputRef={inputRef} input={input} setInput={setInput} placeholder={placeholder} onSend={onSend} />
+      <ComposerInput
+        inputRef={inputRef}
+        input={input}
+        setInput={setInput}
+        placeholder={placeholder}
+        onSend={onSend}
+        h5Stack={h5Stack}
+        onInputFocus={onInputFocus}
+      />
       <button
         type="button"
         className="dm-composer__send"
@@ -472,12 +487,16 @@ function ComposerInput({
   setInput,
   placeholder,
   onSend,
+  h5Stack = false,
+  onInputFocus,
 }: {
   inputRef: RefObject<HTMLTextAreaElement | null>
   input: string
   setInput: (v: string) => void
   placeholder: string
   onSend: () => void
+  h5Stack?: boolean
+  onInputFocus?: () => void
 }) {
   return (
     <textarea
@@ -486,7 +505,13 @@ function ComposerInput({
       rows={1}
       value={input}
       onChange={(e) => setInput(e.target.value)}
-      onFocus={(e) => focusInputSmooth(e.currentTarget)}
+      onFocus={(e) => {
+        if (h5Stack) {
+          onInputFocus?.()
+        } else {
+          focusInputSmooth(e.currentTarget)
+        }
+      }}
       placeholder={placeholder}
       maxLength={2000}
       onKeyDown={(e) => {
