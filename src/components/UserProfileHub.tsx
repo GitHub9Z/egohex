@@ -378,8 +378,8 @@ export function UserProfileHub({
         >
           <motion.div
             className={`profile-hub${tab === 'messages' ? ' profile-hub--messaging' : ''}${
-              tab === 'network' ? ' profile-hub--network' : ''
-            }`}
+              tab === 'messages' && activeDmPeerId ? ' profile-hub--dm-detail' : ''
+            }${tab === 'network' ? ' profile-hub--network' : ''}`}
             initial={h5Stack ? false : { opacity: 0, y: 18, scale: 0.98 }}
             animate={h5Stack ? undefined : { opacity: 1, y: 0, scale: 1 }}
             exit={h5Stack ? undefined : { opacity: 0, y: 12, scale: 0.99 }}
@@ -769,7 +769,6 @@ export function UserProfileHub({
                                   {link.role ? (
                                     <span className="profile-hub__network-card-role">{link.role}</span>
                                   ) : null}
-                                  <span className="profile-hub__network-card-relation">{link.relation}</span>
                                 </span>
                                 <span className="profile-hub__network-card-aside">
                                   {link.valueHint != null ? (
@@ -782,30 +781,26 @@ export function UserProfileHub({
                                       />
                                     </span>
                                   ) : null}
-                                  <ChevronRight
-                                    size={16}
-                                    strokeWidth={2}
-                                    className="profile-hub__network-card-chevron"
-                                    aria-hidden
-                                  />
+                                  {link.degree !== 1 ? (
+                                    <ChevronRight
+                                      size={16}
+                                      strokeWidth={2}
+                                      className="profile-hub__network-card-chevron"
+                                      aria-hidden
+                                    />
+                                  ) : null}
                                 </span>
                               </button>
                               {link.degree === 1 ? (
-                                <div className="profile-hub__network-card-foot">
-                                  <button
-                                    type="button"
-                                    className="profile-hub__network-card-dm"
-                                    onClick={() => startDm(link.personId)}
-                                  >
-                                    <MessageSquare size={15} strokeWidth={2} aria-hidden />
-                                    {m.messages.networkDm}
-                                  </button>
-                                </div>
-                              ) : (
-                                <p className="profile-hub__network-card-foot profile-hub__network-card-foot--muted">
-                                  {m.messages.networkDmDisabled}
-                                </p>
-                              )}
+                                <button
+                                  type="button"
+                                  className="profile-hub__network-card-dm"
+                                  onClick={() => startDm(link.personId)}
+                                  aria-label={m.messages.networkDm}
+                                >
+                                  <MessageSquare size={16} strokeWidth={2} aria-hidden />
+                                </button>
+                              ) : null}
                             </article>
                           </li>
                         ))}

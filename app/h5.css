@@ -163,18 +163,7 @@ body {
   }
 
   .profile-hub-backdrop:not([data-h5-stack]) .profile-hub__network-card-main {
-    flex-wrap: wrap;
-    padding: 0.85rem var(--eh-pad-inline-end) 0.75rem var(--eh-pad-inline-start);
-  }
-
-  .profile-hub__network-card-aside {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    margin-top: 0.35rem;
-    padding-top: 0.45rem;
-    border-top: 1px solid rgba(15, 15, 15, 0.06);
+    padding: 0.7rem var(--eh-pad-inline-end) 0.7rem var(--eh-pad-inline-start);
   }
 
   .profile-agent__actions--split {

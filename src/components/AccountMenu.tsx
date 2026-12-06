@@ -114,7 +114,6 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
           className="account-menu__trigger"
           aria-expanded={menuOpen}
           aria-haspopup="menu"
-          onFocus={() => setMenuOpen(true)}
           onBlur={(e) => {
             if (!e.currentTarget.parentElement?.contains(e.relatedTarget as Node)) {
               setMenuOpen(false)

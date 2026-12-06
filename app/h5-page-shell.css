@@ -20,8 +20,7 @@
   .person-card--stack .person-card__stack-bar,
   .phone-auth-stack-bar,
   .ecoin-confirm__stack-bar,
-  .profile-hub__head--h5,
-  .profile-hub-backdrop[data-h5-stack] .dm-shell--detail .dm-chat__head {
+  .profile-hub__head--h5 {
     padding-left: var(--eh-h5-nav-pad-start);
     padding-right: var(--eh-h5-nav-pad-end);
   }
@@ -32,10 +31,11 @@
   }
 
   /*
-   * 检索结果 head 在组件 CSS 里用了 padding shorthand（2.35rem / 0.85rem），
+   * 检索结果 / 私信详情 head 在组件 CSS 里用了 padding shorthand，
    * 需更高优先级整段覆盖，才能与其它 H5 栈导航行高一致。
    */
-  .search-results[data-h5-stack] .search-results__head--h5 {
+  .search-results[data-h5-stack] .search-results__head--h5,
+  .profile-hub-backdrop[data-h5-stack] .dm-shell--detail .dm-chat__head {
     min-height: calc(env(safe-area-inset-top, 0px) + var(--eh-h5-nav-row-h));
     padding: env(safe-area-inset-top, 0px) var(--eh-h5-nav-pad-end) 0
       var(--eh-h5-nav-pad-start);
@@ -58,9 +58,13 @@
     padding-right: var(--eh-pad-inline-end);
   }
 
+  .profile-hub-backdrop[data-h5-stack] .profile-hub__network-card {
+    padding-right: 0.15rem;
+  }
+
   .profile-hub-backdrop[data-h5-stack] .profile-hub__network-card-main {
-    padding-left: var(--eh-pad-inline-start);
-    padding-right: var(--eh-pad-inline-end);
+    padding-left: 0;
+    padding-right: 0.25rem;
   }
 
   /* 搜索结果 */

@@ -471,24 +471,29 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0;
 }
 
 .profile-hub__network-card {
-  border-radius: 0.9rem;
-  border: 1px solid rgba(15, 15, 15, 0.07);
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 1px 0 rgba(15, 15, 15, 0.03);
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  border-bottom: 1px solid rgba(15, 15, 15, 0.06);
+}
+
+.profile-hub__network > li:last-child .profile-hub__network-card {
+  border-bottom: none;
 }
 
 .profile-hub__network-card-main {
   display: flex;
-  align-items: flex-start;
-  gap: 0.85rem;
-  width: 100%;
-  padding: 0.95rem 0.9rem 0.85rem;
+  align-items: center;
+  gap: 0.7rem;
+  flex: 1;
+  min-width: 0;
+  padding: 0.75rem 0.15rem;
   border: none;
+  border-radius: 0.55rem;
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -496,12 +501,12 @@
 }
 
 .profile-hub__network-card-main:hover {
-  background: rgba(15, 15, 15, 0.025);
+  background: rgba(15, 15, 15, 0.03);
 }
 
 .profile-hub__network-card-avatar {
-  width: 3.25rem;
-  height: 3.25rem;
+  width: 2.65rem;
+  height: 2.65rem;
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
@@ -513,106 +518,103 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.28rem;
+  gap: 0.12rem;
 }
 
 .profile-hub__network-card-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.5rem;
+  align-items: baseline;
+  gap: 0.3rem 0.45rem;
 }
 
 .profile-hub__network-card-name {
-  font-size: var(--eh-text-base);
+  font-size: var(--eh-text-sm);
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 .profile-hub__network-chip {
-  padding: 0.12rem 0.45rem;
-  border-radius: 999px;
+  padding: 0;
+  border-radius: 0;
   font-size: var(--eh-text-xs);
   font-weight: 500;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
-  background: rgba(15, 15, 15, 0.06);
+  background: transparent;
 }
 
 .profile-hub__network-chip--direct {
   color: #1a4d3a;
-  background: rgba(26, 77, 58, 0.1);
+  background: transparent;
 }
 
 .profile-hub__network-card-role {
-  font-size: var(--eh-text-sm);
+  font-size: var(--eh-text-xs);
   line-height: 1.4;
   color: var(--text-secondary);
-}
-
-.profile-hub__network-card-relation {
-  font-size: var(--eh-text-xs);
-  line-height: 1.45;
-  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .profile-hub__network-card-aside {
   flex-shrink: 0;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.65rem;
-  padding-top: 0.1rem;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .profile-hub__network-card-value {
   display: inline-flex;
   align-items: center;
-  gap: 0.2rem;
+  gap: 0.15rem;
   font-size: var(--eh-text-xs);
-  color: var(--text-secondary);
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
 .profile-hub__network-card-chevron {
   color: rgba(15, 15, 15, 0.22);
+  flex-shrink: 0;
 }
 
 .profile-hub__network-card-main:hover .profile-hub__network-card-chevron {
-  color: rgba(15, 15, 15, 0.38);
-}
-
-.profile-hub__network-card-foot {
-  margin: 0;
-  padding: 0 0.9rem 0.85rem;
-}
-
-.profile-hub__network-card-foot--muted {
-  font-size: var(--eh-text-xs);
-  line-height: 1.45;
-  color: var(--text-muted);
+  color: rgba(15, 15, 15, 0.4);
 }
 
 .profile-hub__network-card-dm {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  width: 100%;
-  padding: 0.55rem 0.75rem;
+  flex-shrink: 0;
+  width: 2.35rem;
+  height: 2.35rem;
+  margin: 0;
+  padding: 0;
   border: none;
-  border-radius: 0.65rem;
-  font-size: var(--eh-text-sm);
-  font-weight: 500;
-  color: var(--text-primary);
+  border-radius: 50%;
+  color: var(--text-secondary);
   background: rgba(15, 15, 15, 0.05);
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 .profile-hub__network-card-dm:hover {
+  color: var(--text-primary);
   background: rgba(15, 15, 15, 0.09);
+}
+
+.profile-hub__network-card-dm:active {
+  transform: scale(0.94);
 }
 
 .profile-hub__panel--settings {
