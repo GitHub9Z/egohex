@@ -19,8 +19,7 @@
   /* 导航栏 */
   .person-card--stack .person-card__stack-bar,
   .phone-auth-stack-bar,
-  .ecoin-confirm__stack-bar,
-  .profile-hub__head--h5 {
+  .ecoin-confirm__stack-bar {
     padding-left: var(--eh-h5-nav-pad-start);
     padding-right: var(--eh-h5-nav-pad-end);
   }
@@ -31,9 +30,10 @@
   }
 
   /*
-   * 检索结果 / 私信详情 head 在组件 CSS 里用了 padding shorthand，
+   * 身份页 / 检索结果 / 私信详情 head 在组件 CSS 里用了 padding shorthand，
    * 需更高优先级整段覆盖，才能与其它 H5 栈导航行高一致。
    */
+  .profile-hub-backdrop[data-h5-stack] .profile-hub__head--h5,
   .search-results[data-h5-stack] .search-results__head--h5,
   .profile-hub-backdrop[data-h5-stack] .dm-shell--detail .dm-chat__head {
     min-height: calc(env(safe-area-inset-top, 0px) + var(--eh-h5-nav-row-h));
@@ -42,9 +42,9 @@
     margin-bottom: 0;
   }
 
-  /* Profile 全屏栈：去掉弹层式 padding，正文区单边距 */
+  /* Profile 全屏栈：去掉弹层式 padding；nav 与 tabs 留一点间距 */
   .profile-hub-backdrop[data-h5-stack] .profile-hub__tabs {
-    padding: 0 var(--eh-pad-inline-end) 0.5rem var(--eh-pad-inline-start);
+    padding: 0.5rem var(--eh-pad-inline-end) 0.5rem var(--eh-pad-inline-start);
     margin: 0;
   }
 
