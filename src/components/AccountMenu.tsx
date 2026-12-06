@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CreditCard, LogOut, MessageSquare, Settings, Users } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -22,6 +22,9 @@ type MenuSnapshot = {
   isPublicAccount: boolean
 }
 
+/** 仅桌面精细指针悬停；触摸端用 click，避免 mouseenter+click 抵消导致要点两次 */
+const HOVER_MENU_MQ = '(hover: hover) and (pointer: fine)'
+
 const MENU_ITEMS: { tab: HubTab; Icon: typeof CreditCard; labelKey: 'card' | 'network' | 'messages' | 'settings' }[] = [
   { tab: 'card', Icon: CreditCard, labelKey: 'card' },
   { tab: 'network', Icon: Users, labelKey: 'network' },
@@ -32,14 +35,33 @@ const MENU_ITEMS: { tab: HubTab; Icon: typeof CreditCard; labelKey: 'card' | 'ne
 export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSignIn }: AccountMenuProps) {
   const { user, loading, logout } = useAuth()
   const { m, locale } = useLocale()
+  const rootRef = useRef<HTMLDivElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [hoverCapable, setHoverCapable] = useState(false)
   const [balance, setBalance] = useState<number | null>(null)
   const [snapshot, setSnapshot] = useState<MenuSnapshot | null>(null)
   const [panelLoading, setPanelLoading] = useState(false)
 
   useEffect(() => {
+    const mq = window.matchMedia(HOVER_MENU_MQ)
+    const sync = () => setHoverCapable(mq.matches)
+    sync()
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
+
+  useEffect(() => {
     if (overlayOpen) setMenuOpen(false)
   }, [overlayOpen])
+
+  useEffect(() => {
+    if (!menuOpen || hoverCapable) return
+    const onPointerDown = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [menuOpen, hoverCapable])
 
   useEffect(() => {
     if (!menuOpen || !user) return
@@ -103,22 +125,17 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
   }
 
   return (
-    <div className="account-menu">
+    <div className="account-menu" ref={rootRef}>
       <div
         className="account-menu__flyout"
-        onMouseEnter={() => setMenuOpen(true)}
-        onMouseLeave={() => setMenuOpen(false)}
+        onMouseEnter={hoverCapable ? () => setMenuOpen(true) : undefined}
+        onMouseLeave={hoverCapable ? () => setMenuOpen(false) : undefined}
       >
         <button
           type="button"
           className="account-menu__trigger"
           aria-expanded={menuOpen}
           aria-haspopup="menu"
-          onBlur={(e) => {
-            if (!e.currentTarget.parentElement?.contains(e.relatedTarget as Node)) {
-              setMenuOpen(false)
-            }
-          }}
           onClick={() => setMenuOpen((v) => !v)}
         >
           {user.displayName}

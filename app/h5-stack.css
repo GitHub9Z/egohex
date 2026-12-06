@@ -34,7 +34,7 @@
   .dm-chat__head .h5-stack-back {
     width: var(--eh-h5-nav-row-h);
     height: var(--eh-h5-nav-row-h);
-    margin: 0 -0.1rem 0 -0.2rem;
+    margin: 0;
   }
 
   .spotlight-backdrop--search-detail[data-h5-stack] {
@@ -219,9 +219,10 @@
   }
 
   .profile-hub-backdrop[data-h5-stack] .dm-shell--detail .dm-chat__head {
+    box-sizing: border-box;
     min-height: calc(env(safe-area-inset-top, 0px) + var(--eh-h5-nav-row-h));
-    padding-top: env(safe-area-inset-top, 0px);
-    padding-bottom: 0;
+    height: calc(env(safe-area-inset-top, 0px) + var(--eh-h5-nav-row-h));
+    padding: env(safe-area-inset-top, 0px) var(--eh-h5-nav-pad-end) 0 var(--eh-h5-nav-pad-start);
     align-items: center;
     gap: 0.15rem;
     border-bottom: 1px solid rgba(15, 15, 15, 0.06);
@@ -229,12 +230,19 @@
   }
 
   .profile-hub-backdrop[data-h5-stack] .dm-shell--detail .dm-chat__head-avatar {
-    width: 1.85rem;
-    height: 1.85rem;
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .profile-hub-backdrop[data-h5-stack] .dm-shell--detail .dm-chat__head-text {
+    justify-content: center;
   }
 
   .profile-hub-backdrop[data-h5-stack] .dm-shell--detail .dm-chat__head-name {
-    line-height: 1.2;
+    font-size: var(--eh-text-base);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: var(--eh-h5-nav-row-h);
   }
 
   .profile-hub-backdrop[data-h5-stack] .dm-shell--detail .dm-chat__head-role {

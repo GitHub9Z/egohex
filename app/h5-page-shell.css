@@ -36,10 +36,16 @@
   .profile-hub-backdrop[data-h5-stack] .profile-hub__head--h5,
   .search-results[data-h5-stack] .search-results__head--h5,
   .profile-hub-backdrop[data-h5-stack] .dm-shell--detail .dm-chat__head {
+    box-sizing: border-box;
     min-height: calc(env(safe-area-inset-top, 0px) + var(--eh-h5-nav-row-h));
     padding: env(safe-area-inset-top, 0px) var(--eh-h5-nav-pad-end) 0
       var(--eh-h5-nav-pad-start);
     margin-bottom: 0;
+  }
+
+  /* 私信详情：固定导航行高，避免头像/字号把栏撑高 */
+  .profile-hub-backdrop[data-h5-stack] .dm-shell--detail .dm-chat__head {
+    height: calc(env(safe-area-inset-top, 0px) + var(--eh-h5-nav-row-h));
   }
 
   /* Profile 全屏栈：去掉弹层式 padding；nav 与 tabs 留一点间距 */

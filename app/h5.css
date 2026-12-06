@@ -116,13 +116,15 @@ body {
     padding: 0.45rem 0.6rem;
   }
 
+  /* 首页输入：跟桌面层次对齐；max(16px) 避免 iOS 聚焦整页缩放，又不用 md 显得过大 */
   .agent-input__field textarea {
-    font-size: var(--eh-text-md) !important;
-    line-height: var(--eh-leading-normal) !important;
+    font-size: max(16px, var(--eh-text-base)) !important;
+    line-height: var(--eh-leading-snug) !important;
   }
 
   .agent-input__field textarea::placeholder {
-    font-size: var(--eh-text-base) !important;
+    font-size: var(--eh-text-sm) !important;
+    line-height: var(--eh-leading-snug) !important;
   }
 
   .profile-hub__tab {
