@@ -16,12 +16,6 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ['social', 'productivity'],
     icons: [
       {
-        src: '/pwa/apple-touch-icon.png',
-        sizes: '180x180',
-        type: 'image/png',
-        purpose: 'any',
-      },
-      {
         src: '/pwa/icon-192.png',
         sizes: '192x192',
         type: 'image/png',
@@ -34,7 +28,13 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: 'any',
       },
       {
-        src: '/pwa/icon-512.png',
+        src: '/pwa/apple-touch-icon.png',
+        sizes: '180x180',
+        type: 'image/png',
+        purpose: 'any',
+      },
+      {
+        src: '/pwa/icon-maskable-512.png',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'maskable',
