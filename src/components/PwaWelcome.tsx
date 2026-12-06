@@ -1,20 +1,17 @@
 'use client'
 
-import { useEffect, useState, type CSSProperties } from 'react'
-import { useLocale } from '@/context/LocaleContext'
+import { useEffect, useState } from 'react'
+import { EgohexLogo } from '@/components/EgohexLogo'
 import { isStandaloneDisplay } from '@/lib/pwa/platform'
 import './PwaWelcome.css'
 
 const SESSION_KEY = 'egohex.pwa.welcome.done'
-const HOLD_MS = 2200
-const EXIT_MS = 560
-
-const DOT_COUNT = 8
+const HOLD_MS = 1650
+const EXIT_MS = 500
 
 type Phase = 'hidden' | 'show' | 'exit'
 
 export function PwaWelcome() {
-  const { m } = useLocale()
   const [ready, setReady] = useState(false)
   const [phase, setPhase] = useState<Phase>('hidden')
 
@@ -49,36 +46,16 @@ export function PwaWelcome() {
 
   if (phase === 'hidden') return null
 
-  const tagline = m.slogan.replace(/\s*\n\s*/g, ' ')
-
   return (
     <div
       className={`pwa-welcome${phase === 'exit' ? ' pwa-welcome--exit' : ''}`}
       role="presentation"
       aria-hidden="true"
     >
-      <div className="pwa-welcome__glow" />
-      <div className="pwa-welcome__stage">
-        <div className="pwa-welcome__orbit" aria-hidden="true">
-          {Array.from({ length: DOT_COUNT }, (_, i) => (
-            <span
-              key={i}
-              className="pwa-welcome__dot"
-              style={{ '--i': i } as CSSProperties}
-            />
-          ))}
-        </div>
-        <img
-          className="pwa-welcome__logo"
-          src="/pwa/apple-touch-icon.png"
-          alt=""
-          width={88}
-          height={88}
-          decoding="async"
-        />
+      <div className="pwa-welcome__mark">
+        <EgohexLogo size={58} className="pwa-welcome__logo" />
+        <p className="pwa-welcome__brand">EgoHex</p>
       </div>
-      <p className="pwa-welcome__brand">EgoHex</p>
-      <p className="pwa-welcome__tagline">{tagline}</p>
     </div>
   )
 }

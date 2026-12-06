@@ -26,6 +26,11 @@ for (const size of sizes) {
     .png()
     .toBuffer()
   const name = size === 180 ? 'apple-touch-icon.png' : `icon-${size}.png`
-  await sharp(png).toFile(path.join(outDir, name))
+  const target = path.join(outDir, name)
+  await sharp(png).toFile(target)
   console.log('wrote', name)
+  if (size === 180) {
+    await sharp(png).toFile(path.join(root, 'public/apple-touch-icon.png'))
+    console.log('wrote public/apple-touch-icon.png')
+  }
 }
