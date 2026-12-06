@@ -177,8 +177,110 @@
 }
 
 .image-sphere-section.is-searching {
-  opacity: 0.45;
+  opacity: 0.88;
   pointer-events: none;
+}
+
+.image-sphere-section.is-searching .sphere-tips {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease;
+}
+
+.sphere-search-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.sphere-search-fx__ring,
+.sphere-search-fx__scan {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 50%;
+}
+
+.sphere-search-fx__ring {
+  width: min(78%, 22rem);
+  aspect-ratio: 1;
+  border: 1px solid rgba(15, 15, 15, 0.1);
+  animation: sphere-search-orbit 2.8s linear infinite;
+}
+
+.sphere-search-fx__ring--a {
+  border-top-color: rgba(15, 15, 15, 0.42);
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  border-left-color: rgba(15, 15, 15, 0.08);
+}
+
+.sphere-search-fx__ring--b {
+  width: min(92%, 26rem);
+  border-color: transparent;
+  border-top-color: rgba(94, 234, 212, 0.55);
+  border-left-color: rgba(147, 197, 253, 0.35);
+  animation-duration: 4.2s;
+  animation-direction: reverse;
+  opacity: 0.85;
+}
+
+.sphere-search-fx__scan {
+  width: min(68%, 19rem);
+  aspect-ratio: 1;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(15, 15, 15, 0.05) 40deg,
+    rgba(94, 234, 212, 0.14) 90deg,
+    transparent 130deg,
+    transparent 360deg
+  );
+  animation: sphere-search-orbit 1.85s linear infinite;
+  filter: blur(0.5px);
+  opacity: 0.9;
+}
+
+.image-sphere-section.is-searching .sphere-stage {
+  animation: sphere-search-breathe 1.6s ease-in-out infinite;
+}
+
+.image-sphere-section.is-searching .sphere-skel-stage {
+  animation: sphere-search-orbit 3.6s linear infinite;
+}
+
+@keyframes sphere-search-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sphere-search-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: saturate(1);
+  }
+  50% {
+    transform: scale(1.035);
+    filter: saturate(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sphere-search-fx__ring,
+  .sphere-search-fx__scan,
+  .image-sphere-section.is-searching .sphere-stage,
+  .image-sphere-section.is-searching .sphere-skel-stage {
+    animation: none !important;
+  }
+
+  .image-sphere-section.is-searching {
+    opacity: 0.55;
+  }
 }
 
 .sphere-stage {

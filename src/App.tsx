@@ -236,7 +236,7 @@ function App() {
             <ImageSphere
               people={homePeople}
               ariaLabel={user ? m.sphere.ariaNetwork : m.sphere.ariaPublic}
-              autoRotate={!isSearching && !searchResults}
+              autoRotate={!searchResults}
               layoutSeed={layoutSeed}
               dimmed={isSearching}
               hideSpotlight={Boolean(searchResults)}

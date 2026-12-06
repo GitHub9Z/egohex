@@ -217,9 +217,11 @@ export function ImageSphere({
   }, [items, fitScale, paintTiles])
 
   useEffect(() => {
-    if (dimmed || hideSpotlight) return
+    // 结果层盖住时停转；搜索中（dimmed）改为加速自转，作为「正在检索」动效
+    if (hideSpotlight) return
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const searching = dimmed
     let last = performance.now()
 
     const loop = (now: number) => {
@@ -232,22 +234,30 @@ export function ImageSphere({
       last = now
 
       if (!dragging.current) {
-        if (
-          autoRotate &&
-          !reduceMotion.matches &&
-          Math.abs(velX.current) < 0.02 &&
-          Math.abs(velY.current) < 0.02
-        ) {
-          velY.current = 0.002
+        if (!reduceMotion.matches) {
+          if (searching) {
+            // 检索中：稳定高速绕 Y 轴旋转，略带俯仰抖动，传达「扫描」感
+            velY.current = 0.038
+            velX.current = Math.sin(now / 900) * 0.004
+          } else if (
+            autoRotate &&
+            Math.abs(velX.current) < 0.02 &&
+            Math.abs(velY.current) < 0.02
+          ) {
+            velY.current = 0.002
+          }
         }
-        velX.current *= 0.96
-        velY.current *= 0.96
+        if (!searching) {
+          velX.current *= 0.96
+          velY.current *= 0.96
+        }
         rotX.current += velX.current * dt
         rotY.current += velY.current * dt
         rotX.current = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, rotX.current))
       }
 
       const motion =
+        searching ||
         dragging.current ||
         Math.abs(velX.current) + Math.abs(velY.current) > 0.00025 ||
         (autoRotate && !reduceMotion.matches)
@@ -264,7 +274,11 @@ export function ImageSphere({
       raf.current = requestAnimationFrame(loop)
     }
     startLoopRef.current = kick
-  if (autoRotate || Math.abs(velX.current) + Math.abs(velY.current) > 0.00025) {
+    if (
+      searching ||
+      autoRotate ||
+      Math.abs(velX.current) + Math.abs(velY.current) > 0.00025
+    ) {
       kick()
     }
     return () => cancelAnimationFrame(raf.current)
@@ -309,8 +323,16 @@ export function ImageSphere({
     <section
       className={`image-sphere-section${dimmed ? ' is-searching' : ''}`}
       aria-label={ariaLabel}
+      aria-busy={dimmed || undefined}
     >
       <div className="sphere-arena">
+        {dimmed ? (
+          <div className="sphere-search-fx" aria-hidden>
+            <span className="sphere-search-fx__ring sphere-search-fx__ring--a" />
+            <span className="sphere-search-fx__ring sphere-search-fx__ring--b" />
+            <span className="sphere-search-fx__scan" />
+          </div>
+        ) : null}
         {!h5Stack && tipPeople.length > 0 ? (
           <ul className="sphere-tips" aria-label={m.sphere.tipsLabel}>
             {TIP_SLOT_CLASS.map((slotClass, i) => {
