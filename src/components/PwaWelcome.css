@@ -76,9 +76,11 @@
   position: relative;
   z-index: 1;
   margin: 0.15rem 0 0;
+  font-family: var(--eh-brand-font);
   font-size: clamp(var(--eh-text-xl), 5.5vw, var(--eh-text-2xl));
   font-weight: 600;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
+  font-variation-settings: 'wght' 650;
   animation: pwa-welcome-text-in 0.55s ease-out 0.22s both;
 }
 

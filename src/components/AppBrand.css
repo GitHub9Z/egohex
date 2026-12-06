@@ -11,11 +11,11 @@
 }
 
 .app-brand__wordmark {
-  font-family: 'Geist Variable', var(--font-sans), system-ui, sans-serif;
+  font-family: var(--eh-brand-font);
   font-size: var(--eh-text-md);
-  font-weight: 500;
-  letter-spacing: -0.055em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1;
-  font-variation-settings: 'wght' 520;
+  font-variation-settings: 'wght' 620;
   -webkit-font-smoothing: antialiased;
 }
