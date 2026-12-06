@@ -131,9 +131,8 @@ function App() {
       setSearchResults(null)
       setStatusMessage(null)
 
-      await runMockFlowSteps((phase, label) => {
+      await runMockFlowSteps((phase) => {
         setFlowPhase(phase)
-        if (label) setStatusMessage(label)
       }, m.search.flow)
 
       try {

@@ -35,7 +35,7 @@
    */
   .profile-hub-backdrop[data-h5-stack] .profile-hub__head--h5,
   .search-results[data-h5-stack] .search-results__head--h5,
-  .profile-hub-backdrop[data-h5-stack] .dm-shell--detail .dm-chat__head {
+  .profile-hub-backdrop[data-h5-stack] .dm-chat__head--h5 {
     box-sizing: border-box;
     min-height: calc(env(safe-area-inset-top, 0px) + var(--eh-h5-nav-row-h));
     padding: env(safe-area-inset-top, 0px) var(--eh-h5-nav-pad-end) 0
@@ -43,8 +43,7 @@
     margin-bottom: 0;
   }
 
-  /* 私信详情：固定导航行高，避免头像/字号把栏撑高 */
-  .profile-hub-backdrop[data-h5-stack] .dm-shell--detail .dm-chat__head {
+  .profile-hub-backdrop[data-h5-stack] .dm-chat__head--h5 {
     height: calc(env(safe-area-inset-top, 0px) + var(--eh-h5-nav-row-h));
   }
 
@@ -57,6 +56,12 @@
   .profile-hub-backdrop[data-h5-stack] .profile-hub__panel:not(.profile-hub__panel--dm) {
     padding: var(--eh-pad-content-top) var(--eh-pad-inline-end) var(--eh-h5-content-bottom)
       var(--eh-pad-inline-start);
+  }
+
+  .profile-hub-backdrop[data-h5-stack]
+    .profile-hub.profile-hub--messaging
+    .profile-hub__panel--dm {
+    padding: 0;
   }
 
   .profile-hub-backdrop[data-h5-stack] .profile-hub__onboarding-hint {

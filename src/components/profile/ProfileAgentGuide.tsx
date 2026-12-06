@@ -10,7 +10,7 @@ import {
   type ProfileGuideDraft,
 } from '@/lib/profileGuideSteps'
 import { synthesizeProfileCardLocal } from '@/lib/synthesizeProfileLocal'
-import { parseRegionFromGuideInput } from '@/lib/userRegion'
+import { parseRegionFromGuideInput, regionFilled as regionPartsFilled } from '@/lib/userRegion'
 import { useLocale } from '@/context/LocaleContext'
 import type { zhMessages } from '@/i18n/messages/zh'
 import {
@@ -99,7 +99,10 @@ export function ProfileAgentGuide({
   const canNext = useMemo(() => {
     if (step === 'identity') return name.trim().length >= 1 && role.trim().length >= 2
     if (tagsStep) return selectedQuickTags.length >= 1
-    if (step === 'region') return regionInput.trim().length >= 1
+    if (step === 'region') {
+      const parsed = parseRegionFromGuideInput(regionInput)
+      return regionPartsFilled(parsed)
+    }
     return false
   }, [name, role, regionInput, selectedQuickTags.length, step, tagsStep])
 
@@ -122,6 +125,11 @@ export function ProfileAgentGuide({
       setFinishing(true)
       setError(null)
       const merged = buildDraftFromFields()
+      if (!regionPartsFilled({ country: merged.country, province: merged.province, location: merged.location })) {
+        setError(pa.regionInvalid)
+        setFinishing(false)
+        return
+      }
       if (!isGuideInputComplete(merged)) {
         setError(m.profile.setupIncomplete)
         setFinishing(false)

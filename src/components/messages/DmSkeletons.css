@@ -100,3 +100,14 @@
   height: 0.45rem;
   width: 52%;
 }
+
+.dm-skel-head--nav {
+  flex: 1;
+  min-width: 0;
+}
+
+.dm-skel-head__name--nav {
+  height: 0.65rem;
+  width: 38%;
+  max-width: 10rem;
+}

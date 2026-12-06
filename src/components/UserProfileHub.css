@@ -64,8 +64,11 @@
   max-height: min(90dvh, 44rem);
 }
 
+/* 窄屏弹层模式留白；H5 全屏栈由 h5-page-shell 将 panel--dm 置 padding:0 */
 @media (max-width: 639px) {
-  .profile-hub.profile-hub--messaging .profile-hub__panel--dm {
+  .profile-hub-backdrop:not([data-h5-stack])
+    .profile-hub.profile-hub--messaging
+    .profile-hub__panel--dm {
     padding: 0.5rem 0.55rem 0.6rem;
   }
 }

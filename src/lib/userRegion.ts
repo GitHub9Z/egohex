@@ -10,6 +10,26 @@ export type RegionParts = {
 
 const CN_MUNICIPALITIES = new Set(['上海', '北京', '天津', '重庆', '香港', '澳门'])
 
+const OVERSEAS_CITY_COUNTRY: Record<string, string> = {
+  新加坡: '新加坡',
+  东京: '日本',
+  大阪: '日本',
+  首尔: '韩国',
+  伦敦: '英国',
+  巴黎: '法国',
+  柏林: '德国',
+  纽约: '美国',
+  旧金山: '美国',
+  洛杉矶: '美国',
+  温哥华: '加拿大',
+  悉尼: '澳大利亚',
+  墨尔本: '澳大利亚',
+}
+
+function isChinesePlaceToken(text: string): boolean {
+  return /^[\u4e00-\u9fff]{2,12}$/.test(text)
+}
+
 /** 按顺序去重，避免「上海 · 上海 · 上海」 */
 export function uniqueRegionTokens(...parts: (string | undefined)[]): string[] {
   const seen = new Set<string>()
@@ -74,7 +94,17 @@ export function normalizeRegion(parts: RegionParts): RegionParts {
     if (CN_MUNICIPALITIES.has(only)) {
       return { country: '中国', province: only, location: only }
     }
-    return { country: only, province: '', location: '' }
+    if (countryNameToIso(only)) {
+      return { country: only, province: '', location: '' }
+    }
+    const overseasCountry = OVERSEAS_CITY_COUNTRY[only]
+    if (overseasCountry) {
+      return { country: overseasCountry, province: '', location: only }
+    }
+    if (isChinesePlaceToken(only)) {
+      return { country: '中国', province: '', location: only }
+    }
+    return { country: '', province: '', location: only }
   }
 
   if (country && country === province && country === location) {
@@ -100,7 +130,26 @@ export function normalizeRegion(parts: RegionParts): RegionParts {
     if (!location) location = city
   }
 
+  if (
+    !country &&
+    (province || location) &&
+    (isChinesePlaceToken(province) || isChinesePlaceToken(location))
+  ) {
+    country = '中国'
+  }
+
   return { country, province, location }
+}
+
+export function regionFilled(parts: RegionParts): boolean {
+  const country = parts.country.trim()
+  const province = parts.province.trim()
+  const city = parts.location.trim()
+  if (!country && !province && !city) return false
+  if (city && (country || province)) return true
+  if (country && (province || city)) return true
+  if (country && countryNameToIso(country)) return true
+  return false
 }
 
 /** 旧数据：国家/省写在 location 一列里 */

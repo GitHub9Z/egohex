@@ -32,6 +32,7 @@ import { verifyTagRemote } from '@/api/tagVerify'
 import type { TagCategory } from '@/data/presetTags'
 import { flattenTagGroups } from '@/data/presetTags'
 import { bumpTagLevel, syncTagMeta } from '@/lib/tagMeta'
+import { regionFilled } from '@/lib/userRegion'
 import { isServerProfileEnabled } from '@/lib/userCard'
 import { tagMetaKey } from '@/types/tagMeta'
 import { ECoinDisplay } from '@/components/ECoinDisplay'
@@ -60,10 +61,11 @@ type UserProfileHubProps = {
 }
 
 function regionFilledOnCard(card: UserCard): boolean {
-  const country = card.country.trim()
-  const province = card.province.trim()
-  const city = card.location.trim()
-  return country.length >= 1 && (province.length >= 1 || city.length >= 1)
+  return regionFilled({
+    country: card.country,
+    province: card.province,
+    location: card.location,
+  })
 }
 
 function isProfileSetupComplete(card: UserCard): boolean {

@@ -243,7 +243,7 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
           </div>
         </div>
 
-        {statusMessage ? (
+        {statusMessage && !thinking ? (
           <p className="mt-1.5 line-clamp-2 text-center text-[10px] leading-snug text-neutral-400">
             {statusMessage}
           </p>

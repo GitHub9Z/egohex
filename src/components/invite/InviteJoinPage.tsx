@@ -180,10 +180,6 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
           >
             {step === 0 ? (
               <>
-                <div className="invite-join__spark" aria-hidden>
-                  ✦
-                </div>
-                <p className="invite-join__kicker">EgoHex</p>
                 <h1 className="invite-join__title">{m.invite.welcomeTitle(inviterName)}</h1>
                 <p className="invite-join__lead">{m.invite.welcomeLead}</p>
                 <button type="button" className="invite-join__primary" onClick={() => setStep(1)}>

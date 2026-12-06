@@ -208,13 +208,14 @@ export const zhMessages = {
     stepHints: {
       identity: '称呼 + 一句话角色，别人搜到你时能快速看懂。',
       tags: '点选贴近你的标签，至少 1 个即可。',
-      region: '填城市就够，例如「上海」。',
+      region: '填城市即可，如「深圳」「广东 深圳」「美国 纽约」。',
     },
     placeholders: {
       name: '例如：小周 / Alex',
       role: '例如：在做 AI 产品',
-      region: '例如：上海',
+      region: '城市或「省 市」',
     },
+    regionInvalid: '所在地格式无效，请填城市（如深圳）或「国家 城市」。',
   },
   messages: {
     inboxAria: '会话列表',

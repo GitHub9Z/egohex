@@ -20,8 +20,9 @@
 
 .profile-agent__step-title {
   margin: 0;
-  font-size: var(--eh-text-lg);
+  font-size: clamp(var(--eh-text-lg), 4.5vw, var(--eh-text-xl));
   font-weight: 600;
+  letter-spacing: -0.03em;
   color: var(--text-primary);
 }
 
@@ -93,7 +94,7 @@
 .profile-agent__progress-bar {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, rgba(234, 179, 8, 0.85), rgba(202, 138, 4, 0.95));
+  background: linear-gradient(90deg, #ea676a, #e83038);
   transition: width 0.35s ease;
 }
 
@@ -144,12 +145,19 @@
 .profile-agent__textarea {
   width: 100%;
   box-sizing: border-box;
-  padding: 0.55rem 0.65rem;
-  border-radius: 0.65rem;
-  border: 1px solid var(--border);
-  font-size: var(--eh-text-sm);
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(15, 15, 15, 0.1);
+  font-size: var(--eh-text-base);
   font-family: inherit;
   background: #fff;
+}
+
+.profile-agent__input:focus-visible,
+.profile-agent__textarea:focus-visible {
+  outline: 2px solid rgba(234, 103, 106, 0.35);
+  outline-offset: 1px;
+  border-color: rgba(234, 103, 106, 0.45);
 }
 
 .profile-agent__textarea {
@@ -187,9 +195,10 @@
 }
 
 .profile-agent__chip.is-on {
-  border-color: rgba(234, 179, 8, 0.65);
-  background: rgba(234, 179, 8, 0.18);
+  border-color: rgba(232, 59, 65, 0.45);
+  background: rgba(234, 103, 106, 0.12);
   font-weight: 500;
+  color: var(--text-primary);
 }
 
 .profile-agent__chip:disabled {
@@ -211,13 +220,13 @@
 .profile-agent__primary {
   flex: 1;
   min-width: 6rem;
-  padding: 0.55rem 1rem;
+  padding: 0.65rem 1rem;
   border: none;
-  border-radius: 0.65rem;
-  background: var(--text-primary);
+  border-radius: 999px;
+  background: #0f0f0f;
   color: #fff;
   font-size: var(--eh-text-sm);
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
 }
 

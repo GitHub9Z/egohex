@@ -1,5 +1,6 @@
 import type { TagCategory, UserTagGroups } from '@/data/presetTags'
 import { defaultTagGroups, flattenTagGroups, sanitizeTagGroups } from '@/data/presetTags'
+import { regionFilled as regionPartsFilled } from '@/lib/userRegion'
 
 export type ProfileGuideDraft = {
   displayName: string
@@ -45,10 +46,11 @@ export function emptyGuideDraft(): ProfileGuideDraft {
 }
 
 export function regionFilled(draft: ProfileGuideDraft): boolean {
-  const country = draft.country.trim()
-  const province = draft.province.trim()
-  const city = draft.location.trim()
-  return country.length >= 1 && (province.length >= 1 || city.length >= 1)
+  return regionPartsFilled({
+    country: draft.country,
+    province: draft.province,
+    location: draft.location,
+  })
 }
 
 /** 引导问答是否收齐（bio 由合成步骤生成） */

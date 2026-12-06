@@ -35,7 +35,14 @@ export function DmThreadSkeleton() {
   )
 }
 
-export function DmChatHeadSkeleton() {
+export function DmChatHeadSkeleton({ compact = false }: { compact?: boolean }) {
+  if (compact) {
+    return (
+      <div className="dm-skel-head dm-skel-head--nav" aria-hidden>
+        <Skeleton className="dm-skel-head__name dm-skel-head__name--nav" />
+      </div>
+    )
+  }
   return (
     <div className="dm-skel-head" aria-hidden>
       <Skeleton round className="dm-skel-head__avatar" />

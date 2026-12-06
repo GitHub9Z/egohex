@@ -297,7 +297,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
           </div>
         ) : (
           <>
-            <header className="dm-chat__head">
+            <header className={`dm-chat__head${h5Stack ? ' dm-chat__head--h5' : ''}`}>
               {h5Stack ? (
                 <H5StackBack onClick={() => onActivePeerChange(null)} label={m.nav.back} />
               ) : (
@@ -311,7 +311,9 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
                 </button>
               )}
               {loadingThread && messages.length === 0 ? (
-                <DmChatHeadSkeleton />
+                <DmChatHeadSkeleton compact={h5Stack} />
+              ) : h5Stack ? (
+                <h2 className="h5-stack-nav-title dm-chat__head-title">{peerName}</h2>
               ) : (
                 <>
                   <AvatarImage src={peerImage} alt="" className="dm-chat__head-avatar" />

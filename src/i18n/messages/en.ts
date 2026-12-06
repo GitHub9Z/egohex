@@ -208,13 +208,14 @@ export const enMessages = {
     stepHints: {
       identity: 'Name plus one-line role—so people get you at a glance.',
       tags: 'Tap labels that fit. At least one.',
-      region: 'A city alone is fine, e.g. Shanghai.',
+      region: 'City only works—e.g. Shenzhen, Guangdong Shenzhen, or US New York.',
     },
     placeholders: {
       name: 'e.g. Alex / 小周',
       role: 'e.g. building an AI product',
-      region: 'e.g. Shanghai',
+      region: 'City or region + city',
     },
+    regionInvalid: 'Location not recognized. Try a city (Shenzhen) or “country city”.',
   },
   messages: {
     inboxAria: 'Conversations',
