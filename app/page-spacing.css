@@ -2,6 +2,7 @@
  * 页面边距：桌面弹层 + H5 全屏栈共用 token（尽量接近原生 App 16pt 内容区）
  */
 :root {
+  --eh-home-column: 42rem;
   --eh-pad-page: 1rem;
   --eh-pad-inline-start: max(var(--eh-pad-page), env(safe-area-inset-left, 0px));
   --eh-pad-inline-end: max(var(--eh-pad-page), env(safe-area-inset-right, 0px));

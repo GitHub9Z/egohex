@@ -54,6 +54,9 @@ export const zhMessages = {
     ariaShowcase: '示意人脉球，仅作视觉展示，与你的真实好友列表无关',
     ariaNetwork: '你的人脉球：一度与二度好友及可发现的公开账户',
     ariaPublic: '可发现的公开账户',
+    tipView: (name: string) => `查看${name}`,
+    tipsLabel: '球面旁联系人速览',
+    tipPublic: '公开账户',
   },
   recommend: {
     aria: '可能认识',

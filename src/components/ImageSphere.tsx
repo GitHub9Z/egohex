@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useAuth } from '@/context/AuthContext'
+import { useLocale } from '@/context/LocaleContext'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useH5Stack } from '@/hooks/useH5Stack'
 import { useNetworkPurchase } from '@/hooks/useNetworkPurchase'
 import { h5StackEnterTransition, h5StackExitTransition } from '@/lib/h5StackMotion'
 import { canOfferNetworkPurchase } from '@/lib/networkPurchaseUi'
 import type { Person } from '../types/person'
+import { buildSphereTipView, pickSphereTipPeople } from '../lib/sphereTips'
 import { projectSphereTiles } from '../lib/sphereProjection'
 import { randomSphereLayout } from '../lib/sphereLayout'
 import { withPersonValue } from '../lib/personValue'
@@ -45,6 +47,12 @@ const PERSPECTIVE_PAD =
 const DESIGN_SPAN = (SPHERE_RADIUS * 2 + AVATAR_SIZE) * PERSPECTIVE_PAD
 /** z 从 0 跨过赤道时的淡入淡出宽度 */
 const HEMISPHERE_FADE = 28
+const TIP_SLOT_CLASS = [
+  'sphere-tip--lt',
+  'sphere-tip--lb',
+  'sphere-tip--rt',
+  'sphere-tip--rb',
+] as const
 
 export function ImageSphere({
   people,
@@ -62,6 +70,7 @@ export function ImageSphere({
   onRequireAuth,
 }: ImageSphereProps) {
   const { user } = useAuth()
+  const { m } = useLocale()
   const containerRef = useRef<HTMLDivElement>(null)
   const rotX = useRef(0)
   const rotY = useRef(0)
@@ -75,8 +84,11 @@ export function ImageSphere({
   const [selected, setSelected] = useState<Person | null>(null)
   const [fitScale, setFitScale] = useState(1)
   const [sphereDragging, setSphereDragging] = useState(false)
-  const hoveredSlotRef = useRef<number | null>(null)
-  const tileRefs = useRef<Map<number, HTMLButtonElement>>(new Map())
+  const [tipPeople, setTipPeople] = useState<Person[]>([])
+  const tipIdsRef = useRef('')
+  const tipSyncAtRef = useRef(0)
+  const tipHighlightIdsRef = useRef<ReadonlySet<string>>(new Set())
+  const tileRefs = useRef<Map<number, HTMLDivElement>>(new Map())
   const itemsRef = useRef<
     { slot: number; x: number; y: number; z: number; person: Person }[]
   >([])
@@ -89,6 +101,15 @@ export function ImageSphere({
   useEffect(() => {
     if (hideSpotlight || dimmed) setSelected(null)
   }, [hideSpotlight, dimmed])
+
+  useEffect(() => {
+    tipIdsRef.current = ''
+    tipSyncAtRef.current = 0
+    if (people.length === 0 || h5Stack) {
+      setTipPeople([])
+      tipHighlightIdsRef.current = new Set()
+    }
+  }, [people, h5Stack])
 
   useEffect(() => {
     const el = containerRef.current
@@ -148,23 +169,48 @@ export function ImageSphere({
 
   itemsRef.current = items
 
+  const syncTips = useCallback(
+    (projected: ReturnType<typeof projectSphereTiles>) => {
+      if (h5Stack) return
+      const list = itemsRef.current
+      if (list.length === 0) return
+      const now = performance.now()
+      if (now - tipSyncAtRef.current < 380) return
+      tipSyncAtRef.current = now
+      const picks = pickSphereTipPeople(projected, list, resolvePerson, people, 4)
+      const ids = picks.map((p) => p.id).join('|')
+      if (ids === tipIdsRef.current) return
+      tipIdsRef.current = ids
+      setTipPeople(picks)
+    },
+    [h5Stack, people, resolvePerson],
+  )
+
   const paintTiles = useCallback(() => {
     const list = itemsRef.current
     if (list.length === 0) return
     const projected = projectSphereTiles(list, rotX.current, rotY.current, radius, HEMISPHERE_FADE)
-    const hover = hoveredSlotRef.current
+    syncTips(projected)
+    const personBySlot = new Map(list.map((it) => [it.slot, it.person.id]))
+    const highlighted = tipHighlightIdsRef.current
     for (const pt of projected) {
       const el = tileRefs.current.get(pt.slot)
       if (!el) continue
-      const scaleMul = hover === pt.slot ? 1.12 : 1
+      const personId = personBySlot.get(pt.slot)
+      const isTip =
+        Boolean(personId && highlighted.has(personId)) && pt.opacity > 0.12
+      el.classList.toggle('sphere-tile--tip-highlight', isTip)
+      const scaleMul = isTip ? 1.2 : 1
       el.style.transform = `translate3d(${pt.x}px, ${pt.y}px, ${pt.z}px) scale(${pt.scale * scaleMul})`
       el.style.opacity = String(pt.opacity)
-      el.style.pointerEvents = pt.interactive ? 'auto' : 'none'
-      el.style.zIndex = String(pt.drawZ)
-      el.tabIndex = pt.interactive ? 0 : -1
-      el.setAttribute('aria-hidden', pt.interactive ? 'false' : 'true')
+      el.style.zIndex = String(isTip ? pt.drawZ + 2000 : pt.drawZ)
     }
-  }, [radius])
+  }, [radius, syncTips])
+
+  useEffect(() => {
+    tipHighlightIdsRef.current = new Set(tipPeople.map((p) => p.id))
+    paintTiles()
+  }, [tipPeople, paintTiles])
 
   useLayoutEffect(() => {
     paintTiles()
@@ -225,7 +271,6 @@ export function ImageSphere({
   }, [autoRotate, dimmed, hideSpotlight, paintTiles])
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest('.sphere-tile')) return
     dragging.current = true
     setSphereDragging(true)
     startLoopRef.current()
@@ -255,29 +300,70 @@ export function ImageSphere({
     paintTiles()
   }
 
+  const openPerson = useCallback(
+    (person: Person) => setSelected(resolvePerson(person)),
+    [resolvePerson],
+  )
+
   return (
     <section
       className={`image-sphere-section${dimmed ? ' is-searching' : ''}`}
       aria-label={ariaLabel}
     >
-      <div
-        ref={containerRef}
-        className={`sphere-stage${sphereDragging ? ' sphere-stage--dragging' : ''}`}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-      >
+      <div className="sphere-arena">
+        {!h5Stack && tipPeople.length > 0 ? (
+          <ul className="sphere-tips" aria-label={m.sphere.tipsLabel}>
+            {TIP_SLOT_CLASS.map((slotClass, i) => {
+              const person = tipPeople[i]
+              if (!person) return null
+              const view = buildSphereTipView(person, {
+                bioMaxLen: 148,
+                roleMaxLen: 48,
+              })
+              const sideRight = slotClass === 'sphere-tip--rt' || slotClass === 'sphere-tip--rb'
+              return (
+                <li key={`${slotClass}-${person.id}`}>
+                  <button
+                    type="button"
+                    className={`sphere-tip ${slotClass}${sideRight ? ' sphere-tip--mirror' : ''}`}
+                    aria-label={m.sphere.tipView(person.name)}
+                    onClick={() => openPerson(person)}
+                  >
+                    <AvatarImage
+                      src={person.image}
+                      alt=""
+                      className="sphere-tip__avatar"
+                    />
+                    <span className="sphere-tip__body">
+                      <span className="sphere-tip__name">{person.name}</span>
+                      {view.role ? <span className="sphere-tip__role">{view.role}</span> : null}
+                      {view.bio ? <span className="sphere-tip__bio">{view.bio}</span> : null}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        ) : null}
+        <div
+          ref={containerRef}
+          className={`sphere-stage${sphereDragging ? ' sphere-stage--dragging' : ''}`}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+        >
         <div className="sphere-world" style={{ perspective: SPHERE_PERSPECTIVE }}>
           <div
             className="sphere-assembly"
             style={fitScale < 0.999 ? { transform: `scale(${fitScale})` } : undefined}
           >
             {items.map((pt) => (
-              <button
+              <div
                 key={pt.slot}
-                type="button"
                 className="sphere-tile"
+                role="presentation"
+                aria-hidden
                 ref={(el) => {
                   if (el) tileRefs.current.set(pt.slot, el)
                   else tileRefs.current.delete(pt.slot)
@@ -288,23 +374,12 @@ export function ImageSphere({
                   marginLeft: -imageSize / 2,
                   marginTop: -imageSize / 2,
                 }}
-                onClick={() => setSelected(resolvePerson(pt.person))}
-                onPointerEnter={(e) => {
-                  const opacity = Number((e.currentTarget as HTMLButtonElement).style.opacity || 0)
-                  if (opacity < 0.12) return
-                  hoveredSlotRef.current = pt.slot
-                  paintTiles()
-                }}
-                onPointerLeave={() => {
-                  if (hoveredSlotRef.current !== pt.slot) return
-                  hoveredSlotRef.current = null
-                  paintTiles()
-                }}
               >
-                <AvatarImage src={pt.person.image} alt={pt.person.name} />
-              </button>
+                <AvatarImage src={pt.person.image} alt="" />
+              </div>
             ))}
           </div>
+        </div>
         </div>
       </div>
 

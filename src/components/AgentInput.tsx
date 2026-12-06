@@ -143,7 +143,7 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
 
   return (
     <footer className="agent-input w-full shrink-0">
-      <form className="mx-auto w-full max-w-[42rem]" onSubmit={handleSubmit}>
+      <form className="agent-input__form mx-auto w-full" onSubmit={handleSubmit}>
         <div
           className={cn(
             'agent-input__card overflow-hidden rounded-[1.25rem] border border-neutral-200/90 bg-white',

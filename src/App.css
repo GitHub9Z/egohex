@@ -22,7 +22,7 @@
   align-items: center;
   justify-content: flex-start;
   width: 100%;
-  max-width: 42rem;
+  max-width: min(100%, var(--eh-home-column));
   height: 100%;
   max-height: 100%;
   min-height: 0;
@@ -39,7 +39,7 @@
   width: 100%;
   min-height: 0;
   max-height: var(--sphere-cap);
-  overflow: hidden;
+  overflow: visible;
   /* 勿 isolate：否则内部 fixed 详情弹窗无法盖过下方推荐条 */
 }
 
@@ -70,11 +70,16 @@
   z-index: 1;
   flex-shrink: 0;
   width: 100%;
+  max-width: min(100%, var(--eh-home-column));
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   margin-top: auto;
   padding-top: clamp(0.5rem, 1.5vh, 0.85rem);
+}
+
+.agent-input__form {
+  max-width: min(100%, var(--eh-home-column));
 }
 
 .app-bottom {
@@ -88,7 +93,7 @@
   margin: 0 0 clamp(0.55rem, 1.5vh, 0.9rem);
   flex-shrink: 0;
   width: 100%;
-  max-width: 42rem;
+  max-width: min(100%, var(--eh-home-column));
   text-align: center;
   font-size: var(--eh-text-sm);
   line-height: 1.45;
@@ -99,7 +104,7 @@
   margin: 0 0 clamp(1.35rem, 4.5vh, 2.35rem);
   flex-shrink: 0;
   width: 100%;
-  max-width: 42rem;
+  max-width: min(100%, var(--eh-home-column));
   text-align: center;
   font-size: clamp(var(--eh-text-xl), 4.2vw, var(--eh-text-2xl));
   font-weight: 600;

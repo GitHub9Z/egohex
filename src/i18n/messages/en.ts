@@ -54,6 +54,9 @@ export const enMessages = {
     ariaShowcase: 'Illustrative network sphere for display only—not your real connections',
     ariaNetwork: 'Your network sphere: 1st- and 2nd-degree ties plus public profiles',
     ariaPublic: 'Discoverable public profiles',
+    tipView: (name: string) => `Open ${name}`,
+    tipsLabel: 'Quick profile hints beside the sphere',
+    tipPublic: 'Public profile',
   },
   recommend: {
     aria: 'People you may know',
