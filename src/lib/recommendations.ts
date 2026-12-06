@@ -44,7 +44,11 @@ function reasonFor(
 function enrichPerson(person: Person, seed: string, locale: Locale): Person {
   const m = getMessages(locale).recommend.snippets
   const degree = (person.degree ?? 1) as 1 | 2 | 3
-  const pathNames = person.pathNames?.length ? person.pathNames : ['你', person.name]
+  const pathNames = person.pathNames?.length
+    ? person.pathNames
+    : degree === 1
+      ? ['你', person.name]
+      : ['你', '…', person.name]
   const score = person.matchScore ?? 62 + (hash(person.id + seed) % 28)
   const layer = degree === 1 ? m.layerDirect : m.layerHops(degree)
   const enriched = {

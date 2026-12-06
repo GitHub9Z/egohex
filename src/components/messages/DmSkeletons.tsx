@@ -21,14 +21,12 @@ export function DmThreadSkeleton() {
   return (
     <div className="dm-skel-thread" aria-hidden>
       <div className="dm-skel-thread__row dm-skel-thread__row--theirs">
-        <Skeleton round className="dm-skel-thread__avatar" />
         <Skeleton className="dm-skel-thread__bubble dm-skel-thread__bubble--wide" />
       </div>
       <div className="dm-skel-thread__row dm-skel-thread__row--mine">
         <Skeleton className="dm-skel-thread__bubble" />
       </div>
       <div className="dm-skel-thread__row dm-skel-thread__row--theirs">
-        <Skeleton round className="dm-skel-thread__avatar" />
         <Skeleton className="dm-skel-thread__bubble dm-skel-thread__bubble--mid" />
       </div>
     </div>

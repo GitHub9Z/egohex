@@ -114,7 +114,17 @@ function App() {
       })
     }
     for (const item of recommendItems) {
-      map.set(item.person.id, item.person)
+      const base = map.get(item.person.id)
+      if (!base) {
+        map.set(item.person.id, item.person)
+        continue
+      }
+      map.set(item.person.id, {
+        ...item.person,
+        degree: base.degree ?? item.person.degree,
+        pathNames: base.pathNames?.length ? base.pathNames : item.person.pathNames,
+        canDm: base.canDm ?? item.person.canDm,
+      })
     }
     return map
   }, [homePeople, recommendItems])

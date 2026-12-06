@@ -239,7 +239,7 @@ export const enMessages = {
     yesterday: 'Yesterday',
     unread: (n: number) => `${n} unread`,
     networkDm: 'Message',
-    networkDmDisabled: 'First-degree only',
+    networkDmDisabled: 'Direct friends only',
   },
   ecoinSpend: {
     title: 'Confirm E-Coin spend',
@@ -249,7 +249,7 @@ export const enMessages = {
     confirm: 'Confirm',
     confirming: 'Processing…',
     networkUnlockLead: (name: string) =>
-      `You’re unlocking a first-degree connection to ${name}. Fees are split along the referral path per platform rules.`,
+      `You’re unlocking a direct friend connection to ${name}. Fees are split along the referral path per platform rules.`,
     publicAccountLead:
       'Your profile will be discoverable site-wide. The fee is deducted from your balance and is non-refundable.',
   },
@@ -260,7 +260,7 @@ export const enMessages = {
     tagsAria: 'Tags',
     graphAria: 'Relationship graph',
     degreeRelation: (n: number) => `${n}-degree connection`,
-    firstDegreeNote: 'You’re already connected—message them directly, no unlock needed.',
+    firstDegreeNote: 'You’re already direct friends—message them directly, no unlock needed.',
     share: 'Share',
     shareCopied: 'Card text and link copied',
     shareFailed: 'Could not copy—please copy manually',

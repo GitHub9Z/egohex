@@ -27,7 +27,7 @@ export async function GET(req: Request, ctx: RouteContext) {
     const peer = await getPeerSummary(user.id, peerId)
     if (!peer) {
       return NextResponse.json(
-        { error: '对方还不是你的一度人脉，请先解锁引荐或邀请成为好友后再私信' },
+        { error: '对方还不是你的直接好友，请先解锁引荐或邀请成为好友后再私信' },
         { status: 403 },
       )
     }
@@ -78,7 +78,7 @@ export async function POST(req: Request, ctx: RouteContext) {
     return NextResponse.json({ message, reply })
   } catch (e) {
     const message = e instanceof Error ? e.message : '发送失败'
-    const status = message.includes('一度人脉') ? 403 : 400
+    const status = message.includes('直接好友') ? 403 : 400
     return NextResponse.json({ error: message }, { status })
   }
 }

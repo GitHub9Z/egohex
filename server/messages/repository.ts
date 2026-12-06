@@ -175,7 +175,7 @@ export async function sendDirectMessage(
 ): Promise<DmMessage> {
   const text = body.trim().slice(0, 2000)
   if (!text) throw new Error('消息不能为空')
-  if (!(await usersCanDm(senderId, peerId))) throw new Error('只能与一度人脉私信')
+  if (!(await usersCanDm(senderId, peerId))) throw new Error('只能与直接好友私信')
 
   const { userLow, userHigh } = pairKey(senderId, peerId)
   const row: DmMessage = {

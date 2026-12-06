@@ -153,13 +153,14 @@ export async function quoteNetworkPurchase(
     throw new Error('已是好友，无需解锁')
   }
 
-  if (await targetIsPublicDiscoverable(targetUserId)) {
-    return quoteDirectToPublicTarget(buyerId, targetUserId)
-  }
-
   const records = await loadAllConnections()
   const path = findBestPurchasePath(buyerId, targetUserId, records)
-  if (!path) throw new Error('当前人脉图中无法触达对方')
+  if (!path) {
+    if (await targetIsPublicDiscoverable(targetUserId)) {
+      return quoteDirectToPublicTarget(buyerId, targetUserId)
+    }
+    throw new Error('当前人脉图中无法触达对方')
+  }
 
   const price = await priceForTarget(targetUserId)
   const inviterId = await getInviterUserId(targetUserId)

@@ -10,6 +10,7 @@ import { useLocale } from '@/context/LocaleContext'
 import { useH5Stack } from '@/hooks/useH5Stack'
 import { focusInputSmooth } from '@/lib/focusInputSmooth'
 import { DmChatHeadSkeleton, DmInboxSkeleton, DmThreadSkeleton } from '@/components/messages/DmSkeletons'
+import { dmInboxPreview } from '@/lib/dmInboxPreview'
 import type { DmMessage, DmThread } from '@/types/messages'
 import './DmPanel.css'
 
@@ -44,6 +45,15 @@ function formatClock(iso: string, locale: string) {
 function dayKey(iso: string) {
   const d = new Date(iso)
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+}
+
+const DM_STAMP_GAP_MS = 5 * 60 * 1000
+
+function shouldShowMessageStamp(prev: DmMessage | null, curr: DmMessage, locale: string): boolean {
+  if (!prev) return true
+  const gap = Date.parse(curr.createdAt) - Date.parse(prev.createdAt)
+  if (gap >= DM_STAMP_GAP_MS) return true
+  return formatClock(prev.createdAt, locale) !== formatClock(curr.createdAt, locale)
 }
 
 function formatDaySeparator(iso: string, locale: string, labels: { today: string; yesterday: string }) {
@@ -179,8 +189,12 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
   }, [scrollFeedToEnd])
 
   const timeline = useMemo(() => {
-    const items: ({ kind: 'day'; key: string; label: string } | { kind: 'msg'; msg: DmMessage })[] = []
+    const items: (
+      | { kind: 'day'; key: string; label: string }
+      | { kind: 'msg'; msg: DmMessage; showStamp: boolean }
+    )[] = []
     let lastDay = ''
+    let prevMsg: DmMessage | null = null
     for (const msg of messages) {
       const dk = dayKey(msg.createdAt)
       if (dk !== lastDay) {
@@ -190,8 +204,14 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
           key: dk,
           label: formatDaySeparator(msg.createdAt, locale, { today: dm.today, yesterday: dm.yesterday }),
         })
+        prevMsg = null
       }
-      items.push({ kind: 'msg', msg })
+      items.push({
+        kind: 'msg',
+        msg,
+        showStamp: shouldShowMessageStamp(prevMsg, msg, locale),
+      })
+      prevMsg = msg
     }
     return items
   }, [messages, locale, dm.today, dm.yesterday])
@@ -277,7 +297,9 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
                           <span className="dm-inbox__time">{formatClock(t.lastAt, locale)}</span>
                         ) : null}
                       </span>
-                      <span className="dm-inbox__preview">{t.lastBody || dm.noMessagesYet}</span>
+                      <span className="dm-inbox__preview">
+                        {t.lastBody ? dmInboxPreview(t.lastBody) : dm.noMessagesYet}
+                      </span>
                     </span>
                   </button>
                 </li>
@@ -336,21 +358,22 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
                     key={item.msg.id}
                     msg={item.msg}
                     mine={item.msg.senderId === user?.id}
-                    peerImage={peerImage}
                     peerName={peerName}
                     clock={formatClock(item.msg.createdAt, locale)}
                     iso={item.msg.createdAt}
+                    showStamp={item.showStamp}
                   />
                 ),
               )}
               {peerTyping ? (
-                <div className="dm-bubble dm-bubble--theirs dm-bubble--typing" aria-live="polite">
-                  <AvatarImage src={peerImage} alt="" className="dm-bubble__avatar" />
-                  <span className="dm-typing">
-                    <span />
-                    <span />
-                    <span />
-                  </span>
+                <div className="dm-bubble-row dm-bubble-row--theirs" aria-live="polite">
+                  <div className="dm-bubble dm-bubble--theirs dm-bubble--typing">
+                    <span className="dm-typing">
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                  </div>
                 </div>
               ) : null}
             </div>
@@ -390,46 +413,31 @@ function DaySeparator({ label }: { label: string }) {
 function Bubble({
   msg,
   mine,
-  peerImage,
   peerName,
   clock,
   iso,
+  showStamp,
 }: {
   msg: DmMessage
   mine: boolean
-  peerImage: string
   peerName: string
   clock: string
   iso: string
+  showStamp: boolean
 }) {
   return (
-    <div className={`dm-bubble-row${mine ? ' dm-bubble-row--mine' : ''}`}>
-      {!mine ? <AvatarImage src={peerImage} alt="" className="dm-bubble__avatar" /> : <span className="dm-bubble__avatar-spacer" />}
-      <ChatBubbleBody mine={mine} clock={clock} iso={iso} body={msg.body} label={mine ? undefined : peerName} />
-    </div>
-  )
-}
-
-function ChatBubbleBody({
-  mine,
-  body,
-  clock,
-  iso,
-  label,
-}: {
-  mine: boolean
-  body: string
-  clock: string
-  iso: string
-  label?: string
-}) {
-  return (
-    <div className={`dm-bubble${mine ? ' dm-bubble--mine' : ' dm-bubble--theirs'}`}>
-      <p className="dm-bubble__text">{body}</p>
-      <time className="dm-bubble__time" dateTime={iso}>
-        {clock}
-      </time>
-      {label ? <span className="dm-bubble__sr-only">{label}</span> : null}
+    <div className="dm-bubble-block">
+      {showStamp ? (
+        <p className="dm-chat__stamp">
+          <time dateTime={iso}>{clock}</time>
+        </p>
+      ) : null}
+      <div className={`dm-bubble-row${mine ? ' dm-bubble-row--mine' : ' dm-bubble-row--theirs'}`}>
+        <div className={`dm-bubble${mine ? ' dm-bubble--mine' : ' dm-bubble--theirs'}`}>
+          <p className="dm-bubble__text">{msg.body}</p>
+          {!mine ? <span className="dm-bubble__sr-only">{peerName}</span> : null}
+        </div>
+      </div>
     </div>
   )
 }

@@ -12,7 +12,7 @@ import { UserCardTagGroups } from '@/components/UserCardTagGroups'
 import { defaultTagGroups } from '@/data/presetTags'
 import { syncTagMeta, demoTagMetaForShowcase } from '@/lib/tagMeta'
 import type { PurchaseQuote } from '@/api/networkPurchase'
-import { canDmPerson } from '@/lib/networkPurchaseUi'
+import { canDmPerson, hasRevealedNetworkPath, resolveRelationPathNames } from '@/lib/networkPurchaseUi'
 import { AvatarImage } from './AvatarImage'
 import { RelationPathGraph } from './RelationPathGraph'
 import { regionFromPerson } from '@/lib/userRegion'
@@ -78,14 +78,17 @@ export function PersonSpotlightCard({
   const isPublicOnly = person.visibility === 'public'
   const isDirectPeer = canDmPerson(person)
   const degree = (person.degree ?? 2) as 1 | 2 | 3
-  const pathNames =
+  const purchasePathNames =
     purchase?.pathNames ??
-    (purchase?.quote?.pathNames.length ? purchase.quote.pathNames : person.pathNames)
+    (purchase?.quote?.pathNames.length ? purchase.quote.pathNames : undefined)
+  const pathNames = resolveRelationPathNames(person, purchasePathNames)
   const showGraph =
     degree >= 1 &&
     (pathNames?.length ?? 0) > 0 &&
     (!isPublicOnly || Boolean(purchase?.quote || purchase?.completed))
-  const graphRevealed = Boolean(purchase?.quote || purchase?.completed || isDirectPeer)
+  const graphRevealed = Boolean(
+    purchase?.quote || purchase?.completed || isDirectPeer || hasRevealedNetworkPath(person),
+  )
 
   const showDm = dmAvailable || purchase?.completed
 

@@ -6,7 +6,7 @@ import {
   purchaseNetworkAccess,
   type PurchaseQuote,
 } from '@/api/networkPurchase'
-import { canOfferNetworkPurchase } from '@/lib/networkPurchaseUi'
+import { canOfferNetworkPurchase, resolveRelationPathNames } from '@/lib/networkPurchaseUi'
 import type { Person } from '@/types/person'
 
 export function useNetworkPurchase(
@@ -65,7 +65,8 @@ export function useNetworkPurchase(
     }
   }, [person, quote, onSuccess])
 
-  const pathNames = completed && quote ? quote.pathNames : quote?.pathNames ?? person?.pathNames
+  const quotePathNames = completed && quote ? quote.pathNames : quote?.pathNames
+  const pathNames = person ? resolveRelationPathNames(person, quotePathNames) : quotePathNames
 
   return {
     eligible,
