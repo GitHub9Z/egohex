@@ -5,9 +5,11 @@ import { useLocale } from '@/context/LocaleContext'
 import {
   fetchPushVapidPublicKey,
   getPushSubscription,
+  isPwaStandalone,
   pushSupported,
   registerAppServiceWorker,
   subscribeToDmPush,
+  syncDmPushSubscription,
   unsubscribeFromDmPush,
 } from '@/lib/push/client'
 import './PushNotificationSettings.css'
@@ -34,7 +36,10 @@ export function PushNotificationSettings() {
     const publicKey = await fetchPushVapidPublicKey()
     setServerConfigured(Boolean(publicKey))
     const sub = await getPushSubscription().catch(() => null)
-    setEnabled(Boolean(sub))
+    if (sub && publicKey && Notification.permission === 'granted') {
+      await syncDmPushSubscription()
+    }
+    setEnabled(Boolean(sub) && Notification.permission === 'granted')
     setReady(true)
   }, [])
 
@@ -78,6 +83,9 @@ export function PushNotificationSettings() {
         {m.profile.push.title}
       </h3>
       <p className="push-settings__hint">{m.profile.push.hint}</p>
+      {pushSupported() && !isPwaStandalone() ? (
+        <p className="push-settings__muted">{m.profile.push.installHint}</p>
+      ) : null}
       {!pushSupported() ? (
         <p className="push-settings__muted">{m.profile.push.unsupported}</p>
       ) : !serverConfigured ? (

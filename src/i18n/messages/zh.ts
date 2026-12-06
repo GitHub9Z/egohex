@@ -166,6 +166,7 @@ export const zhMessages = {
       denied: '未获得通知权限，请在系统设置中允许 EgoHex 发送通知。',
       unsupported: '当前浏览器不支持 Web 推送，请用 Chrome / Edge 或已添加到主屏幕的 Safari。',
       unconfigured: '服务端尚未配置推送密钥，联系运维后即可开启。',
+      installHint: '请从主屏幕图标打开本应用后再开启推送；在普通浏览器页签里可能收不到。',
     },
     publicAccount: {
       title: '公开账户',

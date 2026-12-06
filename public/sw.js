@@ -68,9 +68,13 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
-        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+        if (!client.url.startsWith(self.location.origin)) continue
+        if ('navigate' in client && typeof client.navigate === 'function') {
+          return client.navigate(urlToOpen).then(() => client.focus())
+        }
+        if ('focus' in client) {
           client.focus()
-          return
+          return client.postMessage({ type: 'egohex-dm-open', url: path })
         }
       }
       return self.clients.openWindow(urlToOpen)

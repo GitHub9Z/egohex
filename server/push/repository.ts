@@ -22,7 +22,9 @@ export async function savePushSubscription(
   sub: PushSubscriptionPayload,
   userAgent?: string,
 ): Promise<void> {
-  if (!mongoEnabled()) return
+  if (!mongoEnabled()) {
+    throw new Error('MONGODB_URI is not configured')
+  }
   const db = await getDb()
   const now = new Date().toISOString()
   await db.collection<PushSubscriptionRow>('push_subscriptions').updateOne(

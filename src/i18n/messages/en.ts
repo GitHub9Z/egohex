@@ -166,6 +166,7 @@ export const enMessages = {
       denied: 'Permission denied. Allow notifications for EgoHex in system settings.',
       unsupported: 'Web Push isn’t available here. Try Chrome, Edge, or Safari added to the Home Screen.',
       unconfigured: 'Push isn’t configured on the server yet—contact your operator.',
+      installHint: 'Open the app from your Home Screen icon before enabling push; browser tabs may not receive alerts.',
     },
     publicAccount: {
       title: 'Public profile',
