@@ -13,6 +13,9 @@ RUN npm ci
 FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# ECS 是 scp 覆盖部署，不会删除仓库里已移除的文件。这些旧路径残留会参与 next build 的类型检查
+# （例如已删的 tag/verify 路由仍引用 bumpTagLevel），在这里清掉。
+RUN rm -rf app/api/profile/tag/verify src/api/tagVerify.ts server/news/scheduler.ts src/index.css
 ARG NEXT_PUBLIC_VIBE_ENABLED=false
 ARG NEXT_PUBLIC_MONGODB_ENABLED=true
 ENV NEXT_PUBLIC_VIBE_ENABLED=$NEXT_PUBLIC_VIBE_ENABLED
