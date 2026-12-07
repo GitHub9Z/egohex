@@ -1,0 +1,77 @@
+src/api/http.ts
+  s_d8fcfc25bc7776::t_61ae42abb9d073 14
+server/db/indexes.ts
+  s_d8fcfc25bc7776::t_b37b8f764bbdd0 50-53
+src/types/automation.ts
+  s_d8fcfc25bc7776::t_41e7d981adde8f 1-44,57-77
+  s_d8fcfc25bc7776::t_61ae42abb9d073 45-56
+app/api/automations/route.ts
+  s_d8fcfc25bc7776::t_688735e75ef114 1-31
+server/social/posts.ts
+  s_d8fcfc25bc7776::t_b37b8f764bbdd0 114-118,146
+src/types/post.ts
+  s_d8fcfc25bc7776::t_b37b8f764bbdd0 45-46
+server/automation/run.ts
+  s_d8fcfc25bc7776::t_2d704fba497618 1-142
+src/components/AccountMenu.tsx
+  s_d8fcfc25bc7776::t_a1e33f00daa607 11,284-286
+instrumentation.ts
+  s_d8fcfc25bc7776::t_b37b8f764bbdd0 10-13,15
+docs/TEST_ACCOUNTS.md
+  s_d8fcfc25bc7776::t_25c2d66696523d 62-70
+src/api/automations.ts
+  s_d8fcfc25bc7776::t_61ae42abb9d073 1,8
+  s_d8fcfc25bc7776::t_688735e75ef114 2-7,9-24
+README.md
+  s_d8fcfc25bc7776::t_25c2d66696523d 51
+src/styles/social.css
+  s_d8fcfc25bc7776::t_a1e33f00daa607 1404-1521
+scripts/platform-smoke.mjs
+  s_d8fcfc25bc7776::t_1f3350947e7933 235-238
+  s_d8fcfc25bc7776::t_25c2d66696523d 285-315
+scripts/reset-and-seed.mjs
+  s_d8fcfc25bc7776::t_1e31f9bb2175e3 53-57
+src/i18n/messages/social.zh.ts
+  s_d8fcfc25bc7776::t_25c2d66696523d 305
+  s_d8fcfc25bc7776::t_321502d3c01a34 283-304,306-327
+app/automations/page.tsx
+  s_d8fcfc25bc7776::t_a1e33f00daa607 1-7
+.env.example
+  s_d8fcfc25bc7776::t_25c2d66696523d 49-52
+server/automation/tasks.ts
+  s_d8fcfc25bc7776::t_b3fac9eb6cf761 12,82,168,183-190
+  s_d8fcfc25bc7776::t_7626f80e390887 1-11,13-81,83-167,169-182,191-214
+src/components/social/AutomationsPage.tsx
+  s_d8fcfc25bc7776::t_25c2d66696523d 334
+  s_d8fcfc25bc7776::t_e80374822e8ec5 166-178,183
+  s_d8fcfc25bc7776::t_0b79d63b8d58d2 1-165,179-182,184-333,335-376
+src/i18n/messages/social.en.ts
+  s_d8fcfc25bc7776::t_25c2d66696523d 301-302
+  s_d8fcfc25bc7776::t_321502d3c01a34 280-300,303-324
+src/components/social/PostCard.tsx
+  s_d8fcfc25bc7776::t_a1e33f00daa607 280-288
+server/automation/scheduler.ts
+  s_d8fcfc25bc7776::t_f2b1cf62ebf50d 1-73
+app/api/automations/[id]/route.ts
+  s_d8fcfc25bc7776::t_688735e75ef114 1-34
+app/api/automations/[id]/run/route.ts
+  s_d8fcfc25bc7776::t_688735e75ef114 1-26
+server/news/scheduler.ts
+  s_d8fcfc25bc7776::t_b37b8f764bbdd0 227-237
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "d9aab3ae4dc25daa2ebba3f8c89e9aafe73a1903",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
