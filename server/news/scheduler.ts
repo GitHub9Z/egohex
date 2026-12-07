@@ -224,13 +224,17 @@ export async function runDailyDigestTick(opts: { force?: boolean; dryRun?: boole
         }
 
         try {
-          const post = await createPost(card.userId, {
-            type: 'note',
-            visibility: 'public',
-            title: digest.title,
-            body: digest.body,
-            tags: digestTags(card),
-          })
+          const post = await createPost(
+            card.userId,
+            {
+              type: 'note',
+              visibility: 'public',
+              title: digest.title,
+              body: digest.body,
+              tags: digestTags(card),
+            },
+            { automation: { kind: 'persona_digest' } },
+          )
           await digests.updateOne(
             { personaId: card.userId, dateKey },
             { $set: { postId: post.id } },

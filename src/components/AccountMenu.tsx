@@ -8,6 +8,7 @@ import {
   LogOut,
   MessageSquare,
   Newspaper,
+  Zap,
   Receipt,
   Settings,
   UserRound,
@@ -279,6 +280,10 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
                 <Link href="/wallet" role="menuitem" className="account-menu__item" onClick={() => setMenuOpen(false)}>
                   <Receipt className="account-menu__item-icon" size={16} strokeWidth={1.75} aria-hidden />
                   <span>{m.social.nav.wallet}</span>
+                </Link>
+                <Link href="/automations" role="menuitem" className="account-menu__item" onClick={() => setMenuOpen(false)}>
+                  <Zap className="account-menu__item-icon" size={16} strokeWidth={1.75} aria-hidden />
+                  <span>{m.social.automation.title}</span>
                 </Link>
                 <button
                   type="button"

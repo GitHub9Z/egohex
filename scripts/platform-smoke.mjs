@@ -232,7 +232,10 @@ async function checkSocial() {
   const tokenC = await login('13800001014')
   const cold = await postJson(tokenC, `/api/messages/${meId}`, { body: '冒烟：非好友打招呼' })
   if (cold.res.ok && cold.body.access === 'outgoing_pending') ok('非好友首条消息 → 消息请求')
-  else fail('消息请求', cold.body.error || JSON.stringify(cold.body.access))
+  else if (cold.res.status === 403 && /消息请求/.test(String(cold.body.error ?? ''))) {
+    // 重复跑冒烟时上次的请求还在，属于预期状态
+    ok('非好友消息请求已存在（幂等）')
+  } else fail('消息请求', cold.body.error || JSON.stringify(cold.body.access))
 
   // 标签背书：周志豪是林雨桐的直接好友，背书她待处理的「设计系统」申请
   const bMe = await json(await authed(tokenB, '/api/auth/me'))
@@ -277,6 +280,37 @@ async function checkSocial() {
     else fail('uploads', `status=${img.status} type=${img.headers.get('content-type')}`)
   } else {
     fail('POST /api/uploads', upload.error || String(uploadRes.status))
+  }
+
+  // 自动化任务：创建 → 预览 → 发布 → 清理（服务端没配 LLM key 时跳过生成检查）
+  const taskCreated = await postJson(tokenA, '/api/automations', {
+    prompt: '冒烟测试：写一条 80 字内的产品周记，口语一点。',
+    frequency: 'daily',
+    time: '23:59',
+    visibility: 'public',
+    useNews: false,
+    tags: [],
+  })
+  const taskId = taskCreated.body.task?.id
+  if (taskCreated.res.ok && taskId) {
+    ok('POST /api/automations 创建任务')
+    const preview = await postJson(tokenA, `/api/automations/${taskId}/run?mode=preview`, {})
+    if (preview.res.ok) ok('POST /api/automations/:id/run?mode=preview 生成预览')
+    else if (preview.res.status === 400 || preview.res.status === 503) ok('自动化生成跳过（服务端未配 LLM key）')
+    else fail('automation preview', preview.body.error || String(preview.res.status))
+
+    const published = await postJson(tokenA, `/api/automations/${taskId}/run`, {})
+    if (published.res.ok && published.body.postId) ok('POST /api/automations/:id/run 发布博客')
+    else if (preview.res.status === 400 || preview.res.status === 503) ok('自动化发布跳过（无 LLM key）')
+    else fail('automation publish', published.body.error || String(published.res.status))
+
+    const removed = await authed(tokenA, `/api/automations/${taskId}`, { method: 'DELETE' })
+    if (removed.ok) ok('DELETE /api/automations/:id 清理任务')
+    else fail('automation delete', String(removed.status))
+  } else if (taskCreated.res.status === 503) {
+    ok('自动化任务跳过（服务端未配 LLM key）')
+  } else {
+    fail('POST /api/automations', taskCreated.body.error || String(taskCreated.res.status))
   }
 
   // 未验证码注册：任意新手机号只给密码，应要求验证码

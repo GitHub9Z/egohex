@@ -1401,3 +1401,121 @@ a.s-list__item:hover {
 .post-card__body a:hover {
   color: var(--eh-brand-hover);
 }
+
+/* ---------- 自动化任务 ---------- */
+
+.post-card__automation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.65rem 0 0;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--eh-radius-md);
+  background: var(--surface-subtle);
+  font-size: var(--eh-text-xs);
+  color: var(--text-secondary);
+}
+
+.post-card__automation-badge::before {
+  content: '⚡';
+  margin-right: 0.3rem;
+}
+
+.post-card__automation-cta {
+  margin-left: auto;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--eh-radius-pill);
+  font-weight: 600;
+  color: var(--text-primary);
+  text-decoration: none;
+  background: var(--surface);
+}
+
+.post-card__automation-cta:hover {
+  border-color: var(--eh-brand);
+  color: var(--eh-brand);
+}
+
+.automations__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.automations__form {
+  padding: 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.automations__item {
+  padding: 0.9rem 1rem;
+}
+
+.automations__head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--eh-text-sm);
+}
+
+.automations__off {
+  padding: 0.05rem 0.4rem;
+  border-radius: var(--eh-radius-pill);
+  font-size: var(--eh-text-xs);
+  color: var(--text-secondary);
+  background: var(--surface-hover);
+}
+
+.automations__spacer {
+  flex: 1;
+}
+
+.automations__prompt {
+  margin: 0.55rem 0 0;
+  font-size: var(--eh-text-sm);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.automations__meta {
+  margin: 0.45rem 0 0;
+  font-size: var(--eh-text-xs);
+}
+
+.automations__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+}
+
+.automations__check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+  font-size: var(--eh-text-sm);
+}
+
+.automations__check input {
+  margin-top: 0.2rem;
+}
+
+.automations__check span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.automations__form-actions {
+  margin-top: 0.4rem;
+}
+
+.automations__form-actions .s-btn {
+  flex: 0 0 auto;
+}

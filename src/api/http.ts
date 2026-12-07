@@ -11,7 +11,7 @@ export class ApiError extends Error {
 }
 
 type RequestOptions = {
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
   /** 已构造好的 FormData：不设置 Content-Type，交给浏览器带 boundary */
   form?: FormData

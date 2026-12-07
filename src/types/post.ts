@@ -42,6 +42,8 @@ export type PostDoc = {
   tags: PostTagRef[]
   tagClaim?: TagClaim
   service?: ServiceInfo
+  /** 由自动化任务生成时标记来源，前端据此显示「由 EgoHex 自动化任务生成」 */
+  automation?: { kind: 'persona_digest' | 'user_task'; taskId?: string }
   likeCount: number
   commentCount: number
   createdAt: string

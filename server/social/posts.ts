@@ -111,7 +111,11 @@ function cleanService(type: PostType, raw: Partial<ServiceInfo> | undefined): Se
   }
 }
 
-export async function createPost(authorId: string, input: Partial<CreatePostInput>): Promise<ClientPost> {
+export async function createPost(
+  authorId: string,
+  input: Partial<CreatePostInput>,
+  opts: { automation?: PostDoc['automation'] } = {},
+): Promise<ClientPost> {
   if (!(await rateLimit(`post:${authorId}`, 30, DAY))) fail(429, '今天发得太多了，明天再来')
   const type = POST_TYPES.includes(input.type as PostType) ? (input.type as PostType) : null
   if (!type) fail(400, '未知的博客类型')
@@ -139,6 +143,7 @@ export async function createPost(authorId: string, input: Partial<CreatePostInpu
     body,
     images,
     tags: cleanTagRefs(input.tags),
+    ...(opts.automation ? { automation: opts.automation } : {}),
     likeCount: 0,
     commentCount: 0,
     createdAt: now,

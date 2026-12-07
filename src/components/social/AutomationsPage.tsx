@@ -1,0 +1,376 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import { Plus, X, Zap } from 'lucide-react'
+import {
+  createAutomation,
+  deleteAutomation,
+  fetchAutomations,
+  runAutomation,
+  updateAutomation,
+} from '@/api/automations'
+import { useAuth } from '@/context/AuthContext'
+import { useLocale } from '@/context/LocaleContext'
+import { AUTOMATION_LIMITS, type AutomationFrequency, type ClientAutomationTask } from '@/types/automation'
+import type { PostVisibility } from '@/types/post'
+import { PageShell } from './PageShell'
+
+type FormState = {
+  prompt: string
+  frequency: AutomationFrequency
+  time: string
+  weekday: number
+  visibility: PostVisibility
+  useNews: boolean
+  tags: string[]
+}
+
+const EMPTY_FORM: FormState = {
+  prompt: '',
+  frequency: 'daily',
+  time: '09:00',
+  weekday: 1,
+  visibility: 'public',
+  useNews: false,
+  tags: [],
+}
+
+function minutesToTime(m: number): string {
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+}
+
+export function AutomationsPage() {
+  const { user, loading: authLoading } = useAuth()
+  const { locale, m } = useLocale()
+  const s = m.social.automation
+
+  const [tasks, setTasks] = useState<ClientAutomationTask[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [showForm, setShowForm] = useState(false)
+  const [form, setForm] = useState<FormState>(EMPTY_FORM)
+  const [tagDraft, setTagDraft] = useState('')
+  const [busy, setBusy] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [preview, setPreview] = useState<{ title: string; body: string } | null>(null)
+
+  const load = useCallback(async () => {
+    setError(null)
+    try {
+      setTasks(await fetchAutomations())
+    } catch (e) {
+      setError(e instanceof Error ? e.message : m.social.common.loadFailed)
+    }
+  }, [m.social.common.loadFailed])
+
+  useEffect(() => {
+    if (authLoading || !user) return
+    void load()
+  }, [authLoading, user, load])
+
+  const flash = (text: string) => {
+    setNotice(text)
+    window.setTimeout(() => setNotice(null), 2600)
+  }
+
+  const submit = async () => {
+    setBusy('save')
+    setError(null)
+    try {
+      await createAutomation({
+        prompt: form.prompt.trim(),
+        frequency: form.frequency,
+        time: form.time,
+        weekday: form.frequency === 'weekly' ? form.weekday : undefined,
+        visibility: form.visibility,
+        useNews: form.useNews,
+        tags: form.tags.map((tag) => ({ category: 'skill' as const, tag })),
+        enabled: true,
+      })
+      setForm(EMPTY_FORM)
+      setShowForm(false)
+      flash(s.created)
+      await load()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : s.failed)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const toggle = async (task: ClientAutomationTask) => {
+    setBusy(task.id)
+    try {
+      await updateAutomation(task.id, { enabled: !task.enabled })
+      await load()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : s.failed)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const remove = async (task: ClientAutomationTask) => {
+    if (!window.confirm(s.deleteConfirm)) return
+    setBusy(task.id)
+    try {
+      await deleteAutomation(task.id)
+      await load()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : s.failed)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const run = async (task: ClientAutomationTask, mode: 'preview' | 'publish') => {
+    setBusy(task.id)
+    setError(null)
+    try {
+      const res = await runAutomation(task.id, mode)
+      if (mode === 'preview') {
+        if ('preview' in res && res.preview) setPreview(res.preview)
+      } else {
+        flash(s.ranToday)
+        await load()
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : s.failed)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const schedule = (task: ClientAutomationTask) => {
+    const t = minutesToTime(task.timeMinutes)
+    return task.frequency === 'daily'
+      ? `${s.daily} ${t}`
+      : `${s.weekly} ${s.weekdays[task.weekday ?? 0]} ${t}`
+  }
+
+  const formatWhen = (iso: string) =>
+    new Date(iso).toLocaleString(locale === 'zh' ? 'zh-CN' : 'en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Asia/Shanghai',
+    })
+
+  const addTag = () => {
+    const t = tagDraft.trim().slice(0, 12)
+    if (!t || form.tags.includes(t) || form.tags.length >= AUTOMATION_LIMITS.tags) return
+    setForm({ ...form, tags: [...form.tags, t] })
+    setTagDraft('')
+  }
+
+  if (!authLoading && !user) {
+    return (
+      <PageShell title={s.title}>
+        <div className="s-empty s-card">
+          <p>{m.social.common.signInRequired}</p>
+          <a className="s-btn s-btn--primary" href="/?auth=1">
+            {m.social.common.signIn}
+          </a>
+        </div>
+      </PageShell>
+    )
+  }
+
+  return (
+    <PageShell
+      title={s.title}
+      actions={
+        !user || (tasks && tasks.length >= AUTOMATION_LIMITS.tasksPerUser) ? undefined : (
+          <button type="button" className="s-btn s-btn--primary s-btn--sm" onClick={() => setShowForm((v) => !v)}>
+            <Plus size={14} aria-hidden />
+            {s.create}
+          </button>
+        )
+      }
+    >
+      <p className="s-muted" style={{ marginTop: 0 }}>{s.lead}</p>
+      {error ? <p className="s-error" role="alert">{error}</p> : null}
+      {notice ? <p className="s-toast" role="status">{notice}</p> : null}
+
+      {showForm ? (
+        <section className="s-card automations__form">
+          <label className="s-field">
+            {s.prompt}
+            <textarea
+              rows={5}
+              maxLength={AUTOMATION_LIMITS.prompt}
+              value={form.prompt}
+              placeholder={s.promptPlaceholder}
+              onChange={(e) => setForm({ ...form, prompt: e.target.value })}
+            />
+            <span className="s-field__hint">{s.promptHint}</span>
+          </label>
+
+          <div className="s-row">
+            <label className="s-field">
+              {s.frequency}
+              <select
+                value={form.frequency}
+                onChange={(e) => setForm({ ...form, frequency: e.target.value as AutomationFrequency })}
+              >
+                <option value="daily">{s.daily}</option>
+                <option value="weekly">{s.weekly}</option>
+              </select>
+            </label>
+            {form.frequency === 'weekly' ? (
+              <label className="s-field">
+                {s.weekday}
+                <select
+                  value={form.weekday}
+                  onChange={(e) => setForm({ ...form, weekday: Number(e.target.value) })}
+                >
+                  {s.weekdays.map((w, i) => (
+                    <option key={w} value={i}>
+                      {w}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            <label className="s-field">
+              {s.time}
+              <input
+                type="time"
+                value={form.time}
+                onChange={(e) => setForm({ ...form, time: e.target.value || '09:00' })}
+              />
+            </label>
+          </div>
+
+          <div className="s-field">
+            {s.visibility}
+            <div className="s-segment" role="radiogroup">
+              {(['public', 'friends'] as PostVisibility[]).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={form.visibility === v}
+                  className={`s-chip${form.visibility === v ? ' is-active' : ''}`}
+                  onClick={() => setForm({ ...form, visibility: v })}
+                >
+                  {m.social.visibility[v]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <label className="automations__check">
+            <input
+              type="checkbox"
+              checked={form.useNews}
+              onChange={(e) => setForm({ ...form, useNews: e.target.checked })}
+            />
+            <span>
+              <strong>{s.useNews}</strong>
+              <span className="s-field__hint">{s.useNewsHint}</span>
+            </span>
+          </label>
+
+          <div className="s-field">
+            {s.tags}
+            <div className="tag-input">
+              {form.tags.map((t) => (
+                <span key={t} className="tag-input__chip">
+                  #{t}
+                  <button
+                    type="button"
+                    aria-label={m.social.composer.removeTag}
+                    onClick={() => setForm({ ...form, tags: form.tags.filter((x) => x !== t) })}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+              <input
+                value={tagDraft}
+                placeholder={form.tags.length < AUTOMATION_LIMITS.tags ? s.tagsPlaceholder : ''}
+                disabled={form.tags.length >= AUTOMATION_LIMITS.tags}
+                onChange={(e) => setTagDraft(e.target.value)}
+                onBlur={addTag}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                    e.preventDefault()
+                    addTag()
+                  }
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="s-row automations__form-actions">
+            <button
+              type="button"
+              className="s-btn s-btn--primary"
+              disabled={busy === 'save' || form.prompt.trim().length < 10}
+              onClick={() => void submit()}
+            >
+              {busy === 'save' ? s.saving : s.save}
+            </button>
+            <button type="button" className="s-btn s-btn--ghost" onClick={() => setShowForm(false)}>
+              {s.cancel}
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {tasks && !tasks.length && !showForm ? <p className="s-empty s-card">{s.empty}</p> : null}
+      {tasks === null && !error ? <p className="s-empty">{m.social.feed.loading}</p> : null}
+
+      <div className="automations__list">
+        {tasks?.map((task) => (
+          <article key={task.id} className="s-card automations__item">
+            <header className="automations__head">
+              <Zap size={15} aria-hidden />
+              <strong>{schedule(task)}</strong>
+              {!task.enabled ? <span className="automations__off">{s.disabledTag}</span> : null}
+              <span className="automations__spacer" />
+              <button type="button" className="s-btn s-btn--quiet s-btn--sm" disabled={busy === task.id} onClick={() => void toggle(task)}>
+                {task.enabled ? s.pause : s.enabled}
+              </button>
+            </header>
+            <p className="automations__prompt">{task.prompt}</p>
+            <p className="s-muted automations__meta">
+              {task.ranToday ? s.ranToday : task.nextRunAt ? s.nextRun(formatWhen(task.nextRunAt)) : null}
+              {task.lastError ? ` · ${s.lastError(task.lastError)}` : null}
+            </p>
+            <footer className="automations__actions">
+              <button type="button" className="s-btn s-btn--ghost s-btn--sm" disabled={busy === task.id} onClick={() => void run(task, 'preview')}>
+                {busy === task.id ? s.previewing : s.preview}
+              </button>
+              <button type="button" className="s-btn s-btn--dark s-btn--sm" disabled={busy === task.id || task.ranToday} onClick={() => void run(task, 'publish')}>
+                {s.publishNow}
+              </button>
+              <span className="automations__spacer" />
+              <button type="button" className="s-btn s-btn--quiet s-btn--sm" disabled={busy === task.id} onClick={() => void remove(task)}>
+                {s.delete}
+              </button>
+            </footer>
+          </article>
+        ))}
+      </div>
+
+      {preview ? (
+        <div className="sheet-backdrop" onClick={() => setPreview(null)}>
+          <div className="sheet" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet__head">
+              <span>{s.previewTitle}</span>
+              <button type="button" className="page-shell__back" aria-label={m.social.common.cancel} onClick={() => setPreview(null)}>
+                <X size={18} aria-hidden />
+              </button>
+            </div>
+            <div className="sheet__body" style={{ padding: '1rem' }}>
+              <h3 style={{ marginTop: 0 }}>{preview.title}</h3>
+              <p className="post-card__body" style={{ margin: 0 }}>{preview.body}</p>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </PageShell>
+  )
+}

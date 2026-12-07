@@ -50,6 +50,11 @@ const COLLECTIONS = [
   'post_likes',
   'post_comments',
   'post_endorsements',
+  'persona_digests',
+  'daily_digest_cache',
+  'automation_tasks',
+  'automation_runs',
+  'jobs',
 ]
 
 const DATA_FILES = [

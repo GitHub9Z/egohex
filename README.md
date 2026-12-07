@@ -48,6 +48,7 @@ docker compose up -d --build
 - `GET /api/messages` · `GET/POST /api/messages/[peerId]` · `GET /api/messages/requests`
 - `POST /api/uploads` · `GET /api/uploads/[id]`
 - `GET/POST /api/cron/daily-digest` — 人设每日行业日报博客（需 `CRON_SECRET`，`?force=1` 立即补发）
+- `/api/automations` — 用户自定义定时发博客任务（CRUD、`run?mode=preview|publish`）
 - `GET /api/health`
 
 博客统一存在 `posts` 集合，用 `type` 区分：`note`（图文）、`tag_verify`（标签认证，好友背书通过后升级）、`service_offer` / `service_request`（服务提供 / 招募）。新注册账号必须短信验证码验证手机号。

@@ -7,6 +7,10 @@ export async function register() {
   if (process.env.NEXT_PHASE === 'phase-production-build') return
   if (process.env.NODE_ENV !== 'production' && process.env.DAILY_DIGEST_ENABLED !== 'true') return
 
-  const { startDigestScheduler } = await import('./server/news/scheduler')
+  const [{ startDigestScheduler }, { startAutomationScheduler }] = await Promise.all([
+    import('./server/news/scheduler'),
+    import('./server/automation/scheduler'),
+  ])
   startDigestScheduler()
+  startAutomationScheduler()
 }

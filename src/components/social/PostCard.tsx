@@ -277,6 +277,15 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
         </div>
       ) : null}
 
+      {post.automation ? (
+        <p className="post-card__automation">
+          <span className="post-card__automation-badge">{s.automation.badge}</span>
+          <Link href="/automations" className="post-card__automation-cta">
+            {post.automation.kind === 'user_task' && post.viewer.isAuthor ? s.automation.manage : s.automation.cta}
+          </Link>
+        </p>
+      ) : null}
+
       {error ? <p className="s-error" role="alert">{error}</p> : null}
 
       <footer className="post-card__actions">

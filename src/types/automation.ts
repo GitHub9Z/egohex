@@ -1,0 +1,77 @@
+import type { TagCategory } from '@/data/presetTags'
+import type { PostVisibility } from '@/types/post'
+
+export type AutomationFrequency = 'daily' | 'weekly'
+
+/** 用户在「自动化任务」里配置的定时发博客任务 */
+export type AutomationTaskDoc = {
+  id: string
+  userId: string
+  /** 自定义提示词：写什么、什么口吻、面向谁 */
+  prompt: string
+  frequency: AutomationFrequency
+  /** 北京时间当天第几分钟（0–1439） */
+  timeMinutes: number
+  /** 仅 weekly 用：0=周日 … 6=周六 */
+  weekday?: number
+  visibility: PostVisibility
+  /** 是否先联网检索最新资讯，再把结果作为写作素材 */
+  useNews: boolean
+  tags: { category: TagCategory; tag: string }[]
+  enabled: boolean
+  createdAt: string
+  updatedAt: string
+  lastRunAt?: string
+  lastRunDateKey?: string
+  lastError?: string
+}
+
+/** 一次执行的占位记录：唯一索引保证同一任务同一天只发一篇 */
+export type AutomationRunDoc = {
+  taskId: string
+  userId: string
+  dateKey: string
+  postId: string
+  createdAt: string
+}
+
+export type ClientAutomationTask = Omit<AutomationTaskDoc, 'userId'> & {
+  /** 下一次预计执行时间（ISO），关闭时为 null */
+  nextRunAt: string | null
+  /** 今天是否已经跑过 */
+  ranToday: boolean
+}
+
+export type AutomationInput = {
+  prompt: string
+  frequency: AutomationFrequency
+  /** HH:MM（北京时间） */
+  time: string
+  weekday?: number
+  visibility: PostVisibility
+  useNews: boolean
+  tags: { category: TagCategory; tag: string }[]
+  enabled?: boolean
+}
+
+export type AutomationDraft = {
+  prompt: string
+  frequency: AutomationFrequency
+  timeMinutes: number
+  weekday?: number
+  visibility: PostVisibility
+  useNews: boolean
+  tags: { category: TagCategory; tag: string }[]
+  enabled: boolean
+}
+
+export const AUTOMATION_LIMITS = {
+  prompt: 1000,
+  tags: 3,
+  /** 每个用户最多同时保留的任务数 */
+  tasksPerUser: 3,
+  /** 全站每天最多由用户任务发布多少篇，兜住 LLM 成本 */
+  dailyGlobal: 200,
+  /** 预览（不发布）每天次数 */
+  previewsPerDay: 10,
+} as const

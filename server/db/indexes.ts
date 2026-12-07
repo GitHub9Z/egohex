@@ -47,4 +47,8 @@ export async function ensureDbIndexes(db: Db) {
   await db.collection('persona_digests').createIndex({ personaId: 1, dateKey: 1 }, { unique: true })
   await db.collection('daily_digest_cache').createIndex({ personaId: 1, dateKey: 1 }, { unique: true })
   await db.collection('jobs').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+  // 用户自动化任务：一人最多几个；同一任务同一天只发一篇
+  await db.collection('automation_tasks').createIndex({ userId: 1, createdAt: 1 })
+  await db.collection('automation_tasks').createIndex({ enabled: 1 })
+  await db.collection('automation_runs').createIndex({ taskId: 1, dateKey: 1 }, { unique: true })
 }
