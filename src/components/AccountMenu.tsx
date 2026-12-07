@@ -6,7 +6,7 @@ import { fetchEcoinBalance } from '@/api/networkPurchase'
 import { AvatarImage } from '@/components/AvatarImage'
 import { ECoinDisplay } from '@/components/ECoinDisplay'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { buildUserCardView, loadUserCardAsync } from '@/lib/userCard'
+import { buildUserCardView, defaultAvatarForUser, loadUserCardAsync } from '@/lib/userCard'
 import type { HubTab } from '@/types/profileHub'
 import './AccountMenu.css'
 import '@/styles/ecoin.css'
@@ -42,6 +42,7 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
   const [hoverCapable, setHoverCapable] = useState(false)
   const [balance, setBalance] = useState<number | null>(null)
   const [snapshot, setSnapshot] = useState<MenuSnapshot | null>(null)
+  const [triggerImage, setTriggerImage] = useState<{ userId: string; src: string } | null>(null)
   const [panelLoading, setPanelLoading] = useState(false)
 
   useEffect(() => {
@@ -64,6 +65,20 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
     document.addEventListener('pointerdown', onPointerDown)
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [menuOpen, hoverCapable])
+
+  // 入口头像在菜单打开前就要显示，登录后先单独取一次名片头像
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+    void loadUserCardAsync(user, locale)
+      .then((card) => {
+        if (!cancelled) setTriggerImage({ userId: user.id, src: card.image })
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [user, locale])
 
   useEffect(() => {
     if (!menuOpen || !user) return
@@ -143,8 +158,11 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
           onClick={() => setMenuOpen((v) => (hoverCapable ? true : !v))}
         >
           <AvatarImage
-            src={snapshot?.image}
-            name={user.displayName}
+            src={
+              snapshot?.image ||
+              (triggerImage?.userId === user.id ? triggerImage.src : '') ||
+              defaultAvatarForUser(user.id, user.displayName)
+            }
             alt=""
             className="account-menu__trigger-avatar"
           />

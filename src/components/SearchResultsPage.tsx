@@ -169,7 +169,6 @@ export function SearchResultsPage({
                 >
                   <AvatarImage
                     src={person.image}
-                    name={person.name}
                     alt={person.name}
                     className="search-results__avatar"
                   />

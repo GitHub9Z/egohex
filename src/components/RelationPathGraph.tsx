@@ -19,11 +19,11 @@ function isSelf(name: string) {
   return SELF_LABELS.has(name)
 }
 
-/** 中间节点没有头像数据，交给 AvatarImage 按姓名生成首字头像 */
+/** 中间节点没有头像数据，用与服务端默认头像同一套 DiceBear 7.x 线稿 SVG */
 function imageForNode(name: string, targetImage?: string, isTarget?: boolean): string | null {
   if (isSelf(name)) return null
   if (isTarget && targetImage) return targetImage
-  return ''
+  return `https://api.dicebear.com/7.x/notionists/svg?seed=${encodeURIComponent(name)}&backgroundColor=f4f4f5`
 }
 
 function PathLink({ dim }: { dim?: boolean }) {
@@ -87,10 +87,12 @@ export function RelationPathGraph({
                       isTarget && revealed ? ' relation-path-graph__avatar--target' : ''
                     }`}
                   >
-                    {!revealed ? null : img !== null ? (
-                      <AvatarImage src={img} name={name} alt={name} />
-                    ) : (
+                    {!revealed ? null : img ? (
+                      <AvatarImage src={img} alt={name} />
+                    ) : isSelf(name) ? (
                       <span>{self}</span>
+                    ) : (
+                      <span className="relation-path-graph__initial">{name.slice(0, 1)}</span>
                     )}
                   </div>
                 </motion.div>

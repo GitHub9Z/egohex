@@ -138,7 +138,7 @@ export function PersonSpotlightCard({
 
       <header className="person-card__hero">
         <div className="person-card__avatar-wrap">
-          <AvatarImage src={enriched.image} name={enriched.name} alt={enriched.name} className="person-card__avatar" />
+          <AvatarImage src={enriched.image} alt={enriched.name} className="person-card__avatar" />
         </div>
         <div className="person-card__identity">
           <h2 className="person-card__name">{enriched.name}</h2>

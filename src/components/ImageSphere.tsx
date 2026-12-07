@@ -343,7 +343,7 @@ export function ImageSphere({
                   marginTop: -imageSize / 2,
                 }}
               >
-                <AvatarImage src={pt.person.image} name={pt.person.name} alt="" />
+                <AvatarImage src={pt.person.image} alt="" />
               </div>
             ))}
           </div>

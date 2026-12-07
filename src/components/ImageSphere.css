@@ -167,27 +167,24 @@
   left: 50%;
   top: 50%;
   padding: 0;
-  border: 2px solid #ffffff;
+  border: 1px solid var(--border);
   border-radius: 50%;
   overflow: hidden;
-  background: var(--surface-subtle);
+  background: #ffffff;
   /* 需要参与 elementsFromPoint 命中；按下事件仍冒泡到舞台处理拖动 */
   pointer-events: auto;
   cursor: pointer;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), var(--eh-shadow-sm);
+  box-shadow: none;
   transition: opacity 0.22s ease-out, box-shadow 0.15s ease;
   transform-style: preserve-3d;
 }
 
 .sphere-stage:not(.sphere-stage--dragging) .sphere-tile:hover {
-  box-shadow: 0 0 0 2px var(--eh-brand), var(--eh-shadow-md);
+  box-shadow: 0 0 0 2px var(--eh-brand);
 }
 
 .sphere-stage--dragging .sphere-tile {
   cursor: grabbing;
-}
-
-.sphere-stage--dragging .sphere-tile {
   will-change: transform, opacity;
 }
 
