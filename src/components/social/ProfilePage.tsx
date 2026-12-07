@@ -295,7 +295,7 @@ export function ProfilePage({ userId }: { userId: string }) {
                   className={`s-chip${typeFilter === t ? ' is-active' : ''}`}
                   onClick={() => setTypeFilter(t)}
                 >
-                  {t === 'all' ? s.feed.all : s.postTypes[t]}
+                  {t === 'all' ? s.feed.allTypes : s.postTypes[t]}
                 </button>
               ))}
             </div>

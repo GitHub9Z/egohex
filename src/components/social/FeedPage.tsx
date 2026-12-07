@@ -100,7 +100,7 @@ export function FeedPage() {
       }
     >
       <div className="s-tabs" role="tablist">
-        {(['following', 'discover'] as FeedMode[]).map((md) => (
+        {(['discover', 'following'] as FeedMode[]).map((md) => (
           <button
             key={md}
             type="button"
@@ -123,7 +123,7 @@ export function FeedPage() {
             className={`s-chip${type === t ? ' is-active' : ''}`}
             onClick={() => setType(t)}
           >
-            {t === 'all' ? s.feed.all : s.postTypes[t]}
+            {t === 'all' ? s.feed.allTypes : s.postTypes[t]}
           </button>
         ))}
       </div>

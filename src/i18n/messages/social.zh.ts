@@ -27,8 +27,9 @@ export const socialZh = {
   feed: {
     title: '动态',
     following: '关注',
-    discover: '发现',
+    discover: '全部',
     all: '全部',
+    allTypes: '全部类型',
     empty: '这里还没有内容',
     emptyFollowing: '关注一些人，或邀请好友加入，他们的动态会出现在这里。',
     signInForFollowing: '登录后查看你关注的人',

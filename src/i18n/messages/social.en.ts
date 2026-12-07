@@ -24,8 +24,9 @@ export const socialEn: SocialMessages = {
   feed: {
     title: 'Feed',
     following: 'Following',
-    discover: 'Discover',
+    discover: 'All',
     all: 'All',
+    allTypes: 'All types',
     empty: 'Nothing here yet',
     emptyFollowing: 'Follow people or invite friends — their posts will show up here.',
     signInForFollowing: 'Sign in to see people you follow',
