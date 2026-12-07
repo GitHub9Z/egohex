@@ -11,7 +11,8 @@
     "db:patch-ai-personas": "node scripts/patch-ai-persona-prompts.mjs",
     "test:platform": "node scripts/platform-smoke.mjs",
     "pwa:icons": "node scripts/generate-pwa-icons.mjs",
-    "pwa:vapid": "node scripts/generate-vapid-keys.mjs"
+    "pwa:vapid": "node scripts/generate-vapid-keys.mjs",
+    "check:lock": "node scripts/check-lockfile.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

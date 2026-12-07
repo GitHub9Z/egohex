@@ -5,6 +5,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 FROM base AS deps
 COPY package.json package-lock.json ./
+COPY scripts/check-lockfile.mjs ./scripts/check-lockfile.mjs
+# lockfile 里若有内网 / 私有 registry 地址，在这里就失败，而不是等到 npm ci 报 ENOTFOUND
+RUN node scripts/check-lockfile.mjs
 RUN npm ci
 
 FROM base AS builder
