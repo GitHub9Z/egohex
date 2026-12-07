@@ -35,12 +35,9 @@
   -webkit-overflow-scrolling: touch;
   flex-shrink: 0;
   padding: 1.35rem 2.75rem 1.15rem 1.35rem;
-  border-radius: 1.25rem;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow:
-    0 1px 0 rgba(15, 15, 15, 0.04),
-    0 8px 24px rgba(15, 15, 15, 0.06),
-    0 28px 56px rgba(15, 15, 15, 0.08);
+  border-radius: var(--eh-radius-lg);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: var(--eh-shadow-lg);
   backdrop-filter: blur(20px);
   text-align: left;
 }
@@ -67,7 +64,7 @@
   border-radius: 999px;
   font-size: var(--eh-text-xs);
   font-weight: 500;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   background: rgba(15, 15, 15, 0.05);
   cursor: pointer;
   transition:
@@ -134,16 +131,16 @@
 
 .person-card__name {
   margin: 0;
-  font-size: var(--eh-text-lg);
+  font-size: var(--eh-text-xl);
   font-weight: 600;
-  letter-spacing: -0.03em;
   line-height: 1.2;
 }
 
 .person-card__role {
-  margin: 0.45rem 0 0;
-  font-size: var(--eh-text-sm);
-  color: var(--text-secondary);
+  margin: 0.35rem 0 0;
+  font-size: var(--eh-text-base);
+  font-weight: 500;
+  color: var(--text-primary);
   line-height: 1.45;
 }
 
@@ -201,9 +198,8 @@
 
 .person-card__match-label {
   font-size: var(--eh-text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .person-card__match-value {
@@ -224,7 +220,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, rgba(15, 15, 15, 0.55), rgba(15, 15, 15, 0.82));
+  background: var(--eh-brand);
 }
 
 .person-card__match-note {
@@ -242,9 +238,9 @@
 
 .person-card__bio {
   margin: 0;
-  font-size: var(--eh-text-sm);
-  line-height: 1.6;
-  color: var(--text-secondary);
+  font-size: var(--eh-text-base);
+  line-height: 1.65;
+  color: var(--text-primary);
 }
 
 .person-card__tag-groups {
@@ -329,6 +325,21 @@
   border-top: 1px solid rgba(15, 15, 15, 0.06);
 }
 
+/* 桌面弹层内容超过卡片高度时，主按钮吸底，不用滚到底才看见 */
+.person-card:not(.person-card--stack) .person-card__footer {
+  position: sticky;
+  bottom: -1.15rem;
+  z-index: 2;
+  margin-inline: -1.35rem -2.75rem;
+  margin-bottom: -1.15rem;
+  padding: 0.85rem 2.75rem 1.15rem 1.35rem;
+  background: rgba(255, 255, 255, 0.96);
+}
+
+.person-card__footer:empty {
+  display: none;
+}
+
 @media (max-width: 640px) {
   .person-card--stack .person-card__footer {
     margin-top: auto;
@@ -337,25 +348,44 @@
 
 .person-card__cta {
   flex: 1;
+  min-height: 2.75rem;
   padding: 0.62rem 1rem;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--eh-radius-pill);
   font-size: var(--eh-text-sm);
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--text-primary);
-  background: rgba(15, 15, 15, 0.07);
+  font-weight: 600;
+  color: #ffffff;
+  background: var(--eh-brand);
   cursor: pointer;
   transition: background 0.2s ease;
 }
 
 .person-card__cta:hover:not(:disabled) {
+  background: var(--eh-brand-hover);
+}
+
+/* 同时出现「发私信」和「解锁」时，解锁为主，私信退为次要 */
+.person-card__cta--secondary {
+  color: var(--text-primary);
+  background: rgba(15, 15, 15, 0.07);
+}
+
+.person-card__cta--secondary:hover:not(:disabled) {
   background: rgba(15, 15, 15, 0.11);
 }
 
 .person-card__cta:disabled {
-  opacity: 0.72;
+  color: var(--text-secondary);
+  background: rgba(15, 15, 15, 0.07);
   cursor: default;
+}
+
+.person-card__cta-note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--eh-text-xs);
+  color: var(--text-secondary);
+  text-align: center;
 }
 
 .person-card__cta-skel {

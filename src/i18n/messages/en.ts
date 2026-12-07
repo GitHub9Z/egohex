@@ -27,7 +27,7 @@ export const enMessages = {
     attach: 'Attachments',
     search: 'Agent search',
     addAttachment: 'Add reference files',
-    sendHint: 'Enter to send',
+    sendHint: 'Enter to send · Shift+Enter for new line',
     signInToSearch: 'Sign in to run Agent search',
     sending: 'Searching',
     send: 'Send',
@@ -277,6 +277,8 @@ export const enMessages = {
     publicDiscoverableNote: 'Public profile—sign in to unlock a connection.',
     publicPurchaseHint:
       'Public profile—unlock to connect directly (no referral chain).',
+    publicGraphKicker: 'Public profile · becomes a direct friend after unlock',
+    cannotAfford: (need: string) => `Not enough E-Coin — ${need} short`,
     close: 'Close',
   },
   relationGraph: {

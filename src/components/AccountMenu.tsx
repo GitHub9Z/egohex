@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { CreditCard, LogOut, MessageSquare, Settings, Users } from 'lucide-react'
+import { ChevronDown, CreditCard, LogOut, MessageSquare, Settings, Users } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { fetchEcoinBalance } from '@/api/networkPurchase'
+import { AvatarImage } from '@/components/AvatarImage'
 import { ECoinDisplay } from '@/components/ECoinDisplay'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { buildUserCardView, loadUserCardAsync } from '@/lib/userCard'
@@ -17,6 +18,7 @@ type AccountMenuProps = {
 }
 
 type MenuSnapshot = {
+  image?: string
   role: string
   totalValue: number
   isPublicAccount: boolean
@@ -78,6 +80,7 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
         if (card) {
           const view = buildUserCardView(user, card, locale)
           setSnapshot({
+            image: view.image,
             role: view.role,
             totalValue: view.value.totalValue,
             isPublicAccount: Boolean(view.isPublicAccount),
@@ -136,9 +139,17 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
           className="account-menu__trigger"
           aria-expanded={menuOpen}
           aria-haspopup="menu"
-          onClick={() => setMenuOpen((v) => !v)}
+          // 悬停设备上 mouseenter 已经展开，点击再切换会立刻收起
+          onClick={() => setMenuOpen((v) => (hoverCapable ? true : !v))}
         >
-          {user.displayName}
+          <AvatarImage
+            src={snapshot?.image}
+            name={user.displayName}
+            alt=""
+            className="account-menu__trigger-avatar"
+          />
+          <span className="account-menu__trigger-name">{user.displayName}</span>
+          <ChevronDown className="account-menu__trigger-chevron" size={14} strokeWidth={2} aria-hidden />
         </button>
         {menuOpen ? (
           <div className="account-menu__popover" role="menu">

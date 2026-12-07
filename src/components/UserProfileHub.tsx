@@ -517,6 +517,7 @@ export function UserProfileHub({
                     <div className="profile-hub__hero">
                       <AvatarImage
                         src={draft.image}
+                        name={view.displayName}
                         alt={view.displayName}
                         className="profile-hub__avatar"
                       />
@@ -754,6 +755,7 @@ export function UserProfileHub({
                               >
                                 <AvatarImage
                                   src={link.image}
+                                  name={link.name}
                                   alt=""
                                   className="profile-hub__network-card-avatar"
                                 />

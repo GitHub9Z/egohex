@@ -146,10 +146,10 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
       <form className="agent-input__form mx-auto w-full" onSubmit={handleSubmit}>
         <div
           className={cn(
-            'agent-input__card overflow-hidden rounded-[1.25rem] border border-neutral-200/90 bg-white',
-            'shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.04)]',
+            'agent-input__card overflow-hidden rounded-[var(--eh-radius-lg)] border border-neutral-200/90 bg-white',
+            'shadow-[var(--eh-shadow-sm)]',
             'transition-[box-shadow,border-color] duration-200',
-            'focus-within:border-neutral-300 focus-within:shadow-[0_2px_4px_rgba(0,0,0,0.04),0_12px_32px_rgba(0,0,0,0.07)]',
+            'focus-within:border-neutral-300 focus-within:shadow-[var(--eh-shadow-md)]',
             thinking && 'border-neutral-200 bg-neutral-50/80',
           )}
         >
@@ -178,7 +178,7 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
               rows={1}
               className={cn(
                 'block h-[clamp(2.75rem,7.5dvh,4.25rem)] w-full resize-none overflow-y-auto overflow-x-hidden border-0 bg-transparent p-0',
-                'text-[0.9375rem] leading-[1.65] text-neutral-900 placeholder:text-[0.8125rem] placeholder:leading-[1.5] placeholder:text-neutral-400',
+                'text-[length:var(--eh-text-base)] leading-[1.65] text-[color:var(--text-primary)] placeholder:text-[length:var(--eh-text-sm)] placeholder:leading-[1.5] placeholder:text-[color:var(--text-muted)]',
                 'outline-none focus-visible:ring-0',
                 '[scrollbar-width:thin] [scrollbar-color:rgb(212_212_212)_transparent]',
                 thinking && 'opacity-70',
@@ -210,7 +210,7 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
                 type="button"
                 className={cn(
                   'inline-flex size-8 items-center justify-center rounded-full',
-                  'text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900',
+                  'text-[color:var(--text-secondary)] transition-colors hover:bg-neutral-100 hover:text-[color:var(--text-primary)]',
                   'disabled:pointer-events-none disabled:opacity-40',
                 )}
                 disabled={thinking}
@@ -221,30 +221,37 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
               </button>
             </div>
 
-            <span className="text-[10px] tracking-wide text-neutral-400 uppercase">{m.agentInput.sendHint}</span>
-
-            <button
-              type="submit"
-              disabled={!canSend}
-              className={cn(
-                'inline-flex size-8 shrink-0 items-center justify-center rounded-full transition-all',
-                'bg-neutral-900 text-white shadow-sm',
-                'hover:bg-neutral-800 active:scale-95',
-                'disabled:bg-neutral-100 disabled:text-neutral-300 disabled:shadow-none',
-              )}
-              aria-label={thinking ? m.agentInput.sending : m.agentInput.send}
-            >
-              {thinking ? (
-                <Loader2 className="size-4 animate-spin" strokeWidth={2} />
-              ) : (
-                <ArrowUp className="size-[18px]" strokeWidth={2.25} />
-              )}
-            </button>
+            <div className="flex items-center gap-2.5">
+              {/* 触屏设备没有物理回车，提示只在有精确指针时显示 */}
+              <span className="hidden text-[length:var(--eh-text-xs)] text-[color:var(--text-muted)] [@media(hover:hover)_and_(pointer:fine)]:inline">
+                {m.agentInput.sendHint}
+              </span>
+              <button
+                type="submit"
+                disabled={!canSend}
+                className={cn(
+                  'inline-flex size-9 shrink-0 items-center justify-center rounded-full transition-all',
+                  'bg-[color:var(--eh-brand)] text-white shadow-sm',
+                  'hover:bg-[color:var(--eh-brand-hover)] active:scale-95',
+                  'disabled:bg-neutral-200 disabled:text-neutral-500 disabled:shadow-none',
+                )}
+                aria-label={thinking ? m.agentInput.sending : m.agentInput.send}
+              >
+                {thinking ? (
+                  <Loader2 className="size-4 animate-spin" strokeWidth={2} />
+                ) : (
+                  <ArrowUp className="size-[18px]" strokeWidth={2.25} />
+                )}
+              </button>
+            </div>
           </div>
         </div>
 
         {statusMessage && !thinking ? (
-          <p className="mt-1.5 line-clamp-2 text-center text-[10px] leading-snug text-neutral-400">
+          <p
+            role="status"
+            className="mt-2 line-clamp-2 text-center text-[length:var(--eh-text-sm)] leading-snug text-[color:var(--text-secondary)]"
+          >
             {statusMessage}
           </p>
         ) : null}

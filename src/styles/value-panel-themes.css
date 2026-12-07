@@ -1,191 +1,4 @@
-/* 各主题变量：玉石/矿质/纸感等质感，无硬拼接 */
-.value-panel--jade {
-  --vp-bg: rgba(28, 42, 38, 0.92);
-  --vp-border: rgba(164, 198, 178, 0.28);
-  --vp-shine-a: rgba(186, 228, 205, 0.28);
-  --vp-shine-b: rgba(118, 168, 142, 0.22);
-  --vp-shine-c: rgba(232, 248, 240, 0.08);
-  --vp-label: rgba(178, 205, 189, 0.75);
-  --vp-divider: rgba(164, 198, 178, 0.18);
-  --vp-chip-bg: rgba(52, 76, 66, 0.55);
-  --vp-chip-border: rgba(170, 210, 188, 0.22);
-  --vp-chip-text: rgba(204, 224, 212, 0.88);
-  --vp-chip-strong: #ecf8f1;
-  --vp-figure: #eef8f2;
-  --vp-figure-shadow: 0 0 24px rgba(186, 228, 205, 0.45), 0 1px 0 rgba(255, 255, 255, 0.12);
-  --vp-outer-shadow: 0 12px 28px rgba(12, 28, 24, 0.35);
-}
-
-.value-panel--sapphire {
-  --vp-bg: rgba(18, 28, 48, 0.94);
-  --vp-border: rgba(130, 168, 220, 0.32);
-  --vp-shine-a: rgba(160, 195, 255, 0.26);
-  --vp-shine-b: rgba(80, 120, 200, 0.2);
-  --vp-shine-c: rgba(220, 235, 255, 0.07);
-  --vp-label: rgba(170, 195, 235, 0.75);
-  --vp-divider: rgba(130, 168, 220, 0.2);
-  --vp-chip-bg: rgba(32, 48, 82, 0.55);
-  --vp-chip-border: rgba(140, 175, 230, 0.25);
-  --vp-chip-text: rgba(198, 215, 245, 0.9);
-  --vp-chip-strong: #eaf1ff;
-  --vp-figure: #e8f0ff;
-  --vp-figure-shadow: 0 0 22px rgba(140, 175, 255, 0.4);
-  --vp-outer-shadow: 0 12px 28px rgba(8, 16, 36, 0.4);
-}
-
-.value-panel--rose {
-  --vp-bg: rgba(48, 28, 36, 0.93);
-  --vp-border: rgba(210, 150, 170, 0.3);
-  --vp-shine-a: rgba(240, 185, 200, 0.26);
-  --vp-shine-b: rgba(180, 110, 135, 0.2);
-  --vp-shine-c: rgba(255, 230, 238, 0.07);
-  --vp-label: rgba(220, 175, 190, 0.78);
-  --vp-divider: rgba(210, 150, 170, 0.2);
-  --vp-chip-bg: rgba(72, 42, 54, 0.55);
-  --vp-chip-border: rgba(215, 160, 178, 0.24);
-  --vp-chip-text: rgba(235, 205, 215, 0.9);
-  --vp-chip-strong: #fff0f4;
-  --vp-figure: #fff1f5;
-  --vp-figure-shadow: 0 0 22px rgba(230, 160, 185, 0.38);
-  --vp-outer-shadow: 0 12px 28px rgba(32, 12, 20, 0.38);
-}
-
-.value-panel--amber {
-  --vp-bg: rgba(42, 34, 22, 0.94);
-  --vp-border: rgba(210, 170, 100, 0.32);
-  --vp-shine-a: rgba(245, 200, 130, 0.28);
-  --vp-shine-b: rgba(180, 120, 60, 0.22);
-  --vp-shine-c: rgba(255, 240, 210, 0.08);
-  --vp-label: rgba(215, 180, 130, 0.8);
-  --vp-divider: rgba(210, 170, 100, 0.2);
-  --vp-chip-bg: rgba(68, 54, 32, 0.58);
-  --vp-chip-border: rgba(220, 175, 105, 0.26);
-  --vp-chip-text: rgba(235, 215, 185, 0.9);
-  --vp-chip-strong: #fff6e8;
-  --vp-figure: #fff5e6;
-  --vp-figure-shadow: 0 0 22px rgba(230, 180, 100, 0.4);
-  --vp-outer-shadow: 0 12px 28px rgba(28, 18, 8, 0.38);
-}
-
-.value-panel--obsidian {
-  --vp-bg: rgba(14, 14, 18, 0.96);
-  --vp-border: rgba(110, 110, 125, 0.28);
-  --vp-shine-a: rgba(180, 180, 200, 0.12);
-  --vp-shine-b: rgba(90, 90, 110, 0.1);
-  --vp-shine-c: rgba(220, 220, 235, 0.04);
-  --vp-label: rgba(150, 150, 165, 0.78);
-  --vp-divider: rgba(110, 110, 125, 0.2);
-  --vp-chip-bg: rgba(32, 32, 38, 0.65);
-  --vp-chip-border: rgba(130, 130, 145, 0.22);
-  --vp-chip-text: rgba(195, 195, 210, 0.88);
-  --vp-chip-strong: #f2f2f8;
-  --vp-figure: #f0f0f5;
-  --vp-figure-shadow: 0 0 18px rgba(160, 160, 180, 0.25);
-  --vp-outer-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
-}
-
-.value-panel--parchment {
-  --vp-bg: rgba(48, 40, 30, 0.93);
-  --vp-border: rgba(200, 180, 150, 0.3);
-  --vp-shine-a: rgba(245, 230, 200, 0.22);
-  --vp-shine-b: rgba(180, 155, 120, 0.18);
-  --vp-shine-c: rgba(255, 248, 235, 0.07);
-  --vp-label: rgba(210, 190, 160, 0.82);
-  --vp-divider: rgba(200, 180, 150, 0.2);
-  --vp-chip-bg: rgba(68, 58, 42, 0.55);
-  --vp-chip-border: rgba(210, 185, 145, 0.24);
-  --vp-chip-text: rgba(230, 215, 190, 0.9);
-  --vp-chip-strong: #fffaf0;
-  --vp-figure: #fff8ee;
-  --vp-figure-shadow: 0 0 20px rgba(220, 195, 155, 0.32);
-  --vp-outer-shadow: 0 12px 28px rgba(24, 18, 10, 0.35);
-}
-
-.value-panel--ocean {
-  --vp-bg: rgba(16, 36, 44, 0.94);
-  --vp-border: rgba(100, 180, 195, 0.3);
-  --vp-shine-a: rgba(140, 220, 235, 0.24);
-  --vp-shine-b: rgba(60, 130, 160, 0.2);
-  --vp-shine-c: rgba(210, 245, 252, 0.07);
-  --vp-label: rgba(150, 205, 215, 0.78);
-  --vp-divider: rgba(100, 180, 195, 0.2);
-  --vp-chip-bg: rgba(28, 58, 68, 0.55);
-  --vp-chip-border: rgba(110, 190, 205, 0.24);
-  --vp-chip-text: rgba(190, 225, 232, 0.9);
-  --vp-chip-strong: #e8fbff;
-  --vp-figure: #e6fafd;
-  --vp-figure-shadow: 0 0 22px rgba(120, 200, 220, 0.38);
-  --vp-outer-shadow: 0 12px 28px rgba(6, 20, 28, 0.4);
-}
-
-.value-panel--violet {
-  --vp-bg: rgba(36, 26, 48, 0.94);
-  --vp-border: rgba(170, 140, 220, 0.3);
-  --vp-shine-a: rgba(200, 170, 250, 0.24);
-  --vp-shine-b: rgba(120, 80, 180, 0.2);
-  --vp-shine-c: rgba(235, 225, 255, 0.07);
-  --vp-label: rgba(190, 170, 220, 0.78);
-  --vp-divider: rgba(170, 140, 220, 0.2);
-  --vp-chip-bg: rgba(52, 38, 72, 0.55);
-  --vp-chip-border: rgba(180, 150, 230, 0.24);
-  --vp-chip-text: rgba(215, 200, 240, 0.9);
-  --vp-chip-strong: #f5f0ff;
-  --vp-figure: #f3edff;
-  --vp-figure-shadow: 0 0 22px rgba(180, 140, 240, 0.38);
-  --vp-outer-shadow: 0 12px 28px rgba(20, 10, 32, 0.4);
-}
-
-.value-panel--copper {
-  --vp-bg: rgba(44, 30, 26, 0.94);
-  --vp-border: rgba(200, 130, 95, 0.32);
-  --vp-shine-a: rgba(235, 175, 140, 0.26);
-  --vp-shine-b: rgba(160, 90, 60, 0.2);
-  --vp-shine-c: rgba(255, 235, 220, 0.07);
-  --vp-label: rgba(210, 160, 135, 0.8);
-  --vp-divider: rgba(200, 130, 95, 0.2);
-  --vp-chip-bg: rgba(72, 48, 40, 0.55);
-  --vp-chip-border: rgba(210, 140, 105, 0.25);
-  --vp-chip-text: rgba(235, 205, 188, 0.9);
-  --vp-chip-strong: #fff3eb;
-  --vp-figure: #ffefe6;
-  --vp-figure-shadow: 0 0 22px rgba(210, 140, 100, 0.38);
-  --vp-outer-shadow: 0 12px 28px rgba(28, 14, 8, 0.38);
-}
-
-.value-panel--moss {
-  --vp-bg: rgba(26, 38, 28, 0.94);
-  --vp-border: rgba(120, 165, 120, 0.3);
-  --vp-shine-a: rgba(165, 210, 165, 0.24);
-  --vp-shine-b: rgba(80, 120, 85, 0.2);
-  --vp-shine-c: rgba(230, 248, 230, 0.07);
-  --vp-label: rgba(165, 195, 165, 0.78);
-  --vp-divider: rgba(120, 165, 120, 0.2);
-  --vp-chip-bg: rgba(42, 58, 44, 0.55);
-  --vp-chip-border: rgba(130, 175, 130, 0.24);
-  --vp-chip-text: rgba(200, 225, 200, 0.9);
-  --vp-chip-strong: #f0faf0;
-  --vp-figure: #eef8ee;
-  --vp-figure-shadow: 0 0 22px rgba(140, 185, 140, 0.35);
-  --vp-outer-shadow: 0 12px 28px rgba(10, 22, 12, 0.38);
-}
-
-.value-panel--snow {
-  --vp-bg: rgba(42, 46, 52, 0.9);
-  --vp-border: rgba(200, 210, 225, 0.35);
-  --vp-shine-a: rgba(245, 248, 255, 0.3);
-  --vp-shine-b: rgba(180, 190, 210, 0.18);
-  --vp-shine-c: rgba(255, 255, 255, 0.1);
-  --vp-label: rgba(200, 208, 220, 0.82);
-  --vp-divider: rgba(200, 210, 225, 0.22);
-  --vp-chip-bg: rgba(58, 62, 70, 0.5);
-  --vp-chip-border: rgba(210, 218, 232, 0.28);
-  --vp-chip-text: rgba(225, 230, 240, 0.92);
-  --vp-chip-strong: #ffffff;
-  --vp-figure: #fafcff;
-  --vp-figure-shadow: 0 0 24px rgba(220, 230, 255, 0.45);
-  --vp-outer-shadow: 0 12px 28px rgba(16, 20, 28, 0.32);
-}
-
+/* 各主题变量：保留与黑白主调协调的 4 套（旧主题值在 resolveValuePanelStyle 里映射） */
 .value-panel--ink {
   --vp-bg: rgba(12, 16, 22, 0.97);
   --vp-border: rgba(80, 95, 120, 0.28);
@@ -201,91 +14,6 @@
   --vp-figure: #e6ecf6;
   --vp-figure-shadow: 0 0 18px rgba(100, 120, 160, 0.28);
   --vp-outer-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
-}
-
-.value-panel--coral {
-  --vp-bg: rgba(48, 32, 30, 0.93);
-  --vp-border: rgba(235, 145, 125, 0.32);
-  --vp-shine-a: rgba(255, 180, 160, 0.26);
-  --vp-shine-b: rgba(200, 90, 75, 0.2);
-  --vp-shine-c: rgba(255, 235, 228, 0.07);
-  --vp-label: rgba(230, 165, 150, 0.8);
-  --vp-divider: rgba(235, 145, 125, 0.2);
-  --vp-chip-bg: rgba(75, 45, 42, 0.55);
-  --vp-chip-border: rgba(240, 155, 135, 0.25);
-  --vp-chip-text: rgba(255, 215, 205, 0.9);
-  --vp-chip-strong: #fff2ee;
-  --vp-figure: #ffeeea;
-  --vp-figure-shadow: 0 0 22px rgba(240, 150, 130, 0.38);
-  --vp-outer-shadow: 0 12px 28px rgba(32, 14, 10, 0.38);
-}
-
-.value-panel--slate {
-  --vp-bg: rgba(32, 36, 40, 0.94);
-  --vp-border: rgba(140, 150, 160, 0.28);
-  --vp-shine-a: rgba(190, 200, 210, 0.18);
-  --vp-shine-b: rgba(90, 100, 110, 0.14);
-  --vp-shine-c: rgba(230, 235, 240, 0.06);
-  --vp-label: rgba(165, 172, 180, 0.8);
-  --vp-divider: rgba(140, 150, 160, 0.2);
-  --vp-chip-bg: rgba(48, 52, 58, 0.58);
-  --vp-chip-border: rgba(155, 165, 175, 0.24);
-  --vp-chip-text: rgba(210, 215, 222, 0.9);
-  --vp-chip-strong: #f5f7f9;
-  --vp-figure: #f2f4f6;
-  --vp-figure-shadow: 0 0 18px rgba(170, 180, 190, 0.28);
-  --vp-outer-shadow: 0 12px 28px rgba(12, 14, 18, 0.4);
-}
-
-.value-panel--bronze {
-  --vp-bg: rgba(40, 34, 28, 0.94);
-  --vp-border: rgba(185, 140, 95, 0.3);
-  --vp-shine-a: rgba(220, 175, 125, 0.24);
-  --vp-shine-b: rgba(140, 95, 55, 0.2);
-  --vp-shine-c: rgba(250, 235, 215, 0.07);
-  --vp-label: rgba(200, 165, 125, 0.8);
-  --vp-divider: rgba(185, 140, 95, 0.2);
-  --vp-chip-bg: rgba(62, 52, 40, 0.55);
-  --vp-chip-border: rgba(195, 150, 105, 0.25);
-  --vp-chip-text: rgba(230, 210, 185, 0.9);
-  --vp-chip-strong: #fff6ed;
-  --vp-figure: #fff4e8;
-  --vp-figure-shadow: 0 0 22px rgba(200, 155, 105, 0.36);
-  --vp-outer-shadow: 0 12px 28px rgba(22, 16, 10, 0.38);
-}
-
-.value-panel--mint {
-  --vp-bg: rgba(24, 40, 38, 0.93);
-  --vp-border: rgba(130, 210, 190, 0.3);
-  --vp-shine-a: rgba(175, 245, 225, 0.26);
-  --vp-shine-b: rgba(80, 160, 140, 0.2);
-  --vp-shine-c: rgba(230, 255, 248, 0.08);
-  --vp-label: rgba(160, 215, 195, 0.78);
-  --vp-divider: rgba(130, 210, 190, 0.2);
-  --vp-chip-bg: rgba(38, 62, 56, 0.55);
-  --vp-chip-border: rgba(145, 220, 200, 0.24);
-  --vp-chip-text: rgba(195, 240, 228, 0.9);
-  --vp-chip-strong: #ecfffa;
-  --vp-figure: #eafff8;
-  --vp-figure-shadow: 0 0 22px rgba(150, 230, 205, 0.38);
-  --vp-outer-shadow: 0 12px 28px rgba(8, 24, 20, 0.38);
-}
-
-.value-panel--wine {
-  --vp-bg: rgba(38, 22, 30, 0.95);
-  --vp-border: rgba(175, 105, 130, 0.3);
-  --vp-shine-a: rgba(210, 140, 165, 0.22);
-  --vp-shine-b: rgba(120, 50, 75, 0.18);
-  --vp-shine-c: rgba(250, 225, 235, 0.06);
-  --vp-label: rgba(195, 145, 165, 0.78);
-  --vp-divider: rgba(175, 105, 130, 0.2);
-  --vp-chip-bg: rgba(58, 35, 45, 0.58);
-  --vp-chip-border: rgba(185, 115, 140, 0.24);
-  --vp-chip-text: rgba(230, 195, 208, 0.9);
-  --vp-chip-strong: #fceef4;
-  --vp-figure: #faedf2;
-  --vp-figure-shadow: 0 0 22px rgba(190, 120, 150, 0.35);
-  --vp-outer-shadow: 0 12px 28px rgba(24, 8, 14, 0.42);
 }
 
 .value-panel--stone {
@@ -305,36 +33,36 @@
   --vp-outer-shadow: 0 12px 28px rgba(14, 14, 16, 0.38);
 }
 
-.value-panel--dusk {
-  --vp-bg: rgba(34, 28, 42, 0.94);
-  --vp-border: rgba(165, 140, 195, 0.3);
-  --vp-shine-a: rgba(210, 175, 235, 0.22);
-  --vp-shine-b: rgba(110, 80, 150, 0.18);
-  --vp-shine-c: rgba(245, 235, 255, 0.06);
-  --vp-label: rgba(185, 165, 210, 0.78);
-  --vp-divider: rgba(165, 140, 195, 0.2);
-  --vp-chip-bg: rgba(50, 42, 62, 0.55);
-  --vp-chip-border: rgba(175, 150, 210, 0.24);
-  --vp-chip-text: rgba(220, 205, 235, 0.9);
-  --vp-chip-strong: #f8f2ff;
-  --vp-figure: #f5effc;
-  --vp-figure-shadow: 0 0 22px rgba(175, 145, 215, 0.35);
-  --vp-outer-shadow: 0 12px 28px rgba(18, 12, 28, 0.4);
+.value-panel--jade {
+  --vp-bg: rgba(28, 42, 38, 0.92);
+  --vp-border: rgba(164, 198, 178, 0.28);
+  --vp-shine-a: rgba(186, 228, 205, 0.28);
+  --vp-shine-b: rgba(118, 168, 142, 0.22);
+  --vp-shine-c: rgba(232, 248, 240, 0.08);
+  --vp-label: rgba(178, 205, 189, 0.75);
+  --vp-divider: rgba(164, 198, 178, 0.18);
+  --vp-chip-bg: rgba(52, 76, 66, 0.55);
+  --vp-chip-border: rgba(170, 210, 188, 0.22);
+  --vp-chip-text: rgba(204, 224, 212, 0.88);
+  --vp-chip-strong: #ecf8f1;
+  --vp-figure: #eef8f2;
+  --vp-figure-shadow: 0 0 24px rgba(186, 228, 205, 0.45), 0 1px 0 rgba(255, 255, 255, 0.12);
+  --vp-outer-shadow: 0 12px 28px rgba(12, 28, 24, 0.35);
 }
 
-.value-panel--celadon {
-  --vp-bg: rgba(30, 40, 38, 0.93);
-  --vp-border: rgba(145, 185, 175, 0.3);
-  --vp-shine-a: rgba(195, 230, 218, 0.26);
-  --vp-shine-b: rgba(95, 140, 125, 0.2);
-  --vp-shine-c: rgba(235, 250, 245, 0.08);
-  --vp-label: rgba(170, 200, 190, 0.78);
-  --vp-divider: rgba(145, 185, 175, 0.2);
-  --vp-chip-bg: rgba(45, 60, 56, 0.55);
-  --vp-chip-border: rgba(155, 195, 185, 0.24);
-  --vp-chip-text: rgba(205, 228, 220, 0.9);
-  --vp-chip-strong: #f0faf6;
-  --vp-figure: #eef9f4;
-  --vp-figure-shadow: 0 0 22px rgba(165, 210, 190, 0.36);
-  --vp-outer-shadow: 0 12px 28px rgba(10, 20, 18, 0.38);
+.value-panel--parchment {
+  --vp-bg: rgba(48, 40, 30, 0.93);
+  --vp-border: rgba(200, 180, 150, 0.3);
+  --vp-shine-a: rgba(245, 230, 200, 0.22);
+  --vp-shine-b: rgba(180, 155, 120, 0.18);
+  --vp-shine-c: rgba(255, 248, 235, 0.07);
+  --vp-label: rgba(210, 190, 160, 0.82);
+  --vp-divider: rgba(200, 180, 150, 0.2);
+  --vp-chip-bg: rgba(68, 58, 42, 0.55);
+  --vp-chip-border: rgba(210, 185, 145, 0.24);
+  --vp-chip-text: rgba(230, 215, 190, 0.9);
+  --vp-chip-strong: #fffaf0;
+  --vp-figure: #fff8ee;
+  --vp-figure-shadow: 0 0 20px rgba(220, 195, 155, 0.32);
+  --vp-outer-shadow: 0 12px 28px rgba(24, 18, 10, 0.35);
 }

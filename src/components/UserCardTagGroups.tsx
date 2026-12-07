@@ -81,6 +81,8 @@ function TagPill({
   const levelName = m.profile.tagItemLevels[level]
   const canVerify = interactive && meta.level < TAG_LEVEL_MAX && onVerify
   const busy = verifyingKey === key
+  // 只读展示时，未认证的初级标签不挂等级角标：每个标签都写「初级」等于没写
+  const showLevel = interactive || meta.verified || level > 1
 
   return (
     <li className="user-card-tags__item">
@@ -91,12 +93,14 @@ function TagPill({
           label={categoryLabel}
         />
         <span className="user-card-tags__name">{tag}</span>
-        <span
-          className={`user-card-tags__level user-card-tags__level--${level}${meta.verified ? ' is-verified' : ''}`}
-          title={`${levelName} · ${meta.verified ? m.profile.tagVerified : m.profile.tagUnverified}`}
-        >
-          {levelName}
-        </span>
+        {showLevel ? (
+          <span
+            className={`user-card-tags__level user-card-tags__level--${level}${meta.verified ? ' is-verified' : ''}`}
+            title={`${levelName} · ${meta.verified ? m.profile.tagVerified : m.profile.tagUnverified}`}
+          >
+            {levelName}
+          </span>
+        ) : null}
       </span>
       {canVerify ? (
         <button

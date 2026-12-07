@@ -27,7 +27,7 @@ export const zhMessages = {
     attach: '附件',
     search: 'Agent 搜索',
     addAttachment: '添加参考附件',
-    sendHint: 'Enter 发送',
+    sendHint: 'Enter 发送 · Shift+Enter 换行',
     signInToSearch: '登录后即可使用 Agent 找人',
     sending: '检索中',
     send: '发送',
@@ -275,6 +275,8 @@ export const zhMessages = {
     purchaseSplitHint: '解锁后邀请人 / 链路好友 / 对方将按规则分成',
     publicDiscoverableNote: '公开账户：登录后可解锁为直接好友。',
     publicPurchaseHint: '公开账户：解锁后将与你成为直接好友（无中间引荐链）。',
+    publicGraphKicker: '公开账户 · 解锁后成为直接好友',
+    cannotAfford: (need: string) => `E-Coin 余额不足，还差 ${need}`,
     close: '关闭',
   },
   relationGraph: {

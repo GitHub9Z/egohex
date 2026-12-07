@@ -287,7 +287,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
                     onClick={() => onActivePeerChange(t.peerId)}
                   >
                     <span className="dm-inbox__avatar-wrap">
-                      <AvatarImage src={t.image} alt="" className="dm-inbox__avatar" />
+                      <AvatarImage src={t.image} name={t.name} alt="" className="dm-inbox__avatar" />
                       {t.unreadCount > 0 ? <span className="dm-inbox__dot" aria-hidden /> : null}
                     </span>
                     <span className="dm-inbox__row-body">
@@ -339,7 +339,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
                 <h2 className="h5-stack-nav-title dm-chat__head-title">{peerName}</h2>
               ) : (
                 <>
-                  <AvatarImage src={peerImage} alt="" className="dm-chat__head-avatar" />
+                  <AvatarImage src={peerImage} name={peerName} alt="" className="dm-chat__head-avatar" />
                   <span className="dm-chat__head-text">
                     <span className="dm-chat__head-name">{peerName}</span>
                     {peerRole ? <span className="dm-chat__head-role">{peerRole}</span> : null}

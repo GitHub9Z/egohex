@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { randomSphereLayout } from '@/lib/sphereLayout'
+import {
+  SPHERE_AVATAR_SIZE as AVATAR_SIZE,
+  SPHERE_HEMISPHERE_FADE as HEMISPHERE_FADE,
+  SPHERE_RADIUS,
+  round2,
+  sphereFitScale,
+} from '@/lib/sphereGeometry'
 import './HomeSkeletons.css'
 
-const SPHERE_RADIUS = 128
-const AVATAR_SIZE = 24
-const SPHERE_PERSPECTIVE = 1000
-const PERSPECTIVE_PAD = (SPHERE_PERSPECTIVE / (SPHERE_PERSPECTIVE - SPHERE_RADIUS)) * 1.1
-const DESIGN_SPAN = (SPHERE_RADIUS * 2 + AVATAR_SIZE) * PERSPECTIVE_PAD
-const HEMISPHERE_FADE = 28
 const SPHERE_SKEL_SLOTS = 24
 
 function smoothstep(edge0: number, edge1: number, x: number) {
@@ -28,7 +29,7 @@ export function SphereSkeleton() {
       const rect = el.getBoundingClientRect()
       const size = Math.min(rect.width || el.clientWidth, rect.height || el.clientHeight)
       if (size < 8) return
-      setFitScale(Math.min(1, size / DESIGN_SPAN))
+      setFitScale(sphereFitScale(size))
     }
 
     update()
@@ -56,7 +57,14 @@ export function SphereSkeleton() {
         const depthMix = 0.55 + Math.min(1, depth / radius) * 0.45
         const opacity = hemisphere * depthMix
         const scale = (0.82 + Math.min(1, depth / radius) * 0.22) * (0.35 + 0.65 * hemisphere)
-        return { slot, x, y, z, scale, opacity }
+        return {
+          slot,
+          x: round2(x),
+          y: round2(y),
+          z: round2(z),
+          scale: round2(scale),
+          opacity: round2(opacity),
+        }
       })
       .filter((d) => d.opacity > 0.08)
       .sort((a, b) => a.z - b.z)
@@ -67,7 +75,7 @@ export function SphereSkeleton() {
       <div className="sphere-skel-world">
         <div
           className="sphere-skel-assembly"
-          style={fitScale < 0.999 ? { transform: `scale(${fitScale})` } : undefined}
+          style={Math.abs(fitScale - 1) > 0.001 ? { transform: `scale(${fitScale})` } : undefined}
         >
           {dots.map((pt) => (
             <Skeleton

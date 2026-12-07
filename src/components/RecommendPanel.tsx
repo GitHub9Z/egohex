@@ -77,6 +77,7 @@ export function RecommendPanel({
             >
               <AvatarImage
                 src={item.person.image}
+                name={item.person.name}
                 alt={item.person.name}
                 className="recommend-panel__avatar"
               />
