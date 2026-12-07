@@ -212,7 +212,7 @@ body {
   }
 
   .app-center {
-    --sphere-cap: min(32dvh, 17.5rem);
+    --sphere-cap: min(44dvh, 22rem);
     padding-top: clamp(2.5rem, 7vh, 3.75rem);
   }
 
@@ -249,8 +249,6 @@ body {
   }
 
   .app-sphere-slot .sphere-stage {
-    width: min(100%, var(--sphere-cap), 17.5rem);
-    max-height: var(--sphere-cap);
     min-width: 8.5rem;
     min-height: 8.5rem;
   }
@@ -264,12 +262,8 @@ body {
 
 @media (max-height: 640px) and (max-width: 480px) {
   .app-center {
-    --sphere-cap: min(28dvh, 14rem);
+    --sphere-cap: min(34dvh, 16rem);
     padding-top: 2.35rem;
-  }
-
-  .app-sphere-slot .sphere-stage {
-    width: min(100%, var(--sphere-cap), 14rem);
   }
 
   .egohex-slogan {
@@ -298,13 +292,8 @@ body {
 
 @media (orientation: landscape) and (max-height: 480px) {
   .app-center {
-    --sphere-cap: min(38dvh, 11rem);
+    --sphere-cap: min(38dvh, 42vw, 11rem);
     padding-top: 2rem;
-  }
-
-  .app-sphere-slot .sphere-stage {
-    width: min(var(--sphere-cap), 42vw, 11rem);
-    max-height: var(--sphere-cap);
   }
 
   .egohex-slogan {

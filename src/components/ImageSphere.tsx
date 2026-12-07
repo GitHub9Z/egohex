@@ -9,6 +9,13 @@ import { canOfferNetworkPurchase } from '@/lib/networkPurchaseUi'
 import type { Person } from '../types/person'
 import { projectSphereTiles } from '../lib/sphereProjection'
 import { randomSphereLayout } from '../lib/sphereLayout'
+import {
+  SPHERE_AVATAR_SIZE as AVATAR_SIZE,
+  SPHERE_HEMISPHERE_FADE as HEMISPHERE_FADE,
+  SPHERE_PERSPECTIVE,
+  SPHERE_RADIUS,
+  sphereFitScale,
+} from '../lib/sphereGeometry'
 import { withPersonValue } from '../lib/personValue'
 import { AvatarImage } from './AvatarImage'
 import { PersonSpotlightCard } from './PersonSpotlightCard'
@@ -33,18 +40,12 @@ type ImageSphereProps = {
   onRequireAuth?: () => void
 }
 
-const SPHERE_SLOTS = 72
-const SPHERE_SLOTS_H5 = 44
-const SPHERE_RADIUS = 128
-const AVATAR_SIZE = 24
-const SPHERE_PERSPECTIVE = 1000
-/** Near-face foreshortening from perspective + small hover buffer */
-const PERSPECTIVE_PAD =
-  (SPHERE_PERSPECTIVE / (SPHERE_PERSPECTIVE - SPHERE_RADIUS)) * 1.1
-/** Design canvas so tiles stay inside the stage (radius + avatar + perspective spill) */
-const DESIGN_SPAN = (SPHERE_RADIUS * 2 + AVATAR_SIZE) * PERSPECTIVE_PAD
-/** z 从 0 跨过赤道时的淡入淡出宽度 */
-const HEMISPHERE_FADE = 28
+const SPHERE_SLOTS = 48
+const SPHERE_SLOTS_H5 = 32
+/** 位移小于该值的按下-抬起视为点击，否则视为拖动旋转 */
+const TAP_SLOP_PX = 6
+/** 背面半透明的头像不响应点击，避免点到被前排遮住的人 */
+const TAP_MIN_OPACITY = 0.45
 
 export function ImageSphere({
   people,
@@ -68,7 +69,10 @@ export function ImageSphere({
   const velX = useRef(0)
   const velY = useRef(0)
   const dragging = useRef(false)
+  /** 鼠标停在球上时暂停自转，否则头像会从指针下溜走，点不准 */
+  const hovering = useRef(false)
   const lastPos = useRef({ x: 0, y: 0 })
+  const downPos = useRef<{ x: number; y: number } | null>(null)
   const raf = useRef(0)
   const startLoopRef = useRef<() => void>(() => {})
 
@@ -99,7 +103,7 @@ export function ImageSphere({
       const height = rect.height || el.clientHeight
       const size = Math.min(width, height)
       if (size < 8) return
-      setFitScale(Math.min(1, size / DESIGN_SPAN))
+      setFitScale(sphereFitScale(size))
     }
 
     update()
@@ -189,6 +193,7 @@ export function ImageSphere({
             velX.current = Math.sin(now / 900) * 0.004
           } else if (
             autoRotate &&
+            !hovering.current &&
             Math.abs(velX.current) < 0.02 &&
             Math.abs(velY.current) < 0.02
           ) {
@@ -237,9 +242,21 @@ export function ImageSphere({
     setSphereDragging(true)
     startLoopRef.current()
     lastPos.current = { x: e.clientX, y: e.clientY }
+    downPos.current = { x: e.clientX, y: e.clientY }
     velX.current = 0
     velY.current = 0
     containerRef.current?.setPointerCapture(e.pointerId)
+  }
+
+  /** 舞台持有 pointer capture，事件目标恒为舞台，按坐标找最上层的可见头像 */
+  const personAtPoint = (x: number, y: number): Person | null => {
+    for (const el of document.elementsFromPoint(x, y)) {
+      if (!(el instanceof HTMLElement) || !el.classList.contains('sphere-tile')) continue
+      if (Number(el.style.opacity || 1) < TAP_MIN_OPACITY) continue
+      const slot = Number(el.dataset.slot)
+      return itemsRef.current.find((it) => it.slot === slot)?.person ?? null
+    }
+    return null
   }
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -256,10 +273,20 @@ export function ImageSphere({
     paintTiles()
   }
 
-  const onPointerUp = () => {
+  const onPointerUp = (e: React.PointerEvent) => {
     dragging.current = false
     setSphereDragging(false)
     paintTiles()
+    const start = downPos.current
+    downPos.current = null
+    if (e.type !== 'pointerup' || !start) return
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > TAP_SLOP_PX) return
+    const hit = personAtPoint(e.clientX, e.clientY)
+    if (hit) {
+      velX.current = 0
+      velY.current = 0
+      setSelected(resolvePerson(hit))
+    }
   }
 
   return (
@@ -283,11 +310,19 @@ export function ImageSphere({
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
+          onPointerEnter={(e) => {
+            if (e.pointerType === 'mouse') hovering.current = true
+          }}
+          onPointerLeave={(e) => {
+            if (e.pointerType !== 'mouse') return
+            hovering.current = false
+            startLoopRef.current()
+          }}
         >
         <div className="sphere-world" style={{ perspective: SPHERE_PERSPECTIVE }}>
           <div
             className="sphere-assembly"
-            style={fitScale < 0.999 ? { transform: `scale(${fitScale})` } : undefined}
+            style={Math.abs(fitScale - 1) > 0.001 ? { transform: `scale(${fitScale})` } : undefined}
           >
             {items.map((pt) => (
               <div
@@ -295,6 +330,8 @@ export function ImageSphere({
                 className="sphere-tile"
                 role="presentation"
                 aria-hidden
+                data-slot={pt.slot}
+                title={pt.person.name}
                 ref={(el) => {
                   if (el) tileRefs.current.set(pt.slot, el)
                   else tileRefs.current.delete(pt.slot)

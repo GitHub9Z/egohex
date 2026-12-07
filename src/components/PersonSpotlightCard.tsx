@@ -91,6 +91,9 @@ export function PersonSpotlightCard({
   )
 
   const showDm = dmAvailable || purchase?.completed
+  const offerPurchase = Boolean(purchase?.offer && !purchase.completed)
+  const formatCoin = (n: number) =>
+    new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US').format(Math.max(0, n))
 
   const [celebrateKey, setCelebrateKey] = useState(0)
   const [shareNote, setShareNote] = useState<string | null>(null)
@@ -173,6 +176,40 @@ export function PersonSpotlightCard({
         </section>
       ) : null}
 
+      <section className="person-card__body">
+        <p className="person-card__bio">{enriched.bio}</p>
+        <UserCardTagGroups
+          groups={tagGroups}
+          tagMeta={tagMeta}
+          className="person-card__tag-groups"
+        />
+        <p className="person-card__scene">{display.scene}</p>
+      </section>
+
+      {showGraph && pathNames ? (
+        <section className="person-card__graph" aria-label={m.personCard.graphAria}>
+          <RelationPathGraph
+            pathNames={pathNames}
+            degree={degree <= 3 ? degree : 2}
+            revealed={graphRevealed}
+            targetImage={enriched.image}
+            kicker={isPublicOnly && !isDirectPeer && !purchase?.completed ? m.personCard.publicGraphKicker : undefined}
+          />
+          {purchase?.offer && purchase.quote ? (
+            <p className="person-card__purchase-hint">{m.personCard.purchaseSplitHint}</p>
+          ) : null}
+        </section>
+      ) : isPublicOnly && purchase?.needLogin ? (
+        <p className="person-card__degree-only">{m.personCard.publicDiscoverableNote}</p>
+      ) : isPublicOnly && purchase?.offer && !purchase.completed ? (
+        <p className="person-card__degree-only">{m.personCard.publicPurchaseHint}</p>
+      ) : isDirectPeer ? (
+        <p className="person-card__degree-only">{m.personCard.firstDegreeNote}</p>
+      ) : enriched.degree != null ? (
+        <p className="person-card__degree-only">{m.personCard.degreeRelation(enriched.degree)}</p>
+      ) : null}
+
+      {/* 身价是辅助信息，放在「是谁、为什么匹配、怎么认识」之后 */}
       {value ? (
         <section
           className={`person-card__value ${valuePanelClassName(person.valuePanelStyle)}`}
@@ -191,38 +228,6 @@ export function PersonSpotlightCard({
             </span>
           </div>
         </section>
-      ) : null}
-
-      <section className="person-card__body">
-        <p className="person-card__bio">{enriched.bio}</p>
-        <UserCardTagGroups
-          groups={tagGroups}
-          tagMeta={tagMeta}
-          className="person-card__tag-groups"
-        />
-        <p className="person-card__scene">{display.scene}</p>
-      </section>
-
-      {showGraph && pathNames ? (
-        <section className="person-card__graph" aria-label={m.personCard.graphAria}>
-          <RelationPathGraph
-            pathNames={pathNames}
-            degree={degree <= 3 ? degree : 2}
-            revealed={graphRevealed}
-            targetImage={enriched.image}
-          />
-          {purchase?.offer && purchase.quote ? (
-            <p className="person-card__purchase-hint">{m.personCard.purchaseSplitHint}</p>
-          ) : null}
-        </section>
-      ) : isPublicOnly && purchase?.needLogin ? (
-        <p className="person-card__degree-only">{m.personCard.publicDiscoverableNote}</p>
-      ) : isPublicOnly && purchase?.offer && !purchase.completed ? (
-        <p className="person-card__degree-only">{m.personCard.publicPurchaseHint}</p>
-      ) : isDirectPeer ? (
-        <p className="person-card__degree-only">{m.personCard.firstDegreeNote}</p>
-      ) : enriched.degree != null ? (
-        <p className="person-card__degree-only">{m.personCard.degreeRelation(enriched.degree)}</p>
       ) : null}
 
       {purchase?.error ? (
@@ -292,12 +297,16 @@ export function PersonSpotlightCard({
 
       <footer className="person-card__footer">
         {showDm && onOpenDm ? (
-          <button type="button" className="person-card__cta" onClick={onOpenDm}>
+          <button
+            type="button"
+            className={`person-card__cta${offerPurchase ? ' person-card__cta--secondary' : ''}`}
+            onClick={onOpenDm}
+          >
             {m.personCard.sendMessage}
           </button>
         ) : null}
 
-        {purchase?.offer && !purchase.completed ? (
+        {offerPurchase && purchase ? (
           purchase.needLogin ? (
             <button type="button" className="person-card__cta" onClick={() => purchase.onNeedLogin?.()}>
               {m.personCard.purchaseNeedLogin}
@@ -305,18 +314,25 @@ export function PersonSpotlightCard({
           ) : purchase.loading && !purchase.quote ? (
             <Skeleton className="person-card__cta-skel" aria-hidden />
           ) : purchase.quote ? (
-            <button
-              type="button"
-              className="person-card__cta"
-              disabled={purchase.paying || !purchase.quote.canAfford}
-              onClick={() => setSpendConfirmOpen(true)}
-            >
-              {purchase.paying
-                ? m.personCard.purchasePaying
-                : m.personCard.purchasePay(
-                    `${new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US').format(purchase.quote.price)} E-Coin`,
+            <>
+              <button
+                type="button"
+                className="person-card__cta"
+                disabled={purchase.paying || !purchase.quote.canAfford}
+                onClick={() => setSpendConfirmOpen(true)}
+              >
+                {purchase.paying
+                  ? m.personCard.purchasePaying
+                  : m.personCard.purchasePay(`${formatCoin(purchase.quote.price)} E-Coin`)}
+              </button>
+              {!purchase.quote.canAfford ? (
+                <p className="person-card__cta-note">
+                  {m.personCard.cannotAfford(
+                    `${formatCoin(purchase.quote.price - purchase.quote.buyerBalance)} E-Coin`,
                   )}
-            </button>
+                </p>
+              ) : null}
+            </>
           ) : null
         ) : null}
       </footer>

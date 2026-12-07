@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { CreditCard, LogOut, MessageSquare, Settings, Users } from 'lucide-react'
+import { ChevronDown, CreditCard, LogOut, MessageSquare, Settings, Users } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { fetchEcoinBalance } from '@/api/networkPurchase'
+import { AvatarImage } from '@/components/AvatarImage'
 import { ECoinDisplay } from '@/components/ECoinDisplay'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { buildUserCardView, loadUserCardAsync } from '@/lib/userCard'
+import { buildUserCardView, defaultAvatarForUser, loadUserCardAsync } from '@/lib/userCard'
 import type { HubTab } from '@/types/profileHub'
 import './AccountMenu.css'
 import '@/styles/ecoin.css'
@@ -17,6 +18,7 @@ type AccountMenuProps = {
 }
 
 type MenuSnapshot = {
+  image?: string
   role: string
   totalValue: number
   isPublicAccount: boolean
@@ -40,6 +42,7 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
   const [hoverCapable, setHoverCapable] = useState(false)
   const [balance, setBalance] = useState<number | null>(null)
   const [snapshot, setSnapshot] = useState<MenuSnapshot | null>(null)
+  const [triggerImage, setTriggerImage] = useState<{ userId: string; src: string } | null>(null)
   const [panelLoading, setPanelLoading] = useState(false)
 
   useEffect(() => {
@@ -63,6 +66,20 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [menuOpen, hoverCapable])
 
+  // 入口头像在菜单打开前就要显示，登录后先单独取一次名片头像
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+    void loadUserCardAsync(user, locale)
+      .then((card) => {
+        if (!cancelled) setTriggerImage({ userId: user.id, src: card.image })
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [user, locale])
+
   useEffect(() => {
     if (!menuOpen || !user) return
     let cancelled = false
@@ -78,6 +95,7 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
         if (card) {
           const view = buildUserCardView(user, card, locale)
           setSnapshot({
+            image: view.image,
             role: view.role,
             totalValue: view.value.totalValue,
             isPublicAccount: Boolean(view.isPublicAccount),
@@ -136,9 +154,20 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
           className="account-menu__trigger"
           aria-expanded={menuOpen}
           aria-haspopup="menu"
-          onClick={() => setMenuOpen((v) => !v)}
+          // 悬停设备上 mouseenter 已经展开，点击再切换会立刻收起
+          onClick={() => setMenuOpen((v) => (hoverCapable ? true : !v))}
         >
-          {user.displayName}
+          <AvatarImage
+            src={
+              snapshot?.image ||
+              (triggerImage?.userId === user.id ? triggerImage.src : '') ||
+              defaultAvatarForUser(user.id, user.displayName)
+            }
+            alt=""
+            className="account-menu__trigger-avatar"
+          />
+          <span className="account-menu__trigger-name">{user.displayName}</span>
+          <ChevronDown className="account-menu__trigger-chevron" size={14} strokeWidth={2} aria-hidden />
         </button>
         {menuOpen ? (
           <div className="account-menu__popover" role="menu">

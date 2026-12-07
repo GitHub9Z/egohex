@@ -9,6 +9,8 @@ type RelationPathGraphProps = {
   degree: 1 | 2 | 3
   revealed: boolean
   targetImage?: string
+  /** 覆盖顶部的关系说明；公开账户报价路径是「你 → 对方」，按度数会被误写成直接好友 */
+  kicker?: string
 }
 
 const SELF_LABELS = new Set(['你', 'You'])
@@ -17,10 +19,11 @@ function isSelf(name: string) {
   return SELF_LABELS.has(name)
 }
 
+/** 中间节点没有头像数据，用与服务端默认头像同一套 DiceBear 7.x 线稿 SVG */
 function imageForNode(name: string, targetImage?: string, isTarget?: boolean): string | null {
   if (isSelf(name)) return null
   if (isTarget && targetImage) return targetImage
-  return `https://api.dicebear.com/9.x/notionists/png?seed=${encodeURIComponent(name)}&size=96&backgroundColor=f5f5f7`
+  return `https://api.dicebear.com/7.x/notionists/svg?seed=${encodeURIComponent(name)}&backgroundColor=f4f4f5`
 }
 
 function PathLink({ dim }: { dim?: boolean }) {
@@ -38,6 +41,7 @@ export function RelationPathGraph({
   degree,
   revealed,
   targetImage,
+  kicker,
 }: RelationPathGraphProps) {
   const { m } = useLocale()
   const self = m.relationGraph.you
@@ -56,7 +60,7 @@ export function RelationPathGraph({
       }
     >
       <p className="relation-path-graph__kicker">
-        {m.relationGraph.degree(degree)}
+        {kicker ?? m.relationGraph.degree(degree)}
         {!revealed && degree >= 2 ? (
           <span className="relation-path-graph__kicker-hint">{m.relationGraph.hiddenHint}</span>
         ) : null}

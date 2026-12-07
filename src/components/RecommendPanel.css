@@ -27,13 +27,12 @@
 .recommend-panel__shuffle {
   flex-shrink: 0;
   margin: 0;
-  padding: 0.15rem 0.25rem;
+  padding: 0.2rem 0.4rem;
   border: none;
   background: transparent;
   font-size: var(--eh-text-xs);
-  color: var(--text-muted);
+  color: var(--text-secondary);
   cursor: pointer;
-  letter-spacing: -0.01em;
 }
 
 .recommend-panel__shuffle:hover {
@@ -55,17 +54,23 @@
 
 .recommend-panel__tab {
   flex-shrink: 0;
-  padding: 0.1rem 0.35rem;
+  padding: 0.2rem 0.7rem;
   border: none;
-  border-radius: 0;
+  border-radius: var(--eh-radius-pill);
   font-size: var(--eh-text-xs);
   color: var(--text-muted);
   background: transparent;
   cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.recommend-panel__tab:hover {
+  color: var(--text-primary);
 }
 
 .recommend-panel__tab.is-active {
-  color: var(--text-secondary);
+  color: #ffffff;
+  background: var(--text-primary);
   font-weight: 500;
 }
 
@@ -151,14 +156,18 @@
   flex-direction: row;
   align-items: stretch;
   gap: 0.5rem;
-  margin: 0;
-  padding: 0 0.15rem 0.05rem;
+  margin: 0 -0.15rem;
+  /* 上下留白给卡片阴影，避免被 overflow 裁掉 */
+  padding: 0.2rem 2rem 0.45rem 0.15rem;
   list-style: none;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
+  /* 右缘渐隐，提示还能横向滑动，避免卡片被硬切 */
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
 }
 
 .recommend-panel--strip .recommend-panel__list::-webkit-scrollbar {
@@ -179,17 +188,19 @@
   min-width: 8.25rem;
   max-width: 10.5rem;
   min-height: 0;
-  padding: 0.4rem 0.55rem 0.4rem 0.4rem;
-  border: none;
-  border-radius: 0.75rem;
-  background: rgba(15, 15, 15, 0.03);
+  padding: 0.45rem 0.65rem 0.45rem 0.45rem;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: var(--eh-radius-md);
+  background: var(--surface);
+  box-shadow: var(--eh-shadow-sm);
   cursor: pointer;
   text-align: left;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 .recommend-panel--strip .recommend-panel__card:hover {
-  background: rgba(15, 15, 15, 0.06);
+  border-color: rgba(0, 0, 0, 0.12);
+  box-shadow: var(--eh-shadow-md);
   transform: translateY(-1px);
 }
 
@@ -199,7 +210,7 @@
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
-  background: #f4f4f5;
+  background: var(--surface-subtle);
 }
 
 .recommend-panel--strip .recommend-panel__body {
@@ -211,10 +222,9 @@
 }
 
 .recommend-panel--strip .recommend-panel__name {
-  font-size: var(--eh-text-xs);
-  font-weight: 500;
-  color: var(--text-secondary);
-  letter-spacing: -0.02em;
+  font-size: var(--eh-text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
   line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;

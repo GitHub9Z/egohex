@@ -128,11 +128,11 @@
   z-index: 1;
   flex: 0 0 auto;
   box-sizing: border-box;
-  width: min(100%, 28rem);
-  max-width: min(100%, 40dvh, 28rem);
+  width: min(100%, 34rem);
+  max-width: min(100%, 54dvh, 34rem);
   aspect-ratio: 1;
   height: auto;
-  max-height: min(40dvh, 28rem);
+  max-height: min(54dvh, 34rem);
   min-width: 9rem;
   min-height: 9rem;
   position: relative;
@@ -171,14 +171,20 @@
   border-radius: 50%;
   overflow: hidden;
   background: #ffffff;
-  pointer-events: none;
-  cursor: inherit;
+  /* 需要参与 elementsFromPoint 命中；按下事件仍冒泡到舞台处理拖动 */
+  pointer-events: auto;
+  cursor: pointer;
   box-shadow: none;
-  transition: opacity 0.22s ease-out;
+  transition: opacity 0.22s ease-out, box-shadow 0.15s ease;
   transform-style: preserve-3d;
 }
 
+.sphere-stage:not(.sphere-stage--dragging) .sphere-tile:hover {
+  box-shadow: 0 0 0 2px var(--eh-brand);
+}
+
 .sphere-stage--dragging .sphere-tile {
+  cursor: grabbing;
   will-change: transform, opacity;
 }
 
@@ -193,7 +199,6 @@
   object-fit: cover;
   display: block;
   pointer-events: none;
-  filter: grayscale(0.15);
 }
 
 .spotlight-backdrop {
