@@ -1,0 +1,35 @@
+src/i18n/messages/zh.ts
+  s_d8fcfc25bc7776::t_7203bde4b78760 88,91-93,98-100,104-114
+src/components/PhoneAuthPanel.css
+  s_d8fcfc25bc7776::t_a672ab5f0868ab 158-163,165-166
+  s_d8fcfc25bc7776::t_950d064f0e54c4 210-272,281-289
+  s_d8fcfc25bc7776::t_9625ad4d2878b7 141-143,145-149,153-154
+  s_d8fcfc25bc7776::t_ca2577780c6fea 273-280
+src/components/invite/InviteJoinPage.css
+  s_d8fcfc25bc7776::t_950d064f0e54c4 136-139
+src/i18n/messages/en.ts
+  s_d8fcfc25bc7776::t_7203bde4b78760 88,91-93,98-100,104-114
+src/components/PhoneAuthPanel.tsx
+  s_d8fcfc25bc7776::t_a672ab5f0868ab 284-303
+  s_d8fcfc25bc7776::t_d700b910e24928 2,11,31-34,45-47,57-59,62,65-80,83-85,89,91,94,101-103,114,142-146,155,182,184,190,192,194-200,202,204-205,207-211,215-258,261-283,304,311
+src/components/invite/InviteJoinPage.tsx
+  s_d8fcfc25bc7776::t_b74459c9bbfbf1 5,230-238,274-284
+src/components/SmsCodeField.tsx
+  s_d8fcfc25bc7776::t_b74459c9bbfbf1 4,63,70,73-82,85-89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "58a865b94de747cc76acce29ae50043a4fb29378",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
