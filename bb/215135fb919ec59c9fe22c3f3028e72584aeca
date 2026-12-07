@@ -1,0 +1,123 @@
+src/components/PersonSpotlightCard.tsx
+  s_d8fcfc25bc7776::t_887ad512d26778 141
+  s_d8fcfc25bc7776::t_50c49240fe6dd1 196
+  s_d8fcfc25bc7776::t_bfa26f1a4c2498 94-96
+  s_d8fcfc25bc7776::t_b66f1a93c51dd8 212-232
+  s_d8fcfc25bc7776::t_c2eb2aef4e0d6a 300-304,309,317-331,333-335
+src/i18n/valuePanelStyleLabels.ts
+  s_d8fcfc25bc7776::t_c5ef54888d590e 6-7,13-15
+app/globals.css
+  s_d8fcfc25bc7776::t_fa06bea0ef1bf5 13-15,26-30,32-33,37-51
+  s_d8fcfc25bc7776::t_9a031dfedf8510 110
+src/components/UserCardTagGroups.tsx
+  s_d8fcfc25bc7776::t_d8159ef5d810fa 84-85,96-103
+src/components/RecommendPanel.tsx
+  s_d8fcfc25bc7776::t_887ad512d26778 80
+src/components/RelationPathGraph.css
+  s_d8fcfc25bc7776::t_51f4436b258ec3 23-24
+src/components/UserProfileHub.tsx
+  s_d8fcfc25bc7776::t_887ad512d26778 520,758
+src/components/AccountMenu.tsx
+  s_d8fcfc25bc7776::t_8ff9b49afa9e51 2,6
+  s_d8fcfc25bc7776::t_21b54ea85e41b7 142-143,145-152
+  s_d8fcfc25bc7776::t_8000445d347af1 83
+  s_d8fcfc25bc7776::t_6e512efd22cfa3 21
+src/styles/value-panel-themes.css
+  s_d8fcfc25bc7776::t_a98f6b5eb8c7b2 1,36-50,53-68
+src/components/AgentInput.tsx
+  s_d8fcfc25bc7776::t_3235ccda88ab7d 224-246,251-254
+  s_d8fcfc25bc7776::t_918f8bf9937e82 181
+  s_d8fcfc25bc7776::t_a4c6421e5eba89 213
+  s_d8fcfc25bc7776::t_a22941ffb190fa 149-150,152
+src/components/home/HomeSkeletons.tsx
+  s_d8fcfc25bc7776::t_2c18ec96284316 78
+  s_d8fcfc25bc7776::t_f3801e1240dc20 60-67
+  s_d8fcfc25bc7776::t_1ebfeb37e72963 32
+  s_d8fcfc25bc7776::t_7ac3fca6b7eadf 4-10
+src/components/RelationPathGraph.tsx
+  s_d8fcfc25bc7776::t_154984b5aded3e 12-13
+  s_d8fcfc25bc7776::t_887ad512d26778 22,26,90-91
+  s_d8fcfc25bc7776::t_fda66dfd32c9b3 63
+  s_d8fcfc25bc7776::t_25050e37f94cc1 44
+  s_d8fcfc25bc7776::t_6cac685fed5643 93
+src/components/AvatarImage.tsx
+  s_d8fcfc25bc7776::t_1181644bb402c3 5,9-10,13-24,27-28,31-33,45
+src/components/PersonSpotlightCard.css
+  s_d8fcfc25bc7776::t_3f7906c1a89c9d 38-40,351,354,356-358,364-373,378-379,383-388
+  s_d8fcfc25bc7776::t_0834a6e74606d5 201-202
+  s_d8fcfc25bc7776::t_a0d09ef2a134e6 67
+  s_d8fcfc25bc7776::t_f9ae2a5f8cea3a 328-342
+  s_d8fcfc25bc7776::t_af172ccbbf89d4 134,140-143
+src/components/RecommendPanel.css
+  s_d8fcfc25bc7776::t_f391e81669836a 159-161
+  s_d8fcfc25bc7776::t_d09011db2617ff 225-227
+  s_d8fcfc25bc7776::t_6cc8e933e53aa8 30,34
+  s_d8fcfc25bc7776::t_845b84ba47665e 191-195,198,202-203,213
+  s_d8fcfc25bc7776::t_6fc1ef73b76014 57,59,64-68,72-73
+  s_d8fcfc25bc7776::t_c54b589e783ed8 168-170
+app/h5.css
+  s_d8fcfc25bc7776::t_91518dce3c977b 265
+  s_d8fcfc25bc7776::t_78751d8c8b0724 215
+  s_d8fcfc25bc7776::t_f8258cb64f9fae 295
+src/types/valuePanelStyle.ts
+  s_d8fcfc25bc7776::t_094cdafaa2c382 1-2,6-26,32,39
+src/components/ImageSphere.css
+  s_d8fcfc25bc7776::t_79a33e8d5f2c2b 131-132,135
+  s_d8fcfc25bc7776::t_591b6f72b2f609 170,173-178,182-187
+src/i18n/messages/zh.ts
+  s_d8fcfc25bc7776::t_cb3848760426ad 30
+  s_d8fcfc25bc7776::t_cc2ce07223754c 278-279
+src/components/SearchResultsPage.tsx
+  s_d8fcfc25bc7776::t_887ad512d26778 172
+src/i18n/messages/en.ts
+  s_d8fcfc25bc7776::t_073e1a7d94daf8 30
+  s_d8fcfc25bc7776::t_511f54e2727532 280-281
+src/lib/sphereGeometry.ts
+  s_d8fcfc25bc7776::t_3bc3ff53444789 1-2,4,10-22
+  s_d8fcfc25bc7776::t_f60d7df4a844b1 3,5-9
+src/styles/value-panel.css
+  s_d8fcfc25bc7776::t_e780d6bdcfb16f 51
+src/lib/avatarInitials.ts
+  s_d8fcfc25bc7776::t_aefdf6a68d3c81 1-50
+src/components/messages/DmPanel.tsx
+  s_d8fcfc25bc7776::t_887ad512d26778 290,342
+src/components/ImageSphere.tsx
+  s_d8fcfc25bc7776::t_f7febfce0a5113 276,280-289
+  s_d8fcfc25bc7776::t_9edddb7053f10a 72-73
+  s_d8fcfc25bc7776::t_8da48536cab609 196
+  s_d8fcfc25bc7776::t_8a6fb9c64aeab0 12-18
+  s_d8fcfc25bc7776::t_f18c55959ec5b8 346
+  s_d8fcfc25bc7776::t_b5276ac5c35787 325,333-334
+  s_d8fcfc25bc7776::t_8a900e38bd4b80 43-44
+  s_d8fcfc25bc7776::t_bdbd257918b78b 75
+  s_d8fcfc25bc7776::t_fb9197824a1c29 106
+  s_d8fcfc25bc7776::t_d158942f15d6b4 245,251-259
+  s_d8fcfc25bc7776::t_d48b348da96af2 313-320
+  s_d8fcfc25bc7776::t_c807f87b8bc08a 45-48
+src/components/AccountMenu.css
+  s_d8fcfc25bc7776::t_a3dad5eb1685bb 34,36-37,50-91
+components.json
+  s_d8fcfc25bc7776::t_8cc495df5d5f4a 8
+src/App.css
+  s_d8fcfc25bc7776::t_0b783224dea4d9 18
+  s_d8fcfc25bc7776::t_4719d314440feb 37
+  s_d8fcfc25bc7776::t_f0363200005608 43-44,55,59,62-66
+  s_d8fcfc25bc7776::t_0a2659f5385fca 114
+  s_d8fcfc25bc7776::t_ff503c85d994d1 29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "bb215135fb919ec59c9fe22c3f3028e72584aeca",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "kr-claude-opus-5.5"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
