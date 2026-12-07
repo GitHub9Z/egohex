@@ -1,5 +1,6 @@
 import type { PhoneAuthMode, PhoneAuthResult, UserProfile } from '@/types/auth'
 import { loadStoredToken } from '@/lib/authStorage'
+import { api, ApiError } from './http'
 
 async function parseError(res: Response) {
   const body = (await res.json().catch(() => ({}))) as { error?: string }
@@ -12,28 +13,28 @@ function authHeaders(): HeadersInit {
 }
 
 export async function fetchPhoneAuthMode(phone: string): Promise<PhoneAuthMode> {
-  const res = await fetch('/api/auth/phone/status', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ phone }),
-  })
-  if (!res.ok) await parseError(res)
-  const data = (await res.json()) as { mode: PhoneAuthMode }
+  const data = await api<{ mode: PhoneAuthMode }>('/api/auth/phone/status', { body: { phone } })
   return data.mode
+}
+
+/** 开发环境（AUTH_SHOW_SMS_CODE）会返回 mockCode，便于本地走通注册 */
+export async function sendSmsCode(phone: string): Promise<{ ttl: number; mockCode?: string }> {
+  return api<{ ttl: number; mockCode?: string }>('/api/auth/sms/send', { body: { phone } })
 }
 
 export async function loginWithPhonePassword(
   phone: string,
   password: string,
   displayName?: string,
+  code?: string,
 ): Promise<PhoneAuthResult> {
-  const res = await fetch('/api/auth/password', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ phone, password, displayName }),
+  return api<PhoneAuthResult>('/api/auth/password', {
+    body: { phone, password, displayName, ...(code ? { code } : {}) },
   })
-  if (!res.ok) await parseError(res)
-  return (await res.json()) as PhoneAuthResult
+}
+
+export function isCodeRequiredError(e: unknown): boolean {
+  return e instanceof ApiError && Boolean(e.data.codeRequired)
 }
 
 export async function fetchMe(): Promise<UserProfile> {

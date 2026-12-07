@@ -158,3 +158,40 @@
   color: var(--text-muted);
   cursor: pointer;
 }
+.sms-code-field {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.sms-code-field input {
+  flex: 1;
+  min-width: 0;
+}
+
+.sms-code-field__send {
+  flex-shrink: 0;
+  padding: 0 0.85rem;
+  border: 1px solid rgba(15, 15, 15, 0.12);
+  border-radius: 0.65rem;
+  font-size: var(--eh-text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  background: #ffffff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sms-code-field__send:disabled {
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+.sms-code-field__note {
+  font-size: var(--eh-text-xs);
+  color: var(--text-secondary);
+}
+
+.sms-code-field__note--error {
+  color: #b42318;
+}

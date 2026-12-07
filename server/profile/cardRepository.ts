@@ -1,8 +1,9 @@
 import type { UserTagGroups } from '@/data/presetTags'
 import type { UserTagMeta } from '@/types/tagMeta'
+import type { ProfileExtras } from '@/types/profileExtras'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 
-export type UserCardDoc = {
+export type UserCardDoc = Partial<ProfileExtras> & {
   userId: string
   displayName: string
   role: string

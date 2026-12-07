@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   captureDmDeepLinkFromUrl,
   clearDmDeepLink,
+  consumeAuthRequest,
   consumeMessagesAfterSetup,
   queueMessagesAfterSetup,
   readDmDeepLink,
@@ -28,7 +29,7 @@ import type { HubTab } from './types/profileHub'
 import './App.css'
 
 function App() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const { locale, m } = useLocale()
   const [homePeople, setHomePeople] = useState<Person[]>([])
   const [homeBootstrapping, setHomeBootstrapping] = useState(true)
@@ -46,6 +47,7 @@ function App() {
   const [authOpen, setAuthOpen] = useState(false)
   const [profileSetupRequired, setProfileSetupRequired] = useState(false)
   const [dmPeerId, setDmPeerId] = useState<string | null>(null)
+  const [hubEditing, setHubEditing] = useState(false)
   const hadUserRef = useRef(false)
 
   const overlayOpen =
@@ -69,14 +71,18 @@ function App() {
     captureDmDeepLinkFromUrl()
   }, [])
 
+  // 独立页面跳回首页：?auth=1 打开登录，?hub=xxx 打开「我的身份」对应分页
   useEffect(() => {
+    if (authLoading) return
+    if (!user && consumeAuthRequest()) setAuthOpen(true)
     if (!user) return
     const pending = readDmDeepLink()
     if (!pending) return
     if (pending.peer) setDmPeerId(pending.peer)
-    setProfileHub({ open: true, tab: 'messages' })
+    setHubEditing(Boolean(pending.edit))
+    setProfileHub({ open: true, tab: pending.hub })
     clearDmDeepLink()
-  }, [user])
+  }, [user, authLoading])
 
   useEffect(() => {
     if (user) {
@@ -207,7 +213,12 @@ function App() {
             setProfileHub({ open: true, tab: 'messages' })
           }
         }}
-        onClose={() => setProfileHub((s) => ({ ...s, open: false }))}
+        initialEditing={hubEditing}
+        onClose={() => {
+          setHubEditing(false)
+          setProfileHub((s) => ({ ...s, open: false }))
+        }}
+        onNetworkChanged={refreshHome}
         onSelectPerson={handleRecommendSelect}
         onOpenDm={(peerId) => {
           setDmPeerId(peerId)

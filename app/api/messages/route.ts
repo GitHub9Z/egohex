@@ -1,21 +1,17 @@
 import { NextResponse } from 'next/server'
-import { bearerTokenFromRequest } from '@server/auth/request'
-import { getUserByToken } from '@server/auth/store'
 import { listInboxThreads } from '@server/messages/repository'
+import { listIncomingRequests } from '@server/messages/requests'
 import { toClientDmThread } from '@server/sanitize/clientFacing'
+import { errorResponse, requireUser } from '@server/http'
 
 export const runtime = 'nodejs'
 
 export async function GET(req: Request) {
-  const token = bearerTokenFromRequest(req)
-  const user = token ? await getUserByToken(token) : null
-  if (!user) return NextResponse.json({ error: '未登录' }, { status: 401 })
-
   try {
-    const threads = await listInboxThreads(user.id)
-    return NextResponse.json({ threads: threads.map(toClientDmThread) })
+    const user = await requireUser(req)
+    const [threads, requests] = await Promise.all([listInboxThreads(user.id), listIncomingRequests(user.id)])
+    return NextResponse.json({ threads: threads.map(toClientDmThread), requestCount: requests.length })
   } catch (e) {
-    const message = e instanceof Error ? e.message : '加载私信失败'
-    return NextResponse.json({ error: message }, { status: 500 })
+    return errorResponse(e)
   }
 }

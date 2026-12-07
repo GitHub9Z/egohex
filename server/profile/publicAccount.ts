@@ -1,9 +1,15 @@
 import { randomUUID } from 'node:crypto'
-import { applyWalletDelta, appendPurchaseLedger, getWalletBalance } from '@server/ecoin/wallet'
+import { getDb } from '@server/db/mongo'
+import {
+  applyWalletDelta,
+  appendPurchaseLedger,
+  getWalletBalance,
+  PLATFORM_WALLET_ID,
+} from '@server/ecoin/wallet'
 import { resolvePersonById } from '@server/network/people'
 import { getUserCard, upsertUserCard, type UserCardDoc } from './cardRepository'
 
-export const PLATFORM_USER_ID = '__egohex_platform__'
+export const PLATFORM_USER_ID = PLATFORM_WALLET_ID
 const FEE_MULTIPLIER = 2
 const PLATFORM_SHARE_BPS = 2000
 
@@ -53,22 +59,42 @@ export async function enablePublicAccount(userId: string): Promise<{
   const quote = await quotePublicAccount(userId)
   if (!quote.canAfford) throw new Error('E-Coin 余额不足')
 
+  // 原子扣款在前；再用「尚未公开」作条件翻转状态，并发的第二次请求会落空并退款
   await applyWalletDelta(userId, -quote.fee)
-  await applyWalletDelta(PLATFORM_USER_ID, quote.platformFee)
+  const now = new Date().toISOString()
+  let flipped = false
+  try {
+    const db = await getDb()
+    const res = await db
+      .collection<UserCardDoc>('user_cards')
+      .updateOne(
+        { userId, isPublicAccount: { $ne: true } },
+        { $set: { isPublicAccount: true, publicAccountEnabledAt: now, updatedAt: now } },
+      )
+    flipped = res.matchedCount > 0
+  } catch (e) {
+    await applyWalletDelta(userId, quote.fee)
+    throw e
+  }
+  if (!flipped) {
+    await applyWalletDelta(userId, quote.fee)
+    throw new Error('已是公开账户')
+  }
 
+  await applyWalletDelta(PLATFORM_USER_ID, quote.platformFee)
   const purchaseId = randomUUID()
   await appendPurchaseLedger([
-    { purchaseId, userId, amount: -quote.fee, role: 'buyer' },
-    { purchaseId, userId: PLATFORM_USER_ID, amount: quote.platformFee, role: 'target' },
+    { purchaseId, userId, amount: -quote.fee, role: 'buyer', kind: 'public_account' },
+    {
+      purchaseId,
+      userId: PLATFORM_USER_ID,
+      amount: quote.platformFee,
+      role: 'platform',
+      kind: 'public_account',
+    },
   ])
 
-  const card = await upsertUserCard({
-    ...existing,
-    isPublicAccount: true,
-    publicAccountEnabledAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  })
-
+  const card = (await getUserCard(userId)) ?? { ...existing, isPublicAccount: true }
   const buyerBalance = await getWalletBalance(userId)
   return {
     quote: { ...quote, isPublic: true, buyerBalance, canAfford: buyerBalance >= quote.fee },

@@ -1,0 +1,292 @@
+'use client'
+
+import Link from 'next/link'
+import { useState } from 'react'
+import { Heart, Link2, MessageCircle, MoreHorizontal } from 'lucide-react'
+import { deletePost, endorsePost, setPostLiked, setServiceStatus } from '@/api/social'
+import { AvatarImage } from '@/components/AvatarImage'
+import { useAuth } from '@/context/AuthContext'
+import { useLocale } from '@/context/LocaleContext'
+import { openDmWith } from '@/lib/dmDeepLink'
+import { formatRelative, formatServicePrice } from '@/lib/socialFormat'
+import type { ClientPost } from '@/types/post'
+import { ImageGrid } from './ImageGrid'
+
+type PostCardProps = {
+  post: ClientPost
+  onChange?: (post: ClientPost) => void
+  onDeleted?: (id: string) => void
+  /** 详情页展示全文，不折叠 */
+  full?: boolean
+}
+
+const FOLD_AT = 280
+
+export function PostCard({ post, onChange, onDeleted, full = false }: PostCardProps) {
+  const { user } = useAuth()
+  const { locale, m } = useLocale()
+  const s = m.social
+  const [expanded, setExpanded] = useState(full)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
+
+  const href = `/p/${post.id}`
+  const authorHref = `/u/${post.author.id}`
+  const longBody = !expanded && post.body.length > FOLD_AT
+  const levelName = (n: number) => m.profile.tagItemLevels[n as 1 | 2 | 3 | 4]
+
+  const flash = (text: string) => {
+    setToast(text)
+    window.setTimeout(() => setToast(null), 1800)
+  }
+
+  const requireLogin = () => {
+    if (user) return true
+    window.location.assign('/?auth=1')
+    return false
+  }
+
+  const toggleLike = async () => {
+    if (!requireLogin()) return
+    const liked = !post.viewer.liked
+    const next = { ...post, likeCount: post.likeCount + (liked ? 1 : -1), viewer: { ...post.viewer, liked } }
+    onChange?.(next)
+    try {
+      await setPostLiked(post.id, liked)
+    } catch (e) {
+      onChange?.(post)
+      setError(e instanceof Error ? e.message : s.common.loadFailed)
+    }
+  }
+
+  const endorse = async () => {
+    if (!requireLogin()) return
+    setBusy(true)
+    setError(null)
+    try {
+      onChange?.(await endorsePost(post.id))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : s.common.loadFailed)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const toggleService = async () => {
+    if (!post.service) return
+    setBusy(true)
+    try {
+      onChange?.(await setServiceStatus(post.id, post.service.status === 'open' ? 'closed' : 'open'))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : s.common.loadFailed)
+    } finally {
+      setBusy(false)
+      setMenuOpen(false)
+    }
+  }
+
+  const remove = async () => {
+    setMenuOpen(false)
+    if (!window.confirm(s.post.deleteConfirm)) return
+    try {
+      await deletePost(post.id)
+      onDeleted?.(post.id)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : s.common.loadFailed)
+    }
+  }
+
+  const share = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${href}`)
+      flash(s.post.shareCopied)
+    } catch {
+      flash(m.profile.shareFailed)
+    }
+  }
+
+  const contact = () => {
+    if (!requireLogin()) return
+    const title = post.title ?? ''
+    const draft =
+      post.type === 'service_offer' ? s.post.contactDraftOffer(title) : s.post.contactDraftRequest(title)
+    openDmWith(post.author.id, draft)
+  }
+
+  const claim = post.tagClaim
+  const required = post.requiredEndorsements ?? 1
+  const progress = claim ? Math.min(100, Math.round((claim.endorsementCount / required) * 100)) : 0
+
+  return (
+    <article className="post-card s-card">
+      <header className="post-card__head">
+        <Link href={authorHref}>
+          <AvatarImage src={post.author.image} alt="" className="post-card__avatar" />
+        </Link>
+        <Link href={authorHref} className="post-card__who">
+          <span className="post-card__name">{post.author.name}</span>
+          <span className="post-card__meta">
+            {[post.author.role, formatRelative(post.createdAt, locale, m), post.visibility === 'friends' ? s.visibility.friends : '']
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+        </Link>
+        {post.type !== 'note' ? (
+          <span className={`post-card__type post-card__type--${post.type}`}>{s.postTypes[post.type]}</span>
+        ) : null}
+        {post.viewer.isAuthor ? (
+          <div className="menu-pop">
+            <button
+              type="button"
+              className="post-card__action"
+              aria-label={s.profile.more}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              <MoreHorizontal size={16} aria-hidden />
+            </button>
+            {menuOpen ? (
+              <div className="menu-pop__list" role="menu">
+                {post.service ? (
+                  <button type="button" role="menuitem" className="menu-pop__item" disabled={busy} onClick={() => void toggleService()}>
+                    {post.service.status === 'open' ? s.post.closeService : s.post.reopenService}
+                  </button>
+                ) : null}
+                <button type="button" role="menuitem" className="menu-pop__item menu-pop__item--danger" onClick={() => void remove()}>
+                  {s.post.delete}
+                </button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </header>
+
+      {post.title ? (
+        <h2 className="post-card__title">{full ? post.title : <Link href={href}>{post.title}</Link>}</h2>
+      ) : null}
+
+      {claim ? (
+        <div className="claim-box">
+          <div className="claim-box__head">
+            <span>{s.post.claimUpgrade(claim.tag, levelName(claim.fromLevel), levelName(claim.toLevel))}</span>
+            <span className={`claim-box__status claim-box__status--${claim.status}`}>
+              {s.post.claimStatus[claim.status]}
+            </span>
+          </div>
+          <div className="claim-box__bar" aria-hidden>
+            <span style={{ width: `${claim.status === 'approved' ? 100 : progress}%` }} />
+          </div>
+          <div className="claim-box__foot">
+            <span>{s.post.claimProgress(Math.min(claim.endorsementCount, required), required)}</span>
+            {post.endorsers?.length ? (
+              <span className="claim-box__endorsers">
+                {post.endorsers.map((a) => (
+                  <img key={a.id} src={a.image} alt={a.name} title={a.name} />
+                ))}
+              </span>
+            ) : null}
+            {claim.status === 'pending' && !post.viewer.isAuthor ? (
+              <span className="claim-box__cta">
+                {post.viewer.endorsed ? (
+                  <span>{s.post.endorsed}</span>
+                ) : (
+                  <button
+                    type="button"
+                    className="s-btn s-btn--sm s-btn--dark"
+                    disabled={busy || !post.viewer.canEndorse}
+                    title={post.viewer.canEndorse ? undefined : s.post.endorseHint}
+                    onClick={() => void endorse()}
+                  >
+                    {s.post.endorse}
+                  </button>
+                )}
+              </span>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {post.body ? (
+        <p className="post-card__body">
+          {longBody ? `${post.body.slice(0, FOLD_AT)}…` : post.body}
+        </p>
+      ) : null}
+      {longBody ? (
+        <button type="button" className="post-card__more" onClick={() => setExpanded(true)}>
+          {s.post.more}
+        </button>
+      ) : null}
+
+      {post.service ? (
+        <div className="service-box">
+          <div className="service-box__item">
+            <span className="service-box__label">{s.post.priceLabel}</span>
+            <span className="service-box__value">{formatServicePrice(post.service, locale, m)}</span>
+          </div>
+          <div className="service-box__item">
+            <span className="service-box__label">{s.composer.mode}</span>
+            <span className="service-box__value">
+              {s.composer.modes[post.service.mode]}
+              {post.service.city ? ` · ${post.service.city}` : ''}
+            </span>
+          </div>
+          {post.service.deadline ? (
+            <div className="service-box__item">
+              <span className="service-box__label">{s.composer.deadline}</span>
+              <span className="service-box__value">{post.service.deadline}</span>
+            </div>
+          ) : null}
+          <div className="service-box__item">
+            <span className="service-box__label">{m.social.extras.status}</span>
+            <span className={`service-box__value service-box__value--${post.service.status}`}>
+              {s.post.serviceStatus[post.service.status]}
+            </span>
+          </div>
+        </div>
+      ) : null}
+
+      <ImageGrid images={post.images} />
+
+      {post.tags.length && post.type !== 'tag_verify' ? (
+        <div className="post-card__tags">
+          {post.tags.map((t) => (
+            <span key={`${t.category}:${t.tag}`} className="post-card__tag">
+              #{t.tag}
+            </span>
+          ))}
+        </div>
+      ) : null}
+
+      {error ? <p className="s-error" role="alert">{error}</p> : null}
+
+      <footer className="post-card__actions">
+        <button
+          type="button"
+          className={`post-card__action${post.viewer.liked ? ' is-on' : ''}`}
+          aria-pressed={post.viewer.liked}
+          onClick={() => void toggleLike()}
+        >
+          <Heart size={15} fill={post.viewer.liked ? 'currentColor' : 'none'} aria-hidden />
+          {post.likeCount || s.post.like}
+        </button>
+        <Link href={href} className="post-card__action">
+          <MessageCircle size={15} aria-hidden />
+          {post.commentCount || s.post.comment}
+        </Link>
+        <button type="button" className="post-card__action" onClick={() => void share()}>
+          <Link2 size={15} aria-hidden />
+          {s.post.share}
+        </button>
+        <span className="post-card__actions-spacer" />
+        {post.viewer.canContact ? (
+          <button type="button" className="s-btn s-btn--sm s-btn--primary" onClick={contact}>
+            {post.type === 'service_offer' ? s.post.contactOffer : s.post.contactRequest}
+          </button>
+        ) : null}
+      </footer>
+      {toast ? <p className="s-toast" role="status">{toast}</p> : null}
+    </article>
+  )
+}

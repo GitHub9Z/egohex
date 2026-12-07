@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { getUserCard } from '@server/profile/cardRepository'
 import { findUserById } from '@server/auth/store'
 import { applyWalletDelta, appendPurchaseLedger, getWalletBalance } from '@server/ecoin/wallet'
+import { isBlockedEitherWay } from '@server/social/blocks'
+import { notify } from '@server/social/notifications'
 import { resolvePersonById } from './people'
 import { connectUsers, listPeerIds } from './repository'
 import { getInviterUserId, loadAllConnections } from './connectionGraph'
@@ -147,6 +149,7 @@ export async function quoteNetworkPurchase(
   targetUserId: string,
 ): Promise<PurchaseQuote> {
   if (buyerId === targetUserId) throw new Error('不能解锁自己的人脉')
+  if (await isBlockedEitherWay(buyerId, targetUserId)) throw new Error('当前无法与对方建立联系')
 
   const peers = await listPeerIds(buyerId)
   if (peers.includes(targetUserId)) {
@@ -213,48 +216,92 @@ async function savePurchaseRecord(row: {
   await writeFile(PURCHASES_FILE, JSON.stringify(list, null, 2), 'utf8')
 }
 
+/** 同一买家对同一目标的解锁请求串行化，避免连点或并发请求重复扣款 */
+async function withPurchaseLock<T>(buyerId: string, targetUserId: string, fn: () => Promise<T>): Promise<T> {
+  if (!mongoEnabled()) return fn()
+  const db = await getDb()
+  const locks = db.collection<{ _id: string; expiresAt: Date }>('purchase_locks')
+  const _id = `${buyerId}:${targetUserId}`
+  try {
+    await locks.insertOne({ _id, expiresAt: new Date(Date.now() + 60_000) })
+  } catch (e) {
+    if ((e as { code?: number }).code === 11000) throw new Error('解锁处理中，请勿重复提交')
+    throw e
+  }
+  try {
+    return await fn()
+  } finally {
+    await locks.deleteOne({ _id }).catch(() => {})
+  }
+}
+
 export async function executeNetworkPurchase(
   buyerId: string,
   targetUserId: string,
 ): Promise<PurchaseResult> {
-  const quote = await quoteNetworkPurchase(buyerId, targetUserId)
-  if (!quote.canAfford) throw new Error('E-Coin 余额不足')
+  return withPurchaseLock(buyerId, targetUserId, async () => {
+    const quote = await quoteNetworkPurchase(buyerId, targetUserId)
+    if (!quote.canAfford) throw new Error('E-Coin 余额不足')
 
-  const purchaseId = randomUUID()
+    const purchaseId = randomUUID()
 
-  await applyWalletDelta(buyerId, -quote.price)
+    // 先原子扣款：余额不足会在这里失败，后续步骤都不会执行
+    await applyWalletDelta(buyerId, -quote.price)
 
-  const ledger: Parameters<typeof appendPurchaseLedger>[0] = [
-    { purchaseId, userId: buyerId, amount: -quote.price, role: 'buyer' },
-  ]
+    const credited: SplitLine[] = []
+    try {
+      for (const line of quote.splits) {
+        if (line.amount <= 0) continue
+        await applyWalletDelta(line.userId, line.amount)
+        credited.push(line)
+      }
+      await appendPurchaseLedger([
+        { purchaseId, userId: buyerId, amount: -quote.price, role: 'buyer', kind: 'network_unlock' },
+        ...credited.map((line) => ({
+          purchaseId,
+          userId: line.userId,
+          amount: line.amount,
+          role: line.role,
+          kind: 'network_unlock' as const,
+        })),
+      ])
+      await connectUsers(buyerId, targetUserId)
+      await savePurchaseRecord({
+        id: purchaseId,
+        buyerId,
+        targetUserId,
+        price: quote.price,
+        pathUserIds: quote.pathUserIds,
+        splits: quote.splits,
+      })
+    } catch (e) {
+      // 扣款后的步骤失败：撤回已入账的分成并退款，尽量不留下半成品
+      for (const line of credited) {
+        await applyWalletDelta(line.userId, -line.amount).catch((err) =>
+          console.error('[purchase] rollback split failed', purchaseId, line.userId, err),
+        )
+      }
+      await applyWalletDelta(buyerId, quote.price).catch((err) =>
+        console.error('[purchase] refund failed', purchaseId, buyerId, err),
+      )
+      throw e
+    }
 
-  for (const line of quote.splits) {
-    await applyWalletDelta(line.userId, line.amount)
-    ledger.push({
-      purchaseId,
-      userId: line.userId,
-      amount: line.amount,
-      role: line.role,
+    // 被解锁的人收到「解锁」通知（金额写在通知里）；引荐人、链路好友收到「分成到账」
+    const targetIncome = credited.find((l) => l.role === 'target')
+    void notify({
+      userId: targetUserId,
+      type: 'unlock',
+      actorId: buyerId,
+      amount: targetIncome?.amount,
+      link: `/u/${encodeURIComponent(buyerId)}`,
     })
-  }
+    for (const line of credited) {
+      if (line.role === 'target') continue
+      void notify({ userId: line.userId, type: 'income', actorId: buyerId, amount: line.amount, link: '/wallet' })
+    }
 
-  await appendPurchaseLedger(ledger)
-  await connectUsers(buyerId, targetUserId)
-  await savePurchaseRecord({
-    id: purchaseId,
-    buyerId,
-    targetUserId,
-    price: quote.price,
-    pathUserIds: quote.pathUserIds,
-    splits: quote.splits,
+    const buyerBalance = await getWalletBalance(buyerId)
+    return { purchaseId, quote, buyerBalance, connected: true }
   })
-
-  const buyerBalance = await getWalletBalance(buyerId)
-
-  return {
-    purchaseId,
-    quote,
-    buyerBalance,
-    connected: true,
-  }
 }

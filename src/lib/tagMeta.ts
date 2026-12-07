@@ -1,5 +1,6 @@
 import { TAG_CATEGORIES, type UserTagGroups } from '@/data/presetTags'
 import {
+  isVerifiedTag,
   TAG_LEVEL_MAX,
   type TagItemLevel,
   type TagItemMeta,
@@ -22,12 +23,14 @@ export function syncTagMeta(groups: UserTagGroups, existing?: UserTagMeta | null
   return meta
 }
 
-export function bumpTagLevel(meta: TagItemMeta): TagItemMeta {
-  const nextLevel = Math.min(TAG_LEVEL_MAX, meta.level + 1) as TagItemLevel
+/** 认证博客通过后写入的等级：只升不降，并记下凭据博客 */
+export function verifiedTagLevel(toLevel: number, postId: string): TagItemMeta {
   return {
-    level: nextLevel,
+    level: Math.min(TAG_LEVEL_MAX, Math.max(1, toLevel)) as TagItemLevel,
     verified: true,
     verifiedAt: new Date().toISOString(),
+    source: 'verified',
+    verifiedByPostId: postId,
   }
 }
 
@@ -38,7 +41,7 @@ export function computeTagScoreFromMeta(meta: UserTagMeta): number {
   let sum = 0
   for (const item of items) {
     sum += item.level * 14
-    if (item.verified) sum += 6 + item.level * 2
+    if (isVerifiedTag(item)) sum += 6 + item.level * 2
   }
   return Math.min(100, Math.round(sum / items.length + items.length * 2))
 }
@@ -47,7 +50,7 @@ export function computeTagScoreFromMeta(meta: UserTagMeta): number {
 export function networkBoostFromTagMeta(meta: UserTagMeta): number {
   const items = Object.values(meta)
   if (!items.length) return 0
-  const verified = items.filter((i) => i.verified)
+  const verified = items.filter((i) => isVerifiedTag(i))
   const avgLevel = items.reduce((a, i) => a + i.level, 0) / items.length
   return Math.min(22, Math.round(verified.length * 2.2 + avgLevel * 2.8))
 }
@@ -77,6 +80,7 @@ export function demoTagMetaForShowcase(personId: string, groups: UserTagGroups):
         level: level as TagItemLevel,
         verified,
         verifiedAt: verified ? new Date().toISOString() : undefined,
+        source: verified ? 'verified' : 'self',
       }
       idx++
     }

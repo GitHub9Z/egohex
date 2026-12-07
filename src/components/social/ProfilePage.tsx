@@ -1,0 +1,328 @@
+'use client'
+
+import Link from 'next/link'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { MoreHorizontal } from 'lucide-react'
+import { fetchFeed, fetchProfile, followUser, removeFriend, setBlocked } from '@/api/social'
+import { AvatarImage } from '@/components/AvatarImage'
+import { ECoinDisplay } from '@/components/ECoinDisplay'
+import { ECoinMark } from '@/components/ECoinMark'
+import { UserCardTagGroups } from '@/components/UserCardTagGroups'
+import { UserRegionDisplay } from '@/components/UserRegionDisplay'
+import { useAuth } from '@/context/AuthContext'
+import { useLocale } from '@/context/LocaleContext'
+import { defaultTagGroups, TAG_CATEGORIES } from '@/data/presetTags'
+import { hubHref, openDmWith } from '@/lib/dmDeepLink'
+import { formatDate } from '@/lib/socialFormat'
+import { syncTagMeta } from '@/lib/tagMeta'
+import { regionFromPerson } from '@/lib/userRegion'
+import { isVerifiedTag, tagMetaKey } from '@/types/tagMeta'
+import type { ClientPost, PostType } from '@/types/post'
+import type { ProfileView } from '@/types/profileView'
+import { FollowListSheet } from './FollowListSheet'
+import { PageShell } from './PageShell'
+import { PostList } from './PostList'
+import { ProfileExtrasView } from './ProfileExtrasView'
+import '@/styles/ecoin.css'
+
+type Tab = 'posts' | 'services' | 'verified'
+
+export function ProfilePage({ userId }: { userId: string }) {
+  const { user, loading: authLoading } = useAuth()
+  const { locale, m } = useLocale()
+  const s = m.social
+
+  const [view, setView] = useState<ProfileView | null>(null)
+  const [notFound, setNotFound] = useState(false)
+  const [tab, setTab] = useState<Tab>('posts')
+  const [typeFilter, setTypeFilter] = useState<PostType | 'all'>('all')
+  const [posts, setPosts] = useState<ClientPost[]>([])
+  const [cursor, setCursor] = useState<string | null>(null)
+  const [loadingPosts, setLoadingPosts] = useState(false)
+  const [postsError, setPostsError] = useState<string | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [listKind, setListKind] = useState<'followers' | 'following' | null>(null)
+
+  const loadProfile = useCallback(async () => {
+    try {
+      setView(await fetchProfile(userId))
+      setNotFound(false)
+    } catch {
+      setNotFound(true)
+    }
+  }, [userId])
+
+  // 登录态变化（登录/退出）后要重新取，关注、私信等按钮依赖当前身份
+  useEffect(() => {
+    if (!authLoading) void loadProfile()
+  }, [authLoading, loadProfile, user])
+
+  const loadPosts = useCallback(
+    async (reset: boolean, next: string | null) => {
+      setLoadingPosts(true)
+      setPostsError(null)
+      try {
+        const res = await fetchFeed({
+          mode: 'author',
+          author: userId,
+          type: tab === 'services' ? 'service_offer' : tab === 'verified' ? 'tag_verify' : typeFilter,
+          open: tab === 'services',
+          cursor: reset ? null : next,
+        })
+        setPosts((prev) => (reset ? res.posts : [...prev, ...res.posts]))
+        setCursor(res.nextCursor)
+      } catch (e) {
+        setPostsError(e instanceof Error ? e.message : s.common.loadFailed)
+      } finally {
+        setLoadingPosts(false)
+      }
+    },
+    [userId, tab, typeFilter, s.common.loadFailed],
+  )
+
+  useEffect(() => {
+    if (!view || view.viewer.blockedByMe) return
+    void loadPosts(true, null)
+  }, [view, loadPosts])
+
+  const person = view?.person
+  const tagGroups = person?.tagGroups ?? defaultTagGroups()
+  const tagMeta = useMemo(() => syncTagMeta(tagGroups, person?.tagMeta), [tagGroups, person?.tagMeta])
+  const verifiedTags = useMemo(
+    () =>
+      TAG_CATEGORIES.flatMap((cat) =>
+        tagGroups[cat]
+          .map((tag) => ({ cat, tag, meta: tagMeta[tagMetaKey(cat, tag)] }))
+          .filter((x) => isVerifiedTag(x.meta)),
+      ),
+    [tagGroups, tagMeta],
+  )
+
+  if (notFound) {
+    return (
+      <PageShell>
+        <p className="s-empty s-card">{s.profile.notFound}</p>
+      </PageShell>
+    )
+  }
+  if (!view || !person) {
+    return (
+      <PageShell>
+        <p className="s-empty">{s.feed.loading}</p>
+      </PageShell>
+    )
+  }
+
+  const v = view.viewer
+  const region = regionFromPerson(person)
+
+  const run = async (fn: () => Promise<unknown>, confirmText?: string) => {
+    setMenuOpen(false)
+    if (confirmText && !window.confirm(confirmText)) return
+    setBusy(true)
+    setActionError(null)
+    try {
+      await fn()
+      await loadProfile()
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : s.common.loadFailed)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const requireLogin = () => {
+    if (user) return true
+    window.location.assign('/?auth=1')
+    return false
+  }
+
+  return (
+    <PageShell title={person.name}>
+      <div
+        className="profile-page__cover"
+        style={view.extras.coverImage ? { backgroundImage: `url(${view.extras.coverImage})` } : undefined}
+      />
+      <section className="profile-page__card s-card">
+        <div className="profile-page__top">
+          <AvatarImage src={person.image} alt={person.name} className="profile-page__avatar" />
+          <div className="profile-page__actions">
+            {v.isSelf ? (
+              <a className="s-btn s-btn--ghost" href={hubHref('card', { edit: true })}>
+                {s.profile.edit}
+              </a>
+            ) : v.blockedByMe ? (
+              <button type="button" className="s-btn s-btn--ghost" disabled={busy} onClick={() => void run(() => setBlocked(userId, false))}>
+                {s.profile.unblock}
+              </button>
+            ) : (
+              <>
+                {v.dmAccess !== 'blocked' ? (
+                  <button
+                    type="button"
+                    className="s-btn s-btn--ghost"
+                    onClick={() => requireLogin() && openDmWith(userId)}
+                  >
+                    {v.dmAccess === 'open' ? s.profile.message : s.profile.sayHi}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className={`s-btn ${v.following ? 's-btn--ghost' : 's-btn--dark'}`}
+                  disabled={busy}
+                  onClick={() => requireLogin() && void run(() => followUser(userId, !v.following))}
+                >
+                  {v.following ? s.profile.followingNow : s.profile.follow}
+                </button>
+                {v.signedIn ? (
+                  <div className="menu-pop">
+                    <button
+                      type="button"
+                      className="s-btn s-btn--ghost"
+                      aria-label={s.profile.more}
+                      aria-expanded={menuOpen}
+                      onClick={() => setMenuOpen((x) => !x)}
+                    >
+                      <MoreHorizontal size={16} aria-hidden />
+                    </button>
+                    {menuOpen ? (
+                      <div className="menu-pop__list" role="menu">
+                        {v.friend ? (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="menu-pop__item"
+                            onClick={() => void run(() => removeFriend(userId), s.profile.removeFriendConfirm(person.name))}
+                          >
+                            {s.profile.removeFriend}
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="menu-pop__item menu-pop__item--danger"
+                          onClick={() => void run(() => setBlocked(userId, true), s.profile.blockConfirm(person.name))}
+                        >
+                          {s.profile.block}
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </>
+            )}
+          </div>
+        </div>
+
+        <h2 className="profile-page__name">{person.name}</h2>
+        {person.role ? <p className="profile-page__role">{person.role}</p> : null}
+        <div className="profile-page__badges">
+          {view.extras.status ? (
+            <span className="profile-page__badge profile-page__badge--status">{s.extras.statuses[view.extras.status]}</span>
+          ) : null}
+          {v.friend ? <span className="profile-page__badge profile-page__badge--friend">{s.profile.friend}</span> : null}
+          {view.isPublicAccount ? <span className="profile-page__badge">{s.profile.publicAccount}</span> : null}
+          {person.value ? (
+            <span className="profile-page__badge">
+              <ECoinMark variant="inline" /> <ECoinDisplay value={person.value.totalValue} variant="inline" locale={locale} />
+            </span>
+          ) : null}
+        </div>
+        <p className="profile-page__meta">
+          <UserRegionDisplay
+            country={region.country}
+            province={region.province}
+            location={region.location}
+            emptyLabel=""
+          />
+          {' · '}
+          {s.profile.joined(formatDate(view.joinedAt, locale))}
+        </p>
+        {person.bio ? <p className="profile-page__bio">{person.bio}</p> : null}
+        <div className="profile-page__stats">
+          <button type="button" onClick={() => setListKind('followers')}>
+            <strong>{view.stats.followers}</strong>
+            {s.profile.followers}
+          </button>
+          <button type="button" onClick={() => setListKind('following')}>
+            <strong>{view.stats.following}</strong>
+            {s.profile.following}
+          </button>
+          <span>
+            <strong>{view.stats.posts}</strong>
+            {s.profile.posts}
+          </span>
+        </div>
+        {actionError ? <p className="s-error" role="alert">{actionError}</p> : null}
+      </section>
+
+      {v.blockedByMe ? (
+        <p className="s-empty s-card" style={{ marginTop: '0.85rem' }}>{s.profile.blockedNotice}</p>
+      ) : (
+        <>
+          <section className="profile-page__section s-card">
+            <h3>{m.profile.tags}</h3>
+            <UserCardTagGroups groups={tagGroups} tagMeta={tagMeta} showSource />
+            <div style={{ marginTop: '0.85rem' }}>
+              <ProfileExtrasView extras={view.extras} />
+            </div>
+          </section>
+
+          <div className="s-tabs" role="tablist" style={{ marginTop: '1rem' }}>
+            {(['posts', 'services', 'verified'] as Tab[]).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="tab"
+                aria-selected={tab === t}
+                className={`s-tab${tab === t ? ' is-active' : ''}`}
+                onClick={() => setTab(t)}
+              >
+                {s.profile.tabs[t]}
+              </button>
+            ))}
+          </div>
+          {tab === 'posts' ? (
+            <div className="s-chips" role="tablist">
+              {(['all', 'note', 'service_request'] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="tab"
+                  aria-selected={typeFilter === t}
+                  className={`s-chip${typeFilter === t ? ' is-active' : ''}`}
+                  onClick={() => setTypeFilter(t)}
+                >
+                  {t === 'all' ? s.feed.all : s.postTypes[t]}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {tab === 'verified' && verifiedTags.length ? (
+            <p className="s-muted" style={{ marginBottom: '0.6rem' }}>
+              {s.profile.verifiedTags}：{verifiedTags.map((x) => x.tag).join(' · ')}
+            </p>
+          ) : null}
+          <PostList
+            posts={posts}
+            loading={loadingPosts}
+            error={postsError}
+            hasMore={Boolean(cursor)}
+            emptyText={tab === 'services' ? s.profile.noServices : tab === 'verified' ? s.profile.noVerified : s.profile.noPosts}
+            onLoadMore={() => void loadPosts(false, cursor)}
+            onChange={(p) => setPosts((list) => list.map((x) => (x.id === p.id ? p : x)))}
+            onDeleted={(id) => setPosts((list) => list.filter((x) => x.id !== id))}
+          />
+          {v.isSelf ? (
+            <p className="s-muted" style={{ textAlign: 'center', marginTop: '1rem' }}>
+              <Link href="/feed">{s.feed.compose} →</Link>
+            </p>
+          ) : null}
+        </>
+      )}
+      <FollowListSheet userId={userId} kind={listKind} onClose={() => setListKind(null)} />
+    </PageShell>
+  )
+}

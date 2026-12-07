@@ -17,6 +17,9 @@ out
 .env
 .env.*
 !.env.example
+# 本地与服务器上传的图片
+server/data/uploads/
+
 server/data/accounts.json
 server/data/invites.json
 server/data/connections.json

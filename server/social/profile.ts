@@ -1,0 +1,51 @@
+import { findUserById } from '@server/auth/store'
+import { dmAccess, areDirectFriends } from '@server/messages/requests'
+import { resolvePersonById } from '@server/network/people'
+import { getUserCard } from '@server/profile/cardRepository'
+import { toClientPerson } from '@server/sanitize/clientFacing'
+import { pickProfileExtras } from '@/lib/profileExtras'
+import { withPersonValue } from '@/lib/personValue'
+import type { ProfileView } from '@/types/profileView'
+import { blockState } from './blocks'
+import { followStats, isFollowing } from './follows'
+import { countUserPosts } from './posts'
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** 被对方屏蔽时按「用户不存在」处理，不暴露屏蔽关系 */
+export async function getProfileView(targetId: string, viewerId: string | null): Promise<ProfileView | null> {
+  if (!UUID_RE.test(targetId)) return null
+  const [user, card] = await Promise.all([findUserById(targetId), getUserCard(targetId)])
+  if (!user || !card) return null
+
+  const isSelf = viewerId === targetId
+  const blocks = viewerId && !isSelf ? await blockState(viewerId, targetId) : { blockedByMe: false, blockedMe: false }
+  if (blocks.blockedMe) return null
+
+  const person = await resolvePersonById(targetId)
+  if (!person) return null
+
+  const [stats, posts, following, friend, access] = await Promise.all([
+    followStats(targetId),
+    countUserPosts(targetId, viewerId),
+    viewerId && !isSelf ? isFollowing(viewerId, targetId) : Promise.resolve(false),
+    viewerId && !isSelf ? areDirectFriends(viewerId, targetId) : Promise.resolve(false),
+    viewerId && !isSelf ? dmAccess(viewerId, targetId) : Promise.resolve('none' as const),
+  ])
+
+  return {
+    person: toClientPerson(withPersonValue({ ...person, canDm: friend })),
+    extras: pickProfileExtras(card),
+    isPublicAccount: Boolean(card.isPublicAccount),
+    joinedAt: user.createdAt,
+    stats: { ...stats, posts },
+    viewer: {
+      isSelf,
+      signedIn: Boolean(viewerId),
+      following,
+      friend,
+      blockedByMe: blocks.blockedByMe,
+      dmAccess: access,
+    },
+  }
+}

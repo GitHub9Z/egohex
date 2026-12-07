@@ -370,6 +370,7 @@ export function ImageSphere({
               person={selected}
               stackMode={h5Stack}
               onClose={() => setSelected(null)}
+              canRequestDm={Boolean(user && selected.id !== user.id && (selected.source ?? 'local') === 'local')}
               dmAvailable={Boolean(
                 (selected.canDm ||
                   dmEligibleIds?.has(selected.id) ||

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { ArrowUp, ChevronLeft } from 'lucide-react'
 import { fetchDmThread, fetchDmThreads, sendDmMessage } from '@/api/messages'
+import { fetchDmRequests, respondDmRequest, setBlocked } from '@/api/social'
+import { consumeDmDraft } from '@/lib/dmDeepLink'
 import { H5StackBack } from '@/components/H5StackBack'
 import { AvatarImage } from '@/components/AvatarImage'
 import { useAuth } from '@/context/AuthContext'
@@ -11,7 +13,7 @@ import { useH5Stack } from '@/hooks/useH5Stack'
 import { focusInputSmooth } from '@/lib/focusInputSmooth'
 import { DmChatHeadSkeleton, DmInboxSkeleton, DmThreadSkeleton } from '@/components/messages/DmSkeletons'
 import { dmInboxPreview } from '@/lib/dmInboxPreview'
-import type { DmMessage, DmThread } from '@/types/messages'
+import type { DmAccess, DmIncomingRequest, DmMessage, DmThread } from '@/types/messages'
 import './DmPanel.css'
 
 function isOptimisticId(id: string) {
@@ -77,6 +79,9 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
   const dm = m.messages
 
   const [threads, setThreads] = useState<DmThread[]>([])
+  const [requests, setRequests] = useState<DmIncomingRequest[]>([])
+  const [access, setAccess] = useState<DmAccess>('open')
+  const [responding, setResponding] = useState(false)
   const [messages, setMessages] = useState<DmMessage[]>([])
   const [peerName, setPeerName] = useState('')
   const [peerImage, setPeerImage] = useState('')
@@ -111,7 +116,14 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
   const loadInbox = useCallback((silent = false) => {
     if (!silent) setLoadingInbox(true)
     void fetchDmThreads()
-      .then(setThreads)
+      .then(({ threads: list, requestCount }) => {
+        setThreads(list)
+        if (requestCount > 0) {
+          void fetchDmRequests().then(setRequests).catch(() => {})
+        } else {
+          setRequests([])
+        }
+      })
       .catch((e) => {
         if (!silent) setError(e instanceof Error ? e.message : dm.loadFailed)
       })
@@ -125,8 +137,9 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
       if (!silent) setLoadingThread(true)
       if (!silent) setError(null)
       void fetchDmThread(peerId)
-        .then(({ peer, messages: list }) => {
+        .then(({ peer, messages: list, access: nextAccess }) => {
           if (activePeerRef.current !== peerId) return
+          setAccess(nextAccess)
           setPeerName(peer.name)
           setPeerImage(peer.image)
           setPeerRole(peer.role)
@@ -159,6 +172,9 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
       return
     }
     loadThread(activePeerId)
+    // 从博客「咨询/应征」跳来时带了预填文字
+    const draft = consumeDmDraft(activePeerId)
+    if (draft) setInput((cur) => cur || draft)
     const poll = window.setInterval(() => loadThread(activePeerId, true), 12_000)
     return () => window.clearInterval(poll)
   }, [activePeerId, loadThread])
@@ -238,7 +254,8 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
     }, DM_TYPING_DELAY_MS)
 
     void sendDmMessage(activePeerId, text)
-      .then(({ message, reply }) => {
+      .then(({ message, reply, access: nextAccess }) => {
+        setAccess(nextAccess)
         setMessages((prev) => {
           const base = prev.filter((m) => m.id !== optId)
           return reply ? [...base, message, reply] : [...base, message]
@@ -247,6 +264,8 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
       })
       .catch((e) => {
         setMessages((prev) => prev.filter((m) => m.id !== optId))
+        // 发送失败把文字还给输入框，避免用户重打
+        setInput((cur) => cur || text)
         setError(e instanceof Error ? e.message : dm.sendFailed)
       })
       .finally(() => {
@@ -257,6 +276,41 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
   }
 
   const activeThread = threads.find((t) => t.peerId === activePeerId)
+  const sd = m.social.dm
+
+  const respond = async (action: 'accept' | 'ignore' | 'block') => {
+    if (!activePeerId) return
+    setResponding(true)
+    setError(null)
+    try {
+      if (action === 'block') await setBlocked(activePeerId, true)
+      else await respondDmRequest(activePeerId, action)
+      setRequests((list) => list.filter((r) => r.peerId !== activePeerId))
+      if (action === 'accept') {
+        setAccess('open')
+        loadInbox(true)
+      } else {
+        onActivePeerChange(null)
+        loadInbox(true)
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : dm.loadFailed)
+    } finally {
+      setResponding(false)
+    }
+  }
+
+  const accessHint =
+    access === 'incoming_pending'
+      ? sd.incomingHint
+      : access === 'outgoing_pending'
+        ? sd.outgoingHint
+        : access === 'none'
+          ? sd.coldHint
+          : access === 'blocked'
+            ? sd.blockedHint
+            : null
+  const composerLocked = access === 'incoming_pending' || access === 'outgoing_pending' || access === 'blocked'
 
   return (
     <div className={`dm-shell${activePeerId ? ' dm-shell--detail' : ''}`}>
@@ -269,8 +323,35 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
             {error}
           </p>
         ) : null}
+        {requests.length ? (
+          <div className="dm-requests">
+            <p className="dm-requests__title">{sd.requestsCount(requests.length)}</p>
+            <ul className="dm-inbox__list">
+              {requests.map((r) => (
+                <li key={r.peerId}>
+                  <button
+                    type="button"
+                    className={`dm-inbox__row${r.peerId === activePeerId ? ' is-active' : ''}`}
+                    onClick={() => onActivePeerChange(r.peerId)}
+                  >
+                    <span className="dm-inbox__avatar-wrap">
+                      <AvatarImage src={r.image} alt="" className="dm-inbox__avatar" />
+                      <span className="dm-inbox__dot" aria-hidden />
+                    </span>
+                    <span className="dm-inbox__row-body">
+                      <span className="dm-inbox__row-top">
+                        <span className="dm-inbox__name">{r.name}</span>
+                      </span>
+                      <span className="dm-inbox__preview">{dmInboxPreview(r.body)}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         {loadingInbox && threads.length === 0 ? <DmInboxSkeleton /> : null}
-        {!loadingInbox && threads.length === 0 ? (
+        {!loadingInbox && threads.length === 0 && requests.length === 0 ? (
           <div className="dm-inbox__empty" role="status">
             <p className="dm-inbox__empty-title">{dm.emptyTitle}</p>
             {dm.emptyLead ? <p className="dm-inbox__empty-lead">{dm.emptyLead}</p> : null}
@@ -293,6 +374,9 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
                     <span className="dm-inbox__row-body">
                       <span className="dm-inbox__row-top">
                         <span className="dm-inbox__name">{t.name}</span>
+                        {t.access === 'outgoing_pending' ? (
+                          <span className="dm-inbox__pending">{sd.pendingTag}</span>
+                        ) : null}
                         {t.lastAt ? (
                           <span className="dm-inbox__time">{formatClock(t.lastAt, locale)}</span>
                         ) : null}
@@ -384,11 +468,30 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
               </p>
             ) : null}
 
+            {accessHint ? (
+              <div className="dm-access" role="status">
+                <p>{accessHint}</p>
+                {access === 'incoming_pending' ? (
+                  <div className="dm-access__actions">
+                    <button type="button" className="dm-access__primary" disabled={responding} onClick={() => void respond('accept')}>
+                      {sd.accept}
+                    </button>
+                    <button type="button" className="dm-access__ghost" disabled={responding} onClick={() => void respond('ignore')}>
+                      {sd.ignore}
+                    </button>
+                    <button type="button" className="dm-access__ghost dm-access__ghost--danger" disabled={responding} onClick={() => void respond('block')}>
+                      {m.social.profile.block}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
             <ComposerBar
               input={input}
               setInput={setInput}
               onSend={handleSend}
-              sendDisabled={sending}
+              sendDisabled={sending || composerLocked}
               placeholder={activeThread?.lastBody ? dm.inputPlaceholder : dm.inputPlaceholderCold(peerName)}
               sendAria={dm.sendAria}
               inputRef={inputRef}
@@ -523,7 +626,7 @@ function ComposerInput({
       placeholder={placeholder}
       maxLength={2000}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
+        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
           e.preventDefault()
           onSend()
         }

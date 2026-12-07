@@ -1,38 +1,45 @@
 import { NextResponse } from 'next/server'
-import { bearerTokenFromRequest } from '@server/auth/request'
-import { getUserByToken } from '@server/auth/store'
 import { getInvite } from '@server/invite/repository'
+import { areDirectFriends } from '@server/messages/requests'
 import { connectUsers } from '@server/network/repository'
 import { listNetworkPeople } from '@server/network/people'
 import { toClientPeople } from '@server/sanitize/clientFacing'
+import { isBlockedEitherWay } from '@server/social/blocks'
+import { notify } from '@server/social/notifications'
+import { errorResponse, fail, requireUser } from '@server/http'
 
 export const runtime = 'nodejs'
 
 type Params = { params: Promise<{ token: string }> }
 
 export async function POST(req: Request, { params }: Params) {
-  const token = bearerTokenFromRequest(req)
-  const user = token ? await getUserByToken(token) : null
-  if (!user) return NextResponse.json({ error: '未登录' }, { status: 401 })
-
-  const { token: inviteToken } = await params
-  const invite = await getInvite(inviteToken)
-  if (!invite) return NextResponse.json({ error: '邀请无效' }, { status: 404 })
-  if (invite.inviterUserId === user.id) {
-    return NextResponse.json({ error: '不能接受自己的邀请' }, { status: 400 })
-  }
-
   try {
+    const user = await requireUser(req)
+    const { token: inviteToken } = await params
+    const invite = await getInvite(inviteToken)
+    if (!invite) fail(404, '邀请无效')
+    if (invite.inviterUserId === user.id) fail(400, '这是你自己的邀请链接', { selfInvite: true })
+    if (await isBlockedEitherWay(user.id, invite.inviterUserId)) fail(403, '当前无法建立联系')
+
+    const alreadyFriends = await areDirectFriends(invite.inviterUserId, user.id)
     await connectUsers(invite.inviterUserId, user.id, invite.token)
+    if (!alreadyFriends) {
+      void notify({
+        userId: invite.inviterUserId,
+        type: 'invite_joined',
+        actorId: user.id,
+        link: `/u/${encodeURIComponent(user.id)}`,
+      })
+    }
     const people = await listNetworkPeople(user.id)
     return NextResponse.json({
       ok: true,
+      alreadyFriends,
       inviterUserId: invite.inviterUserId,
       inviterName: invite.inviterName,
       people: toClientPeople(people),
     })
   } catch (e) {
-    const message = e instanceof Error ? e.message : '建立人脉失败'
-    return NextResponse.json({ error: message }, { status: 500 })
+    return errorResponse(e)
   }
 }

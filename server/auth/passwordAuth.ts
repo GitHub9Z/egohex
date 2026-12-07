@@ -1,12 +1,17 @@
-import { createSession, findUserByPhone, upsertUserByPhone } from './store'
-import * as fileStore from './store-file'
-import * as mongoStore from './store-mongo'
-import { mongoEnabled } from '@server/db/mongo'
+import {
+  createSession,
+  createUserWithPassword,
+  findUserByPhone,
+  isAiPersonaUser,
+  setUserPassword,
+} from './store'
+import { verifyOtp } from './otp'
 import { hashPassword, validatePasswordStrength, verifyPassword } from './password'
 import { normalizePhone } from './phone'
 import type { AccountUser } from './types'
+import { MINUTE, rateLimit } from '@server/rateLimit'
 
-export type AuthServiceError = { status: number; error: string }
+export type AuthServiceError = { status: number; error: string; codeRequired?: boolean }
 
 function publicUser(user: AccountUser) {
   return {
@@ -19,7 +24,11 @@ function publicUser(user: AccountUser) {
 
 export async function getPhoneRegistrationStatus(
   phoneRaw: string,
+  ip = 'unknown',
 ): Promise<{ mode: 'login' | 'register' } | AuthServiceError> {
+  if (!(await rateLimit(`phone-status:ip:${ip}`, 60, 10 * MINUTE))) {
+    return { status: 429, error: '请求过于频繁，请稍后再试' }
+  }
   const phone = normalizePhone(phoneRaw)
   if (!phone) return { status: 400, error: '请输入有效的中国大陆手机号' }
   const user = await findUserByPhone(phone)
@@ -34,10 +43,16 @@ export type PasswordLoginSuccess = {
   isNewUser: boolean
 }
 
+/**
+ * 已设过密码：校验密码登录。
+ * 新号注册、或老账号首次设密码：必须带短信验证码，证明手机号归属，防止抢注与接管。
+ */
 export async function loginOrRegisterWithPassword(
   phoneRaw: string,
   password: string,
   displayName?: string,
+  smsCode?: string,
+  ip = 'unknown',
 ): Promise<PasswordLoginSuccess | AuthServiceError> {
   const phone = normalizePhone(phoneRaw)
   if (!phone) return { status: 400, error: '请输入有效的中国大陆手机号' }
@@ -45,25 +60,22 @@ export async function loginOrRegisterWithPassword(
   const pwdErr = validatePasswordStrength(password)
   if (pwdErr) return { status: 400, error: pwdErr }
 
-  const existing = await findUserByPhone(phone)
-
-  if (!existing) {
-    const passwordHash = hashPassword(password)
-    const impl = mongoEnabled() ? mongoStore : fileStore
-    const user = await impl.createUserWithPassword(phone, passwordHash, displayName)
-    const session = await createSession(user.id)
-    return {
-      user: publicUser(user),
-      token: session.token,
-      expiresAt: session.expiresAt,
-      isNewUser: true,
-    }
+  if (
+    !(await rateLimit(`pwd:phone:${phone}`, 10, 10 * MINUTE)) ||
+    !(await rateLimit(`pwd:ip:${ip}`, 40, 10 * MINUTE))
+  ) {
+    return { status: 429, error: '尝试次数过多，请 10 分钟后再试' }
   }
 
-  if (!existing.passwordHash) {
-    const passwordHash = hashPassword(password)
-    const impl = mongoEnabled() ? mongoStore : fileStore
-    await impl.setUserPassword(existing.id, passwordHash)
+  const existing = await findUserByPhone(phone)
+  if (existing && (await isAiPersonaUser(existing.id))) {
+    return { status: 403, error: '该账号不可登录' }
+  }
+
+  if (existing?.passwordHash) {
+    if (!verifyPassword(password, existing.passwordHash)) {
+      return { status: 401, error: '手机号或密码错误' }
+    }
     const session = await createSession(existing.id)
     return {
       user: publicUser(existing),
@@ -73,23 +85,27 @@ export async function loginOrRegisterWithPassword(
     }
   }
 
-  if (!verifyPassword(password, existing.passwordHash)) {
-    return { status: 401, error: '密码错误' }
+  const code = smsCode?.trim()
+  if (!code) {
+    return { status: 400, error: '请先获取并填写短信验证码', codeRequired: true }
+  }
+  let codeOk = false
+  try {
+    codeOk = await verifyOtp(phone, code, ip)
+  } catch (e) {
+    const status = (e as Error & { status?: number }).status ?? 500
+    return { status, error: e instanceof Error ? e.message : '验证失败' }
+  }
+  if (!codeOk) return { status: 401, error: '验证码错误或已过期', codeRequired: true }
+
+  const passwordHash = hashPassword(password)
+  if (!existing) {
+    const user = await createUserWithPassword(phone, passwordHash, displayName)
+    const session = await createSession(user.id)
+    return { user: publicUser(user), token: session.token, expiresAt: session.expiresAt, isNewUser: true }
   }
 
-  if (displayName?.trim()) {
-    await upsertUserByPhone(phone, displayName)
-    const refreshed = await findUserByPhone(phone)
-    if (!refreshed) return { status: 500, error: '登录失败' }
-    const session = await createSession(refreshed.id)
-    return {
-      user: publicUser(refreshed),
-      token: session.token,
-      expiresAt: session.expiresAt,
-      isNewUser: false,
-    }
-  }
-
+  await setUserPassword(existing.id, passwordHash)
   const session = await createSession(existing.id)
   return {
     user: publicUser(existing),

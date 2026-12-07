@@ -5,8 +5,18 @@ export type TagItemLevel = 1 | 2 | 3 | 4
 
 export type TagItemMeta = {
   level: TagItemLevel
+  /** 旧数据里「点一下就认证」也会是 true；是否真正认证以 source 为准 */
   verified: boolean
   verifiedAt?: string
+  /** self：自评；verified：通过认证博客 + 好友背书升级 */
+  source?: 'self' | 'verified'
+  /** 指向让这个等级生效的认证博客，便于别人查看凭据 */
+  verifiedByPostId?: string
+}
+
+/** 只有走过认证博客流程的等级才算「已认证」 */
+export function isVerifiedTag(meta: TagItemMeta | undefined): boolean {
+  return meta?.source === 'verified'
 }
 
 /** key = `${category}:${tagName}` */

@@ -1,7 +1,9 @@
 import type { TagCategory } from '@/data/presetTags'
+import { socialEn } from './social.en'
 import { VALUE_PANEL_STYLE_LABELS_EN } from '@/i18n/valuePanelStyleLabels'
 
 export const enMessages = {
+  social: socialEn,
   meta: {
     description: 'Maintain your network, more elegantly.',
   },

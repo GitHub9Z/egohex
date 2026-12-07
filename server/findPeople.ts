@@ -1,6 +1,10 @@
-import { listNetworkPeople } from '@server/network/people'
+import { mongoEnabled } from '@server/db/mongo'
+import { listNetworkPeople, resolvePeople } from '@server/network/people'
 import { listPublicDiscoverablePeople } from '@server/network/publicDirectory'
 import { listPeerIds } from '@server/network/repository'
+import { hiddenUserIds } from '@server/social/blocks'
+import { searchOpenServicePosts } from '@server/social/posts'
+import type { FindIntent } from '@/lib/findIntent'
 import { rankPeopleInPool } from '@/lib/rankPeople'
 import type { FindPeopleResponse, Person } from '@/types/person'
 import { resolveFindIntent } from './findPeople/llmIntent'
@@ -9,6 +13,64 @@ import { spawnSyntheticPersonaIfNeeded } from './findPeople/syntheticPersona'
 
 function annotateCanDm(people: Person[], peerIds: Set<string>): Person[] {
   return people.map((p) => ({ ...p, canDm: peerIds.has(p.id) }))
+}
+
+/** 中文没有空格分词：除了意图里的关键词，再补上查询里的连续两字片段 */
+function serviceSearchTerms(query: string, intent: FindIntent): string[] {
+  const han = query.replace(/[^\u3400-\u9fff]/g, '')
+  const bigrams: string[] = []
+  for (let i = 0; i + 2 <= han.length; i++) bigrams.push(han.slice(i, i + 2))
+  const latin = query.toLowerCase().match(/[a-z0-9+#.]{2,}/g) ?? []
+  return [...intent.keywords, ...intent.tags, ...intent.occupations, ...latin, ...bigrams]
+}
+
+/** 把「正在接单」的服务博客作者并入检索结果：已在结果里的提分，不在的补进来 */
+async function mergeServiceMatches(
+  result: FindPeopleResponse,
+  query: string,
+  intent: FindIntent,
+  userId: string | null,
+  peerIds: Set<string>,
+): Promise<FindPeopleResponse> {
+  if (!mongoEnabled()) return result
+  const hits = (await searchOpenServicePosts(serviceSearchTerms(query, intent)))
+    .filter((h) => h.authorId !== userId)
+    .slice(0, 6)
+  if (!hits.length) return result
+  const hidden = await hiddenUserIds(userId)
+  const visible = hits.filter((h) => !hidden.has(h.authorId))
+  const resolved = await resolvePeople(visible.map((h) => h.authorId))
+
+  const byId = new Map(result.people.map((p) => [p.id, p]))
+  for (const h of visible) {
+    const score = Math.min(92, 70 + h.score * 3)
+    const reason = `正在提供服务：${h.post.title ?? ''}`
+    const existing = byId.get(h.authorId)
+    if (existing) {
+      if ((existing.matchScore ?? 0) < score) {
+        byId.set(h.authorId, { ...existing, matchScore: score, matchReason: reason })
+      }
+      continue
+    }
+    const person = resolved.get(h.authorId)
+    if (!person) continue
+    byId.set(h.authorId, {
+      ...person,
+      visibility: peerIds.has(h.authorId) ? undefined : 'public',
+      canDm: peerIds.has(h.authorId),
+      matchScore: score,
+      matchReason: reason,
+      url: `/u/${h.authorId}`,
+      source: 'local',
+    })
+  }
+
+  const people = [...byId.values()]
+  const scoreOf = (id: string) => byId.get(id)?.matchScore ?? 0
+  const matchedIds = [...new Set([...visible.map((h) => h.authorId), ...result.matchedIds])]
+    .sort((a, b) => scoreOf(b) - scoreOf(a))
+    .slice(0, 10)
+  return { ...result, people, matchedIds }
 }
 
 function applyRerank(base: FindPeopleResponse, rerank: Map<string, { score: number; reason: string }>): FindPeopleResponse {
@@ -90,6 +152,8 @@ export async function findPeople(
     const rerank = await rerankFindCandidates(trimmed, intent.summary, candidates)
     if (rerank) result = applyRerank(result, rerank)
   }
+
+  result = await mergeServiceMatches(result, trimmed, intent, userId, peerIds)
 
   const synthetic = await spawnSyntheticPersonaIfNeeded(
     trimmed,

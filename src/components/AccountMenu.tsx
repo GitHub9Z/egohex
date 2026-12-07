@@ -1,5 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, CreditCard, LogOut, MessageSquare, Settings, Users } from 'lucide-react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import {
+  Bell,
+  ChevronDown,
+  CreditCard,
+  LogOut,
+  MessageSquare,
+  Newspaper,
+  Receipt,
+  Settings,
+  UserRound,
+  Users,
+} from 'lucide-react'
+import { fetchUnreadCount } from '@/api/social'
+import { hubHref } from '@/lib/dmDeepLink'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { fetchEcoinBalance } from '@/api/networkPurchase'
@@ -13,7 +28,8 @@ import '@/styles/ecoin.css'
 
 type AccountMenuProps = {
   overlayOpen?: boolean
-  onOpenProfileHub: (tab: HubTab) => void
+  /** 首页传入时在当前页打开「我的身份」；独立页面不传，跳回首页打开 */
+  onOpenProfileHub?: (tab: HubTab) => void
   onRequestSignIn: () => void
 }
 
@@ -37,7 +53,9 @@ const MENU_ITEMS: { tab: HubTab; Icon: typeof CreditCard; labelKey: 'card' | 'ne
 export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSignIn }: AccountMenuProps) {
   const { user, loading, logout } = useAuth()
   const { m, locale } = useLocale()
+  const router = useRouter()
   const rootRef = useRef<HTMLDivElement>(null)
+  const [unread, setUnread] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
   const [hoverCapable, setHoverCapable] = useState(false)
   const [balance, setBalance] = useState<number | null>(null)
@@ -112,9 +130,34 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
     }
   }, [menuOpen, user, locale])
 
+  // 未读通知数：登录后取一次，之后页面可见时每分钟刷新
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+    const tick = () => {
+      if (document.visibilityState !== 'visible') return
+      void fetchUnreadCount()
+        .then((n) => {
+          if (!cancelled) setUnread(n)
+        })
+        .catch(() => {})
+    }
+    tick()
+    const timer = window.setInterval(tick, 60_000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [user, menuOpen])
+
+  const openHub = (tab: HubTab) => {
+    if (onOpenProfileHub) onOpenProfileHub(tab)
+    else router.push(hubHref(tab))
+  }
+
   const closeAndOpen = (tab: HubTab) => {
     setMenuOpen(false)
-    onOpenProfileHub(tab)
+    openHub(tab)
   }
 
   if (loading) {
@@ -131,7 +174,7 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
         <button
           type="button"
           className="account-menu__signin account-menu__signin--muted"
-          onClick={() => onOpenProfileHub('settings')}
+          onClick={() => openHub('settings')}
         >
           {m.account.settings}
         </button>
@@ -167,6 +210,7 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
             className="account-menu__trigger-avatar"
           />
           <span className="account-menu__trigger-name">{user.displayName}</span>
+          {user && !menuOpen && unread > 0 ? <span className="account-menu__dot" aria-label={m.social.nav.notifications} /> : null}
           <ChevronDown className="account-menu__trigger-chevron" size={14} strokeWidth={2} aria-hidden />
         </button>
         {menuOpen ? (
@@ -218,6 +262,24 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
                     <span>{m.account[labelKey]}</span>
                   </button>
                 ))}
+                <div className="account-menu__divider" role="separator" />
+                <Link href={`/u/${user.id}`} role="menuitem" className="account-menu__item" onClick={() => setMenuOpen(false)}>
+                  <UserRound className="account-menu__item-icon" size={16} strokeWidth={1.75} aria-hidden />
+                  <span>{m.social.nav.myProfile}</span>
+                </Link>
+                <Link href="/feed" role="menuitem" className="account-menu__item" onClick={() => setMenuOpen(false)}>
+                  <Newspaper className="account-menu__item-icon" size={16} strokeWidth={1.75} aria-hidden />
+                  <span>{m.social.nav.feed}</span>
+                </Link>
+                <Link href="/notifications" role="menuitem" className="account-menu__item" onClick={() => setMenuOpen(false)}>
+                  <Bell className="account-menu__item-icon" size={16} strokeWidth={1.75} aria-hidden />
+                  <span>{m.social.nav.notifications}</span>
+                  {unread > 0 ? <span className="account-menu__count">{unread > 99 ? '99+' : unread}</span> : null}
+                </Link>
+                <Link href="/wallet" role="menuitem" className="account-menu__item" onClick={() => setMenuOpen(false)}>
+                  <Receipt className="account-menu__item-icon" size={16} strokeWidth={1.75} aria-hidden />
+                  <span>{m.social.nav.wallet}</span>
+                </Link>
                 <button
                   type="button"
                   role="menuitem"
