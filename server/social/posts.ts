@@ -111,10 +111,28 @@ function cleanService(type: PostType, raw: Partial<ServiceInfo> | undefined): Se
   }
 }
 
+function cleanLinkCards(cards: NonNullable<PostDoc['linkCards']>): NonNullable<PostDoc['linkCards']> {
+  const out: NonNullable<PostDoc['linkCards']> = []
+  const seen = new Set<string>()
+  for (const c of cards) {
+    const url = String(c.url ?? '').trim()
+    if (!/^https?:\/\//i.test(url) || seen.has(url)) continue
+    seen.add(url)
+    out.push({
+      url,
+      title: String(c.title ?? '').trim().slice(0, 120) || url,
+      site: String(c.site ?? '').trim().slice(0, 40),
+      ...(c.description ? { description: String(c.description).trim().slice(0, 160) } : {}),
+    })
+    if (out.length >= 6) break
+  }
+  return out
+}
+
 export async function createPost(
   authorId: string,
   input: Partial<CreatePostInput>,
-  opts: { automation?: PostDoc['automation'] } = {},
+  opts: { automation?: PostDoc['automation']; linkCards?: PostDoc['linkCards'] } = {},
 ): Promise<ClientPost> {
   if (!(await rateLimit(`post:${authorId}`, 30, DAY))) fail(429, '今天发得太多了，明天再来')
   const type = POST_TYPES.includes(input.type as PostType) ? (input.type as PostType) : null
@@ -144,6 +162,7 @@ export async function createPost(
     images,
     tags: cleanTagRefs(input.tags),
     ...(opts.automation ? { automation: opts.automation } : {}),
+    ...(opts.linkCards?.length ? { linkCards: cleanLinkCards(opts.linkCards) } : {}),
     likeCount: 0,
     commentCount: 0,
     createdAt: now,

@@ -81,6 +81,7 @@ export const socialEn: SocialMessages = {
     delete: 'Delete',
     deleteConfirm: 'Delete this post? This cannot be undone.',
     more: 'Show more',
+    collapse: 'Show less',
     endorse: 'Endorse',
     endorsed: 'Endorsed',
     endorseHint: 'Only the author’s direct friends can endorse',

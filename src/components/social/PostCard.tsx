@@ -20,10 +20,36 @@ type PostCardProps = {
   full?: boolean
 }
 
-const FOLD_AT = 280
+const FOLD_AT = 240
 const URL_RE = /(https?:\/\/[^\s）)】\]]+)/g
 
 /** 正文里的链接可点：行业日报会带上新闻来源 */
+/** 正文里带卡片预览的链接不再显示裸 URL，只留文字，链接在下方卡片里 */
+function stripCardUrls(text: string, urls: Set<string>): string {
+  if (!urls.size) return text
+  let out = text
+  for (const u of urls) out = out.split(u).join('')
+  return out
+    .replace(/[ \t]+$/gm, '')
+    .replace(/[：:，,、\-–—]\s*$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+function LinkCardList({ cards }: { cards: NonNullable<ClientPost['linkCards']> }) {
+  return (
+    <div className="link-cards">
+      {cards.map((c) => (
+        <a key={c.url} className="link-card" href={c.url} target="_blank" rel="noopener noreferrer nofollow">
+          <span className="link-card__site">{c.site || c.url.replace(/^https?:\/\//, '').split('/')[0]}</span>
+          <span className="link-card__title">{c.title}</span>
+          {c.description ? <span className="link-card__desc">{c.description}</span> : null}
+        </a>
+      ))}
+    </div>
+  )
+}
+
 function BodyText({ text }: { text: string }) {
   return (
     <>
@@ -52,7 +78,8 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
 
   const href = `/p/${post.id}`
   const authorHref = `/u/${post.author.id}`
-  const longBody = !expanded && post.body.length > FOLD_AT
+  const canFold = post.body.length > FOLD_AT
+  const cardUrls = new Set((post.linkCards ?? []).map((c) => c.url))
   const levelName = (n: number) => m.profile.tagItemLevels[n as 1 | 2 | 3 | 4]
 
   const flash = (text: string) => {
@@ -228,14 +255,21 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
 
       {post.body ? (
         <p className="post-card__body">
-          <BodyText text={longBody ? `${post.body.slice(0, FOLD_AT)}…` : post.body} />
+          <BodyText
+            text={
+              canFold && !expanded
+                ? `${stripCardUrls(post.body, cardUrls).slice(0, FOLD_AT)}…`
+                : stripCardUrls(post.body, cardUrls)
+            }
+          />
         </p>
       ) : null}
-      {longBody ? (
-        <button type="button" className="post-card__more" onClick={() => setExpanded(true)}>
-          {s.post.more}
+      {canFold ? (
+        <button type="button" className="post-card__more" onClick={() => setExpanded((v) => !v)}>
+          {expanded ? s.post.collapse : s.post.more}
         </button>
       ) : null}
+      {post.linkCards?.length && (!canFold || expanded) ? <LinkCardList cards={post.linkCards} /> : null}
 
       {post.service ? (
         <div className="service-box">

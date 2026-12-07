@@ -84,6 +84,7 @@ export const socialZh = {
     delete: '删除',
     deleteConfirm: '确定删除这条博客？删除后不可恢复。',
     more: '展开',
+    collapse: '收起',
     endorse: '背书',
     endorsed: '已背书',
     endorseHint: '只有作者的直接好友可以背书',
