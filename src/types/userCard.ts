@@ -2,6 +2,7 @@ import type { UserTagGroups } from '@/data/presetTags'
 import type { UserTagMeta } from '@/types/tagMeta'
 import type { ValuePanelStyle } from '@/types/valuePanelStyle'
 import type { PersonValue } from './value'
+import type { ProfileExtras } from './profileExtras'
 
 /** 登录用户的可编辑名片（每人一张） */
 export type UserCard = {
@@ -22,6 +23,8 @@ export type UserCard = {
   /** 公开账户：全网可搜 */
   isPublicAccount?: boolean
   publicAccountEnabledAt?: string
+  /** 封面、我能提供、经历、链接等扩展资料 */
+  extras: ProfileExtras
   updatedAt: string
 }
 

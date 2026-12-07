@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { loginOrRegisterWithPassword } from '@server/auth/passwordAuth'
+import { clientIp } from '@server/http'
 
 export const runtime = 'nodejs'
 
@@ -8,14 +9,20 @@ export async function POST(req: Request) {
     phone?: string
     password?: string
     displayName?: string
+    code?: string
   }
   const result = await loginOrRegisterWithPassword(
     body.phone ?? '',
     body.password ?? '',
     body.displayName,
+    body.code,
+    clientIp(req),
   )
   if ('error' in result) {
-    return NextResponse.json({ error: result.error }, { status: result.status })
+    return NextResponse.json(
+      { error: result.error, ...(result.codeRequired ? { codeRequired: true } : {}) },
+      { status: result.status },
+    )
   }
   return NextResponse.json(result)
 }

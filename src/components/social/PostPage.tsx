@@ -1,0 +1,160 @@
+'use client'
+
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useCallback, useEffect, useState } from 'react'
+import { addComment, deleteComment, fetchComments, fetchPost } from '@/api/social'
+import { AvatarImage } from '@/components/AvatarImage'
+import { useAuth } from '@/context/AuthContext'
+import { useLocale } from '@/context/LocaleContext'
+import { formatRelative } from '@/lib/socialFormat'
+import type { ClientComment, ClientPost } from '@/types/post'
+import { PageShell } from './PageShell'
+import { PostCard } from './PostCard'
+
+export function PostPage({ postId }: { postId: string }) {
+  const { user, loading: authLoading } = useAuth()
+  const { locale, m } = useLocale()
+  const s = m.social
+  const router = useRouter()
+
+  const [post, setPost] = useState<ClientPost | null>(null)
+  const [comments, setComments] = useState<ClientComment[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [draft, setDraft] = useState('')
+  const [replyTo, setReplyTo] = useState<ClientComment | null>(null)
+  const [sending, setSending] = useState(false)
+  const [commentError, setCommentError] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    setError(null)
+    try {
+      const [p, list] = await Promise.all([fetchPost(postId), fetchComments(postId)])
+      setPost(p)
+      setComments(list)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : s.post.notFound)
+    }
+  }, [postId, s.post.notFound])
+
+  useEffect(() => {
+    if (!authLoading) void load()
+  }, [authLoading, load])
+
+  const send = async () => {
+    const body = draft.trim()
+    if (!body || sending) return
+    if (!user) {
+      window.location.assign('/?auth=1')
+      return
+    }
+    setSending(true)
+    setCommentError(null)
+    try {
+      const c = await addComment(postId, body, replyTo?.id)
+      setComments((list) => [...list, c])
+      setDraft('')
+      setReplyTo(null)
+      setPost((p) => (p ? { ...p, commentCount: p.commentCount + 1 } : p))
+    } catch (e) {
+      setCommentError(e instanceof Error ? e.message : s.common.loadFailed)
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const remove = async (c: ClientComment) => {
+    try {
+      await deleteComment(postId, c.id)
+      setComments((list) => list.filter((x) => x.id !== c.id))
+      setPost((p) => (p ? { ...p, commentCount: Math.max(0, p.commentCount - 1) } : p))
+    } catch (e) {
+      setCommentError(e instanceof Error ? e.message : s.common.loadFailed)
+    }
+  }
+
+  return (
+    <PageShell title={post ? s.postTypes[post.type] : undefined} active="feed">
+      {error ? <p className="s-empty s-card">{error}</p> : null}
+      {!post && !error ? <p className="s-empty">{s.feed.loading}</p> : null}
+      {post ? (
+        <>
+          <PostCard post={post} full onChange={setPost} onDeleted={() => router.push('/feed')} />
+          <section className="comments s-card" aria-label={s.post.comments}>
+            <h3>
+              {s.post.comments} {post.commentCount ? `· ${post.commentCount}` : ''}
+            </h3>
+            {comments.length === 0 ? <p className="s-muted">{s.post.noComments}</p> : null}
+            {comments.map((c) => (
+              <div key={c.id} className="comment">
+                <Link href={`/u/${c.author.id}`}>
+                  <AvatarImage src={c.author.image} alt="" className="comment__avatar" />
+                </Link>
+                <div className="comment__main">
+                  <div className="comment__meta">
+                    <Link href={`/u/${c.author.id}`} className="comment__name">
+                      {c.author.name}
+                    </Link>
+                    <span>{formatRelative(c.createdAt, locale, m)}</span>
+                  </div>
+                  <p className="comment__body">
+                    {c.replyTo ? <span className="comment__reply-to">{s.post.replyTo(c.replyTo.name)}：</span> : null}
+                    {c.body}
+                  </p>
+                  <div className="comment__ops">
+                    {user ? (
+                      <button type="button" onClick={() => setReplyTo(c)}>
+                        {s.post.reply}
+                      </button>
+                    ) : null}
+                    {c.canDelete ? (
+                      <button type="button" onClick={() => void remove(c)}>
+                        {s.post.delete}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            <div className="comment-box">
+              {replyTo ? (
+                <span className="comment-box__replying">
+                  {s.post.replyTo(replyTo.author.name)}{' '}
+                  <button type="button" className="s-btn s-btn--quiet s-btn--sm" onClick={() => setReplyTo(null)}>
+                    {s.common.cancel}
+                  </button>
+                </span>
+              ) : null}
+              <div className="comment-box__row">
+                <textarea
+                  className="s-input"
+                  value={draft}
+                  maxLength={500}
+                  rows={2}
+                  placeholder={s.post.commentPlaceholder}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault()
+                      void send()
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  className="s-btn s-btn--primary"
+                  disabled={!draft.trim() || sending}
+                  onClick={() => void send()}
+                >
+                  {s.post.send}
+                </button>
+              </div>
+              {commentError ? <p className="s-error" role="alert">{commentError}</p> : null}
+            </div>
+          </section>
+        </>
+      ) : null}
+    </PageShell>
+  )
+}

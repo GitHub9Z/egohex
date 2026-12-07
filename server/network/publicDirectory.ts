@@ -1,5 +1,6 @@
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import type { UserCardDoc } from '@server/profile/cardRepository'
+import { hiddenUserIds } from '@server/social/blocks'
 import { resolvePeople } from './people'
 import type { Person } from '@/types/person'
 
@@ -13,9 +14,10 @@ export async function listPublicDiscoverablePeople(excludeUserId: string | null)
     .limit(500)
     .toArray()
 
+  const hidden = await hiddenUserIds(excludeUserId)
   const ids = rows
     .map((r) => r.userId)
-    .filter((id) => id && id !== excludeUserId)
+    .filter((id) => id && id !== excludeUserId && !hidden.has(id))
 
   if (!ids.length) return []
 

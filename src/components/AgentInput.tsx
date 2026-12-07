@@ -1,4 +1,5 @@
-import { ArrowUp, Loader2, Paperclip } from 'lucide-react'
+import { ArrowUp, Loader2, Paperclip, X } from 'lucide-react'
+import { deleteSearchHistory, fetchSearchHistory } from '@/api/social'
 import {
   useCallback,
   useEffect,
@@ -58,7 +59,22 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
   const objectUrls = useRef<Set<string>>(new Set())
   const [value, setValue] = useState('')
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([])
+  const [recent, setRecent] = useState<string[]>([])
   const thinking = busy
+
+  // 登录后、以及每次检索完成后刷新「最近搜索」
+  useEffect(() => {
+    if (!user || busy) return
+    let active = true
+    void fetchSearchHistory()
+      .then((list) => {
+        if (active) setRecent(list)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [user, busy])
 
   useEffect(() => {
     const urls = objectUrls.current
@@ -133,7 +149,7 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()
       void submit()
     }
@@ -246,6 +262,30 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
             </div>
           </div>
         </div>
+
+        {user && !value && !thinking && !statusMessage && recent.length ? (
+          <div className="agent-input__recent" aria-label={m.social.search.recent}>
+            <span className="agent-input__recent-label">{m.social.search.recent}</span>
+            {recent.map((q) => (
+              <span key={q} className="agent-input__recent-chip">
+                <button type="button" className="agent-input__recent-text" onClick={() => setValue(q)} title={q}>
+                  {q}
+                </button>
+                <button
+                  type="button"
+                  className="agent-input__recent-x"
+                  aria-label={m.social.search.removeRecent}
+                  onClick={() => {
+                    setRecent((list) => list.filter((x) => x !== q))
+                    void deleteSearchHistory(q).catch(() => {})
+                  }}
+                >
+                  <X size={11} aria-hidden />
+                </button>
+              </span>
+            ))}
+          </div>
+        ) : null}
 
         {statusMessage && !thinking ? (
           <p

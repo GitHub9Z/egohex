@@ -116,21 +116,55 @@ export function isPresetTag(category: TagCategory, tag: string): boolean {
   return presetSet.get(category)?.has(tag) ?? false
 }
 
-export function sanitizeTagGroups(groups: Partial<UserTagGroups>): UserTagGroups {
+/** 预设之外，每类最多再加几个自定义标签 */
+export const CUSTOM_TAG_LIMIT = 3
+export const CUSTOM_TAG_MAX_LEN = 12
+
+/** 自定义标签只做长度和字符清洗；冒号是 tagMeta 的 key 分隔符，不能出现 */
+export function cleanCustomTag(raw: string): string {
+  return raw
+    .replace(/[:$<>]/g, '')
+    // 去掉换行、制表等不可见字符
+    .replace(/\p{Cc}/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, CUSTOM_TAG_MAX_LEN)
+}
+
+export function sanitizeTagGroups(
+  groups: Partial<UserTagGroups>,
+  options: { allowCustom?: boolean } = {},
+): UserTagGroups {
   const out: UserTagGroups = { hobby: [], career: [], skill: [] }
   for (const cat of TAG_CATEGORIES) {
     const limit = TAG_PICK_LIMIT[cat]
     const allowed = presetSet.get(cat)!
     const seen = new Set<string>()
+    let presets = 0
+    let customs = 0
     for (const raw of groups[cat] ?? []) {
-      const tag = raw.trim()
-      if (!allowed.has(tag) || seen.has(tag)) continue
+      if (typeof raw !== 'string') continue
+      if (allowed.has(raw.trim())) {
+        const tag = raw.trim()
+        if (seen.has(tag) || presets >= limit) continue
+        seen.add(tag)
+        presets += 1
+        out[cat].push(tag)
+        continue
+      }
+      if (!options.allowCustom) continue
+      const tag = cleanCustomTag(raw)
+      if (!tag || seen.has(tag) || customs >= CUSTOM_TAG_LIMIT) continue
       seen.add(tag)
+      customs += 1
       out[cat].push(tag)
-      if (out[cat].length >= limit) break
     }
   }
   return out
+}
+
+export function countPresetTags(category: TagCategory, tags: string[]): number {
+  return tags.filter((t) => isPresetTag(category, t)).length
 }
 
 /** 旧版平面 tags 迁移到三类 */

@@ -22,6 +22,7 @@ export async function saveUserCardRemote(card: UserCard): Promise<UserCard> {
   const res = await fetch('/api/profile/card', {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    // 扩展资料单独放 extras；服务端会忽略 tagMeta，等级只能通过认证博客变更
     body: JSON.stringify(card),
   })
   if (!res.ok) {

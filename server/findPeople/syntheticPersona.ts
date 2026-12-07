@@ -169,7 +169,7 @@ async function persistPersona(
     location: (payload.location || '').slice(0, 32),
     scene: (payload.scene || '').slice(0, 80),
     image: avatarSeed(displayName),
-    valuePanelStyle: 'paper',
+    valuePanelStyle: 'ink',
     isPublicAccount: true,
     publicAccountEnabledAt: now,
     isAiPersona: true,

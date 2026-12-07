@@ -1,0 +1,24 @@
+import { NextResponse } from 'next/server'
+import { DAY, rateLimit } from '@server/rateLimit'
+import { isUploadKind, saveUpload, UPLOAD_MAX_BYTES } from '@server/uploads/store'
+import { errorResponse, fail, requireMongo, requireUser } from '@server/http'
+
+export const runtime = 'nodejs'
+
+export async function POST(req: Request) {
+  try {
+    requireMongo()
+    const user = await requireUser(req)
+    if (!(await rateLimit(`upload:${user.id}`, 80, DAY))) fail(429, '今天上传的图片太多了')
+    const form = await req.formData().catch(() => null)
+    const file = form?.get('file')
+    const kind = form?.get('kind')
+    if (!isUploadKind(kind)) fail(400, '未知的图片用途')
+    if (!(file instanceof Blob)) fail(400, '请选择图片')
+    if (file.size > UPLOAD_MAX_BYTES) fail(413, '图片不能超过 6MB')
+    const saved = await saveUpload(user.id, kind, Buffer.from(await file.arrayBuffer()))
+    return NextResponse.json(saved)
+  } catch (e) {
+    return errorResponse(e)
+  }
+}

@@ -254,3 +254,40 @@
 .account-menu__item--quiet:hover {
   color: var(--text-secondary);
 }
+.account-menu__trigger {
+  position: relative;
+}
+
+.account-menu__dot {
+  position: absolute;
+  top: 0.1rem;
+  left: 1.55rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: var(--eh-brand);
+}
+
+a.account-menu__item {
+  text-decoration: none;
+}
+
+.account-menu__count {
+  margin-left: auto;
+  min-width: 1.2rem;
+  padding: 0 0.35rem;
+  border-radius: var(--eh-radius-pill);
+  font-size: var(--eh-text-xs);
+  font-weight: 600;
+  line-height: 1.2rem;
+  text-align: center;
+  color: #ffffff;
+  background: var(--eh-brand);
+}
+
+.account-menu__divider {
+  height: 1px;
+  margin: 0.3rem 0.25rem;
+  background: var(--border);
+}

@@ -1,0 +1,621 @@
+import { randomUUID } from 'node:crypto'
+import type { Filter } from 'mongodb'
+import { getDb } from '@server/db/mongo'
+import { fail } from '@server/http'
+import { listPeerIds } from '@server/network/repository'
+import { resolvePeople } from '@server/network/people'
+import { getUserCard, type UserCardDoc } from '@server/profile/cardRepository'
+import { DAY, HOUR, rateLimit } from '@server/rateLimit'
+import { filterOwnedUploadUrls } from '@server/uploads/store'
+import { TAG_CATEGORIES, cleanCustomTag, type TagCategory } from '@/data/presetTags'
+import { syncTagMeta, verifiedTagLevel } from '@/lib/tagMeta'
+import { TAG_LEVEL_MAX, tagMetaKey, type TagItemLevel } from '@/types/tagMeta'
+import {
+  CLAIM_COOLDOWN_DAYS,
+  CLAIM_TTL_DAYS,
+  POST_TYPES,
+  requiredEndorsementsFor,
+  type ClientComment,
+  type ClientPost,
+  type CreatePostInput,
+  type FeedMode,
+  type PostAuthor,
+  type PostDoc,
+  type PostTagRef,
+  type PostType,
+  type ServiceInfo,
+} from '@/types/post'
+import { hiddenUserIds, isBlockedEitherWay } from './blocks'
+import { listFolloweeIds } from './follows'
+import { notify } from './notifications'
+
+type LikeDoc = { postId: string; userId: string; createdAt: string }
+type EndorseDoc = { postId: string; userId: string; createdAt: string }
+type CommentDoc = {
+  id: string
+  postId: string
+  authorId: string
+  parentId?: string
+  body: string
+  createdAt: string
+  deletedAt?: string
+}
+
+async function collections() {
+  const db = await getDb()
+  return {
+    posts: db.collection<PostDoc>('posts'),
+    likes: db.collection<LikeDoc>('post_likes'),
+    endorsements: db.collection<EndorseDoc>('post_endorsements'),
+    comments: db.collection<CommentDoc>('post_comments'),
+    cards: db.collection<UserCardDoc>('user_cards'),
+  }
+}
+
+const CLAIM_TTL_MS = CLAIM_TTL_DAYS * DAY
+const isDup = (e: unknown) => (e as { code?: number }).code === 11000
+
+function claimExpired(post: Pick<PostDoc, 'tagClaim' | 'createdAt'>): boolean {
+  return (
+    post.tagClaim?.status === 'pending' && Date.parse(post.createdAt) + CLAIM_TTL_MS < Date.now()
+  )
+}
+
+function cleanTagRefs(raw: unknown): PostTagRef[] {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<string>()
+  const out: PostTagRef[] = []
+  for (const r of raw) {
+    const x = (r ?? {}) as Record<string, unknown>
+    const category = (TAG_CATEGORIES as string[]).includes(String(x.category))
+      ? (x.category as TagCategory)
+      : 'skill'
+    const tag = cleanCustomTag(String(x.tag ?? ''))
+    if (!tag || seen.has(`${category}:${tag}`)) continue
+    seen.add(`${category}:${tag}`)
+    out.push({ category, tag })
+    if (out.length >= 5) break
+  }
+  return out
+}
+
+function int(v: unknown): number | undefined {
+  const n = Number(v)
+  if (!Number.isFinite(n) || n < 0) return undefined
+  return Math.min(10_000_000, Math.round(n))
+}
+
+function cleanService(type: PostType, raw: Partial<ServiceInfo> | undefined): ServiceInfo {
+  const s = raw ?? {}
+  const mode = s.mode === 'online' || s.mode === 'offline' || s.mode === 'both' ? s.mode : null
+  if (!mode) fail(400, '请选择线上、线下或均可')
+  const priceMin = int(s.priceMin)
+  const priceMax = int(s.priceMax)
+  if (priceMin != null && priceMax != null && priceMin > priceMax) fail(400, '最低价不能高于最高价')
+  let deadline: string | undefined
+  if (type === 'service_request' && s.deadline) {
+    const d = String(s.deadline).slice(0, 10)
+    const ts = Date.parse(`${d}T23:59:59`)
+    if (!Number.isFinite(ts)) fail(400, '截止日期格式不正确')
+    if (ts < Date.now()) fail(400, '截止日期不能早于今天')
+    deadline = d
+  }
+  return {
+    ...(priceMin != null ? { priceMin } : {}),
+    ...(priceMax != null ? { priceMax } : {}),
+    ...(s.unit ? { unit: String(s.unit).trim().slice(0, 12) } : {}),
+    mode,
+    ...(s.city ? { city: String(s.city).trim().slice(0, 24) } : {}),
+    ...(deadline ? { deadline } : {}),
+    status: 'open',
+  }
+}
+
+function cleanLinkCards(cards: NonNullable<PostDoc['linkCards']>): NonNullable<PostDoc['linkCards']> {
+  const out: NonNullable<PostDoc['linkCards']> = []
+  const seen = new Set<string>()
+  for (const c of cards) {
+    const url = String(c.url ?? '').trim()
+    if (!/^https?:\/\//i.test(url) || seen.has(url)) continue
+    seen.add(url)
+    out.push({
+      url,
+      title: String(c.title ?? '').trim().slice(0, 120) || url,
+      site: String(c.site ?? '').trim().slice(0, 40),
+      ...(c.description ? { description: String(c.description).trim().slice(0, 160) } : {}),
+    })
+    if (out.length >= 6) break
+  }
+  return out
+}
+
+export async function createPost(
+  authorId: string,
+  input: Partial<CreatePostInput>,
+  opts: { automation?: PostDoc['automation']; linkCards?: PostDoc['linkCards'] } = {},
+): Promise<ClientPost> {
+  if (!(await rateLimit(`post:${authorId}`, 30, DAY))) fail(429, '今天发得太多了，明天再来')
+  const type = POST_TYPES.includes(input.type as PostType) ? (input.type as PostType) : null
+  if (!type) fail(400, '未知的博客类型')
+
+  const card = await getUserCard(authorId)
+  if (!card) fail(400, '请先完善名片再发布')
+
+  const { posts } = await collections()
+  const body = String(input.body ?? '').trim().slice(0, 5000)
+  const title = String(input.title ?? '').trim().slice(0, 80)
+  const images = await filterOwnedUploadUrls(
+    authorId,
+    [...new Set((input.images ?? []).map(String))].slice(0, 9),
+    ['post'],
+  )
+  const visibility = input.visibility === 'friends' ? 'friends' : 'public'
+  const now = new Date().toISOString()
+
+  const doc: PostDoc = {
+    id: randomUUID(),
+    authorId,
+    type,
+    visibility,
+    ...(title ? { title } : {}),
+    body,
+    images,
+    tags: cleanTagRefs(input.tags),
+    ...(opts.automation ? { automation: opts.automation } : {}),
+    ...(opts.linkCards?.length ? { linkCards: cleanLinkCards(opts.linkCards) } : {}),
+    likeCount: 0,
+    commentCount: 0,
+    createdAt: now,
+    updatedAt: now,
+  }
+
+  if (type === 'note') {
+    if (!body && !images.length) fail(400, '写点内容或加张图片')
+  }
+
+  if (type === 'tag_verify') {
+    const claim = input.claim
+    const category = claim?.category
+    const tag = claim?.tag?.trim()
+    if (!category || !tag || !card.tagGroups?.[category]?.includes(tag)) {
+      fail(400, '只能为名片上已有的标签申请认证')
+    }
+    if (body.length < 30) fail(400, '请写至少 30 字的凭据说明：做过什么、成果如何')
+    const meta = syncTagMeta(card.tagGroups, card.tagMeta)[tagMetaKey(category, tag)]
+    const fromLevel = (meta?.level ?? 1) as TagItemLevel
+    if (fromLevel >= TAG_LEVEL_MAX) fail(400, '这个标签已经是最高等级')
+    const toLevel = (fromLevel + 1) as TagItemLevel
+
+    const recent = await posts.findOne(
+      {
+        authorId,
+        type: 'tag_verify',
+        deletedAt: { $exists: false },
+        'tagClaim.category': category,
+        'tagClaim.tag': tag,
+      },
+      { sort: { createdAt: -1 } },
+    )
+    if (recent?.tagClaim?.status === 'pending' && !claimExpired(recent)) {
+      fail(409, '这个标签已有一条认证申请在进行中')
+    }
+    if (recent?.tagClaim && recent.tagClaim.status !== 'approved') {
+      const expiredAt = Date.parse(recent.createdAt) + CLAIM_TTL_MS
+      if (Date.now() < expiredAt + CLAIM_COOLDOWN_DAYS * DAY) {
+        fail(429, `上次申请失效后需等待 ${CLAIM_COOLDOWN_DAYS} 天才能再次申请`)
+      }
+    }
+    doc.tagClaim = { category, tag, fromLevel, toLevel, status: 'pending', endorsementCount: 0 }
+    doc.tags = [{ category, tag }]
+  }
+
+  if (type === 'service_offer' || type === 'service_request') {
+    if (!title) fail(400, type === 'service_offer' ? '请填写服务名称' : '请填写需求标题')
+    doc.service = cleanService(type, input.service)
+  }
+
+  await posts.insertOne(doc)
+  const [hydrated] = await hydratePosts([doc], authorId)
+  return hydrated!
+}
+
+async function authorMap(ids: string[]): Promise<Map<string, PostAuthor>> {
+  const people = await resolvePeople(ids)
+  const map = new Map<string, PostAuthor>()
+  for (const [id, p] of people) map.set(id, { id, name: p.name, image: p.image, role: p.role })
+  return map
+}
+
+export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Promise<ClientPost[]> {
+  if (!docs.length) return []
+  const { posts, likes, endorsements } = await collections()
+  const hidden = await hiddenUserIds(viewerId)
+  const visible = docs.filter((d) => !hidden.has(d.authorId))
+  const ids = visible.map((d) => d.id)
+  const verifyIds = visible.filter((d) => d.type === 'tag_verify').map((d) => d.id)
+
+  const [authors, myLikes, myEndorse, endorseRows, friends] = await Promise.all([
+    authorMap([...new Set(visible.map((d) => d.authorId))]),
+    viewerId ? likes.find({ userId: viewerId, postId: { $in: ids } }).toArray() : Promise.resolve([]),
+    viewerId && verifyIds.length
+      ? endorsements.find({ userId: viewerId, postId: { $in: verifyIds } }).toArray()
+      : Promise.resolve([]),
+    verifyIds.length
+      ? endorsements.find({ postId: { $in: verifyIds } }).sort({ createdAt: 1 }).limit(200).toArray()
+      : Promise.resolve([]),
+    viewerId ? listPeerIds(viewerId) : Promise.resolve([] as string[]),
+  ])
+  const likedSet = new Set(myLikes.map((l) => l.postId))
+  const endorsedSet = new Set(myEndorse.map((e) => e.postId))
+  const friendSet = new Set(friends)
+  const endorserAuthors = await authorMap([...new Set(endorseRows.map((e) => e.userId))])
+
+  const out: ClientPost[] = []
+  for (const d of visible) {
+    const author = authors.get(d.authorId)
+    if (!author) continue
+    const { deletedAt: _omit, ...rest } = d
+    let tagClaim = d.tagClaim
+    if (tagClaim && claimExpired(d)) {
+      tagClaim = { ...tagClaim, status: 'expired' }
+      void posts.updateOne({ id: d.id, 'tagClaim.status': 'pending' }, { $set: { 'tagClaim.status': 'expired' } })
+    }
+    const isAuthor = viewerId === d.authorId
+    out.push({
+      ...rest,
+      ...(tagClaim ? { tagClaim } : {}),
+      author,
+      ...(tagClaim
+        ? {
+            requiredEndorsements: requiredEndorsementsFor(tagClaim.toLevel),
+            endorsers: endorseRows
+              .filter((e) => e.postId === d.id)
+              .map((e) => endorserAuthors.get(e.userId))
+              .filter((a): a is PostAuthor => Boolean(a))
+              .slice(0, 8),
+          }
+        : {}),
+      viewer: {
+        liked: likedSet.has(d.id),
+        endorsed: endorsedSet.has(d.id),
+        canEndorse: Boolean(
+          viewerId &&
+            !isAuthor &&
+            tagClaim?.status === 'pending' &&
+            friendSet.has(d.authorId) &&
+            !endorsedSet.has(d.id),
+        ),
+        canContact: Boolean(
+          viewerId && !isAuthor && d.service?.status === 'open' &&
+            (d.type === 'service_offer' || d.type === 'service_request'),
+        ),
+        isAuthor,
+      },
+    })
+  }
+  return out
+}
+
+/**
+ * 可见性：公开博客所有人可见；仅好友可见的只给作者本人和直接好友。
+ * following：我关注的人 + 好友 + 自己；discover：全站公开；author：某个人的主页。
+ */
+export async function listFeed(opts: {
+  viewerId: string | null
+  mode: FeedMode
+  authorId?: string
+  type?: PostType
+  serviceOpenOnly?: boolean
+  cursor?: string
+  limit?: number
+}): Promise<{ posts: ClientPost[]; nextCursor: string | null }> {
+  const { posts } = await collections()
+  const limit = Math.min(Math.max(opts.limit ?? 20, 1), 50)
+  const viewerId = opts.viewerId
+  const friends = viewerId ? await listPeerIds(viewerId) : []
+  const hidden = [...(await hiddenUserIds(viewerId))]
+
+  const and: Filter<PostDoc>[] = [{ deletedAt: { $exists: false } }]
+  if (hidden.length) and.push({ authorId: { $nin: hidden } })
+  if (opts.type && POST_TYPES.includes(opts.type)) and.push({ type: opts.type })
+  if (opts.serviceOpenOnly) and.push({ 'service.status': 'open' })
+
+  if (opts.mode === 'author') {
+    if (!opts.authorId) fail(400, '缺少作者')
+    and.push({ authorId: opts.authorId })
+    const canSeeFriends = viewerId === opts.authorId || friends.includes(opts.authorId)
+    if (!canSeeFriends) and.push({ visibility: 'public' })
+  } else if (opts.mode === 'following') {
+    if (!viewerId) fail(401, '登录后查看关注的人')
+    const followees = await listFolloweeIds(viewerId)
+    const friendAuthors = [...new Set([...friends, viewerId])]
+    and.push({
+      $or: [
+        { authorId: { $in: friendAuthors } },
+        { authorId: { $in: followees }, visibility: 'public' },
+      ],
+    })
+  } else {
+    and.push({ visibility: 'public' })
+  }
+
+  if (opts.cursor) {
+    const [createdAt, id] = opts.cursor.split('|')
+    if (createdAt && id) {
+      and.push({ $or: [{ createdAt: { $lt: createdAt } }, { createdAt, id: { $lt: id } }] })
+    }
+  }
+
+  const docs = await posts
+    .find({ $and: and })
+    .sort({ createdAt: -1, id: -1 })
+    .limit(limit + 1)
+    .toArray()
+  const page = docs.slice(0, limit)
+  const last = page[page.length - 1]
+  return {
+    posts: await hydratePosts(page, viewerId),
+    nextCursor: docs.length > limit && last ? `${last.createdAt}|${last.id}` : null,
+  }
+}
+
+async function loadVisiblePost(postId: string, viewerId: string | null): Promise<PostDoc> {
+  const { posts } = await collections()
+  const doc = await posts.findOne({ id: postId, deletedAt: { $exists: false } })
+  if (!doc) fail(404, '内容不存在或已删除')
+  if (viewerId && viewerId !== doc.authorId && (await isBlockedEitherWay(viewerId, doc.authorId))) {
+    fail(404, '内容不存在或已删除')
+  }
+  if (doc.visibility === 'friends' && viewerId !== doc.authorId) {
+    if (!viewerId || !(await listPeerIds(viewerId)).includes(doc.authorId)) {
+      fail(403, '仅作者的直接好友可见')
+    }
+  }
+  return doc
+}
+
+export async function getPost(postId: string, viewerId: string | null): Promise<ClientPost> {
+  const doc = await loadVisiblePost(postId, viewerId)
+  const [hydrated] = await hydratePosts([doc], viewerId)
+  if (!hydrated) fail(404, '内容不存在或已删除')
+  return hydrated
+}
+
+export async function deletePost(postId: string, userId: string): Promise<void> {
+  const { posts } = await collections()
+  const doc = await posts.findOne({ id: postId, deletedAt: { $exists: false } })
+  if (!doc) fail(404, '内容不存在或已删除')
+  if (doc.authorId !== userId) fail(403, '只能删除自己的博客')
+  const now = new Date().toISOString()
+  await posts.updateOne(
+    { id: postId },
+    {
+      $set: {
+        deletedAt: now,
+        updatedAt: now,
+        ...(doc.tagClaim?.status === 'pending' ? { 'tagClaim.status': 'expired' as const } : {}),
+      },
+    },
+  )
+}
+
+export async function setServiceStatus(postId: string, userId: string, status: 'open' | 'closed') {
+  const { posts } = await collections()
+  const res = await posts.updateOne(
+    { id: postId, authorId: userId, service: { $exists: true }, deletedAt: { $exists: false } },
+    { $set: { 'service.status': status, updatedAt: new Date().toISOString() } },
+  )
+  if (!res.matchedCount) fail(404, '内容不存在或不是服务博客')
+}
+
+export async function likePost(postId: string, userId: string): Promise<void> {
+  const doc = await loadVisiblePost(postId, userId)
+  const { posts, likes } = await collections()
+  try {
+    await likes.insertOne({ postId, userId, createdAt: new Date().toISOString() })
+  } catch (e) {
+    if (isDup(e)) return
+    throw e
+  }
+  await posts.updateOne({ id: postId }, { $inc: { likeCount: 1 } })
+  void notify({
+    userId: doc.authorId,
+    type: 'post_like',
+    actorId: userId,
+    text: (doc.title || doc.body).slice(0, 40),
+    link: `/p/${postId}`,
+  })
+}
+
+export async function unlikePost(postId: string, userId: string): Promise<void> {
+  const { posts, likes } = await collections()
+  const res = await likes.deleteOne({ postId, userId })
+  if (res.deletedCount) await posts.updateOne({ id: postId, likeCount: { $gt: 0 } }, { $inc: { likeCount: -1 } })
+}
+
+export async function addComment(
+  postId: string,
+  userId: string,
+  bodyRaw: string,
+  parentIdRaw?: string,
+): Promise<ClientComment> {
+  const doc = await loadVisiblePost(postId, userId)
+  const body = bodyRaw.trim().slice(0, 500)
+  if (!body) fail(400, '评论不能为空')
+  if (!(await rateLimit(`comment:${userId}`, 60, HOUR))) fail(429, '评论太频繁了，稍后再试')
+
+  const { posts, comments } = await collections()
+  let parent: CommentDoc | null = null
+  if (parentIdRaw) {
+    parent = await comments.findOne({ id: parentIdRaw, postId, deletedAt: { $exists: false } })
+    if (!parent) fail(404, '要回复的评论不存在')
+  }
+  // 只保留一层回复：回复「回复」时挂到同一条顶层评论下
+  const row: CommentDoc = {
+    id: randomUUID(),
+    postId,
+    authorId: userId,
+    ...(parent ? { parentId: parent.parentId ?? parent.id } : {}),
+    body,
+    createdAt: new Date().toISOString(),
+  }
+  await comments.insertOne(row)
+  await posts.updateOne({ id: postId }, { $inc: { commentCount: 1 } })
+
+  void notify({ userId: doc.authorId, type: 'post_comment', actorId: userId, text: body.slice(0, 60), link: `/p/${postId}` })
+  if (parent && parent.authorId !== doc.authorId) {
+    void notify({ userId: parent.authorId, type: 'post_comment', actorId: userId, text: body.slice(0, 60), link: `/p/${postId}` })
+  }
+  const [hydrated] = await hydrateComments([row], userId, doc.authorId, parent ? [parent] : [])
+  return hydrated!
+}
+
+async function hydrateComments(
+  rows: CommentDoc[],
+  viewerId: string | null,
+  postAuthorId: string,
+  extraParents: CommentDoc[] = [],
+): Promise<ClientComment[]> {
+  const parentsById = new Map([...rows, ...extraParents].map((r) => [r.id, r]))
+  const authors = await authorMap([
+    ...new Set([...rows, ...extraParents].map((r) => r.authorId)),
+  ])
+  return rows
+    .map((r) => {
+      const author = authors.get(r.authorId)
+      if (!author) return null
+      const parent = r.parentId ? parentsById.get(r.parentId) : undefined
+      const parentAuthor = parent ? authors.get(parent.authorId) : undefined
+      return {
+        id: r.id,
+        postId: r.postId,
+        author,
+        replyTo: parent && parentAuthor ? { id: parent.id, name: parentAuthor.name } : null,
+        body: r.body,
+        createdAt: r.createdAt,
+        canDelete: Boolean(viewerId && (viewerId === r.authorId || viewerId === postAuthorId)),
+      }
+    })
+    .filter((c): c is ClientComment => c !== null)
+}
+
+export async function listComments(postId: string, viewerId: string | null): Promise<ClientComment[]> {
+  const doc = await loadVisiblePost(postId, viewerId)
+  const { comments } = await collections()
+  const hidden = [...(await hiddenUserIds(viewerId))]
+  const rows = await comments
+    .find({ postId, deletedAt: { $exists: false }, ...(hidden.length ? { authorId: { $nin: hidden } } : {}) })
+    .sort({ createdAt: 1 })
+    .limit(200)
+    .toArray()
+  return hydrateComments(rows, viewerId, doc.authorId)
+}
+
+export async function deleteComment(postId: string, commentId: string, userId: string): Promise<void> {
+  const { posts, comments } = await collections()
+  const [post, row] = await Promise.all([
+    posts.findOne({ id: postId }),
+    comments.findOne({ id: commentId, postId, deletedAt: { $exists: false } }),
+  ])
+  if (!post || !row) fail(404, '评论不存在')
+  if (row.authorId !== userId && post.authorId !== userId) fail(403, '无权删除这条评论')
+  await comments.updateOne({ id: commentId }, { $set: { deletedAt: new Date().toISOString() } })
+  await posts.updateOne({ id: postId, commentCount: { $gt: 0 } }, { $inc: { commentCount: -1 } })
+}
+
+/** 背书：只有作者的直接好友可以；人数达标的那一次请求负责升级标签 */
+export async function endorsePost(postId: string, userId: string): Promise<ClientPost> {
+  const { posts, endorsements, cards } = await collections()
+  const doc = await posts.findOne({ id: postId, type: 'tag_verify', deletedAt: { $exists: false } })
+  if (!doc?.tagClaim) fail(404, '认证申请不存在')
+  if (doc.authorId === userId) fail(400, '不能为自己背书')
+  if (claimExpired(doc) || doc.tagClaim.status !== 'pending') fail(409, '这条认证申请已结束')
+  if (await isBlockedEitherWay(userId, doc.authorId)) fail(403, '当前无法为对方背书')
+  if (!(await listPeerIds(userId)).includes(doc.authorId)) fail(403, '只有对方的直接好友才能背书')
+
+  try {
+    await endorsements.insertOne({ postId, userId, createdAt: new Date().toISOString() })
+  } catch (e) {
+    if (isDup(e)) fail(409, '你已经背书过了')
+    throw e
+  }
+  await posts.updateOne({ id: postId }, { $inc: { 'tagClaim.endorsementCount': 1 } })
+
+  const required = requiredEndorsementsFor(doc.tagClaim.toLevel)
+  // 用状态做条件：并发背书时只有一个请求能把 pending 翻成 approved
+  const approved = await posts.findOneAndUpdate(
+    { id: postId, 'tagClaim.status': 'pending', 'tagClaim.endorsementCount': { $gte: required } },
+    { $set: { 'tagClaim.status': 'approved', updatedAt: new Date().toISOString() } },
+    { returnDocument: 'after' },
+  )
+
+  const { category, tag, toLevel } = doc.tagClaim
+  if (approved) {
+    const card = await cards.findOne({ userId: doc.authorId })
+    if (card?.tagGroups?.[category]?.includes(tag)) {
+      const meta = syncTagMeta(card.tagGroups, card.tagMeta)
+      const key = tagMetaKey(category, tag)
+      if ((meta[key]?.level ?? 1) < toLevel) {
+        meta[key] = verifiedTagLevel(toLevel, postId)
+        await cards.updateOne(
+          { userId: doc.authorId },
+          { $set: { tagMeta: meta, updatedAt: new Date().toISOString() } },
+        )
+      }
+    }
+    void notify({ userId: doc.authorId, type: 'tag_upgraded', text: tag, link: `/p/${postId}` })
+  } else {
+    void notify({ userId: doc.authorId, type: 'endorse', actorId: userId, text: tag, link: `/p/${postId}` })
+  }
+  return getPost(postId, userId)
+}
+
+export async function countUserPosts(authorId: string, viewerId: string | null): Promise<number> {
+  const { posts } = await collections()
+  const canSeeFriends =
+    viewerId === authorId || (viewerId ? (await listPeerIds(viewerId)).includes(authorId) : false)
+  return posts.countDocuments({
+    authorId,
+    deletedAt: { $exists: false },
+    ...(canSeeFriends ? {} : { visibility: 'public' as const }),
+  })
+}
+
+/** 找人检索用：近 60 天仍在接单的公开服务博客，按标题/正文命中打分，每位作者取最高分一条 */
+export async function searchOpenServicePosts(
+  terms: string[],
+  limit = 200,
+): Promise<{ authorId: string; post: PostDoc; score: number }[]> {
+  const words = [...new Set(terms.map((t) => t.trim().toLowerCase()).filter((t) => t.length >= 2))].slice(0, 12)
+  if (!words.length) return []
+  const { posts } = await collections()
+  const since = new Date(Date.now() - 60 * DAY).toISOString()
+  const docs = await posts
+    .find({
+      type: 'service_offer',
+      visibility: 'public',
+      'service.status': 'open',
+      deletedAt: { $exists: false },
+      createdAt: { $gte: since },
+    })
+    .sort({ createdAt: -1 })
+    .limit(limit)
+    .toArray()
+
+  const best = new Map<string, { authorId: string; post: PostDoc; score: number }>()
+  for (const d of docs) {
+    const title = (d.title ?? '').toLowerCase()
+    const body = d.body.toLowerCase()
+    const tags = d.tags.map((t) => t.tag.toLowerCase())
+    let score = 0
+    for (const w of words) {
+      if (title.includes(w)) score += 3
+      if (tags.some((t) => t.includes(w) || w.includes(t))) score += 2
+      if (body.includes(w)) score += 1
+    }
+    if (score < 2) continue
+    const prev = best.get(d.authorId)
+    if (!prev || prev.score < score) best.set(d.authorId, { authorId: d.authorId, post: d, score })
+  }
+  return [...best.values()].sort((a, b) => b.score - a.score)
+}

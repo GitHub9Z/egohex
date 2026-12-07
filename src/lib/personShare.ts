@@ -19,8 +19,13 @@ function formatShareTags(groups: ReturnType<typeof defaultTagGroups>, locale: Lo
     .join('\n')
 }
 
+/** 分享链接直接用完整 id，打开 /u/[id] 个人主页 */
 export function personShareSlug(personId: string): string {
-  return personId.replace(/-/g, '').slice(0, 12)
+  return personId
+}
+
+export function shareOrigin(): string {
+  return typeof window !== 'undefined' ? window.location.origin : 'https://egohex.com'
 }
 
 export function buildPersonShareText(person: Person, locale: Locale = 'zh'): string {
@@ -37,8 +42,7 @@ export function buildPersonShareText(person: Person, locale: Locale = 'zh'): str
     { country: region.country, province: region.province, location: region.location },
     m.userCardDefaults.location,
   )
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://egohex.app'
-  const url = `${origin}/u/${personShareSlug(person.id)}`
+  const url = `${shareOrigin()}/u/${personShareSlug(person.id)}`
 
   return [
     m.share.header(person.name),

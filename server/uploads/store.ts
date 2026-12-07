@@ -1,0 +1,124 @@
+import { randomUUID } from 'node:crypto'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import sharp from 'sharp'
+import type { Metadata, ResizeOptions } from 'sharp'
+import { getDb } from '@server/db/mongo'
+import { fail } from '@server/http'
+
+export type UploadKind = 'avatar' | 'cover' | 'post'
+
+type UploadDoc = {
+  id: string
+  ownerId: string
+  kind: UploadKind
+  /** 相对 UPLOAD_ROOT 的路径 */
+  path: string
+  width: number
+  height: number
+  bytes: number
+  createdAt: string
+}
+
+/** docker-compose 已把 ./server/data 挂进容器；宿主目录需要对容器内 uid 1001 可写 */
+const UPLOAD_ROOT = path.resolve(process.env.UPLOAD_DIR?.trim() || path.join(process.cwd(), 'server/data/uploads'))
+
+export const UPLOAD_MAX_BYTES = 6 * 1024 * 1024
+const ACCEPTED_FORMATS = new Set(['jpeg', 'png', 'webp', 'gif', 'heif', 'avif'])
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+const RESIZE: Record<UploadKind, ResizeOptions> = {
+  avatar: { width: 512, height: 512, fit: 'cover' },
+  cover: { width: 1500, height: 500, fit: 'cover' },
+  post: { width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true },
+}
+
+export function isUploadKind(v: unknown): v is UploadKind {
+  return v === 'avatar' || v === 'cover' || v === 'post'
+}
+
+export function uploadUrl(id: string) {
+  return `/api/uploads/${id}`
+}
+
+export function uploadIdFromUrl(url: string): string | null {
+  const m = /^\/api\/uploads\/([0-9a-f-]{36})$/i.exec(url.trim())
+  return m && UUID_RE.test(m[1]!) ? m[1]!.toLowerCase() : null
+}
+
+async function col() {
+  const db = await getDb()
+  return db.collection<UploadDoc>('uploads')
+}
+
+/**
+ * 统一转成 webp：自动按 EXIF 转正后丢掉全部元数据（含 GPS），并按用途裁切/限尺寸。
+ * 解码失败一律当作非图片拒绝，不信任客户端声明的 MIME。
+ */
+export async function saveUpload(ownerId: string, kind: UploadKind, input: Buffer) {
+  if (input.byteLength > UPLOAD_MAX_BYTES) fail(413, '图片不能超过 6MB')
+
+  let meta: Metadata
+  try {
+    meta = await sharp(input, { limitInputPixels: 40_000_000 }).metadata()
+  } catch {
+    fail(400, '无法识别的图片文件')
+  }
+  if (!meta.format || !ACCEPTED_FORMATS.has(meta.format)) fail(400, '仅支持 JPG、PNG、WebP、GIF、HEIC 图片')
+
+  const { data, info } = await sharp(input, { limitInputPixels: 40_000_000, animated: false })
+    .rotate()
+    .resize(RESIZE[kind])
+    .webp({ quality: 82 })
+    .toBuffer({ resolveWithObject: true })
+
+  const id = randomUUID()
+  const day = new Date().toISOString().slice(0, 10)
+  const rel = path.join(day, `${id}.webp`)
+  const abs = path.join(UPLOAD_ROOT, rel)
+  try {
+    await mkdir(path.dirname(abs), { recursive: true })
+    await writeFile(abs, data)
+  } catch (e) {
+    console.error('[upload] write failed', abs, e)
+    fail(500, '图片保存失败，请联系运维检查上传目录权限')
+  }
+
+  await (await col()).insertOne({
+    id,
+    ownerId,
+    kind,
+    path: rel,
+    width: info.width,
+    height: info.height,
+    bytes: data.byteLength,
+    createdAt: new Date().toISOString(),
+  })
+  return { id, url: uploadUrl(id), width: info.width, height: info.height }
+}
+
+export async function readUpload(id: string): Promise<Buffer | null> {
+  if (!UUID_RE.test(id)) return null
+  const doc = await (await col()).findOne({ id: id.toLowerCase() })
+  if (!doc) return null
+  const abs = path.resolve(UPLOAD_ROOT, doc.path)
+  if (!abs.startsWith(UPLOAD_ROOT + path.sep)) return null
+  try {
+    return await readFile(abs)
+  } catch {
+    return null
+  }
+}
+
+/** 只允许引用自己上传、且用途匹配的图片，防止盗用别人的图或塞入外链 */
+export async function filterOwnedUploadUrls(
+  ownerId: string,
+  urls: string[],
+  kinds: UploadKind[],
+): Promise<string[]> {
+  const ids = urls.map(uploadIdFromUrl).filter((x): x is string => Boolean(x))
+  if (!ids.length) return []
+  const rows = await (await col()).find({ id: { $in: ids }, ownerId, kind: { $in: kinds } }).toArray()
+  const ok = new Set(rows.map((r) => r.id))
+  return ids.filter((id) => ok.has(id)).map(uploadUrl)
+}

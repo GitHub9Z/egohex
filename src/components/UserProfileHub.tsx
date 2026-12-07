@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronRight, MessageSquare } from 'lucide-react'
+import { ChevronRight, MessageSquare, UserMinus } from 'lucide-react'
 import { H5StackBack } from '@/components/H5StackBack'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -28,13 +28,12 @@ import { UserCardTagGroups } from '@/components/UserCardTagGroups'
 import type { HubTab } from '@/types/profileHub'
 import type { Person } from '@/types/person'
 import type { UserCard } from '@/types/userCard'
-import { verifyTagRemote } from '@/api/tagVerify'
 import type { TagCategory } from '@/data/presetTags'
 import { flattenTagGroups } from '@/data/presetTags'
-import { bumpTagLevel, syncTagMeta } from '@/lib/tagMeta'
+import { syncTagMeta } from '@/lib/tagMeta'
 import { regionFilled } from '@/lib/userRegion'
-import { isServerProfileEnabled } from '@/lib/userCard'
-import { tagMetaKey } from '@/types/tagMeta'
+import { defaultAvatarForUser } from '@/lib/userCard'
+import { removeFriend } from '@/api/social'
 import { ECoinDisplay } from '@/components/ECoinDisplay'
 import { ECoinMark } from '@/components/ECoinMark'
 import { fetchVibeConfig } from '@/lib/vibeClient'
@@ -42,6 +41,10 @@ import { createInviteLink } from '@/api/invite'
 import { DmPanel } from '@/components/messages/DmPanel'
 import { PublicAccountSettings } from '@/components/profile/PublicAccountSettings'
 import { PushNotificationSettings } from '@/components/profile/PushNotificationSettings'
+import { BlockedListSettings } from '@/components/social/BlockedListSettings'
+import { ProfileExtrasEditor } from '@/components/social/ProfileExtrasEditor'
+import { ProfileExtrasView } from '@/components/social/ProfileExtrasView'
+import { CustomTagInput } from '@/components/social/CustomTagInput'
 import '@/styles/value-figure.css'
 import '@/styles/ecoin.css'
 import '@/styles/value-panel.css'
@@ -56,8 +59,12 @@ type UserProfileHubProps = {
   onOpenDm?: (peerId: string) => void
   profileSetupRequired?: boolean
   onProfileSetupComplete?: () => void
+  /** 从个人主页「编辑资料」进来时直接进入编辑态 */
+  initialEditing?: boolean
   onClose: () => void
   onSelectPerson: (personId: string) => void
+  /** 删除好友后让外层刷新人脉 */
+  onNetworkChanged?: () => void
 }
 
 function regionFilledOnCard(card: UserCard): boolean {
@@ -130,8 +137,10 @@ export function UserProfileHub({
   onOpenDm,
   profileSetupRequired = false,
   onProfileSetupComplete,
+  initialEditing = false,
   onClose,
   onSelectPerson,
+  onNetworkChanged,
 }: UserProfileHubProps) {
   const { user, updateProfile } = useAuth()
   const { locale, m } = useLocale()
@@ -141,7 +150,6 @@ export function UserProfileHub({
   const [shareNote, setShareNote] = useState<string | null>(null)
   const [setupError, setSetupError] = useState<string | null>(null)
   const [vibePageEnabled, setVibePageEnabled] = useState(false)
-  const [verifyingTagKey, setVerifyingTagKey] = useState<string | null>(null)
   const [activeDmPeerId, setActiveDmPeerId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const wasOpenRef = useRef(false)
@@ -167,7 +175,7 @@ export function UserProfileHub({
     if (open && !wasOpenRef.current) {
       setTab(profileSetupRequired ? 'card' : initialTab)
       setActiveDmPeerId(null)
-      setEditing(false)
+      setEditing(initialEditing && !profileSetupRequired)
       setShareNote(null)
       setSetupError(null)
     }
@@ -177,7 +185,7 @@ export function UserProfileHub({
     } else {
       wasOpenRef.current = true
     }
-  }, [open, initialTab, profileSetupRequired])
+  }, [open, initialTab, profileSetupRequired, initialEditing])
 
   useEffect(() => {
     if (!open || !initialDmPeerId) return
@@ -220,30 +228,23 @@ export function UserProfileHub({
 
   const tagLevelName = view ? m.value.tagLevels[view.value.tagLevel] : ''
 
-  const handleVerifyTag = useCallback(
-    (category: TagCategory, tag: string) => {
-      if (!draft || !user) return
-      const key = tagMetaKey(category, tag)
-      setVerifyingTagKey(key)
-      const applyMeta = (tagMeta: UserCard['tagMeta']) => {
-        setDraft({ ...draft, tagMeta })
-        setVerifyingTagKey(null)
-      }
-      if (isServerProfileEnabled()) {
-        void verifyTagRemote(category, tag)
-          .then(({ tagMeta }) => applyMeta(tagMeta))
-          .catch((e) => {
-            setSetupError(e instanceof Error ? e.message : '认证失败')
-            setVerifyingTagKey(null)
-          })
-      } else {
-        const next = { ...draft.tagMeta }
-        const cur = next[key] ?? { level: 1, verified: false }
-        next[key] = bumpTagLevel(cur)
-        applyMeta(next)
+  // 升级标签必须发认证博客、由好友背书；这里只负责跳到发布页并预选标签
+  const handleRequestVerify = useCallback((category: TagCategory, tag: string) => {
+    const q = new URLSearchParams({ compose: 'tag_verify', cat: category, tag })
+    window.location.assign(`/feed?${q}`)
+  }, [])
+
+  const handleRemoveFriend = useCallback(
+    async (personId: string, name: string) => {
+      if (!window.confirm(m.social.profile.removeFriendConfirm(name))) return
+      try {
+        await removeFriend(personId)
+        onNetworkChanged?.()
+      } catch (e) {
+        window.alert(e instanceof Error ? e.message : m.social.common.loadFailed)
       }
     },
-    [draft, user],
+    [m.social.profile, m.social.common.loadFailed, onNetworkChanged],
   )
 
   const handleGuideComplete = useCallback(
@@ -481,6 +482,7 @@ export function UserProfileHub({
                         }
                       />
                     ) : null}
+                    {user ? <BlockedListSettings /> : null}
                     <SettingsExtras vibePageEnabled={vibePageEnabled} vibeLinkLabel={m.vibe.openFromSettings} />
                   </div>
                 ) : null}
@@ -499,6 +501,16 @@ export function UserProfileHub({
                     animate={{ opacity: 1 }}
                   >
                     <ProfileAgentGuide variant="onboarding" initialDraft={draft} onComplete={handleGuideComplete} />
+                    <button
+                      type="button"
+                      className="profile-hub__ghost profile-hub__skip"
+                      onClick={() => {
+                        onProfileSetupComplete?.()
+                        handleClose()
+                      }}
+                    >
+                      {m.social.onboarding.skip}
+                    </button>
                     {setupError ? (
                       <p className="profile-hub__setup-error" role="alert">
                         {setupError}
@@ -514,6 +526,14 @@ export function UserProfileHub({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                   >
+                    {!editing && !isProfileSetupComplete(draft) ? (
+                      <div className="profile-hub__incomplete" role="status">
+                        <span>{m.social.onboarding.incompleteBanner}</span>
+                        <button type="button" className="profile-hub__ghost" onClick={() => setEditing(true)}>
+                          {m.social.onboarding.complete}
+                        </button>
+                      </div>
+                    ) : null}
                     <div className="profile-hub__hero">
                       <AvatarImage
                         src={draft.image}
@@ -602,13 +622,18 @@ export function UserProfileHub({
                             })
                           }
                         />
+                        <CustomTagInput
+                          value={draft.tagGroups}
+                          onChange={(tagGroups) =>
+                            setDraft({ ...draft, tagGroups, tagMeta: syncTagMeta(tagGroups, draft.tagMeta) })
+                          }
+                        />
                         <UserCardTagGroups
                           groups={draft.tagGroups}
                           tagMeta={draft.tagMeta}
                           className="profile-hub__tag-groups"
                           interactive
-                          onVerify={handleVerifyTag}
-                          verifyingKey={verifyingTagKey}
+                          onRequestVerify={handleRequestVerify}
                         />
                         <ValuePanelStylePicker
                           value={draft.valuePanelStyle}
@@ -646,6 +671,13 @@ export function UserProfileHub({
                             maxLength={80}
                           />
                         </label>
+                        <ProfileExtrasEditor
+                          extras={draft.extras}
+                          onChange={(extras) => setDraft({ ...draft, extras })}
+                          avatar={draft.image}
+                          defaultAvatar={defaultAvatarForUser(draft.userId, draft.displayName)}
+                          onAvatarChange={(image) => setDraft({ ...draft, image })}
+                        />
                       </div>
                     ) : (
                       <div className="profile-hub__body">
@@ -654,7 +686,11 @@ export function UserProfileHub({
                           groups={view.tagGroups}
                           tagMeta={view.tagMeta}
                           className="profile-hub__tag-groups"
+                          showSource
                         />
+                        <div className="profile-hub__extras">
+                          <ProfileExtrasView extras={view.extras} />
+                        </div>
                         {view.scene.trim() ? (
                           <p className="profile-hub__meta">
                             <span className="profile-hub__meta-label">{m.profile.scene}</span>
@@ -705,6 +741,9 @@ export function UserProfileHub({
                           <button type="button" className="profile-hub__ghost" onClick={() => void handleShare()}>
                             {m.profile.share}
                           </button>
+                          <Link className="profile-hub__ghost profile-hub__link" href={`/u/${draft.userId}`}>
+                            {m.social.profile.viewProfile}
+                          </Link>
                         </>
                       )}
                     </footer>
@@ -794,14 +833,25 @@ export function UserProfileHub({
                                 </span>
                               </button>
                               {link.degree === 1 ? (
-                                <button
-                                  type="button"
-                                  className="profile-hub__network-card-dm"
-                                  onClick={() => startDm(link.personId)}
-                                  aria-label={m.messages.networkDm}
-                                >
-                                  <MessageSquare size={16} strokeWidth={2} aria-hidden />
-                                </button>
+                                <>
+                                  <button
+                                    type="button"
+                                    className="profile-hub__network-card-dm"
+                                    onClick={() => startDm(link.personId)}
+                                    aria-label={m.messages.networkDm}
+                                  >
+                                    <MessageSquare size={16} strokeWidth={2} aria-hidden />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="profile-hub__network-card-dm"
+                                    onClick={() => void handleRemoveFriend(link.personId, link.name)}
+                                    aria-label={m.social.profile.removeFriend}
+                                    title={m.social.profile.removeFriend}
+                                  >
+                                    <UserMinus size={16} strokeWidth={2} aria-hidden />
+                                  </button>
+                                </>
                               ) : null}
                             </article>
                           </li>

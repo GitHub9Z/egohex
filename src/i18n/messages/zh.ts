@@ -1,7 +1,9 @@
 import type { TagCategory } from '@/data/presetTags'
+import { socialZh } from './social.zh'
 import { VALUE_PANEL_STYLE_LABELS_ZH } from '@/i18n/valuePanelStyleLabels'
 
 export const zhMessages = {
+  social: socialZh,
   meta: {
     description: '用更优雅的方式维护人脉。',
   },

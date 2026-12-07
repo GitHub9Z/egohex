@@ -67,6 +67,24 @@ export async function connectUsers(
   return row
 }
 
+/** 解除一度人脉（删除好友 / 屏蔽时调用），返回是否真的删掉了一条边 */
+export async function disconnectUsers(userId: string, peerUserId: string): Promise<boolean> {
+  if (!userId || !peerUserId || userId === peerUserId) return false
+  const { userLow, userHigh } = pairKey(userId, peerUserId)
+
+  if (mongoEnabled()) {
+    const db = await getDb()
+    const res = await db.collection<ConnectionRecord>('connections').deleteOne({ userLow, userHigh })
+    return res.deletedCount > 0
+  }
+
+  const list = await readFileConnections()
+  const next = list.filter((r) => !(r.userLow === userLow && r.userHigh === userHigh))
+  if (next.length === list.length) return false
+  await writeFileConnections(next)
+  return true
+}
+
 /** 列出一度邻居 userId */
 export async function listPeerIds(userId: string): Promise<string[]> {
   if (!userId) return []

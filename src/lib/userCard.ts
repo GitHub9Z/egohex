@@ -1,6 +1,9 @@
 import type { Person } from '@/types/person'
 import type { UserCard, UserCardView, NetworkLink } from '@/types/userCard'
 import type { UserProfile } from '@/types/auth'
+import { EMPTY_PROFILE_EXTRAS, type ProfileExtras } from '@/types/profileExtras'
+import { pickProfileExtras, sanitizeProfileExtras } from '@/lib/profileExtras'
+import { shareOrigin } from '@/lib/personShare'
 import { computePersonValue } from '@/lib/personValue'
 import {
   defaultTagGroups,
@@ -82,17 +85,21 @@ export function defaultUserCard(user: UserProfile, locale: Locale = 'en'): UserC
     scene: d.scene,
     image: defaultAvatarForUser(user.id, displayName),
     valuePanelStyle: defaultValuePanelStyleForUser(user.id),
+    extras: { ...EMPTY_PROFILE_EXTRAS },
     updatedAt: now,
   }
 }
 
-type StoredUserCard = Partial<UserCard> & { tags?: string[] }
+type StoredUserCard = Partial<Omit<UserCard, 'extras'>> & Partial<ProfileExtras> & {
+  tags?: string[]
+  extras?: Partial<ProfileExtras>
+}
 
 function normalizeStoredCard(raw: StoredUserCard, user: UserProfile, locale: Locale): UserCard {
   const defaults = defaultUserCard(user, locale)
   let tagGroups: UserTagGroups
   if (raw.tagGroups) {
-    tagGroups = sanitizeTagGroups(raw.tagGroups)
+    tagGroups = sanitizeTagGroups(raw.tagGroups, { allowCustom: true })
   } else if (raw.tags?.length) {
     tagGroups = migrateLegacyFlatTags(raw.tags)
   } else {
@@ -123,6 +130,8 @@ function normalizeStoredCard(raw: StoredUserCard, user: UserProfile, locale: Loc
     valuePanelStyle: resolveValuePanelStyle(raw.valuePanelStyle ?? defaults.valuePanelStyle),
     isPublicAccount: Boolean(raw.isPublicAccount),
     publicAccountEnabledAt: raw.publicAccountEnabledAt,
+    // 服务端把扩展字段平铺在名片上，本地缓存放在 extras 里，两种都认
+    extras: sanitizeProfileExtras({ ...pickProfileExtras(raw), ...(raw.extras ?? {}) }),
     updatedAt: raw.updatedAt ?? new Date().toISOString(),
   }
 }
@@ -170,8 +179,9 @@ export function saveUserCard(card: UserCard): UserCard {
     province: region.province.slice(0, 32),
     location: region.location.slice(0, 32),
     scene: card.scene.trim().slice(0, 80),
-    tagGroups: sanitizeTagGroups(card.tagGroups),
-    tagMeta: syncTagMeta(sanitizeTagGroups(card.tagGroups), card.tagMeta),
+    tagGroups: sanitizeTagGroups(card.tagGroups, { allowCustom: true }),
+    tagMeta: syncTagMeta(sanitizeTagGroups(card.tagGroups, { allowCustom: true }), card.tagMeta),
+    extras: sanitizeProfileExtras(card.extras),
     valuePanelStyle: resolveValuePanelStyle(card.valuePanelStyle),
     updatedAt: new Date().toISOString(),
   }
@@ -214,7 +224,7 @@ export function buildUserCardView(
   const base = card ?? loadUserCard(user, locale)
   const person = userCardToPerson(base)
   const value = computePersonValue(withPersonValueFields(person), base.tagMeta)
-  const shareSlug = user.id.replace(/-/g, '').slice(0, 12)
+  const shareSlug = user.id
 
   return {
     ...base,
@@ -244,7 +254,7 @@ export function buildShareText(view: UserCardView, locale: Locale = 'en'): strin
   const m = getMessages(locale)
   const v = view.value
   const tagLevelName = m.value.tagLevels[v.tagLevel]
-  const url = `${typeof window !== 'undefined' ? window.location.origin : 'https://egohex.app'}/u/${view.shareSlug}`
+  const url = `${shareOrigin()}/u/${view.shareSlug}`
   return [
     m.share.header(view.displayName),
     view.role,

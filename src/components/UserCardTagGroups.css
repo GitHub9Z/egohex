@@ -112,3 +112,16 @@
 .user-card-tags__verify:hover:not(:disabled) {
   background: rgba(15, 15, 15, 0.12);
 }
+.user-card-tags__level {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.user-card-tags__proof {
+  text-decoration: none;
+}
+
+.user-card-tags__proof:hover .user-card-tags__level {
+  text-decoration: underline;
+}

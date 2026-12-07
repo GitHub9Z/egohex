@@ -1,3 +1,12 @@
+/**
+ * open：好友或已接受消息请求，可正常私信
+ * none：还没有联系，可以发一条消息请求
+ * outgoing_pending：我发出的请求，等对方处理
+ * incoming_pending：对方发来的请求，等我接受
+ * blocked：任一方屏蔽了对方
+ */
+export type DmAccess = 'open' | 'none' | 'outgoing_pending' | 'incoming_pending' | 'blocked'
+
 export type DmPeer = {
   peerId: string
   name: string
@@ -9,11 +18,17 @@ export type DmThread = DmPeer & {
   lastBody: string
   lastAt: string | null
   unreadCount: number
+  access: DmAccess
 }
 
 export type DmMessage = {
   id: string
   senderId: string
+  body: string
+  createdAt: string
+}
+
+export type DmIncomingRequest = DmPeer & {
   body: string
   createdAt: string
 }

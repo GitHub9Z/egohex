@@ -39,6 +39,23 @@ const COLLECTIONS = [
   'ecoin_wallets',
   'network_purchases',
   'ecoin_ledger',
+  'dm_requests',
+  'purchase_locks',
+  'rate_limits',
+  'user_blocks',
+  'follows',
+  'notifications',
+  'uploads',
+  'posts',
+  'post_likes',
+  'post_comments',
+  'post_endorsements',
+  'daily_digest_cache',
+  'persona_digests', // 旧版独立日报表，已并入 automation_tasks，仅清理用
+  'automation_tasks',
+  'automation_runs',
+  'jobs',
+  'settings',
 ]
 
 const DATA_FILES = [
@@ -266,6 +283,191 @@ const SEED_EDGES = [
   ['13800001001', '13800001008'],
 ]
 
+/** 名片扩展资料：给几位主要演示账号补上，个人主页不至于空 */
+const SEED_EXTRAS = {
+  '13800001001': {
+    offer: '产品方案评审、早期融资 BP 梳理',
+    focus: '在做 EgoHex：用 AI 帮人找到对的人',
+    seeking: '想认识做社区运营和支付合规的朋友',
+    status: 'hiring',
+    experiences: [
+      { company: 'EgoHex', title: '创始人', years: '2024–至今' },
+      { company: '某出海 SaaS', title: '产品负责人', years: '2019–2024' },
+    ],
+    education: [{ school: '复旦大学', major: '计算机科学', years: '2011–2015' }],
+    links: [{ type: 'web', value: 'https://egohex.com/' }],
+    languages: ['中文', 'English'],
+  },
+  '13800001002': {
+    offer: '品牌视觉、设计系统搭建',
+    focus: '给两家 AI 初创做设计系统',
+    seeking: '想认识做 3D 和动效的设计师',
+    status: 'taking_work',
+    experiences: [{ company: '独立设计工作室', title: '主理人', years: '2021–至今' }],
+    links: [{ type: 'web', value: 'https://dribbble.com/' }],
+    languages: ['中文'],
+  },
+  '13800001003': {
+    offer: 'TypeScript / Rust 代码评审、技术选型',
+    focus: '在写一个开源的边缘计算框架',
+    seeking: '想认识做开发者工具的创业者',
+    status: 'open',
+    experiences: [{ company: '某云厂商', title: '高级工程师', years: '2018–至今' }],
+    links: [{ type: 'github', value: 'https://github.com/' }],
+    languages: ['中文', 'English'],
+  },
+  '13800001008': {
+    offer: '早期项目投资与 FA 对接',
+    focus: '关注 AI 应用层与出海',
+    seeking: '在找能帮被投企业做增长的顾问',
+    status: 'open',
+    experiences: [{ company: '某早期基金', title: '投资经理', years: '2020–至今' }],
+    languages: ['中文', 'English'],
+  },
+}
+
+function hoursAgo(h) {
+  return new Date(Date.now() - h * 3600_000).toISOString()
+}
+
+/** 博客、关注、认证、消息请求等演示数据；结构与 server/social/posts.ts 的 PostDoc 一致 */
+async function seedSocial(db, phoneToId) {
+  const id = (phone) => phoneToId.get(phone)
+  const posts = []
+  const post = (phone, type, fields, hours) => {
+    const createdAt = hoursAgo(hours)
+    const doc = {
+      id: randomUUID(),
+      authorId: id(phone),
+      type,
+      visibility: 'public',
+      body: '',
+      images: [],
+      tags: [],
+      likeCount: 0,
+      commentCount: 0,
+      createdAt,
+      updatedAt: createdAt,
+      ...fields,
+    }
+    posts.push(doc)
+    return doc
+  }
+
+  post('13800001001', 'note', {
+    title: '找人这件事，为什么值得重做一遍',
+    body: '做 EgoHex 的这半年，最大的感受是：大家缺的不是联系方式，而是「谁值得联系、怎么开口」。\n\n这周上线了博客和标签认证，欢迎试用后给我反馈。',
+    tags: [{ category: 'career', tag: '创始人' }],
+  }, 3)
+  post('13800001003', 'service_offer', {
+    title: 'TypeScript / Rust 代码评审',
+    body: '可以帮你看架构、做 code review、给性能优化建议。偏后端与工具链，前端也能看。',
+    tags: [{ category: 'skill', tag: 'TypeScript' }, { category: 'skill', tag: 'Rust' }],
+    service: { priceMin: 300, priceMax: 600, unit: '元/小时', mode: 'online', status: 'open' },
+  }, 6)
+  post('13800001002', 'service_offer', {
+    title: '品牌视觉与设计系统',
+    body: '给早期团队做品牌和设计系统，从 logo 到组件库一条龙。可以先聊需求再报价。',
+    tags: [{ category: 'skill', tag: '设计系统' }],
+    service: { mode: 'both', city: '上海', status: 'open' },
+  }, 10)
+  post('13800001008', 'service_request', {
+    title: '招一位出海增长顾问',
+    body: '被投企业在做东南亚市场，需要一位有实战经验的增长顾问，按项目合作。',
+    tags: [{ category: 'skill', tag: '增长' }, { category: 'skill', tag: '出海' }],
+    service: { priceMin: 20000, priceMax: 50000, unit: '元/项目', mode: 'online', status: 'open', deadline: new Date(Date.now() + 20 * 86400_000).toISOString().slice(0, 10) },
+  }, 14)
+  post('13800001004', 'note', {
+    body: '周末去了一趟安吉徒步，山里信号很差，反而想清楚了好几件工作上的事。',
+    tags: [{ category: 'hobby', tag: '徒步' }],
+  }, 20)
+
+  // 待背书：林雨桐申请「设计系统」升到中级，周志豪是她的直接好友，可以去背书
+  const pending = post('13800001002', 'tag_verify', {
+    body: '过去两年主导了三套设计系统：一套 B 端中台（200+ 组件）、两套 AI 产品的品牌与组件库，其中一套已开源，周下载量 3k+。',
+    tags: [{ category: 'skill', tag: '设计系统' }],
+    tagClaim: { category: 'skill', tag: '设计系统', fromLevel: 1, toLevel: 2, status: 'pending', endorsementCount: 0 },
+  }, 8)
+
+  // 已通过：周志豪的「增长」由王若溪背书升到中级
+  const approved = post('13800001001', 'tag_verify', {
+    body: '上一份工作负责出海 SaaS 的增长，两年内把付费用户从 2k 做到 4 万，主导了渠道、定价和留存三条线的实验体系。',
+    tags: [{ category: 'skill', tag: '增长' }],
+    tagClaim: { category: 'skill', tag: '增长', fromLevel: 1, toLevel: 2, status: 'approved', endorsementCount: 1 },
+  }, 48)
+
+  await db.collection('posts').insertMany(posts)
+  await db.collection('post_endorsements').insertOne({ postId: approved.id, userId: id('13800001004'), createdAt: hoursAgo(40) })
+  await db.collection('user_cards').updateOne(
+    { userId: id('13800001001') },
+    {
+      $set: {
+        'tagMeta.skill:增长': {
+          level: 2,
+          verified: true,
+          verifiedAt: hoursAgo(40),
+          source: 'verified',
+          verifiedByPostId: approved.id,
+        },
+      },
+    },
+  )
+
+  const first = posts[0]
+  await db.collection('post_likes').insertMany([
+    { postId: first.id, userId: id('13800001002'), createdAt: hoursAgo(2) },
+    { postId: first.id, userId: id('13800001003'), createdAt: hoursAgo(2) },
+  ])
+  await db.collection('post_comments').insertOne({
+    id: randomUUID(),
+    postId: first.id,
+    authorId: id('13800001003'),
+    body: '支持！标签认证这个思路很好，终于不是自己说了算了。',
+    createdAt: hoursAgo(1),
+  })
+  await db.collection('posts').updateOne({ id: first.id }, { $set: { likeCount: 2, commentCount: 1 } })
+
+  const follows = [
+    ['13800001002', '13800001001'],
+    ['13800001003', '13800001001'],
+    ['13800001014', '13800001001'],
+    ['13800001001', '13800001008'],
+    ['13800001001', '13800001003'],
+  ]
+  await db.collection('follows').insertMany(
+    follows.map(([a, b]) => ({ followerId: id(a), followeeId: id(b), createdAt: hoursAgo(30) })),
+  )
+
+  // 何静不是周志豪的直接好友：给他发了一条消息请求，用来演示「请求」分栏
+  const he = id('13800001013')
+  const zhou = id('13800001001')
+  const pk = pairKey(he, zhou)
+  await db.collection('dm_requests').insertOne({
+    ...pk,
+    fromId: he,
+    toId: zhou,
+    status: 'pending',
+    firstBody: '你好，看到你在做 AI 社交，我是做交互设计的，想聊聊合作机会。',
+    createdAt: hoursAgo(5),
+    updatedAt: hoursAgo(5),
+  })
+  await db.collection('dm_messages').insertOne({
+    id: randomUUID(),
+    ...pk,
+    senderId: he,
+    body: '你好，看到你在做 AI 社交，我是做交互设计的，想聊聊合作机会。',
+    createdAt: hoursAgo(5),
+  })
+
+  await db.collection('notifications').insertMany([
+    { id: randomUUID(), userId: zhou, type: 'follow', actorId: id('13800001002'), link: `/u/${id('13800001002')}`, createdAt: hoursAgo(29) },
+    { id: randomUUID(), userId: zhou, type: 'tag_upgraded', text: '增长', link: `/p/${approved.id}`, createdAt: hoursAgo(40) },
+    { id: randomUUID(), userId: zhou, type: 'dm_request', actorId: he, text: '你好，看到你在做 AI 社交…', link: `/?hub=messages&peer=${he}`, createdAt: hoursAgo(5) },
+  ])
+
+  return { posts: posts.length, pendingClaimId: pending.id }
+}
+
 async function clearFileData() {
   const dir = path.join(root, 'server', 'data')
   try {
@@ -339,7 +541,8 @@ async function main() {
       location: p.location,
       scene: p.scene,
       image: avatarSeed(p.displayName),
-      valuePanelStyle: 'paper',
+      valuePanelStyle: 'ink',
+      ...(SEED_EXTRAS[p.phone] ?? {}),
       isPublicAccount: Boolean(p.publicAccount),
       ...(p.publicAccount ? { publicAccountEnabledAt: now } : {}),
       isAiPersona: Boolean(p.aiPersona),
@@ -376,6 +579,8 @@ async function main() {
     })
   }
 
+  const social = await seedSocial(db, phoneToId)
+
   await client.close()
 
   const aiCount = AI_PERSONA_SEEDS.length
@@ -384,6 +589,7 @@ async function main() {
   console.log(
     `\n✓ 已写入 ${allPeople.length} 人：${humanCount} 真人演示 + ${aiCount} 位内部公开人设 + ${publicHuman + 1} 位真人公开账户`,
   )
+  console.log(`✓ 博客 ${social.posts} 篇（含 1 条待背书的标签认证、1 条已通过）、关注、消息请求与通知`)
   console.log(`\n统一测试密码：${SEED_PASSWORD}（所有种子账号）`)
   console.log('\n账号矩阵（见 docs/TEST_ACCOUNTS.md）：')
   console.log('  13800001001 周志豪 — 主号：人脉丰富 / 检索 / 解锁 / 私信')
@@ -391,7 +597,7 @@ async function main() {
   console.log('  13800001008 刘畅   — 公开账户：被全站搜到、可被解锁')
   console.log('  13800001013 何静   — 周的二度（经林雨桐）：引荐解锁链路')
   console.log('\n自动冒烟：npm run test:platform（需先 npm run dev）')
-  console.log('登录：手机号 + 密码即可，无需验证码。\n')
+  console.log('登录：种子账号用手机号 + 密码；新注册账号需要短信验证码（本地 AUTH_SHOW_SMS_CODE=true 时页面直接显示）。\n')
 }
 
 main().catch((e) => {

@@ -652,3 +652,61 @@
 .profile-hub__vibe-entry a:hover {
   color: var(--text-primary);
 }
+.profile-hub__incomplete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.85rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--eh-radius-md);
+  font-size: var(--eh-text-sm);
+  color: var(--text-primary);
+  background: var(--eh-brand-soft);
+}
+
+.profile-hub__skip {
+  display: block;
+  margin: 0.75rem auto 0;
+}
+
+.profile-hub__extras {
+  margin-top: 0.85rem;
+}
+
+.profile-hub__link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.profile-hub__blocked {
+  margin-top: 1.25rem;
+}
+
+.profile-hub__blocked-list {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.profile-hub__blocked-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: var(--eh-text-sm);
+}
+
+.profile-hub__blocked-list li span {
+  flex: 1;
+}
+
+.profile-hub__blocked-avatar {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  object-fit: cover;
+}

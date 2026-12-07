@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { Share2, X } from 'lucide-react'
 import { H5StackBack } from '@/components/H5StackBack'
@@ -43,6 +44,8 @@ type PersonSpotlightCardProps = {
   person: Person
   onClose: () => void
   dmAvailable?: boolean
+  /** 非好友：可以发一条消息请求 */
+  canRequestDm?: boolean
   onOpenDm?: () => void
   purchase?: PersonPurchaseUi
   /** H5 页面栈：全屏 + 顶栏返回 */
@@ -53,6 +56,7 @@ export function PersonSpotlightCard({
   person,
   onClose,
   dmAvailable = false,
+  canRequestDm = false,
   onOpenDm,
   purchase,
   stackMode = false,
@@ -236,7 +240,11 @@ export function PersonSpotlightCard({
         </p>
       ) : null}
 
-      {enriched.url ? (
+      {person.source === 'local' || person.source === undefined ? (
+        <Link className="person-card__source" href={`/u/${person.id}`}>
+          {m.social.profile.viewProfile} →
+        </Link>
+      ) : enriched.url ? (
         <a className="person-card__source" href={enriched.url} target="_blank" rel="noopener noreferrer">
           {m.personCard.publicProfile}
         </a>
@@ -303,6 +311,10 @@ export function PersonSpotlightCard({
             onClick={onOpenDm}
           >
             {m.personCard.sendMessage}
+          </button>
+        ) : canRequestDm && onOpenDm ? (
+          <button type="button" className="person-card__cta person-card__cta--secondary" onClick={onOpenDm}>
+            {m.social.personCard.sayHi}
           </button>
         ) : null}
 

@@ -7,6 +7,7 @@ import { migrateLegacyRegion } from '@/lib/userRegion'
 import { resolveValuePanelStyle } from '@/types/valuePanelStyle'
 import type { ValuePanelStyle } from '@/types/valuePanelStyle'
 import type { Person } from '@/types/person'
+import { hiddenUserIds } from '@server/social/blocks'
 import { listPeerIds } from './repository'
 
 function defaultAvatar(userId: string, displayName: string): string {
@@ -85,7 +86,8 @@ export async function resolvePeople(ids: string[]): Promise<Map<string, Person>>
 
 /** 当前用户的一度 + 二度真实人脉（含路径姓名） */
 export async function listNetworkPeople(userId: string): Promise<Person[]> {
-  const directIds = await listPeerIds(userId)
+  const hidden = await hiddenUserIds(userId)
+  const directIds = (await listPeerIds(userId)).filter((id) => !hidden.has(id))
   if (directIds.length === 0) return []
 
   const secondByBridge = new Map<string, string>()
@@ -93,7 +95,7 @@ export async function listNetworkPeople(userId: string): Promise<Person[]> {
     directIds.map(async (peerId) => {
       const peers = await listPeerIds(peerId)
       for (const farId of peers) {
-        if (farId === userId || directIds.includes(farId)) continue
+        if (farId === userId || directIds.includes(farId) || hidden.has(farId)) continue
         if (!secondByBridge.has(farId)) secondByBridge.set(farId, peerId)
       }
     }),

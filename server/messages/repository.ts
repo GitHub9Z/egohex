@@ -3,9 +3,13 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { getDb, mongoEnabled } from '@server/db/mongo'
+import { fail } from '@server/http'
 import { listPeerIds } from '@server/network/repository'
 import { findUserById } from '@server/auth/store'
 import { getUserCard, getUserCardsByIds } from '@server/profile/cardRepository'
+import { hiddenUserIds } from '@server/social/blocks'
+import type { DmAccess } from '@/types/messages'
+import { authorizeDmSend, dmAccess, listIncomingRequests, listRequestPeerIds } from './requests'
 
 export type DmMessage = {
   id: string
@@ -35,6 +39,7 @@ export type DmThread = DmPeerSummary & {
   lastBody: string
   lastAt: string | null
   unreadCount: number
+  access: DmAccess
 }
 
 const DATA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '../data')
@@ -66,10 +71,12 @@ async function writeJsonFile<T>(file: string, data: T) {
   await writeFile(file, JSON.stringify(data, null, 2), 'utf8')
 }
 
-export async function usersCanDm(userId: string, peerId: string): Promise<boolean> {
+/** 能否读取会话：好友、已接受请求、或双方之间存在待处理请求 */
+async function canReadThread(userId: string, peerId: string): Promise<boolean> {
   if (!userId || !peerId || userId === peerId) return false
-  const peers = await listPeerIds(userId)
-  return peers.includes(peerId)
+  if (!mongoEnabled()) return (await listPeerIds(userId)).includes(peerId)
+  const access = await dmAccess(userId, peerId)
+  return access === 'open' || access === 'outgoing_pending' || access === 'incoming_pending'
 }
 
 async function resolvePeerSummary(peerId: string): Promise<DmPeerSummary> {
@@ -172,10 +179,17 @@ export async function sendDirectMessage(
   senderId: string,
   peerId: string,
   body: string,
-): Promise<DmMessage> {
+): Promise<{ message: DmMessage; isNewRequest: boolean }> {
   const text = body.trim().slice(0, 2000)
-  if (!text) throw new Error('消息不能为空')
-  if (!(await usersCanDm(senderId, peerId))) throw new Error('只能与直接好友私信')
+  if (!text) fail(400, '消息不能为空')
+  if (!senderId || !peerId || senderId === peerId) fail(400, '不能给自己发消息')
+
+  let isNewRequest = false
+  if (mongoEnabled()) {
+    isNewRequest = await authorizeDmSend(senderId, peerId, text)
+  } else if (!(await listPeerIds(senderId)).includes(peerId)) {
+    fail(403, '只能与直接好友私信')
+  }
 
   const { userLow, userHigh } = pairKey(senderId, peerId)
   const row: DmMessage = {
@@ -186,7 +200,7 @@ export async function sendDirectMessage(
     body: text,
     createdAt: new Date().toISOString(),
   }
-  return appendMessage(row)
+  return { message: await appendMessage(row), isNewRequest }
 }
 
 export async function listThreadMessages(
@@ -194,7 +208,7 @@ export async function listThreadMessages(
   peerId: string,
   limit = 80,
 ): Promise<DmMessage[]> {
-  if (!(await usersCanDm(userId, peerId))) return []
+  if (!(await canReadThread(userId, peerId))) return []
   const { userLow, userHigh } = pairKey(userId, peerId)
   const cap = Math.min(Math.max(limit, 1), 200)
 
@@ -215,7 +229,11 @@ export async function listThreadMessages(
 }
 
 export async function listInboxThreads(userId: string): Promise<DmThread[]> {
-  const peerIds = await listPeerIds(userId)
+  const friendIds = await listPeerIds(userId)
+  const { open: acceptedIds, outgoing: outgoingIds } = await listRequestPeerIds(userId)
+  const hidden = await hiddenUserIds(userId)
+  const outgoingSet = new Set(outgoingIds)
+  const peerIds = [...new Set([...friendIds, ...acceptedIds, ...outgoingIds])].filter((id) => !hidden.has(id))
   if (!peerIds.length) return []
 
   const reads = await readReadStates(userId)
@@ -261,6 +279,7 @@ export async function listInboxThreads(userId: string): Promise<DmThread[]> {
       lastBody: last?.lastBody ?? '',
       lastAt: last?.lastAt ?? null,
       unreadCount: last?.unread ?? 0,
+      access: (outgoingSet.has(peerId) ? 'outgoing_pending' : 'open') as DmAccess,
     }
   })
 
@@ -274,7 +293,32 @@ export async function listInboxThreads(userId: string): Promise<DmThread[]> {
   return threads
 }
 
-export async function getPeerSummary(userId: string, peerId: string): Promise<DmPeerSummary | null> {
-  if (!(await usersCanDm(userId, peerId))) return null
-  return resolvePeerSummary(peerId)
+/** 打开会话时用：返回对方资料和当前私信权限；对方不存在时返回 null */
+export async function getThreadPeer(
+  userId: string,
+  peerId: string,
+): Promise<{ peer: DmPeerSummary; access: DmAccess } | null> {
+  if (!peerId || userId === peerId) return null
+  if (!(await findUserById(peerId))) return null
+  const access: DmAccess = mongoEnabled()
+    ? await dmAccess(userId, peerId)
+    : (await listPeerIds(userId)).includes(peerId)
+      ? 'open'
+      : 'none'
+  return { peer: await resolvePeerSummary(peerId), access }
+}
+
+export async function listIncomingRequestThreads(userId: string) {
+  const rows = await listIncomingRequests(userId)
+  const hidden = await hiddenUserIds(userId)
+  const visible = rows.filter((r) => !hidden.has(r.fromId))
+  const summaries = await resolvePeerSummaries(visible.map((r) => r.fromId))
+  return visible
+    .map((r) => {
+      const s = summaries.get(r.fromId)
+      if (!s) return null
+      const { isAiPersona: _omit, ...peer } = s
+      return { ...peer, body: r.firstBody, createdAt: r.updatedAt }
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null)
 }

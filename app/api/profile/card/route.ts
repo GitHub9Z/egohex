@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server'
 import { bearerTokenFromRequest } from '@server/auth/request'
-import { getUserByToken } from '@server/auth/store'
+import { getUserByToken, syncUserDisplayName } from '@server/auth/store'
 import { getUserCard, upsertUserCard } from '@server/profile/cardRepository'
 import { mongoEnabled } from '@server/db/mongo'
+import { filterOwnedUploadUrls, type UploadKind } from '@server/uploads/store'
 import { defaultTagGroups, sanitizeTagGroups, type UserTagGroups } from '@/data/presetTags'
+import { pickProfileExtras, sanitizeProfileExtras } from '@/lib/profileExtras'
 import { syncTagMeta } from '@/lib/tagMeta'
+import type { ProfileExtras } from '@/types/profileExtras'
 import { resolveValuePanelStyle } from '@/types/valuePanelStyle'
 import { normalizeRegion } from '@/lib/userRegion'
 import { toClientUserCard } from '@server/sanitize/clientFacing'
@@ -22,6 +25,21 @@ type CardBody = {
   scene?: string
   image?: string
   valuePanelStyle?: string
+  extras?: Partial<ProfileExtras>
+}
+
+/** 头像/封面只接受：本人上传的图、DiceBear 默认头像、或保持原值；其他外链一律丢弃 */
+async function resolveCardImage(
+  userId: string,
+  next: string | undefined,
+  current: string | undefined,
+  kinds: UploadKind[],
+): Promise<string> {
+  const value = (next ?? current ?? '').trim().slice(0, 512)
+  if (!value || value === current) return value
+  if (value.startsWith('https://api.dicebear.com/')) return value
+  const [owned] = await filterOwnedUploadUrls(userId, [value], kinds)
+  return owned ?? current ?? ''
 }
 
 export async function GET(req: Request) {
@@ -46,11 +64,16 @@ export async function PUT(req: Request) {
   if (!user) return NextResponse.json({ error: '未登录' }, { status: 401 })
 
   const body = (await req.json().catch(() => ({}))) as CardBody
-  const tagGroups = body.tagGroups ? sanitizeTagGroups(body.tagGroups) : undefined
+  const tagGroups = body.tagGroups ? sanitizeTagGroups(body.tagGroups, { allowCustom: true }) : undefined
   const existing = await getUserCard(user.id)
 
   const groups = tagGroups ?? existing?.tagGroups ?? defaultTagGroups()
+  // 等级与认证只认库里的值，前端传来的 tagMeta 一律忽略，防止自己改等级
   const tagMeta = syncTagMeta(groups, existing?.tagMeta)
+
+  const extras = sanitizeProfileExtras({ ...pickProfileExtras(existing), ...(body.extras ?? {}) })
+  const image = await resolveCardImage(user.id, body.image, existing?.image, ['avatar'])
+  extras.coverImage = await resolveCardImage(user.id, extras.coverImage, existing?.coverImage, ['cover'])
 
   const region = normalizeRegion({
     country: body.country ?? existing?.country ?? '',
@@ -69,14 +92,19 @@ export async function PUT(req: Request) {
     province: region.province.slice(0, 32),
     location: region.location.slice(0, 32),
     scene: (body.scene ?? existing?.scene ?? '').slice(0, 80),
-    image: (body.image ?? existing?.image ?? '').slice(0, 512),
+    image,
     valuePanelStyle: resolveValuePanelStyle(body.valuePanelStyle ?? existing?.valuePanelStyle),
+    ...extras,
     isPublicAccount: existing?.isPublicAccount,
     publicAccountEnabledAt: existing?.publicAccountEnabledAt,
     isAiPersona: existing?.isAiPersona,
     aiPersonaPrompt: existing?.aiPersonaPrompt,
     updatedAt: new Date().toISOString(),
   })
+
+  if (card.displayName && card.displayName !== user.displayName) {
+    await syncUserDisplayName(user.id, card.displayName)
+  }
 
   return NextResponse.json({ card: toClientUserCard(card) })
 }
