@@ -83,6 +83,16 @@
   box-sizing: border-box;
 }
 
+.page-shell__bar--h5 {
+  justify-content: center;
+  min-height: 2.75rem;
+  padding-bottom: 0.35rem;
+}
+
+.page-shell--h5-app .page-shell__main {
+  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+}
+
 /* ---------- 通用控件 ---------- */
 
 .s-btn {

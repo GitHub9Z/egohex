@@ -21,7 +21,8 @@
   padding: 1.25rem 1.2rem 1.1rem;
   border-radius: 1rem;
   background: rgba(255, 255, 255, 0.98);
-  box-shadow: 0 20px 56px rgba(15, 15, 15, 0.18);
+  border: 1px solid rgba(15, 15, 15, 0.08);
+  box-shadow: var(--eh-shadow-sm);
   touch-action: pan-y;
 }
 

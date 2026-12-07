@@ -16,6 +16,18 @@ html {
     touch-action: manipulation;
   }
 
+  .app {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+
+  .app-header {
+    display: none;
+  }
+
+  .app-center {
+    padding-top: clamp(1.25rem, 4vh, 2.5rem);
+  }
+
   /* 搜索结果挂到 body 后，首页/header 仍可能在部分 WebView 叠在上层，直接压住 */
   .app.app--search-overlay > .app-header,
   .app.app--search-overlay > .app-center {

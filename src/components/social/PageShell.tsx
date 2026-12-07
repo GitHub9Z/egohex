@@ -7,6 +7,7 @@ import { ChevronLeft } from 'lucide-react'
 import { AccountMenu } from '@/components/AccountMenu'
 import { AppBrand } from '@/components/AppBrand'
 import { useLocale } from '@/context/LocaleContext'
+import { useH5Stack } from '@/hooks/useH5Stack'
 import '@/styles/social.css'
 
 type PageShellProps = {
@@ -20,31 +21,38 @@ type PageShellProps = {
 }
 
 /** 独立页面外壳：body 全局禁止滚动，这里自建滚动容器 */
-export function PageShell({ title, active, actions, children, overlay }: PageShellProps) {
+export function PageShell({ title: _title, active, actions, children, overlay }: PageShellProps) {
   const router = useRouter()
   const { m } = useLocale()
+  const h5 = useH5Stack()
 
   const goBack = () => {
     if (window.history.length > 1) router.back()
-    else router.push('/')
+    else router.push('/feed')
   }
 
   return (
-    <div className="page-shell">
-      <header className="page-shell__bar">
-        <button type="button" className="page-shell__back" onClick={goBack} aria-label={m.nav.back}>
-          <ChevronLeft size={20} strokeWidth={2} aria-hidden />
-        </button>
-        {title ? <h1 className="page-shell__title">{title}</h1> : <AppBrand />}
-        <span className="page-shell__spacer" />
-        {actions}
-        {active !== 'feed' ? (
-          <Link href="/feed" className="page-shell__nav-link">
-            {m.social.nav.feed}
-          </Link>
-        ) : null}
-        <AccountMenu onRequestSignIn={() => router.push('/?auth=1')} />
-      </header>
+    <div className={`page-shell${h5 ? ' page-shell--h5-app' : ''}`}>
+      {h5 ? (
+        <header className="page-shell__bar page-shell__bar--h5">
+          <AppBrand />
+        </header>
+      ) : (
+        <header className="page-shell__bar">
+          <button type="button" className="page-shell__back" onClick={goBack} aria-label={m.nav.back}>
+            <ChevronLeft size={20} strokeWidth={2} aria-hidden />
+          </button>
+          <AppBrand />
+          <span className="page-shell__spacer" />
+          {actions}
+          {active !== 'feed' ? (
+            <Link href="/feed" className="page-shell__nav-link">
+              {m.social.nav.feed}
+            </Link>
+          ) : null}
+          <AccountMenu onRequestSignIn={() => router.push('/?auth=1')} />
+        </header>
+      )}
       <div className="page-shell__scroll">
         <main className="page-shell__main">{children}</main>
       </div>

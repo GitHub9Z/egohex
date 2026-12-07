@@ -11,6 +11,14 @@ export const zhMessages = {
   nav: {
     back: '返回',
   },
+  appTabs: {
+    aria: '主菜单',
+    feed: '动态',
+    network: '人脉',
+    search: '搜索',
+    messages: '私信',
+    me: '我的',
+  },
   account: {
     signIn: '登录',
     card: '名片',

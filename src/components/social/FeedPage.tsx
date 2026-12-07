@@ -81,7 +81,6 @@ export function FeedPage() {
 
   return (
     <PageShell
-      title={s.feed.title}
       active="feed"
       overlay={
         <>

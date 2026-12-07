@@ -11,6 +11,14 @@ export const enMessages = {
   nav: {
     back: 'Back',
   },
+  appTabs: {
+    aria: 'Main menu',
+    feed: 'Feed',
+    network: 'Network',
+    search: 'Search',
+    messages: 'Messages',
+    me: 'Me',
+  },
   account: {
     signIn: 'Sign in',
     card: 'Profile card',

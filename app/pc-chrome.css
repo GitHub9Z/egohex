@@ -1,0 +1,25 @@
+/* 桌面端：少用顶栏标题，依赖弹层内容与分区标题 */
+
+@media (min-width: 641px) {
+  .page-shell__title,
+  .page-shell__back {
+    display: none;
+  }
+
+  .page-shell__bar {
+    justify-content: space-between;
+    padding-inline: 1rem;
+  }
+
+  .profile-hub__head h2#profile-hub-title,
+  .search-results__head .search-results__title,
+  .person-card--stack .person-card__stack-title {
+    display: none;
+  }
+
+  .profile-hub__head--h5 h2,
+  .dm-chat__head--h5 .dm-chat__head-title,
+  .search-results__head--h5 .search-results__title {
+    display: none;
+  }
+}

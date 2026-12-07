@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  captureDmDeepLinkFromUrl,
   clearDmDeepLink,
   consumeAuthRequest,
   consumeMessagesAfterSetup,
@@ -66,10 +65,6 @@ function App() {
   useEffect(() => {
     refreshHome()
   }, [refreshHome, user?.id])
-
-  useEffect(() => {
-    captureDmDeepLinkFromUrl()
-  }, [])
 
   // 独立页面跳回首页：?auth=1 打开登录，?hub=xxx 打开「我的身份」对应分页
   useEffect(() => {

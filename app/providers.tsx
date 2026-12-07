@@ -7,6 +7,8 @@ import { PwaBootstrap } from '@/components/PwaBootstrap'
 import { PwaInstallHint } from '@/components/PwaInstallHint'
 import { KeyboardInsetBootstrap } from '@/components/KeyboardInsetBootstrap'
 import { PwaWelcome } from '@/components/PwaWelcome'
+import { UrlDeepLinkBootstrap } from '@/components/UrlDeepLinkBootstrap'
+import { H5TabBar } from '@/components/H5TabBar'
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
@@ -14,9 +16,11 @@ export function Providers({ children }: { children: ReactNode }) {
       <AuthProvider>
         <PwaBootstrap />
         <KeyboardInsetBootstrap />
+        <UrlDeepLinkBootstrap />
         <PwaWelcome />
         <PwaInstallHint />
         {children}
+        <H5TabBar />
       </AuthProvider>
     </LocaleProvider>
   )

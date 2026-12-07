@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'EgoHex',
     short_name: 'EgoHex',
     description: '用更优雅的方式维护人脉。',
-    start_url: '/?source=pwa',
+    start_url: '/feed?source=pwa',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
