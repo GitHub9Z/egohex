@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { fetchBlockedPeople, setBlocked } from '@/api/social'
+import { EmptyState } from '@/components/EmptyState'
 import { AvatarImage } from '@/components/AvatarImage'
 import { useLocale } from '@/context/LocaleContext'
 import type { Person } from '@/types/person'
@@ -31,7 +32,7 @@ export function BlockedListSettings() {
     <section className="profile-hub__blocked">
       <p className="profile-hub__settings-title">{b.title}</p>
       {error ? <p className="profile-hub__setup-error">{error}</p> : null}
-      {people && !people.length ? <p className="profile-hub__settings-hint">{b.empty}</p> : null}
+      {people && !people.length ? <EmptyState compact description={b.empty} /> : null}
       {people?.length ? (
         <ul className="profile-hub__blocked-list">
           {people.map((p) => (

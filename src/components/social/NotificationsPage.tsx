@@ -8,6 +8,8 @@ import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { formatNumber, formatRelative } from '@/lib/socialFormat'
 import type { ClientNotification } from '@/types/notification'
+import { EmptyState } from '@/components/EmptyState'
+import { ListRowsSkeleton } from '@/components/skeletons/PageSkeletons'
 import { PageShell } from './PageShell'
 
 export function NotificationsPage() {
@@ -42,16 +44,15 @@ export function NotificationsPage() {
   return (
     <PageShell title={s.notifications.title}>
       {!authLoading && !user ? (
-        <div className="s-empty s-card">
-          <p>{s.common.signInRequired}</p>
+        <EmptyState inCard description={s.common.signInRequired}>
           <a className="s-btn s-btn--primary" href="/?auth=1">
             {s.common.signIn}
           </a>
-        </div>
+        </EmptyState>
       ) : null}
       {error ? <p className="s-error">{error}</p> : null}
-      {user && !items && !error ? <p className="s-empty">{s.feed.loading}</p> : null}
-      {items && !items.length ? <p className="s-empty s-card">{s.notifications.empty}</p> : null}
+      {authLoading || (user && !items && !error) ? <ListRowsSkeleton /> : null}
+      {items && !items.length ? <EmptyState inCard description={s.notifications.empty} /> : null}
       {items?.length ? (
         <ul className="s-list s-card">
           {items.map((n) => {

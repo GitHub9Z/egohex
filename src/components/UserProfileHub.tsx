@@ -38,6 +38,9 @@ import { ECoinDisplay } from '@/components/ECoinDisplay'
 import { ECoinMark } from '@/components/ECoinMark'
 import { fetchVibeConfig } from '@/lib/vibeClient'
 import { createInviteLink } from '@/api/invite'
+import { MeAppHome } from '@/components/MeAppHome'
+import { EmptyState } from '@/components/EmptyState'
+import { MePageSkeleton, NetworkListSkeleton } from '@/components/skeletons/PageSkeletons'
 import { DmPanel } from '@/components/messages/DmPanel'
 import { PublicAccountSettings } from '@/components/profile/PublicAccountSettings'
 import { PushNotificationSettings } from '@/components/profile/PushNotificationSettings'
@@ -51,9 +54,11 @@ import '@/styles/value-panel.css'
 import './UserProfileHub.css'
 
 type UserProfileHubProps = {
+  variant?: 'overlay' | 'page'
   open: boolean
   initialTab: HubTab
   networkPeople?: Person[]
+  networkBootstrapping?: boolean
   initialDmPeerId?: string | null
   onDmPeerConsumed?: () => void
   onOpenDm?: (peerId: string) => void
@@ -128,10 +133,25 @@ function SettingsExtras({ vibePageEnabled, vibeLinkLabel }: { vibePageEnabled: b
   )
 }
 
+function hubTabTitle(tab: HubTab, labels: { tabCard: string; tabNetwork: string; tabMessages: string; tabSettings: string }): string {
+  switch (tab) {
+    case 'network':
+      return labels.tabNetwork
+    case 'messages':
+      return labels.tabMessages
+    case 'settings':
+      return labels.tabSettings
+    default:
+      return labels.tabCard
+  }
+}
+
 export function UserProfileHub({
+  variant = 'overlay',
   open,
   initialTab,
   networkPeople = [],
+  networkBootstrapping = false,
   initialDmPeerId = null,
   onDmPeerConsumed,
   onOpenDm,
@@ -156,8 +176,15 @@ export function UserProfileHub({
   const noteTimerRef = useRef<number | null>(null)
 
   const settingsOnly = tab === 'settings' && !user
-  const showHub = open && (settingsOnly || Boolean(user))
+  const isPage = variant === 'page'
+  const showHub = isPage ? settingsOnly || Boolean(user) : open && (settingsOnly || Boolean(user))
   const h5Stack = useH5Stack()
+  const showSectionTabs = !profileSetupRequired && !isPage
+  const hubTitle = profileSetupRequired
+    ? m.profile.onboardingTitle
+    : isPage
+      ? hubTabTitle(tab, m.profile)
+      : m.profile.title
 
   const handleClose = useCallback(() => {
     setActiveDmPeerId(null)
@@ -165,7 +192,7 @@ export function UserProfileHub({
   }, [onClose])
 
   useEscapeKey(showHub && !profileSetupRequired, handleClose)
-  useBodyScrollLock(showHub)
+  useBodyScrollLock(showHub && !isPage)
 
   useEffect(() => {
     void fetchVibeConfig().then((c) => setVibePageEnabled(c.enabled))
@@ -188,11 +215,19 @@ export function UserProfileHub({
   }, [open, initialTab, profileSetupRequired, initialEditing])
 
   useEffect(() => {
-    if (!open || !initialDmPeerId) return
+    if (isPage) setTab(initialTab)
+  }, [initialTab, isPage])
+
+  useEffect(() => {
+    if (isPage && initialEditing && !profileSetupRequired) setEditing(true)
+  }, [isPage, initialEditing, profileSetupRequired])
+
+  useEffect(() => {
+    if ((!isPage && !open) || !initialDmPeerId) return
     setTab('messages')
     setActiveDmPeerId(initialDmPeerId)
     onDmPeerConsumed?.()
-  }, [open, initialDmPeerId, onDmPeerConsumed])
+  }, [isPage, open, initialDmPeerId, onDmPeerConsumed])
 
   const startDm = useCallback(
     (peerId: string) => {
@@ -204,7 +239,7 @@ export function UserProfileHub({
   )
 
   useEffect(() => {
-    if (!user || !open || settingsOnly) return
+    if (!user || settingsOnly || (!isPage && !open)) return
     let active = true
     void loadUserCardAsync(user, locale).then((card) => {
       if (active) setDraft(card)
@@ -212,7 +247,7 @@ export function UserProfileHub({
     return () => {
       active = false
     }
-  }, [user, open, locale, settingsOnly])
+  }, [user, open, locale, settingsOnly, isPage])
 
   const view = useMemo(() => {
     if (!user || !draft) return null
@@ -357,41 +392,12 @@ export function UserProfileHub({
     }
   }, [view, locale, m.profile.shareCopied, m.profile.shareFailed, scheduleShareNote])
 
-  return (
-    <AnimatePresence>
-      {showHub ? (
-        <motion.div
-          className="profile-hub-backdrop"
-          data-h5-stack={h5Stack ? '' : undefined}
-          initial={h5Stack ? { x: '100%' } : { opacity: 0 }}
-          animate={h5Stack ? { x: 0 } : { opacity: 1 }}
-          exit={
-            h5Stack
-              ? { x: '100%', transition: h5StackExitTransition }
-              : { opacity: 0 }
-          }
-          transition={h5Stack ? h5StackEnterTransition : undefined}
-          onClick={
-            h5Stack
-              ? undefined
-              : () => {
-                  if (!profileSetupRequired) handleClose()
-                }
-          }
-        >
-          <motion.div
-            className={`profile-hub${tab === 'messages' ? ' profile-hub--messaging' : ''}${
-              tab === 'messages' && activeDmPeerId ? ' profile-hub--dm-detail' : ''
-            }${tab === 'network' ? ' profile-hub--network' : ''}`}
-            initial={h5Stack ? false : { opacity: 0, y: 18, scale: 0.98 }}
-            animate={h5Stack ? undefined : { opacity: 1, y: 0, scale: 1 }}
-            exit={h5Stack ? undefined : { opacity: 0, y: 12, scale: 0.99 }}
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="profile-hub-title"
-          >
-            {settingsOnly ? (
+  const hubClassName = `profile-hub${tab === 'messages' ? ' profile-hub--messaging' : ''}${
+    tab === 'messages' && activeDmPeerId ? ' profile-hub--dm-detail' : ''
+  }${tab === 'network' ? ' profile-hub--network' : ''}${isPage ? ' profile-hub--route' : ''}`
+
+  const hubInner = (
+            settingsOnly ? (
               <SettingsPanel
                 onClose={handleClose}
                 h5Stack={h5Stack}
@@ -401,15 +407,20 @@ export function UserProfileHub({
             ) : (
               <>
                 <header
-                  className={`profile-hub__head${h5Stack && !profileSetupRequired ? ' profile-hub__head--h5' : ''}`}
+                  className={`profile-hub__head${
+                    h5Stack && !profileSetupRequired && !isPage ? ' profile-hub__head--h5' : ''
+                  }${isPage && h5Stack ? ' profile-hub__head--route' : ''}`}
                 >
-                  {h5Stack && !profileSetupRequired ? (
+                  {h5Stack && !profileSetupRequired && !isPage ? (
                     <H5StackBack onClick={handleClose} label={m.nav.back} />
                   ) : null}
-                  <h2 id="profile-hub-title">
-                    {profileSetupRequired ? m.profile.onboardingTitle : m.profile.title}
-                  </h2>
-                  {!h5Stack && !profileSetupRequired ? (
+                  <h2 id="profile-hub-title">{hubTitle}</h2>
+                  {isPage && tab === 'settings' ? (
+                    <Link href="/me" className="profile-hub__route-settings profile-hub__route-settings--back">
+                      {m.nav.back}
+                    </Link>
+                  ) : null}
+                  {!h5Stack && !profileSetupRequired && !isPage ? (
                     <button
                       type="button"
                       className="profile-hub__close"
@@ -425,7 +436,7 @@ export function UserProfileHub({
                   <p className="profile-hub__onboarding-hint">{m.profile.onboardingHint}</p>
                 ) : null}
 
-                {!profileSetupRequired ? (
+                {showSectionTabs ? (
                 <div className="profile-hub__tabs" role="tablist">
                   <button
                     type="button"
@@ -488,8 +499,10 @@ export function UserProfileHub({
                 ) : null}
 
                 {tab === 'card' && user && !profileSetupRequired && !cardReady ? (
-                  <div className="profile-hub__panel">
-                    <p className="profile-hub__settings-hint">{m.profile.loadingCard}</p>
+                  <div
+                    className={`profile-hub__panel${isPage ? ' profile-hub__panel--me-app' : ''}`}
+                  >
+                    <MePageSkeleton />
                   </div>
                 ) : null}
 
@@ -519,7 +532,26 @@ export function UserProfileHub({
                   </motion.div>
                 ) : null}
 
-                {tab === 'card' && view && draft && !profileSetupRequired ? (
+                {tab === 'card' && view && draft && !profileSetupRequired && isPage && !editing ? (
+                  <motion.div
+                    key="card-me-app"
+                    className="profile-hub__panel profile-hub__panel--me-app"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                  >
+                    <MeAppHome
+                      view={view}
+                      avatarSrc={draft.image}
+                      incomplete={!isProfileSetupComplete(draft)}
+                      onCompleteProfile={() => setEditing(true)}
+                      onInvite={() => void handleInvite()}
+                      onShare={() => void handleShare()}
+                      shareNote={shareNote}
+                    />
+                  </motion.div>
+                ) : null}
+
+                {tab === 'card' && view && draft && !profileSetupRequired && (!isPage || editing) ? (
                   <motion.div
                     key="card"
                     className="profile-hub__panel"
@@ -769,15 +801,18 @@ export function UserProfileHub({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                   >
-                    {network.length === 0 ? (
-                      <div className="profile-hub__empty profile-hub__empty--network" role="status">
-                        <p className="profile-hub__empty-title">{m.profile.networkEmptyTitle}</p>
-                        <p className="profile-hub__empty-lead">{m.profile.networkEmpty}</p>
+                    {networkBootstrapping ? (
+                      <NetworkListSkeleton />
+                    ) : network.length === 0 ? (
+                      <EmptyState
+                        title={m.profile.networkEmptyTitle}
+                        description={m.profile.networkEmpty}
+                      >
                         <button type="button" className="profile-hub__primary" onClick={() => void handleInvite()}>
                           {m.profile.networkEmptyCta}
                         </button>
                         {shareNote ? <p className="profile-hub__toast">{shareNote}</p> : null}
-                      </div>
+                      </EmptyState>
                     ) : (
                       <ul className="profile-hub__network">
                         {network.map((link) => (
@@ -861,7 +896,53 @@ export function UserProfileHub({
                   </motion.div>
                 ) : null}
               </>
-            )}
+            )
+  )
+
+  if (isPage) {
+    if (!showHub) return null
+    return (
+      <div className="eh-hub-page">
+        <div className={hubClassName} aria-labelledby="profile-hub-title">
+          {hubInner}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <AnimatePresence>
+      {showHub ? (
+        <motion.div
+          className="profile-hub-backdrop"
+          data-h5-stack={h5Stack ? '' : undefined}
+          initial={h5Stack ? { x: '100%' } : { opacity: 0 }}
+          animate={h5Stack ? { x: 0 } : { opacity: 1 }}
+          exit={
+            h5Stack
+              ? { x: '100%', transition: h5StackExitTransition }
+              : { opacity: 0 }
+          }
+          transition={h5Stack ? h5StackEnterTransition : undefined}
+          onClick={
+            h5Stack
+              ? undefined
+              : () => {
+                  if (!profileSetupRequired) handleClose()
+                }
+          }
+        >
+          <motion.div
+            className={hubClassName}
+            initial={h5Stack ? false : { opacity: 0, y: 18, scale: 0.98 }}
+            animate={h5Stack ? undefined : { opacity: 1, y: 0, scale: 1 }}
+            exit={h5Stack ? undefined : { opacity: 0, y: 12, scale: 0.99 }}
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-hub-title"
+          >
+            {hubInner}
           </motion.div>
         </motion.div>
       ) : null}

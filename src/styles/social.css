@@ -84,9 +84,50 @@
 }
 
 .page-shell__bar--h5 {
-  justify-content: center;
+  display: grid;
+  grid-template-columns: 2.75rem 1fr 2.75rem;
+  align-items: center;
+  justify-items: center;
   min-height: 2.75rem;
   padding-bottom: 0.35rem;
+}
+
+.page-shell__h5-edge {
+  justify-self: stretch;
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+.page-shell__h5-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 0.15rem;
+}
+
+.page-shell__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  color: var(--text-primary);
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.page-shell__icon-btn:active {
+  opacity: 0.65;
+}
+
+.page-shell__icon-btn:focus-visible {
+  outline: 2px solid var(--eh-brand);
+  outline-offset: 2px;
 }
 
 .page-shell--h5-app .page-shell__main {
@@ -234,6 +275,7 @@
   box-shadow: var(--eh-shadow-sm);
 }
 
+/* 空态请用 EmptyState；此处仅保留错误等过渡用法 */
 .s-empty {
   padding: 2.5rem 1rem;
   text-align: center;
@@ -302,7 +344,7 @@
 .s-field textarea:focus,
 .s-field select:focus,
 .s-input:focus {
-  outline: 2px solid rgba(229, 27, 35, 0.25);
+  outline: 2px solid rgba(31, 92, 69, 0.25);
   border-color: var(--eh-brand);
 }
 
@@ -1552,7 +1594,7 @@ a.s-list__item:hover {
 }
 
 .link-card:hover {
-  border-color: rgba(229, 27, 35, 0.35);
+  border-color: rgba(31, 92, 69, 0.35);
   background: var(--eh-brand-soft);
 }
 

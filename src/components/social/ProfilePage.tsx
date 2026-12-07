@@ -20,6 +20,8 @@ import { isVerifiedTag, tagMetaKey } from '@/types/tagMeta'
 import type { ClientPost, PostType } from '@/types/post'
 import type { ProfileView } from '@/types/profileView'
 import { FollowListSheet } from './FollowListSheet'
+import { EmptyState } from '@/components/EmptyState'
+import { ProfilePageSkeleton } from '@/components/skeletons/PageSkeletons'
 import { PageShell } from './PageShell'
 import { PostList } from './PostList'
 import { ProfileExtrasView } from './ProfileExtrasView'
@@ -103,14 +105,14 @@ export function ProfilePage({ userId }: { userId: string }) {
   if (notFound) {
     return (
       <PageShell>
-        <p className="s-empty s-card">{s.profile.notFound}</p>
+        <EmptyState inCard description={s.profile.notFound} />
       </PageShell>
     )
   }
   if (!view || !person) {
     return (
       <PageShell>
-        <p className="s-empty">{s.feed.loading}</p>
+        <ProfilePageSkeleton />
       </PageShell>
     )
   }
@@ -259,7 +261,7 @@ export function ProfilePage({ userId }: { userId: string }) {
       </section>
 
       {v.blockedByMe ? (
-        <p className="s-empty s-card" style={{ marginTop: '0.85rem' }}>{s.profile.blockedNotice}</p>
+        <EmptyState inCard className="eh-empty--spaced" description={s.profile.blockedNotice} />
       ) : (
         <>
           <section className="profile-page__section s-card">

@@ -35,7 +35,9 @@ export function PageShell({ title: _title, active, actions, children, overlay }:
     <div className={`page-shell${h5 ? ' page-shell--h5-app' : ''}`}>
       {h5 ? (
         <header className="page-shell__bar page-shell__bar--h5">
+          <span className="page-shell__h5-edge" aria-hidden />
           <AppBrand />
+          <span className="page-shell__h5-edge page-shell__h5-actions">{actions}</span>
         </header>
       ) : (
         <header className="page-shell__bar">

@@ -2,6 +2,7 @@
  * H5 全屏页面栈：外边距为 0，仅导航/内容/底栏三层使用 page-spacing token
  */
 @media (max-width: 640px) {
+  .eh-hub-page,
   .profile-hub-backdrop[data-h5-stack],
   .phone-auth-backdrop[data-h5-stack],
   .ecoin-confirm-backdrop[data-h5-stack] {
@@ -160,6 +161,42 @@
   }
 
   .profile-hub-backdrop[data-h5-stack] .dm-shell--detail .dm-composer {
+    padding-left: var(--eh-pad-inline-start);
+    padding-right: var(--eh-pad-inline-end);
+  }
+
+  .eh-hub-page .profile-hub__head--route {
+    box-sizing: border-box;
+    min-height: calc(env(safe-area-inset-top, 0px) + var(--eh-h5-nav-row-h));
+    padding: env(safe-area-inset-top, 0px) var(--eh-h5-nav-pad-end) 0 var(--eh-h5-nav-pad-start);
+    margin-bottom: 0;
+  }
+
+  .eh-hub-page .profile-hub__panel:not(.profile-hub__panel--dm):not(.profile-hub__panel--me-app) {
+    padding: var(--eh-pad-content-top) var(--eh-pad-inline-end) var(--eh-h5-content-bottom)
+      var(--eh-pad-inline-start);
+  }
+
+  .eh-hub-page .profile-hub.profile-hub--messaging .profile-hub__panel--dm {
+    padding: 0;
+  }
+
+  .eh-hub-page .dm-inbox {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding-left: var(--eh-pad-inline-start);
+    padding-right: var(--eh-pad-inline-end);
+  }
+
+  .eh-hub-page .dm-inbox__head,
+  .eh-hub-page .dm-inbox__list,
+  .eh-hub-page .dm-requests {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .eh-hub-page .dm-shell--detail .dm-chat__feed,
+  .eh-hub-page .dm-shell--detail .dm-composer {
     padding-left: var(--eh-pad-inline-start);
     padding-right: var(--eh-pad-inline-end);
   }

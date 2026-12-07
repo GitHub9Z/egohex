@@ -9,6 +9,8 @@ import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { formatRelative } from '@/lib/socialFormat'
 import type { ClientComment, ClientPost } from '@/types/post'
+import { EmptyState } from '@/components/EmptyState'
+import { PostDetailSkeleton } from '@/components/skeletons/PageSkeletons'
 import { PageShell } from './PageShell'
 import { PostCard } from './PostCard'
 
@@ -19,6 +21,7 @@ export function PostPage({ postId }: { postId: string }) {
   const router = useRouter()
 
   const [post, setPost] = useState<ClientPost | null>(null)
+  const [loading, setLoading] = useState(true)
   const [comments, setComments] = useState<ClientComment[]>([])
   const [error, setError] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
@@ -27,6 +30,7 @@ export function PostPage({ postId }: { postId: string }) {
   const [commentError, setCommentError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
+    setLoading(true)
     setError(null)
     try {
       const [p, list] = await Promise.all([fetchPost(postId), fetchComments(postId)])
@@ -34,6 +38,8 @@ export function PostPage({ postId }: { postId: string }) {
       setComments(list)
     } catch (e) {
       setError(e instanceof Error ? e.message : s.post.notFound)
+    } finally {
+      setLoading(false)
     }
   }, [postId, s.post.notFound])
 
@@ -76,7 +82,7 @@ export function PostPage({ postId }: { postId: string }) {
   return (
     <PageShell title={post ? s.postTypes[post.type] : undefined} active="feed">
       {error ? <p className="s-empty s-card">{error}</p> : null}
-      {!post && !error ? <p className="s-empty">{s.feed.loading}</p> : null}
+      {loading ? <PostDetailSkeleton /> : null}
       {post ? (
         <>
           <PostCard post={post} full onChange={setPost} onDeleted={() => router.push('/feed')} />
@@ -84,7 +90,7 @@ export function PostPage({ postId }: { postId: string }) {
             <h3>
               {s.post.comments} {post.commentCount ? `· ${post.commentCount}` : ''}
             </h3>
-            {comments.length === 0 ? <p className="s-muted">{s.post.noComments}</p> : null}
+            {comments.length === 0 ? <EmptyState compact description={s.post.noComments} /> : null}
             {comments.map((c) => (
               <div key={c.id} className="comment">
                 <Link href={`/u/${c.author.id}`}>

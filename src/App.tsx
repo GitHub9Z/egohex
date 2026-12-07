@@ -1,12 +1,15 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import {
   clearDmDeepLink,
   consumeAuthRequest,
   consumeMessagesAfterSetup,
+  hubPath,
   HUB_DEEPLINK_EVENT,
   queueMessagesAfterSetup,
+  queueProfileSetup,
   readDmDeepLink,
 } from '@/lib/dmDeepLink'
 import { AnimatePresence } from 'framer-motion'
@@ -22,6 +25,7 @@ import { findPeopleClient } from './api/findPeople'
 import { fetchHomePeople } from './api/home'
 import { runMockFlowSteps } from './lib/searchFlow'
 import { buildRecommendations } from './lib/recommendations'
+import { useH5Stack } from './hooks/useH5Stack'
 import { useAuth } from './context/AuthContext'
 import { useLocale } from './context/LocaleContext'
 import type { FindPeopleResponse, Person, SearchContext, SearchFlowPhase } from './types/person'
@@ -29,7 +33,9 @@ import type { HubTab } from './types/profileHub'
 import './App.css'
 
 function App() {
+  const router = useRouter()
   const { user, loading: authLoading } = useAuth()
+  const h5 = useH5Stack()
   const { locale, m } = useLocale()
   const [homePeople, setHomePeople] = useState<Person[]>([])
   const [homeBootstrapping, setHomeBootstrapping] = useState(true)
@@ -52,8 +58,8 @@ function App() {
 
   const overlayOpen =
     authOpen ||
-    profileHub.open ||
-    profileSetupRequired ||
+    (!h5 && profileHub.open) ||
+    (!h5 && profileSetupRequired) ||
     Boolean(searchResults)
 
   const refreshHome = useCallback(() => {
@@ -79,11 +85,21 @@ function App() {
       return
     }
     if (!pending) return
+    if (h5) {
+      clearDmDeepLink()
+      router.push(
+        hubPath(pending.hub, {
+          peer: pending.peer ?? undefined,
+          edit: pending.edit,
+        }),
+      )
+      return
+    }
     if (pending.peer) setDmPeerId(pending.peer)
     setHubEditing(Boolean(pending.edit))
     setProfileHub({ open: true, tab: pending.hub })
     clearDmDeepLink()
-  }, [authLoading, user])
+  }, [authLoading, h5, router, user])
 
   // ?hub= / ?auth=（含底部 Tab 跳回首页）
   useEffect(() => {
@@ -92,6 +108,12 @@ function App() {
     window.addEventListener(HUB_DEEPLINK_EVENT, onDeepLink)
     return () => window.removeEventListener(HUB_DEEPLINK_EVENT, onDeepLink)
   }, [applyHubDeepLink])
+
+  useEffect(() => {
+    if (h5) {
+      setProfileHub({ open: false, tab: 'card' })
+    }
+  }, [h5])
 
   useEffect(() => {
     if (user) {
@@ -193,6 +215,10 @@ function App() {
             setAuthOpen(true)
             return
           }
+          if (h5) {
+            router.push(hubPath(tab))
+            return
+          }
           setProfileHub({ open: true, tab })
         }}
         onRequestSignIn={() => setAuthOpen(true)}
@@ -203,10 +229,16 @@ function App() {
         onRegistered={() => {
           const pending = readDmDeepLink()
           if (pending?.peer) queueMessagesAfterSetup(pending.peer)
+          if (h5) {
+            queueProfileSetup()
+            router.push('/me?setup=1')
+            return
+          }
           setProfileSetupRequired(true)
           setProfileHub({ open: true, tab: 'card' })
         }}
       />
+      {!h5 ? (
       <UserProfileHub
         open={profileHub.open || profileSetupRequired}
         initialTab={profileHub.tab}
@@ -230,10 +262,15 @@ function App() {
         onNetworkChanged={refreshHome}
         onSelectPerson={handleRecommendSelect}
         onOpenDm={(peerId) => {
+          if (h5) {
+            window.location.assign(hubPath('messages', { peer: peerId }))
+            return
+          }
           setDmPeerId(peerId)
           setProfileHub({ open: true, tab: 'messages' })
         }}
       />
+      ) : null}
       <AnimatePresence>
         {searchResults ? (
           <SearchResultsPage
@@ -244,6 +281,10 @@ function App() {
             onNetworkRefresh={refreshHome}
             dmEligibleIds={dmEligibleIds}
             onOpenDm={(peerId) => {
+              if (h5) {
+                window.location.assign(hubPath('messages', { peer: peerId }))
+                return
+              }
               setDmPeerId(peerId)
               setProfileHub({ open: true, tab: 'messages' })
             }}
@@ -274,6 +315,10 @@ function App() {
               personOverrides={personOverrides}
               dmEligibleIds={dmEligibleIds}
               onOpenDm={(peerId) => {
+                if (h5) {
+                  router.push(hubPath('messages', { peer: peerId }))
+                  return
+                }
                 setDmPeerId(peerId)
                 setProfileHub({ open: true, tab: 'messages' })
               }}

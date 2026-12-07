@@ -195,7 +195,7 @@
 }
 
 .profile-agent__chip.is-on {
-  border-color: rgba(232, 59, 65, 0.45);
+  border-color: rgba(31, 92, 69, 0.45);
   background: rgba(234, 103, 106, 0.12);
   font-weight: 500;
   color: var(--text-primary);

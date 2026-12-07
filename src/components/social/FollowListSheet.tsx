@@ -7,6 +7,8 @@ import { fetchFollowList } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { useLocale } from '@/context/LocaleContext'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
+import { EmptyState } from '@/components/EmptyState'
+import { ListRowsSkeleton } from '@/components/skeletons/PageSkeletons'
 import type { Person } from '@/types/person'
 
 type Props = {
@@ -43,8 +45,8 @@ export function FollowListSheet({ userId, kind, onClose }: Props) {
         </div>
         <div className="sheet__body">
           {error ? <p className="s-error" style={{ padding: '1rem' }}>{error}</p> : null}
-          {!people && !error ? <p className="s-empty">{s.feed.loading}</p> : null}
-          {people && !people.length ? <p className="s-empty">{s.profile.listEmpty}</p> : null}
+          {!people && !error ? <ListRowsSkeleton count={5} /> : null}
+          {people && !people.length ? <EmptyState compact description={s.profile.listEmpty} /> : null}
           {people?.length ? (
             <ul className="s-list">
               {people.map((p) => (

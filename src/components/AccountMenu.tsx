@@ -15,7 +15,8 @@ import {
   Users,
 } from 'lucide-react'
 import { fetchUnreadCount } from '@/api/social'
-import { hubHref } from '@/lib/dmDeepLink'
+import { useH5Stack } from '@/hooks/useH5Stack'
+import { hubHref, hubPath } from '@/lib/dmDeepLink'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { fetchEcoinBalance } from '@/api/networkPurchase'
@@ -55,6 +56,7 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
   const { user, loading, logout } = useAuth()
   const { m, locale } = useLocale()
   const router = useRouter()
+  const h5 = useH5Stack()
   const rootRef = useRef<HTMLDivElement>(null)
   const [unread, setUnread] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -152,6 +154,10 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
   }, [user, menuOpen])
 
   const openHub = (tab: HubTab) => {
+    if (h5) {
+      router.push(hubPath(tab))
+      return
+    }
     if (onOpenProfileHub) onOpenProfileHub(tab)
     else router.push(hubHref(tab))
   }

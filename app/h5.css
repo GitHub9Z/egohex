@@ -20,6 +20,10 @@ html {
     padding-bottom: calc(4rem + env(safe-area-inset-bottom));
   }
 
+  .h5-app-shell--tab-root .app {
+    padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+  }
+
   .app-header {
     display: none;
   }
@@ -163,8 +167,10 @@ body {
   }
 
   .profile-hub__tab {
-    flex: 1 0 auto;
-    min-width: 5.25rem;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0.45rem 0.2rem;
+    font-size: 0.6875rem;
   }
 
   .profile-hub-backdrop:not([data-h5-stack]) .profile-hub__head:not(.profile-hub__head--h5),

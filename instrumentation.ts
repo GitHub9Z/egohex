@@ -7,6 +7,11 @@ export async function register() {
   if (process.env.NEXT_PHASE === 'phase-production-build') return
   if (process.env.NODE_ENV !== 'production' && process.env.AUTOMATION_ENABLED !== 'true') return
 
-  const { startAutomationScheduler } = await import('./server/automation/scheduler')
+  // 避免 dev 编译 instrumentation 时把 sharp 等 Node 依赖打进浏览器包
+  const loadScheduler = new Function(
+    'specifier',
+    'return import(specifier)',
+  ) as (specifier: string) => Promise<typeof import('./server/automation/scheduler')>
+  const { startAutomationScheduler } = await loadScheduler('./server/automation/scheduler')
   startAutomationScheduler()
 }

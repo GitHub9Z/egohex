@@ -1,0 +1,59 @@
+/* 桌面：外壳不占布局；H5 底栏主路径见下方 @media */
+.h5-app-shell--tab-root {
+  display: contents;
+}
+
+@media (max-width: 640px) {
+  .h5-app-shell--tab-root {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .h5-app-shell--tab-root .h5-app-shell__main {
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-sizing: border-box;
+    padding-bottom: calc(3.35rem + env(safe-area-inset-bottom));
+  }
+
+  /* 搜索首页：填满主栏，勿用 flex:1+min-height:0 盖掉 100dvh */
+  .h5-app-shell--tab-root .h5-app-shell__main > .app {
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+  }
+
+  .h5-app-shell--tab-root .h5-app-shell__main > .page-shell {
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+  }
+
+  .h5-app-shell--tab-root .page-shell--h5-app .page-shell__main {
+    padding-bottom: var(--eh-pad-page);
+  }
+
+  .h5-app-shell--tab-root .h5-app-shell__main > .eh-hub-page {
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+}

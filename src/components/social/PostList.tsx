@@ -2,6 +2,8 @@
 
 import { useLocale } from '@/context/LocaleContext'
 import type { ClientPost } from '@/types/post'
+import { EmptyState } from '@/components/EmptyState'
+import { FeedListSkeleton, PostListSkeleton } from '@/components/skeletons/PageSkeletons'
 import { PostCard } from './PostCard'
 
 type PostListProps = {
@@ -27,14 +29,15 @@ export function PostList({ posts, loading, error, hasMore, emptyText, onLoadMore
           ))}
         </div>
       ) : !loading && !error ? (
-        <p className="s-empty s-card">{emptyText}</p>
+        <EmptyState inCard description={emptyText} />
       ) : null}
       {error ? (
         <p className="s-error" role="alert">
           {error}
         </p>
       ) : null}
-      {loading ? <p className="s-empty">{s.feed.loading}</p> : null}
+      {loading && !posts.length ? <FeedListSkeleton count={3} /> : null}
+      {loading && posts.length > 0 ? <PostListSkeleton count={1} /> : null}
       {hasMore && !loading ? (
         <div style={{ textAlign: 'center', marginTop: '1rem' }}>
           <button type="button" className="s-btn s-btn--ghost" onClick={onLoadMore}>

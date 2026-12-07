@@ -10,6 +10,7 @@ import { useLocale } from '@/context/LocaleContext'
 import { useNetworkPurchase } from '@/hooks/useNetworkPurchase'
 import { canOfferNetworkPurchase } from '@/lib/networkPurchaseUi'
 import type { FindPeopleResponse, Person } from '@/types/person'
+import { EmptyState } from '@/components/EmptyState'
 import { H5StackBack } from '@/components/H5StackBack'
 import { AvatarImage } from './AvatarImage'
 import { PersonSpotlightCard } from './PersonSpotlightCard'
@@ -158,7 +159,7 @@ export function SearchResultsPage({
 
       <div className="search-results__scroll">
         {matches.length === 0 ? (
-          <p className="search-results__empty">{m.searchResults.empty}</p>
+          <EmptyState description={m.searchResults.empty} />
         ) : (
           <ul className="search-results__list" aria-label={m.searchResults.matches(matches.length)}>
             {matches.map((person) => (

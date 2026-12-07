@@ -1,3 +1,4 @@
+import { isH5Viewport } from '@/lib/h5Nav'
 import type { HubTab } from '@/types/profileHub'
 
 const DEEP_LINK_KEY = 'egohex.dm.deepLink'
@@ -7,10 +8,54 @@ const DRAFT_PREFIX = 'egohex.dm.draft.'
 
 const HUB_TABS: HubTab[] = ['card', 'network', 'messages', 'settings']
 
+const PROFILE_SETUP_KEY = 'egohex.profile.setupRequired'
+
+function preferHubRoutes(): boolean {
+  return isH5Viewport()
+}
+
+export function queueProfileSetup(): void {
+  if (typeof window === 'undefined') return
+  sessionStorage.setItem(PROFILE_SETUP_KEY, '1')
+}
+
+export function consumeProfileSetup(): boolean {
+  if (typeof window === 'undefined') return false
+  const v = sessionStorage.getItem(PROFILE_SETUP_KEY) === '1'
+  sessionStorage.removeItem(PROFILE_SETUP_KEY)
+  return v
+}
+
+export function peekProfileSetup(): boolean {
+  if (typeof window === 'undefined') return false
+  return sessionStorage.getItem(PROFILE_SETUP_KEY) === '1'
+}
+
+export function hubPath(tab: HubTab, opts: { edit?: boolean; peer?: string } = {}): string {
+  if (tab === 'network') return '/network'
+  if (tab === 'messages') {
+    const q = new URLSearchParams()
+    if (opts.peer) q.set('peer', opts.peer)
+    const s = q.toString()
+    return s ? `/messages?${s}` : '/messages'
+  }
+  if (tab === 'settings') return '/me?tab=settings'
+  if (opts.edit) return '/me?edit=1'
+  return '/me'
+}
+
 /** 独立页面（主页、动态、博客）跳回首页时，用 ?hub=xxx 打开「我的身份」对应分页 */
 export type DmDeepLink = { hub: HubTab; peer: string | null; edit?: boolean }
 
 export const HUB_DEEPLINK_EVENT = 'egohex-hub-deeplink'
+
+/** H5 底栏高亮：首页 Hub 打开时对应 Tab 选中 */
+export const H5_HUB_STATE_EVENT = 'egohex-h5-hub-state'
+
+export function emitH5HubState(state: { open: boolean; tab: HubTab }): void {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new CustomEvent(H5_HUB_STATE_EVENT, { detail: state }))
+}
 
 export function captureDmDeepLinkFromUrl(): boolean {
   if (typeof window === 'undefined') return false
@@ -19,11 +64,21 @@ export function captureDmDeepLinkFromUrl(): boolean {
   const wantsAuth = params.get('auth') === '1'
   if (!hub && !wantsAuth) return false
   let captured = false
+  const peer = params.get('peer')?.trim() || null
+  const edit = params.get('edit') === '1'
+
   if (hub && HUB_TABS.includes(hub)) {
+    if (preferHubRoutes()) {
+      const next = hubPath(hub, { peer: peer ?? undefined, edit })
+      if (wantsAuth) sessionStorage.setItem(AUTH_REQUEST_KEY, '1')
+      window.history.replaceState({}, '', next)
+      if (wantsAuth) window.dispatchEvent(new Event(HUB_DEEPLINK_EVENT))
+      return true
+    }
     const payload: DmDeepLink = {
       hub,
-      peer: params.get('peer')?.trim() || null,
-      ...(params.get('edit') === '1' ? { edit: true } : {}),
+      peer,
+      ...(edit ? { edit: true } : {}),
     }
     sessionStorage.setItem(DEEP_LINK_KEY, JSON.stringify(payload))
     captured = true
@@ -79,7 +134,11 @@ export function consumeMessagesAfterSetup(): string | null {
 export function openDmWith(peerId: string, draft?: string): void {
   if (typeof window === 'undefined') return
   if (draft) sessionStorage.setItem(DRAFT_PREFIX + peerId, draft)
-  window.location.assign(`/?hub=messages&peer=${encodeURIComponent(peerId)}`)
+  window.location.assign(
+    preferHubRoutes()
+      ? hubPath('messages', { peer: peerId })
+      : `/?hub=messages&peer=${encodeURIComponent(peerId)}`,
+  )
 }
 
 export function consumeDmDraft(peerId: string): string | null {
@@ -90,7 +149,9 @@ export function consumeDmDraft(peerId: string): string | null {
   return v
 }
 
+/** 桌面首页仍可用 ?hub= 打开抽屉；H5 与各独立页用 hubPath */
 export function hubHref(tab: HubTab, opts: { edit?: boolean; peer?: string } = {}): string {
+  if (preferHubRoutes()) return hubPath(tab, opts)
   const q = new URLSearchParams({ hub: tab })
   if (opts.edit) q.set('edit', '1')
   if (opts.peer) q.set('peer', opts.peer)

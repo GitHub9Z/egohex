@@ -8,6 +8,8 @@ import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { TAG_CATEGORIES, type TagCategory } from '@/data/presetTags'
 import { POST_TYPES, type ClientPost, type FeedMode, type PostTagRef, type PostType } from '@/types/post'
+import { EmptyState } from '@/components/EmptyState'
+import { FeedPageSkeleton } from '@/components/skeletons/PageSkeletons'
 import { Composer } from './Composer'
 import { PageShell } from './PageShell'
 import { PostList } from './PostList'
@@ -79,25 +81,35 @@ export function FeedPage() {
     setComposer({ open: true, type: type === 'all' ? 'note' : type, claim: null })
   }
 
+  const composeAction = (
+    <button
+      type="button"
+      className="page-shell__icon-btn"
+      onClick={openComposer}
+      aria-label={s.feed.compose}
+    >
+      <PenLine size={22} strokeWidth={1.75} aria-hidden />
+    </button>
+  )
+
   return (
     <PageShell
       active="feed"
+      actions={composeAction}
       overlay={
-        <>
-          <button type="button" className="s-fab" onClick={openComposer}>
-            <PenLine size={18} aria-hidden />
-            {s.feed.compose}
-          </button>
-          <Composer
-            open={composer.open}
-            initialType={composer.type}
-            initialClaim={composer.claim}
-            onClose={() => setComposer((c) => ({ ...c, open: false }))}
-            onCreated={(post) => setPosts((prev) => [post, ...prev])}
-          />
-        </>
+        <Composer
+          open={composer.open}
+          initialType={composer.type}
+          initialClaim={composer.claim}
+          onClose={() => setComposer((c) => ({ ...c, open: false }))}
+          onCreated={(post) => setPosts((prev) => [post, ...prev])}
+        />
       }
     >
+      {authLoading ? (
+        <FeedPageSkeleton />
+      ) : (
+        <>
       <div className="s-tabs" role="tablist">
         {(['discover', 'following'] as FeedMode[]).map((md) => (
           <button
@@ -128,12 +140,11 @@ export function FeedPage() {
       </div>
 
       {mode === 'following' && !user && !authLoading ? (
-        <div className="s-empty s-card">
-          <p>{s.feed.signInForFollowing}</p>
+        <EmptyState inCard description={s.feed.signInForFollowing}>
           <a className="s-btn s-btn--primary" href="/?auth=1">
             {s.common.signIn}
           </a>
-        </div>
+        </EmptyState>
       ) : (
         <PostList
           posts={posts}
@@ -145,6 +156,8 @@ export function FeedPage() {
           onChange={(p) => setPosts((list) => list.map((x) => (x.id === p.id ? p : x)))}
           onDeleted={(id) => setPosts((list) => list.filter((x) => x.id !== id))}
         />
+      )}
+        </>
       )}
     </PageShell>
   )

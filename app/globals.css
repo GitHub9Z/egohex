@@ -35,10 +35,10 @@
   --accent-border: rgba(0, 0, 0, 0.35);
   --accent-glow: rgba(0, 0, 0, 0.06);
 
-  /* 品牌红取自 logo 主色；只用于主操作和选中态 */
-  --eh-brand: #e51b23;
-  --eh-brand-hover: #c9151c;
-  --eh-brand-soft: rgba(229, 27, 35, 0.08);
+  /* 品牌墨绿取自 logo 主色；只用于主操作和选中态 */
+  --eh-brand: #1f5c45;
+  --eh-brand-hover: #184a38;
+  --eh-brand-soft: rgba(31, 92, 69, 0.08);
 
   --eh-radius-sm: 0.5rem;
   --eh-radius-md: 0.75rem;

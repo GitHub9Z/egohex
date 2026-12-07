@@ -1,3 +1,88 @@
+/* H5 底栏独立页：勿用 profile-hub-backdrop，否则会与 fixed 弹层样式冲突 */
+.eh-hub-page {
+  position: relative;
+  z-index: auto;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  background: var(--bg);
+  overflow: hidden;
+  touch-action: auto;
+  overscroll-behavior: auto;
+}
+
+.eh-hub-page .profile-hub--route {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  background: var(--bg);
+}
+
+.eh-hub-page .profile-hub--messaging,
+.eh-hub-page .profile-hub--network {
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
+}
+
+.profile-hub__head--route {
+  justify-content: center;
+  padding-top: max(0.65rem, env(safe-area-inset-top));
+}
+
+.profile-hub__head--route h2 {
+  text-align: center;
+  flex: 1;
+}
+
+.profile-hub__route-settings {
+  position: absolute;
+  right: var(--eh-pad-inline-end);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+  border-radius: 50%;
+}
+
+.profile-hub__route-settings--back {
+  right: auto;
+  left: var(--eh-pad-inline-start);
+  width: auto;
+  padding: 0 0.35rem;
+  font-size: var(--eh-text-sm);
+  border-radius: 0.35rem;
+}
+
+.profile-hub__head--route {
+  position: relative;
+}
+
+/* 独立 Tab 页勿叠加 profile-hub-backdrop，否则会盖过底栏呈弹窗 */
+.profile-hub-backdrop.profile-hub-backdrop--route {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  padding: 0;
+  background: var(--bg);
+  backdrop-filter: none;
+  touch-action: auto;
+}
+
 .profile-hub-backdrop {
   position: fixed;
   inset: 0;
@@ -120,6 +205,15 @@
   color: var(--text-primary);
   background: rgba(15, 15, 15, 0.05);
   font-weight: 500;
+}
+
+.profile-hub__panel--me-app {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
 }
 
 .profile-hub__panel {

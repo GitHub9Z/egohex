@@ -13,6 +13,8 @@ import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { AUTOMATION_LIMITS, type AutomationFrequency, type ClientAutomationTask } from '@/types/automation'
 import type { PostVisibility } from '@/types/post'
+import { EmptyState } from '@/components/EmptyState'
+import { AutomationsPageSkeleton } from '@/components/skeletons/PageSkeletons'
 import { PageShell } from './PageShell'
 
 type FormState = {
@@ -166,12 +168,11 @@ export function AutomationsPage() {
   if (!authLoading && !user) {
     return (
       <PageShell title={s.title}>
-        <div className="s-empty s-card">
-          <p>{m.social.common.signInRequired}</p>
+        <EmptyState inCard description={m.social.common.signInRequired}>
           <a className="s-btn s-btn--primary" href="/?auth=1">
             {m.social.common.signIn}
           </a>
-        </div>
+        </EmptyState>
       </PageShell>
     )
   }
@@ -319,8 +320,8 @@ export function AutomationsPage() {
         </section>
       ) : null}
 
-      {tasks && !tasks.length && !showForm ? <p className="s-empty s-card">{s.empty}</p> : null}
-      {tasks === null && !error ? <p className="s-empty">{m.social.feed.loading}</p> : null}
+      {tasks && !tasks.length && !showForm ? <EmptyState inCard description={s.empty} /> : null}
+      {tasks === null && !error ? <AutomationsPageSkeleton /> : null}
 
       <div className="automations__list">
         {tasks?.map((task) => (

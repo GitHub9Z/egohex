@@ -7,6 +7,8 @@ import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { formatNumber, formatRelative } from '@/lib/socialFormat'
 import type { LedgerItem } from '@/types/profileView'
+import { EmptyState } from '@/components/EmptyState'
+import { WalletPageSkeleton } from '@/components/skeletons/PageSkeletons'
 import { PageShell } from './PageShell'
 
 export function WalletPage() {
@@ -39,15 +41,14 @@ export function WalletPage() {
   return (
     <PageShell title={w.title}>
       {!authLoading && !user ? (
-        <div className="s-empty s-card">
-          <p>{s.common.signInRequired}</p>
+        <EmptyState inCard description={s.common.signInRequired}>
           <a className="s-btn s-btn--primary" href="/?auth=1">
             {s.common.signIn}
           </a>
-        </div>
+        </EmptyState>
       ) : null}
       {error ? <p className="s-error">{error}</p> : null}
-      {user && !data && !error ? <p className="s-empty">{s.feed.loading}</p> : null}
+      {authLoading || (user && !data && !error) ? <WalletPageSkeleton /> : null}
       {data ? (
         <>
           <section className="wallet-head s-card">
@@ -77,7 +78,7 @@ export function WalletPage() {
               ))}
             </ul>
           ) : (
-            <p className="s-empty s-card">{w.empty}</p>
+            <EmptyState inCard description={w.empty} />
           )}
         </>
       ) : null}

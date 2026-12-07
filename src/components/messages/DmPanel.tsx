@@ -11,6 +11,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { useH5Stack } from '@/hooks/useH5Stack'
 import { focusInputSmooth } from '@/lib/focusInputSmooth'
+import { EmptyState } from '@/components/EmptyState'
 import { DmChatHeadSkeleton, DmInboxSkeleton, DmThreadSkeleton } from '@/components/messages/DmSkeletons'
 import { dmInboxPreview } from '@/lib/dmInboxPreview'
 import type { DmAccess, DmIncomingRequest, DmMessage, DmThread } from '@/types/messages'
@@ -352,10 +353,12 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
         ) : null}
         {loadingInbox && threads.length === 0 ? <DmInboxSkeleton /> : null}
         {!loadingInbox && threads.length === 0 && requests.length === 0 ? (
-          <div className="dm-inbox__empty" role="status">
-            <p className="dm-inbox__empty-title">{dm.emptyTitle}</p>
-            {dm.emptyLead ? <p className="dm-inbox__empty-lead">{dm.emptyLead}</p> : null}
-          </div>
+          <EmptyState
+            compact
+            className="dm-inbox__empty"
+            title={dm.emptyLead ? dm.emptyTitle : undefined}
+            description={dm.emptyLead || dm.emptyTitle}
+          />
         ) : (
           <ul className="dm-inbox__list">
             {threads.map((t) => {

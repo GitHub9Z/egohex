@@ -2,59 +2,67 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, MessageCircle, Newspaper, Search, UserCircle } from 'lucide-react'
+import { MessageCircle, Newspaper, Search, UserRound, Users } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
 import { useH5Stack } from '@/hooks/useH5Stack'
-import { hubHref } from '@/lib/dmDeepLink'
+import { isH5TabRoute } from '@/lib/h5Nav'
 import './H5TabBar.css'
-
-const TAB_PATHS = new Set(['/', '/feed'])
-
-function tabActive(pathname: string, tab: string): boolean {
-  if (tab === 'feed') return pathname === '/feed' || pathname.startsWith('/feed/')
-  if (tab === 'search') return pathname === '/'
-  return false
-}
 
 export function H5TabBar() {
   const h5 = useH5Stack()
   const pathname = usePathname() ?? '/'
   const { m } = useLocale()
 
-  if (!h5 || !TAB_PATHS.has(pathname)) return null
+  if (!h5 || !isH5TabRoute(pathname)) return null
 
   const tabs = m.appTabs
+  const feedActive = pathname === '/feed' || pathname.startsWith('/feed/')
+  const searchActive = pathname === '/'
+  const networkActive = pathname === '/network' || pathname.startsWith('/network/')
+  const messagesActive = pathname === '/messages' || pathname.startsWith('/messages/')
+  const meActive = pathname === '/me' || pathname.startsWith('/me/')
 
   return (
     <nav className="h5-tab-bar" aria-label={tabs.aria}>
-      <Link
-        href="/feed"
-        className={`h5-tab-bar__item${tabActive(pathname, 'feed') ? ' is-active' : ''}`}
-      >
-        <Newspaper size={22} strokeWidth={1.85} aria-hidden />
-        <span>{tabs.feed}</span>
+      <Link href="/feed" prefetch className={`h5-tab-bar__item${feedActive ? ' is-active' : ''}`}>
+        <span className="h5-tab-bar__icon" aria-hidden>
+          <Newspaper size={22} strokeWidth={1.5} />
+          <span className="h5-tab-bar__mark" />
+        </span>
+        <span className="h5-tab-bar__label">{tabs.feed}</span>
       </Link>
-      <Link href={hubHref('network')} className="h5-tab-bar__item">
-        <Home size={22} strokeWidth={1.85} aria-hidden />
-        <span>{tabs.network}</span>
+      <Link href="/network" prefetch className={`h5-tab-bar__item${networkActive ? ' is-active' : ''}`}>
+        <span className="h5-tab-bar__icon" aria-hidden>
+          <Users size={22} strokeWidth={1.5} />
+          <span className="h5-tab-bar__mark" />
+        </span>
+        <span className="h5-tab-bar__label">{tabs.network}</span>
       </Link>
       <Link
         href="/"
-        className={`h5-tab-bar__item h5-tab-bar__item--center${tabActive(pathname, 'search') ? ' is-active' : ''}`}
-        aria-current={tabActive(pathname, 'search') ? 'page' : undefined}
+        prefetch
+        className={`h5-tab-bar__item${searchActive ? ' is-active' : ''}`}
+        aria-current={searchActive ? 'page' : undefined}
       >
-        <span className="h5-tab-bar__fab" aria-hidden>
-          <Search size={26} strokeWidth={2.1} />
+        <span className="h5-tab-bar__icon" aria-hidden>
+          <Search size={22} strokeWidth={1.5} />
+          <span className="h5-tab-bar__mark" />
         </span>
-        <span>{tabs.search}</span>
+        <span className="h5-tab-bar__label">{tabs.search}</span>
       </Link>
-      <Link href={hubHref('messages')} className="h5-tab-bar__item">
-        <MessageCircle size={22} strokeWidth={1.85} aria-hidden />
-        <span>{tabs.messages}</span>
+      <Link href="/messages" prefetch className={`h5-tab-bar__item${messagesActive ? ' is-active' : ''}`}>
+        <span className="h5-tab-bar__icon" aria-hidden>
+          <MessageCircle size={22} strokeWidth={1.5} />
+          <span className="h5-tab-bar__mark" />
+        </span>
+        <span className="h5-tab-bar__label">{tabs.messages}</span>
       </Link>
-      <Link href={hubHref('card')} className="h5-tab-bar__item">
-        <UserCircle size={22} strokeWidth={1.85} aria-hidden />
-        <span>{tabs.me}</span>
+      <Link href="/me" prefetch className={`h5-tab-bar__item${meActive ? ' is-active' : ''}`}>
+        <span className="h5-tab-bar__icon" aria-hidden>
+          <UserRound size={22} strokeWidth={1.5} />
+          <span className="h5-tab-bar__mark" />
+        </span>
+        <span className="h5-tab-bar__label">{tabs.me}</span>
       </Link>
     </nav>
   )
