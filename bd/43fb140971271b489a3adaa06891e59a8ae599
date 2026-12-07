@@ -1,0 +1,38 @@
+src/components/ImageSphere.tsx
+  s_d8fcfc25bc7776::t_8acff91233d79e 346
+src/components/RelationPathGraph.css
+  s_d8fcfc25bc7776::t_ad6b35974e20f5 116-121
+src/components/RelationPathGraph.tsx
+  s_d8fcfc25bc7776::t_37751c04ff2249 90-92,94-95
+  s_d8fcfc25bc7776::t_e4810ec174a5c2 22,26
+src/components/ImageSphere.css
+  s_d8fcfc25bc7776::t_084f7aec63b3c7 170,173,177,183
+src/components/messages/DmPanel.tsx
+  s_d8fcfc25bc7776::t_8acff91233d79e 290,342
+src/components/AvatarImage.tsx
+  s_d8fcfc25bc7776::t_8acff91233d79e 10-12,15-16,19-20,32
+src/components/AccountMenu.tsx
+  s_d8fcfc25bc7776::t_a0da04a696efb6 161-165
+  s_d8fcfc25bc7776::t_fa0f454e20dae2 69-70,72-74,76-82
+  s_d8fcfc25bc7776::t_45532b0e414d7e 9
+  s_d8fcfc25bc7776::t_9048e521e1c47f 71,75
+  s_d8fcfc25bc7776::t_c2db909a1939f7 45
+src/components/PersonSpotlightCard.tsx
+  s_d8fcfc25bc7776::t_8acff91233d79e 141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "bd43fb140971271b489a3adaa06891e59a8ae599",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "kr-claude-opus-5.5"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
