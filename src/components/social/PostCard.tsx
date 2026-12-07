@@ -21,6 +21,24 @@ type PostCardProps = {
 }
 
 const FOLD_AT = 280
+const URL_RE = /(https?:\/\/[^\s）)】\]]+)/g
+
+/** 正文里的链接可点：行业日报会带上新闻来源 */
+function BodyText({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(URL_RE).map((part, i) =>
+        part.startsWith('http') ? (
+          <a key={i} href={part} target="_blank" rel="noopener noreferrer nofollow">
+            {part}
+          </a>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  )
+}
 
 export function PostCard({ post, onChange, onDeleted, full = false }: PostCardProps) {
   const { user } = useAuth()
@@ -210,7 +228,7 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
 
       {post.body ? (
         <p className="post-card__body">
-          {longBody ? `${post.body.slice(0, FOLD_AT)}…` : post.body}
+          <BodyText text={longBody ? `${post.body.slice(0, FOLD_AT)}…` : post.body} />
         </p>
       ) : null}
       {longBody ? (

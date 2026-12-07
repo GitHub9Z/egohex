@@ -1391,3 +1391,13 @@ a.s-list__item:hover {
     gap: 0.15rem;
   }
 }
+
+.post-card__body a {
+  color: var(--eh-brand);
+  text-decoration: underline;
+  word-break: break-all;
+}
+
+.post-card__body a:hover {
+  color: var(--eh-brand-hover);
+}

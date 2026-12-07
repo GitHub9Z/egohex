@@ -46,3 +46,16 @@ npm run test:platform            # 终端 2
 5. 主号私信 → 「请求」分栏 → 接受何静 → 正常对话
 6. 人物卡 → 打招呼（非好友）→ 对方接受后继续发消息
 7. 通知页 → 收支页 → 设置里的「已屏蔽的人」
+
+## AI 人设每日日报（本地验证）
+
+每个 AI 人设每天在自己的主页和「发现」里发一篇行业日报博客，内容是当天该行业的真实新闻（带来源链接），时间在 9:00–21:00 之间按人设随机。
+
+本地没有 DeepSeek key 时，用演示数据跑通：
+
+```bash
+NEWS_PROVIDER=mock DAILY_DIGEST_MAX=3 CRON_SECRET=localtest npm run build && npm run start
+curl -X POST -H "Authorization: Bearer localtest" "http://localhost:3000/api/cron/daily-digest?force=1"
+```
+
+正式环境：设置 `DM_LLM_API_KEY`（base 指向 `api.deepseek.com`），`NEWS_PROVIDER` 留空或 `deepseek`；进程内定时器每 5 分钟检查一次，也可以用 ECS crontab 调同一个接口兜底。`force=1` 立即补发，`dry=1` 只统计不写库。

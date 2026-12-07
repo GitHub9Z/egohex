@@ -43,4 +43,8 @@ export async function ensureDbIndexes(db: Db) {
   await db.collection('post_likes').createIndex({ postId: 1, userId: 1 }, { unique: true })
   await db.collection('post_comments').createIndex({ postId: 1, createdAt: 1 })
   await db.collection('post_endorsements').createIndex({ postId: 1, userId: 1 }, { unique: true })
+  // 每个人设每天最多一篇日报博客；同人设同一天只生成一次内容
+  await db.collection('persona_digests').createIndex({ personaId: 1, dateKey: 1 }, { unique: true })
+  await db.collection('daily_digest_cache').createIndex({ personaId: 1, dateKey: 1 }, { unique: true })
+  await db.collection('jobs').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
 }
