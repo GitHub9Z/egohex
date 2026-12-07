@@ -1,0 +1,50 @@
+src/components/social/PostCard.tsx
+  s_d8fcfc25bc7776::t_3d6995d2807501 24-41,231
+server/news/digest.ts
+  s_d8fcfc25bc7776::t_4fc82876544dcb 1-7,9-14,16-22,25-37,42-49,51,62-63,66-72,74-76,81-82,84,89,96-98,101-107,109,111,113-115,119-123,127-133,135,137
+  s_d8fcfc25bc7776::t_ca48ce26e3ced9 8,15,23-24,38-41,50,52-61,64-65,73,77-80,83,85-88,90-95,99-100,110,112,116-118,124-126,136
+  s_d8fcfc25bc7776::t_3826ecf6bf7c6f 108,134
+server/news/search.ts
+  s_d8fcfc25bc7776::t_65abce62973881 1-127
+src/styles/social.css
+  s_d8fcfc25bc7776::t_3d6995d2807501 1394-1403
+docs/TEST_ACCOUNTS.md
+  s_d8fcfc25bc7776::t_83b576bc0616bd 49-61
+server/db/indexes.ts
+  s_d8fcfc25bc7776::t_3d6995d2807501 46-47
+  s_d8fcfc25bc7776::t_6d63f50b502ada 48-49
+app/api/cron/daily-digest/route.ts
+  s_d8fcfc25bc7776::t_00540ec64a7bf7 1-43
+server/llm/chatText.ts
+  s_d8fcfc25bc7776::t_7639911b63352e 1-37
+server/news/scheduler.ts
+  s_d8fcfc25bc7776::t_d3b37dbaf8996c 3-7,12,15,24-25,36,76-77,79,101-108,110,119,122-124,163-164,167-174,178-179,184-185,187,189,194-195,205,209,212,215,220,227-230,232,234-238,240,245
+  s_d8fcfc25bc7776::t_2c007b04646d3d 1-2,8-11,13-14,21-23,26-35,37-75,78,80-100,109,111-112,120,125,160-162,165-166,175-177,180-183,186,188,190-193,196-204,206-208,210-211,213-214,216-219,221-226,231,233,239,241-244,246-271
+  s_d8fcfc25bc7776::t_79a189d4413bbd 16-20,113-118,121,126-159
+instrumentation.ts
+  s_d8fcfc25bc7776::t_6db3fb183bfb70 1-12
+README.md
+  s_d8fcfc25bc7776::t_3d6995d2807501 50,62
+server/llm/config.ts
+  s_d8fcfc25bc7776::t_b23de0ee4d6e8f 4-5,29-62
+.env.example
+  s_d8fcfc25bc7776::t_3d6995d2807501 49-50
+  s_d8fcfc25bc7776::t_79a189d4413bbd 57-58
+  s_d8fcfc25bc7776::t_6d63f50b502ada 51-56,59-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "621376af1aa06c47aaf689c5f85fb38ef629c2cb",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
