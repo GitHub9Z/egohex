@@ -14,7 +14,7 @@ const MAX_TITLE = 24
 export type AutomationRunResult =
   | { ok: true; postId: string }
   | { ok: true; preview: { title: string; body: string } }
-  | { ok: false; error: string }
+  | { ok: false; error: string; already?: true }
 
 function parseDraft(text: string): { title: string; body: string } | null {
   const lines = text.trim().split('\n')
@@ -118,7 +118,7 @@ export async function runTask(
   try {
     await runs.insertOne({ taskId: task.id, userId: task.userId, dateKey, postId: '', createdAt: new Date().toISOString() })
   } catch (e) {
-    if ((e as { code?: number }).code === 11000) return { ok: false, error: '今天已经运行过了' }
+    if ((e as { code?: number }).code === 11000) return { ok: false, error: '今天已经运行过了', already: true }
     throw e
   }
 

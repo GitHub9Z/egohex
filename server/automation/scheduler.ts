@@ -17,6 +17,8 @@ export type AutomationTickResult = {
   posted: number
   failed: number
   skipped?: string
+  /** 今天已经发过、本次跳过的任务数 */
+  skippedAlready?: number
   /** 本次是否刷新了人设任务（每小时一次） */
   bootstrapped?: { enabled: number; disabled: number }
   force?: boolean
@@ -71,6 +73,7 @@ export async function runAutomationTick(
       }
       const res = await runTask(task, { mode: 'publish' })
       if (res.ok) result.posted += 1
+      else if ('already' in res && res.already) result.skippedAlready = (result.skippedAlready ?? 0) + 1
       else result.failed += 1
     }
     return result
