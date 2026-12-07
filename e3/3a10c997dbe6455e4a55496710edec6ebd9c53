@@ -1,0 +1,23 @@
+server/news/digest.ts
+  s_d8fcfc25bc7776::t_1fbc2380c51e61 42-53,90,92,95,102
+server/automation/run.ts
+  s_d8fcfc25bc7776::t_80dd893fa0534b 17,121
+server/automation/scheduler.ts
+  s_d8fcfc25bc7776::t_80dd893fa0534b 20-21,76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "e33a10c997dbe6455e4a55496710edec6ebd9c53",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
