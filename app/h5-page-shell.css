@@ -134,11 +134,24 @@
     border-top: 1px solid rgba(15, 15, 15, 0.06);
   }
 
-  /* 私信 */
-  .profile-hub-backdrop[data-h5-stack] .dm-inbox__head,
-  .profile-hub-backdrop[data-h5-stack] .dm-inbox__list {
+  /* 私信：水平留白挂在 inbox 上，避免列表行 100% + 两侧 padding 撑出屏 */
+  .profile-hub-backdrop[data-h5-stack] .dm-inbox {
+    box-sizing: border-box;
+    max-width: 100%;
     padding-left: var(--eh-pad-inline-start);
     padding-right: var(--eh-pad-inline-end);
+  }
+
+  .profile-hub-backdrop[data-h5-stack] .dm-inbox__head,
+  .profile-hub-backdrop[data-h5-stack] .dm-inbox__list,
+  .profile-hub-backdrop[data-h5-stack] .dm-requests {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .profile-hub-backdrop[data-h5-stack] .dm-requests .dm-inbox__list {
+    padding-left: 0;
+    padding-right: 0;
   }
 
   .profile-hub-backdrop[data-h5-stack] .dm-shell--detail .dm-chat__feed {
