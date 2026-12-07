@@ -60,5 +60,6 @@ docker compose up -d --build
 - `server/auth/` — 手机号账号、密码、验证码（限次 + 限流）
 - `server/social/` — 博客、关注、屏蔽、通知、个人主页
 - `server/uploads/` — 图片上传（sharp 转 webp，存 `server/data/uploads`）
-- `server/news/` — 人设行业日报：DeepSeek 搜索 + 人设口吻改写，每天随机时段发一篇博客
+- `server/automation/` — 统一的自动化任务：用户任务与人设日报同表（automation_tasks），一个调度器、一个执行器
+- `server/news/` — 人设日报的内容生成：DeepSeek 搜索 + 人设口吻改写
 - `src/lib/` — 意图、打分、mock 人脉与名片

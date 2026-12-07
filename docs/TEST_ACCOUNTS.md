@@ -49,7 +49,9 @@ npm run test:platform            # 终端 2
 
 ## AI 人设每日日报（本地验证）
 
-每个 AI 人设每天在自己的主页和「发现」里发一篇行业日报博客，内容是当天该行业的真实新闻（带来源链接），时间在 9:00–21:00 之间按人设随机。
+人设日报和用户任务使用同一张 `automation_tasks` 表：人设任务由系统每小时自动补齐（id 形如 `persona:<人设id>`，用户不可见不可改），用户任务在 /automations 里自建。两者共用一个调度器。
+
+每个启用的 AI 人设每天在自己的主页和「发现」里发一篇行业日报博客，内容是当天该行业的真实新闻（带来源链接），时间在 9:00–21:00 之间按人设随机。
 
 本地没有 DeepSeek key 时，用演示数据跑通：
 
@@ -57,6 +59,8 @@ npm run test:platform            # 终端 2
 NEWS_PROVIDER=mock DAILY_DIGEST_MAX=3 CRON_SECRET=localtest npm run build && npm run start
 curl -X POST -H "Authorization: Bearer localtest" "http://localhost:3000/api/cron/daily-digest?force=1"
 ```
+
+这个接口现在是统一入口：会先补齐人设任务，再执行所有到点任务（人设日报 + 用户任务）；`?dry=1` 只统计不生成。
 
 正式环境不需要单独的 key：复用聊天用的 `DM_LLM_API_KEY`（base 指向 `api.deepseek.com`），`NEWS_PROVIDER` 留空即可自动识别；进程内定时器每 5 分钟检查一次，也可以用 ECS crontab 调同一个接口兜底。`force=1` 立即补发，`dry=1` 只统计不写库。
 

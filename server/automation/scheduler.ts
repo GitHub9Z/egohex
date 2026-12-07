@@ -1,15 +1,25 @@
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { resolveLlmConfig } from '@server/llm/config'
 import { runTask } from './run'
-import { listDueTasks } from './tasks'
+import {
+  ensurePersonaTasks,
+  listDueTasks,
+  listEnabledTasks,
+  markBootstrap,
+  shouldBootstrap,
+} from './tasks'
 
 const TICK_MS = 5 * 60 * 1000
 const LOCK_TTL_MS = 10 * 60 * 1000
+const MAX_TASKS_PER_TICK = 300
 
 export type AutomationTickResult = {
   posted: number
   failed: number
   skipped?: string
+  /** 本次是否刷新了人设任务（每小时一次） */
+  bootstrapped?: { enabled: number; disabled: number }
+  force?: boolean
 }
 
 async function acquireLock(key: string): Promise<boolean> {
@@ -31,32 +41,47 @@ async function releaseLock(key: string): Promise<void> {
   await db.collection('jobs').deleteOne({ _id: key as unknown as never }).catch(() => {})
 }
 
-/** 跑一次：找出到点且今天没跑过的用户任务，逐个生成并发博客 */
-export async function runUserAutomationTick(): Promise<AutomationTickResult> {
-  const result: AutomationTickResult = { posted: 0, failed: 0 }
+/**
+ * 统一调度：人设日报与用户任务都在 automation_tasks 里，这里一起跑。
+ * - 每小时刷新一次人设任务（新增人设自动补、不活跃的停用）
+ * - force=true 忽略时间点（仍按任务+日期保证每天一篇），用于补发与验证
+ * - dryRun=true 只统计到点任务数，不生成、不发
+ */
+export async function runAutomationTick(
+  opts: { force?: boolean; dryRun?: boolean } = {},
+): Promise<AutomationTickResult> {
+  const result: AutomationTickResult = { posted: 0, failed: 0, force: opts.force }
   if (!mongoEnabled()) return { ...result, skipped: 'no-mongo' }
   if (!resolveLlmConfig().apiKey) return { ...result, skipped: 'no-llm' }
 
-  const key = `automation-tick:${new Date().toISOString().slice(0, 10)}:${Math.floor(Date.now() / TICK_MS)}`
-  if (!(await acquireLock(`automation-tick`))) return { ...result, skipped: 'locked' }
+  const lockKey = 'automation-tick'
+  if (!(await acquireLock(lockKey))) return { ...result, skipped: 'locked' }
 
   try {
-    const tasks = await listDueTasks(200)
+    if (await shouldBootstrap()) {
+      result.bootstrapped = await ensurePersonaTasks()
+      await markBootstrap()
+    }
+
+    const tasks = opts.force ? await listEnabledTasks(MAX_TASKS_PER_TICK) : await listDueTasks(MAX_TASKS_PER_TICK)
     for (const task of tasks) {
+      if (opts.dryRun) {
+        result.posted += 1
+        continue
+      }
       const res = await runTask(task, { mode: 'publish' })
       if (res.ok) result.posted += 1
       else result.failed += 1
     }
     return result
   } finally {
-    await releaseLock('automation-tick')
-    void key
+    await releaseLock(lockKey)
   }
 }
 
 let timer: NodeJS.Timeout | null = null
 
-/** 与日报共用进程启动时机；同样每 5 分钟检查一次 */
+/** 进程内定时器：容器单实例部署时够用；多实例时靠 Mongo 锁与每日唯一索引兜底 */
 export function startAutomationScheduler(): void {
   if (timer) return
   if (process.env.AUTOMATION_ENABLED === 'false') return
@@ -65,9 +90,10 @@ export function startAutomationScheduler(): void {
     return
   }
   const run = () => {
-    void runUserAutomationTick().catch((e) => console.warn('[automation] tick failed', e))
+    void runAutomationTick().catch((e) => console.warn('[automation] tick failed', e))
   }
-  setTimeout(run, 60_000)
+  // 启动后 45 秒先跑一次（含人设任务初始化），之后每 5 分钟检查
+  setTimeout(run, 45_000)
   timer = setInterval(run, TICK_MS)
   console.log('[automation] scheduler started, tick every 5min')
 }

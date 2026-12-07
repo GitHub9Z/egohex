@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { timingSafeEqual } from 'node:crypto'
-import { runDailyDigestTick } from '@server/news/scheduler'
+import { runAutomationTick } from '@server/automation/scheduler'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -16,9 +16,10 @@ function authorized(req: Request): boolean {
 }
 
 /**
- * 手动或外部定时触发：curl -H "Authorization: Bearer $CRON_SECRET" \
+ * 手动或外部定时触发统一调度（人设日报 + 用户任务）：
+ * curl -H "Authorization: Bearer $CRON_SECRET" \
  *   -X POST "https://egohex.com/api/cron/daily-digest?force=1"
- * 不配 CRON_SECRET 时接口关闭；进程内定时器与这里共用同一套幂等逻辑。
+ * force 忽略时间点（仍保证每任务每天一篇），dry 只统计不生成。
  */
 async function handle(req: Request) {
   if (!process.env.CRON_SECRET?.trim()) {
@@ -27,7 +28,7 @@ async function handle(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: '未授权' }, { status: 401 })
 
   const url = new URL(req.url)
-  const result = await runDailyDigestTick({
+  const result = await runAutomationTick({
     force: url.searchParams.get('force') === '1',
     dryRun: url.searchParams.get('dry') === '1',
   })

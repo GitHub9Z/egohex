@@ -50,11 +50,12 @@ const COLLECTIONS = [
   'post_likes',
   'post_comments',
   'post_endorsements',
-  'persona_digests',
   'daily_digest_cache',
+  'persona_digests', // 旧版独立日报表，已并入 automation_tasks，仅清理用
   'automation_tasks',
   'automation_runs',
   'jobs',
+  'settings',
 ]
 
 const DATA_FILES = [

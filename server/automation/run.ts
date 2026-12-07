@@ -2,6 +2,8 @@ import { resolveLlmConfig } from '@server/llm/config'
 import { chatText } from '@server/llm/chatText'
 import { searchIndustryNews } from '@server/news/search'
 import { DAY, rateLimit } from '@server/rateLimit'
+import { getUserCard } from '@server/profile/cardRepository'
+import { getPersonaDigest } from '@server/news/digest'
 import { createPost } from '@server/social/posts'
 import { AUTOMATION_LIMITS, type AutomationTaskDoc } from '@/types/automation'
 import { markRun, runsCol, shanghaiDateKey } from './tasks'
@@ -30,8 +32,19 @@ function keepKnownLinks(body: string, allowed: Set<string>): string {
   })
 }
 
-async function generate(task: AutomationTaskDoc): Promise<{ title: string; body: string } | null> {
+async function generate(
+  task: AutomationTaskDoc,
+  dateKey: string,
+): Promise<{ title: string; body: string } | null> {
   if (!resolveLlmConfig().apiKey) return null
+
+  // 人设任务：走行业日报（搜索 + 人设口吻改写），与用户任务的提示词生成分开
+  if (task.kind === 'persona') {
+    const card = await getUserCard(task.userId)
+    if (!card) return null
+    const digest = await getPersonaDigest(card, dateKey)
+    return digest ? { title: digest.title, body: digest.body } : null
+  }
 
   let material = ''
   let allowed = new Set<string>()
@@ -90,10 +103,11 @@ export async function runTask(
   if (!resolveLlmConfig().apiKey) return { ok: false, error: '服务端未配置 LLM key，自动化任务暂不可用' }
 
   if (opts.mode === 'preview') {
+    if (task.kind !== 'user') return { ok: false, error: '系统任务不支持预览' }
     if (!(await rateLimit(`automation:preview:${task.userId}`, AUTOMATION_LIMITS.previewsPerDay, DAY))) {
       return { ok: false, error: '今天预览次数用完了，明天再试' }
     }
-    const draft = await generate(task)
+    const draft = await generate(task, shanghaiDateKey())
     if (!draft) return { ok: false, error: '生成失败，检查提示词或稍后重试' }
     return { ok: true, preview: draft }
   }
@@ -109,11 +123,15 @@ export async function runTask(
   }
 
   try {
-    if (!(await rateLimit('automation:global', AUTOMATION_LIMITS.dailyGlobal, DAY))) {
+    // 全站额度只约束用户任务；人设任务的数量由「每日启用的人设上限」控制
+    if (
+      task.kind === 'user' &&
+      !(await rateLimit('automation:global', AUTOMATION_LIMITS.dailyGlobal, DAY))
+    ) {
       await runs.deleteOne({ taskId: task.id, dateKey }).catch(() => {})
       return { ok: false, error: '今天全站自动化发布额度已用完' }
     }
-    const draft = await generate(task)
+    const draft = await generate(task, dateKey)
     if (!draft) {
       await runs.deleteOne({ taskId: task.id, dateKey }).catch(() => {})
       await markRun(task.id, { lastError: '生成失败' })
@@ -128,7 +146,7 @@ export async function runTask(
         body: draft.body,
         tags: task.tags,
       },
-      { automation: { kind: 'user_task', taskId: task.id } },
+      { automation: { kind: task.kind === 'persona' ? 'persona_digest' : 'user_task', taskId: task.id } },
     )
     await runs.updateOne({ taskId: task.id, dateKey }, { $set: { postId: post.id } })
     await markRun(task.id, { lastRunAt: new Date().toISOString(), lastRunDateKey: dateKey, lastError: null })
