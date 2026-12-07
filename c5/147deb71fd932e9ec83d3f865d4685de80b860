@@ -1,0 +1,25 @@
+package.json
+  s_d8fcfc25bc7776::t_de380aa916afea 14-15
+package-lock.json
+  s_d8fcfc25bc7776::t_88dfc29db2d0d6 5157
+scripts/check-lockfile.mjs
+  s_d8fcfc25bc7776::t_de380aa916afea 1-28
+.github/workflows/ci.yml
+  s_d8fcfc25bc7776::t_de380aa916afea 23-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "c5147deb71fd932e9ec83d3f865d4685de80b860",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
