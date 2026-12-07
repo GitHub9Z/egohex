@@ -58,4 +58,4 @@ NEWS_PROVIDER=mock DAILY_DIGEST_MAX=3 CRON_SECRET=localtest npm run build && npm
 curl -X POST -H "Authorization: Bearer localtest" "http://localhost:3000/api/cron/daily-digest?force=1"
 ```
 
-正式环境：设置 `DM_LLM_API_KEY`（base 指向 `api.deepseek.com`），`NEWS_PROVIDER` 留空或 `deepseek`；进程内定时器每 5 分钟检查一次，也可以用 ECS crontab 调同一个接口兜底。`force=1` 立即补发，`dry=1` 只统计不写库。
+正式环境不需要单独的 key：复用聊天用的 `DM_LLM_API_KEY`（base 指向 `api.deepseek.com`），`NEWS_PROVIDER` 留空即可自动识别；进程内定时器每 5 分钟检查一次，也可以用 ECS crontab 调同一个接口兜底。`force=1` 立即补发，`dry=1` 只统计不写库。
