@@ -10,12 +10,15 @@ const HUB_TABS: HubTab[] = ['card', 'network', 'messages', 'settings']
 /** 独立页面（主页、动态、博客）跳回首页时，用 ?hub=xxx 打开「我的身份」对应分页 */
 export type DmDeepLink = { hub: HubTab; peer: string | null; edit?: boolean }
 
-export function captureDmDeepLinkFromUrl(): void {
-  if (typeof window === 'undefined') return
+export const HUB_DEEPLINK_EVENT = 'egohex-hub-deeplink'
+
+export function captureDmDeepLinkFromUrl(): boolean {
+  if (typeof window === 'undefined') return false
   const params = new URLSearchParams(window.location.search)
   const hub = params.get('hub') as HubTab | null
   const wantsAuth = params.get('auth') === '1'
-  if (!hub && !wantsAuth) return
+  if (!hub && !wantsAuth) return false
+  let captured = false
   if (hub && HUB_TABS.includes(hub)) {
     const payload: DmDeepLink = {
       hub,
@@ -23,9 +26,15 @@ export function captureDmDeepLinkFromUrl(): void {
       ...(params.get('edit') === '1' ? { edit: true } : {}),
     }
     sessionStorage.setItem(DEEP_LINK_KEY, JSON.stringify(payload))
+    captured = true
   }
-  if (wantsAuth) sessionStorage.setItem(AUTH_REQUEST_KEY, '1')
+  if (wantsAuth) {
+    sessionStorage.setItem(AUTH_REQUEST_KEY, '1')
+    captured = true
+  }
   window.history.replaceState({}, '', window.location.pathname)
+  if (captured) window.dispatchEvent(new Event(HUB_DEEPLINK_EVENT))
+  return captured
 }
 
 export function readDmDeepLink(): DmDeepLink | null {

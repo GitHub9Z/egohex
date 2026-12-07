@@ -5,6 +5,7 @@ import {
   clearDmDeepLink,
   consumeAuthRequest,
   consumeMessagesAfterSetup,
+  HUB_DEEPLINK_EVENT,
   queueMessagesAfterSetup,
   readDmDeepLink,
 } from '@/lib/dmDeepLink'
@@ -66,18 +67,31 @@ function App() {
     refreshHome()
   }, [refreshHome, user?.id])
 
-  // 独立页面跳回首页：?auth=1 打开登录，?hub=xxx 打开「我的身份」对应分页
-  useEffect(() => {
+  const applyHubDeepLink = useCallback(() => {
     if (authLoading) return
-    if (!user && consumeAuthRequest()) setAuthOpen(true)
-    if (!user) return
+    if (!user && consumeAuthRequest()) {
+      setAuthOpen(true)
+      return
+    }
     const pending = readDmDeepLink()
+    if (!user) {
+      if (pending) setAuthOpen(true)
+      return
+    }
     if (!pending) return
     if (pending.peer) setDmPeerId(pending.peer)
     setHubEditing(Boolean(pending.edit))
     setProfileHub({ open: true, tab: pending.hub })
     clearDmDeepLink()
-  }, [user, authLoading])
+  }, [authLoading, user])
+
+  // ?hub= / ?auth=（含底部 Tab 跳回首页）
+  useEffect(() => {
+    applyHubDeepLink()
+    const onDeepLink = () => applyHubDeepLink()
+    window.addEventListener(HUB_DEEPLINK_EVENT, onDeepLink)
+    return () => window.removeEventListener(HUB_DEEPLINK_EVENT, onDeepLink)
+  }, [applyHubDeepLink])
 
   useEffect(() => {
     if (user) {
