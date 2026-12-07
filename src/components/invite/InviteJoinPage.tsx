@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { Loader2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { fetchInviteMeta } from '@/api/invite'
 import { acceptInvite } from '@/api/network'
@@ -226,8 +227,15 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
                 </label>
                 {error ? <p className="invite-join__error" role="alert">{error}</p> : null}
                 <div className="invite-join__actions">
-                  <button type="submit" className="invite-join__primary" disabled={!phoneOk || busy}>
-                    {busy ? m.auth.working : m.auth.next}
+                  <button type="submit" className="invite-join__primary" disabled={!phoneOk || busy} aria-busy={busy}>
+                    {busy ? (
+                      <>
+                        <Loader2 className="auth-spinner" size={16} aria-hidden />
+                        <span className="sr-only">{m.auth.checking}</span>
+                      </>
+                    ) : (
+                      m.auth.next
+                    )}
                   </button>
                 </div>
               </form>
@@ -263,8 +271,17 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
                 ) : null}
                 {error ? <p className="invite-join__error" role="alert">{error}</p> : null}
                 <div className="invite-join__actions">
-                  <button type="submit" className="invite-join__primary" disabled={!credsOk || busy}>
-                    {busy ? m.auth.working : authMode === 'register' ? m.auth.submitRegister : m.auth.submitLogin}
+                  <button type="submit" className="invite-join__primary" disabled={!credsOk || busy} aria-busy={busy}>
+                    {busy ? (
+                      <>
+                        <Loader2 className="auth-spinner" size={16} aria-hidden />
+                        <span className="sr-only">{m.auth.submitting}</span>
+                      </>
+                    ) : authMode === 'register' ? (
+                      m.auth.submitRegister
+                    ) : (
+                      m.auth.submitLogin
+                    )}
                   </button>
                   <button type="button" className="invite-join__ghost" onClick={() => setStep('phone')} disabled={busy}>
                     {m.auth.back}

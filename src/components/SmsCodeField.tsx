@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Loader2 } from 'lucide-react'
 import { sendSmsCode } from '@/api/auth'
 import { useLocale } from '@/context/LocaleContext'
 
@@ -59,19 +60,33 @@ export function SmsCodeField({ phone, value, onChange, fieldClassName, disabled 
           placeholder={a.codePlaceholder}
           value={value}
           maxLength={6}
-          disabled={disabled}
+          disabled={disabled || sending}
           onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
         />
         <button
           type="button"
           className="sms-code-field__send"
           disabled={disabled || sending || countdown > 0}
+          aria-busy={sending}
           onClick={() => void send()}
         >
-          {countdown > 0 ? a.resendIn(countdown) : a.sendCode}
+          {sending ? (
+            <>
+              <Loader2 className="auth-spinner" size={14} aria-hidden />
+              <span className="sr-only">{a.sendCode}</span>
+            </>
+          ) : countdown > 0 ? (
+            a.resendIn(countdown)
+          ) : (
+            a.sendCode
+          )}
         </button>
       </span>
-      {note ? <span className="sms-code-field__note">{note}</span> : null}
+      {note ? (
+        <span className="sms-code-field__note" role="status">
+          {note}
+        </span>
+      ) : null}
       {error ? (
         <span className="sms-code-field__note sms-code-field__note--error" role="alert">
           {error}
