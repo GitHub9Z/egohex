@@ -1,0 +1,40 @@
+src/components/MeAppHome.css
+  s_d8fcfc25bc7776::t_a5d6cafe86fdbd 174-190
+src/styles/social.css
+  s_d8fcfc25bc7776::t_a5d6cafe86fdbd 990,992-996,1001,1003-1034
+  s_d8fcfc25bc7776::t_e1c271d551a853 1051-1053,1062-1063,1068-1069
+src/i18n/messages/zh.ts
+  s_d8fcfc25bc7776::t_e1c271d551a853 159
+src/i18n/messages/social.zh.ts
+  s_d8fcfc25bc7776::t_e1c271d551a853 61
+src/components/H5TabBar.tsx
+  s_d8fcfc25bc7776::t_a5d6cafe86fdbd 48
+src/components/ImageSphere.tsx
+  s_d8fcfc25bc7776::t_a5d6cafe86fdbd 39-40,64,291-294
+src/App.tsx
+  s_d8fcfc25bc7776::t_a5d6cafe86fdbd 201-206,326
+src/i18n/messages/en.ts
+  s_d8fcfc25bc7776::t_e1c271d551a853 159
+src/components/social/PostPage.tsx
+  s_d8fcfc25bc7776::t_a5d6cafe86fdbd 7,153-154,158
+src/components/H5TabBar.css
+  s_d8fcfc25bc7776::t_a5d6cafe86fdbd 83-84
+app/h5-page-shell.css
+  s_d8fcfc25bc7776::t_a5d6cafe86fdbd 351-368
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "0d36f7e80f06a3361dbbf2817bb2f62c6ec6c7f0",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
