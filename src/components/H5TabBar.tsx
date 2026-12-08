@@ -2,8 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { MessageCircle, Newspaper, Search, UserRound, Users } from 'lucide-react'
+import { MessageCircle, Newspaper, UserRound, Users } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
+import { EgohexLogo } from '@/components/EgohexLogo'
 import { useH5Stack } from '@/hooks/useH5Stack'
 import { isH5TabRoute } from '@/lib/h5Nav'
 import './H5TabBar.css'
@@ -43,7 +44,7 @@ export function H5TabBar() {
         aria-current={searchActive ? 'page' : undefined}
       >
         <span className="h5-tab-bar__icon" aria-hidden>
-          <Search size={22} strokeWidth={1.5} />
+          <EgohexLogo size={22} />
         </span>
         <span className="h5-tab-bar__label">{tabs.search}</span>
       </Link>

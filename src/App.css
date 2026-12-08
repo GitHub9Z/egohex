@@ -181,7 +181,9 @@
 
 .app-h5-head h2 {
   margin: 0;
+  font-family: var(--eh-brand-font);
   font-size: var(--eh-text-md);
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  font-variation-settings: 'wght' 620;
 }
