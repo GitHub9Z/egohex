@@ -860,3 +860,22 @@
   color: var(--eh-brand);
   background: rgba(31, 92, 69, 0.1);
 }
+
+/* antd-mobile 字母索引：贴合站内排版，避免压住右侧内容 */
+.profile-hub__index-bar {
+  --adm-color-primary: var(--eh-brand);
+}
+.profile-hub__index-bar .profile-hub__network {
+  padding-right: 1.15rem;
+}
+
+.profile-hub__index-bar .adm-index-bar-sidebar {
+  right: 0.1rem;
+}
+
+.profile-hub__index-bar .adm-index-bar-sidebar-item {
+  width: 1.15rem;
+  height: 1.15rem;
+  line-height: 1.15rem;
+  font-size: 0.62rem;
+}

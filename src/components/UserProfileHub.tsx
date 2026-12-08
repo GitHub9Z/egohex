@@ -36,6 +36,7 @@ import { syncTagMeta } from '@/lib/tagMeta'
 import { regionFilled } from '@/lib/userRegion'
 import { defaultAvatarForUser } from '@/lib/userCard'
 import { pinyin } from 'pinyin-pro'
+import { IndexBar } from 'antd-mobile'
 import { ECoinDisplay } from '@/components/ECoinDisplay'
 import { ECoinMark } from '@/components/ECoinMark'
 import { fetchVibeConfig } from '@/lib/vibeClient'
@@ -794,87 +795,62 @@ export function UserProfileHub({
                         </button>
                           </EmptyState>
                     ) : (
-                      <div className="profile-hub__network-shell">
-                        <div className="profile-hub__network-groups">
-                          {networkGroups.map((group) => (
-                            <section
-                              key={group.letter}
-                              id={`network-letter-${group.letter}`}
-                              className="profile-hub__network-group"
-                            >
-                              <h3 className="profile-hub__network-letter" aria-hidden>
-                                {group.letter}
-                              </h3>
-                              <ul className="profile-hub__network">
-                                {group.items.map((link) => (
-                                  <li key={link.personId}>
-                                    <button
-                                      type="button"
-                                      className="profile-hub__network-card-main"
-                                      onClick={() => onSelectPerson(link.personId)}
-                                    >
-                                      <AvatarImage
-                                        src={link.image}
-                                        alt=""
-                                        className="profile-hub__network-card-avatar"
-                                      />
-                                      <span className="profile-hub__network-card-copy">
-                                        <span className="profile-hub__network-card-head">
-                                          <span className="profile-hub__network-card-name">{link.name}</span>
-                                          <span
-                                            className={`profile-hub__network-chip${
-                                              link.degree === 1 ? ' profile-hub__network-chip--direct' : ''
-                                            }`}
-                                          >
-                                            {m.profile.degree(link.degree)}
-                                          </span>
+                      <IndexBar className="profile-hub__index-bar">
+                        {networkGroups.map((group) => (
+                          <IndexBar.Panel key={group.letter} index={group.letter} title={group.letter}>
+                            <ul className="profile-hub__network">
+                              {group.items.map((link) => (
+                                <li key={link.personId}>
+                                  <button
+                                    type="button"
+                                    className="profile-hub__network-card-main"
+                                    onClick={() => onSelectPerson(link.personId)}
+                                  >
+                                    <AvatarImage
+                                      src={link.image}
+                                      alt=""
+                                      className="profile-hub__network-card-avatar"
+                                    />
+                                    <span className="profile-hub__network-card-copy">
+                                      <span className="profile-hub__network-card-head">
+                                        <span className="profile-hub__network-card-name">{link.name}</span>
+                                        <span
+                                          className={`profile-hub__network-chip${
+                                            link.degree === 1 ? ' profile-hub__network-chip--direct' : ''
+                                          }`}
+                                        >
+                                          {m.profile.degree(link.degree)}
                                         </span>
-                                        {link.role ? (
-                                          <span className="profile-hub__network-card-role">{link.role}</span>
-                                        ) : null}
                                       </span>
-                                      <span className="profile-hub__network-card-aside">
-                                        {link.valueHint != null ? (
-                                          <span className="profile-hub__network-card-value">
-                                            <ECoinMark variant="inline" />
-                                            <ECoinDisplay
-                                              value={link.valueHint}
-                                              variant="inline"
-                                              locale={locale}
-                                            />
-                                          </span>
-                                        ) : null}
-                                        <ChevronRight
-                                          size={16}
-                                          strokeWidth={2}
-                                          className="profile-hub__network-card-chevron"
-                                          aria-hidden
-                                        />
-                                      </span>
-                                    </button>
-                                  </li>
-                                ))}
-                              </ul>
-                            </section>
-                          ))}
-                        </div>
-                        <nav className="profile-hub__network-index" aria-label={m.profile.networkIndex}>
-                          {networkGroups.map((group) => (
-                            <button
-                              key={group.letter}
-                              type="button"
-                              className="profile-hub__network-index__item"
-                              onClick={() =>
-                                document
-                                  .getElementById(`network-letter-${group.letter}`)
-                                  ?.scrollIntoView({ block: 'start' })
-                              }
-                            >
-                              {group.letter}
-                            </button>
-                          ))}
-                        </nav>
-                      </div>
+                                      {link.role ? (
+                                        <span className="profile-hub__network-card-role">{link.role}</span>
+                                      ) : null}
+                                    </span>
+                                    <span className="profile-hub__network-card-aside">
+                                      {link.valueHint != null ? (
+                                        <span className="profile-hub__network-card-value">
+                                          <ECoinMark variant="inline" />
+                                          <ECoinDisplay
+                                            value={link.valueHint}
+                                            variant="inline"
+                                            locale={locale}
+                                          />
+                                        </span>
+                                      ) : null}
+                                      <ChevronRight
+                                        size={16}
+                                        strokeWidth={2}
+                                        className="profile-hub__network-card-chevron"
+                                        aria-hidden
+                                      />
+                                    </span>
+                                  </button>
+                                </li>
+                              ))}
+                            </ul>
+                          </IndexBar.Panel>
+                        ))}
+                      </IndexBar>
                     )}
                   </motion.div>
                 ) : null}

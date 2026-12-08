@@ -238,3 +238,43 @@
     padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
   }
 }
+
+@media (max-width: 640px) {
+  /* 私信列表必须撑满：不依赖百分比高度链，改用 flex 一级级撑开 */
+  .eh-hub-page .profile-hub--messaging {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+  }
+
+  .eh-hub-page .profile-hub--messaging .profile-hub__panel--dm {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .eh-hub-page .profile-hub--messaging .dm-shell {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
+
+  .eh-hub-page .profile-hub--messaging .dm-inbox {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
+
+  .eh-hub-page .profile-hub--messaging .dm-inbox__list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
