@@ -194,3 +194,18 @@ html.egohex-scroll-lock {
     @apply font-sans;
   }
 }
+
+/* 全站文字不可复制（复制链接等按钮能力不受影响）；输入区域仍可选择 */
+html,
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea,
+[contenteditable='true'] {
+  -webkit-user-select: text;
+  user-select: text;
+}

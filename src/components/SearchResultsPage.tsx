@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useRouter } from 'next/navigation'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useH5Stack } from '@/hooks/useH5Stack'
@@ -39,6 +40,7 @@ export function SearchResultsPage({
   const [selected, setSelected] = useState<Person | null>(null)
   const [portalReady, setPortalReady] = useState(false)
   const purchase = useNetworkPurchase(selected, user?.id, onNetworkRefresh)
+  const router = useRouter()
   const h5Stack = useH5Stack()
 
   useEffect(() => {
@@ -166,7 +168,7 @@ export function SearchResultsPage({
                 <button
                   type="button"
                   className="search-results__card"
-                  onClick={() => setSelected(person)}
+                  onClick={() => router.push(`/u/${person.id}`)}
                 >
                   <AvatarImage
                     src={person.image}

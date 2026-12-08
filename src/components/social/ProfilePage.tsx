@@ -11,6 +11,7 @@ import { ECoinMark } from '@/components/ECoinMark'
 import { UserCardTagGroups } from '@/components/UserCardTagGroups'
 import { UserRegionDisplay } from '@/components/UserRegionDisplay'
 import { useAuth } from '@/context/AuthContext'
+import { useNetworkPurchase } from '@/hooks/useNetworkPurchase'
 import { useLocale } from '@/context/LocaleContext'
 import { defaultTagGroups, TAG_CATEGORIES } from '@/data/presetTags'
 import { hubHref, openDmWith } from '@/lib/dmDeepLink'
@@ -117,6 +118,11 @@ export function ProfilePage({ userId }: { userId: string }) {
       </PageShell>
     )
   }
+
+  const purchase = useNetworkPurchase(person ?? null, user?.id, () => {
+    void loadProfile()
+    void loadPosts(true, null)
+  })
 
   const v = view.viewer
   const region = regionFromPerson(person)
@@ -246,6 +252,26 @@ export function ProfilePage({ userId }: { userId: string }) {
             </span>
           ) : null}
         </div>
+        {purchase.eligible && !purchase.completed && purchase.quote ? (
+          <div className="profile-page__unlock">
+            <span className="profile-page__unlock-hint">{m.personCard.publicPurchaseHint}</span>
+            <button
+              type="button"
+              className="s-btn s-btn--dark"
+              disabled={purchase.paying || !purchase.quote.canAfford}
+              onClick={() => {
+                if (!requireLogin()) return
+                void purchase.pay()
+              }}
+            >
+              {purchase.paying
+                ? m.personCard.purchasePaying
+                : m.personCard.purchasePay(`${purchase.quote.price} EHC`)}
+            </button>
+            {purchase.error ? <span className="profile-page__unlock-error">{purchase.error}</span> : null}
+          </div>
+        ) : null}
+
         <p className="profile-page__meta">
           <UserRegionDisplay
             country={region.country}

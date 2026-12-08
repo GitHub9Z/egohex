@@ -278,3 +278,33 @@
     -webkit-overflow-scrolling: touch;
   }
 }
+
+@media (max-width: 640px) {
+  /* .h5-app-shell__main 没有显式 height，子层 height:100% 会退化成 auto，导致底部留白 */
+  .h5-app-shell--tab-root .h5-app-shell__main > .eh-hub-page {
+    flex: 1 1 auto;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+  }
+
+  .eh-hub-page > .profile-hub--route {
+    flex: 1 1 auto;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+  }
+
+  .eh-hub-page .profile-hub--messaging {
+    flex: 1 1 auto;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+  }
+
+  .eh-hub-page .profile-hub__panel--network {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+  }
+}

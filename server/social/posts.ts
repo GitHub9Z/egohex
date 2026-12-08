@@ -27,6 +27,7 @@ import {
 import { hiddenUserIds, isBlockedEitherWay } from './blocks'
 import { listFolloweeIds } from './follows'
 import { notify } from './notifications'
+import { attachLinkImages } from '@server/news/linkImage'
 
 type LikeDoc = { postId: string; userId: string; createdAt: string }
 type EndorseDoc = { postId: string; userId: string; createdAt: string }
@@ -291,7 +292,33 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
       },
     })
   }
+  scheduleLinkImageBackfill(out)
   return out
+}
+
+let linkImageBackfillRunning = false
+
+/** 旧卡片没有配图时后台补一次并写回，不阻塞本次响应 */
+function scheduleLinkImageBackfill(items: ClientPost[]) {
+  if (linkImageBackfillRunning) return
+  const targets = items.filter((i) => i.linkCards?.some((c) => !c.image)).slice(0, 12)
+  if (!targets.length) return
+  linkImageBackfillRunning = true
+  void (async () => {
+    const { posts } = await collections()
+    for (const item of targets) {
+      try {
+        const cards = await attachLinkImages(item.linkCards ?? [])
+        if (cards.some((c, idx) => c.image && !item.linkCards?.[idx]?.image)) {
+          await posts.updateOne({ id: item.id }, { $set: { linkCards: cards } })
+        }
+      } catch {
+        // 单个站点抓取失败不影响其它卡片
+      }
+    }
+  })().finally(() => {
+    linkImageBackfillRunning = false
+  })
 }
 
 /**

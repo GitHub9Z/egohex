@@ -58,7 +58,11 @@ async function imageProp(url: string): Promise<{ image?: string }> {
 function extractImageUrl(html: string): string | null {
   const tags = html.match(/<meta\b[^>]*>/gi) ?? []
   for (const tag of tags) {
-    if (!/(?:property|name)\s*=\s*["'](?:og:image(?::url)?|twitter:image(?::src)?)["']/i.test(tag)) continue
+    if (
+      !/(?:property|name|itemprop)\s*=\s*["'](?:og:image(?::url|:secure_url)?|twitter:image(?::src)?|image)["']/i.test(tag)
+    ) {
+      continue
+    }
     const content = tag.match(/content\s*=\s*["']([^"']+)["']/i)?.[1]?.trim()
     if (content) return content
   }

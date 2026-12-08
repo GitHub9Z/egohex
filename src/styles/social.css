@@ -1665,3 +1665,28 @@ a.s-list__item:hover {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+.profile-page__unlock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.7rem 0 0.2rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: var(--eh-radius-md);
+  background: var(--surface-subtle);
+}
+
+.profile-page__unlock-hint {
+  flex: 1;
+  min-width: 10rem;
+  font-size: var(--eh-text-xs);
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.profile-page__unlock-error {
+  width: 100%;
+  font-size: var(--eh-text-xs);
+  color: #b42318;
+}

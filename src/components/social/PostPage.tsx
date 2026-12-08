@@ -80,7 +80,7 @@ export function PostPage({ postId }: { postId: string }) {
   }
 
   return (
-    <PageShell title={post ? s.postTypes[post.type] : undefined} active="feed">
+    <PageShell title={post ? s.postTypes[post.type] : undefined}>
       {error ? <p className="s-empty s-card">{error}</p> : null}
       {loading ? <PostDetailSkeleton /> : null}
       {post ? (
