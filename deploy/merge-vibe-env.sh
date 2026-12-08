@@ -31,17 +31,3 @@ upsert_env VIBE_GATE_SECRET "${VIBE_GATE_SECRET:-}"
 upsert_env GITHUB_REPOSITORY "${GITHUB_REPOSITORY:-}"
 upsert_env VIBE_DISPATCH_TOKEN "${VIBE_DISPATCH_TOKEN:-}"
 
-# --- temporary diagnostics ---
-echo "=== diag: listening ports ==="
-(ss -ltnp 2>/dev/null || netstat -ltnp 2>/dev/null) | grep -E ':(80|443)\b' || true
-echo "=== diag: containers ==="
-docker ps --format '{{.Names}}\t{{.Status}}\t{{.Ports}}' || true
-echo "=== diag: nginx -t ==="
-docker exec egohex-nginx nginx -t 2>&1 || true
-echo "=== diag: cert dir ==="
-docker exec egohex-nginx ls -l /etc/nginx/ssl/egohex.com 2>&1 || true
-echo "=== diag: nginx logs ==="
-docker logs --tail 40 egohex-nginx 2>&1 || true
-echo "=== diag: local https ==="
-curl -sk -m 8 -o /dev/null -w 'local-https:%{http_code}\n' https://127.0.0.1/api/health -H 'Host: www.egohex.com' || true
-echo "=== diag end ==="

@@ -1034,6 +1034,9 @@
 }
 
 .profile-page__card {
+  /* 头像上移压住封面，卡片需在封面之上，否则默认封面的定位层会盖住头像 */
+  position: relative;
+  z-index: 1;
   border-radius: 0 0 var(--eh-radius-lg) var(--eh-radius-lg);
   border-top: none;
   padding: 0 1rem 1rem;

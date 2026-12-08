@@ -1,18 +1,14 @@
 import { timingSafeEqual } from 'node:crypto'
 
 /**
- * 后台口令。默认固定为 admin（按产品要求），可用 ADMIN_OPS_TOKEN 覆盖。
- * 注意：默认口令极弱，公网暴露时请务必在 .env 设置强口令，或在网关层加 IP 白名单。
+ * 后台口令固定为 admin（产品要求），不再读环境变量，避免服务器 .env 里残留的
+ * ADMIN_OPS_TOKEN 把口令改掉导致后台一直「未授权」。
+ * 注意：该口令极弱，公网暴露时必须配合 IP 白名单或网关鉴权。
  */
-const DEFAULT_ADMIN_TOKEN = 'admin'
+const ADMIN_TOKEN = 'admin'
 
 export function adminExpectedToken(): string {
-  return process.env.ADMIN_OPS_TOKEN?.trim() || DEFAULT_ADMIN_TOKEN
-}
-
-export function adminTokenConfigured(): boolean {
-  // 有默认口令，始终可用；此函数保留给调用方判断「是否为显式配置」
-  return Boolean(process.env.ADMIN_OPS_TOKEN?.trim())
+  return ADMIN_TOKEN
 }
 
 function safeEqual(a: string, b: string): boolean {
