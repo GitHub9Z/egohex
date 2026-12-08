@@ -1,0 +1,23 @@
+src/components/VibeCodingPanel.tsx
+  s_d8fcfc25bc7776::t_6f8538b5db2672 3,15,20,92,103
+src/components/social/FeedPage.tsx
+  s_d8fcfc25bc7776::t_dea5cb289c28bb 73-76
+src/components/social/PageShell.tsx
+  s_d8fcfc25bc7776::t_6f9aa277e4ad6d 7,39-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "81f1860b29a99bfc96c99859379aa39ae1e3987a",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
