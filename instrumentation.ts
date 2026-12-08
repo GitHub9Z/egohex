@@ -7,11 +7,8 @@ export async function register() {
   if (process.env.NEXT_PHASE === 'phase-production-build') return
   if (process.env.NODE_ENV !== 'production' && process.env.AUTOMATION_ENABLED !== 'true') return
 
-  // 避免 dev 编译 instrumentation 时把 sharp 等 Node 依赖打进浏览器包
-  const loadScheduler = new Function(
-    'specifier',
-    'return import(specifier)',
-  ) as (specifier: string) => Promise<typeof import('./server/automation/scheduler')>
-  const { startAutomationScheduler } = await loadScheduler('./server/automation/scheduler')
+  // 必须是字面量 import：webpack 才会把 scheduler 及其依赖打进 server 产物。
+  // 用 new Function 拼字符串的动态导入在生产环境解析不到模块，会让 register() 抛错、整站 500。
+  const { startAutomationScheduler } = await import('./server/automation/scheduler')
   startAutomationScheduler()
 }

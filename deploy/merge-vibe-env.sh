@@ -42,6 +42,8 @@ echo "[diag] ---- cert info ----"
 openssl x509 -in "$SSL_DIR/egohex.com_bundle.pem" -noout -subject -issuer -dates 2>&1 || true
 echo "[diag] ---- nginx -t ----"
 docker compose exec -T nginx nginx -t 2>&1 || true
+echo "[diag] ---- web logs (tail 120) ----"
+docker compose logs --tail=120 web 2>&1 || true
 echo "[diag] ---- https from host ----"
 curl -sk -o /dev/null -w "host-https:%{http_code}\n" https://127.0.0.1/ 2>&1 || true
 echo "[diag] ---- recent nginx container restarts ----"
