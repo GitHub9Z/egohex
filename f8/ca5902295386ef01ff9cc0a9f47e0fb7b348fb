@@ -1,0 +1,19 @@
+deploy/merge-vibe-env.sh
+  s_d8fcfc25bc7776::t_2646fdd3e88cb3 33-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "f8ca5902295386ef01ff9cc0a9f47e0fb7b348fb",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
