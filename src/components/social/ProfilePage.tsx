@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { MoreHorizontal } from 'lucide-react'
+import { MoreHorizontal, PenLine } from 'lucide-react'
 import { fetchFeed, fetchProfile, followUser, removeFriend, setBlocked } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { ECoinDisplay } from '@/components/ECoinDisplay'
@@ -142,7 +142,16 @@ export function ProfilePage({ userId }: { userId: string }) {
   }
 
   return (
-    <PageShell title={person.name}>
+    <PageShell
+      title={person.name}
+      actions={
+        v.isSelf ? (
+          <Link className="page-shell__icon-btn" href="/feed?compose=note" aria-label={s.feed.compose}>
+            <PenLine size={22} strokeWidth={1.75} aria-hidden />
+          </Link>
+        ) : undefined
+      }
+    >
       <div
         className={`profile-page__cover${view.extras.coverImage ? '' : ' is-default'}`}
         style={view.extras.coverImage ? { backgroundImage: `url(${view.extras.coverImage})` } : undefined}
@@ -317,11 +326,6 @@ export function ProfilePage({ userId }: { userId: string }) {
             onChange={(p) => setPosts((list) => list.map((x) => (x.id === p.id ? p : x)))}
             onDeleted={(id) => setPosts((list) => list.filter((x) => x.id !== id))}
           />
-          {v.isSelf ? (
-            <p className="s-muted" style={{ textAlign: 'center', marginTop: '1rem' }}>
-              <Link href="/feed">{s.feed.compose} →</Link>
-            </p>
-          ) : null}
         </>
       )}
       <FollowListSheet userId={userId} kind={listKind} onClose={() => setListKind(null)} />
