@@ -865,8 +865,9 @@
 .profile-hub__index-bar {
   --adm-color-primary: var(--eh-brand);
 }
-.profile-hub__index-bar .profile-hub__network {
-  padding-right: 1.15rem;
+/* 列表撑满整行，右侧只给字母索引留内部留白，不缩窄卡片 */
+.profile-hub__index-bar .profile-hub__network-card-main {
+  padding-right: 1.1rem;
 }
 
 .profile-hub__index-bar .adm-index-bar-sidebar {
