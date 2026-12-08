@@ -87,3 +87,8 @@
   width: 100%;
   max-width: 14rem;
 }
+/* 空态 logo 置灰，降低视觉重量 */
+.eh-empty__logo-wrap svg {
+  filter: grayscale(1);
+  opacity: 0.45;
+}

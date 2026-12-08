@@ -319,3 +319,23 @@
   gap: 0.3rem;
   min-width: 5.5rem;
 }
+
+@media (max-width: 640px) {
+  /* 登录 / 注册主按钮撑满屏幕左右，不再缩在 360px 卡片里 */
+  .phone-auth-card {
+    width: 100%;
+    max-width: 100%;
+    border-radius: 0;
+  }
+
+  .phone-auth-actions {
+    /* 撑满卡片：抵消 form 的左右内边距 */
+    margin-left: calc(-1 * var(--eh-pad-inline-start, 1rem));
+    margin-right: calc(-1 * var(--eh-pad-inline-end, 1rem));
+  }
+
+  .phone-auth-primary {
+    width: 100%;
+    border-radius: 999px;
+  }
+}
