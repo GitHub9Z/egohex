@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
+import { H5StackBack } from '@/components/H5StackBack'
 import { AccountMenu } from '@/components/AccountMenu'
 import { AppBrand } from '@/components/AppBrand'
 import { useLocale } from '@/context/LocaleContext'
@@ -35,7 +36,9 @@ export function PageShell({ title: _title, active, actions, children, overlay }:
     <div className={`page-shell${h5 ? ' page-shell--h5-app' : ''}`}>
       {h5 ? (
         <header className="page-shell__bar page-shell__bar--h5">
-          <span className="page-shell__h5-edge" aria-hidden />
+          <span className="page-shell__h5-edge">
+            {active === 'feed' ? null : <H5StackBack onClick={goBack} label={m.nav.back} />}
+          </span>
           <AppBrand />
           <span className="page-shell__h5-edge page-shell__h5-actions">{actions}</span>
         </header>

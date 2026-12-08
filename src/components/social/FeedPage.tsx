@@ -70,6 +70,10 @@ export function FeedPage() {
       setLoading(false)
       return
     }
+    // 切换「全部 / 关注」或类型时先清空并回到顶部，让切换有明确反馈
+    setPosts([])
+    setCursor(null)
+    document.querySelector('.page-shell__scroll')?.scrollTo({ top: 0 })
     void load(true, null)
   }, [authLoading, user, mode, type, load])
 

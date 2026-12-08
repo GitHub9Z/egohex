@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { useLocale } from '@/context/LocaleContext'
 import {
@@ -12,10 +12,12 @@ import {
   type VibeRun,
 } from '@/lib/vibeClient'
 import { AppBrand } from './AppBrand'
+import { BackButton } from '@/components/BackButton'
 import { SkeletonLines } from '@/components/ui/Skeleton'
 import './VibeCodingPanel.css'
 
 export function VibeCodingPanel() {
+  const router = useRouter()
   const { m } = useLocale()
   const [enabled, setEnabled] = useState<boolean | null>(null)
   const [gate, setGate] = useState('')
@@ -87,9 +89,7 @@ export function VibeCodingPanel() {
       <div className="vibe-page">
         <header className="vibe-top">
           <AppBrand />
-          <Link href="/" className="vibe-link">
-            {m.vibe.backHome}
-          </Link>
+          <BackButton onClick={() => router.push('/')} label={m.vibe.backHome} />
         </header>
         <p className="vibe-muted">{m.vibe.disabled}</p>
       </div>
@@ -100,9 +100,7 @@ export function VibeCodingPanel() {
     <div className="vibe-page">
       <header className="vibe-top">
         <AppBrand />
-        <Link href="/" className="vibe-link">
-          {m.vibe.backHome}
-        </Link>
+        <BackButton onClick={() => router.push('/')} label={m.vibe.backHome} />
       </header>
 
       <h1 className="vibe-title">{m.vibe.title}</h1>
