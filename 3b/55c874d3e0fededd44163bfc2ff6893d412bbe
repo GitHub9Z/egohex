@@ -1,0 +1,70 @@
+server/db/indexes.ts
+  s_d8fcfc25bc7776::t_474d2ed06fd158 55-58
+server/admin/overview.ts
+  s_d8fcfc25bc7776::t_95e7b11e343be3 147-173,192-199
+  s_d8fcfc25bc7776::t_ceb522885b0c9c 34-41,65
+src/i18n/messages/en.ts
+  s_d8fcfc25bc7776::t_29dab324046eea 100,112
+app/api/admin/events/route.ts
+  s_d8fcfc25bc7776::t_9fce53630fbef4 1-22
+server/analytics/events.ts
+  s_d8fcfc25bc7776::t_99f7e24d6337c8 1-57
+src/lib/analytics.ts
+  s_d8fcfc25bc7776::t_f1573bdd6fea4e 1-33
+src/components/messages/DmPanel.tsx
+  s_d8fcfc25bc7776::t_474d2ed06fd158 6,258
+src/i18n/messages/zh.ts
+  s_d8fcfc25bc7776::t_29dab324046eea 100,112
+src/components/AnalyticsBootstrap.tsx
+  s_d8fcfc25bc7776::t_76981c0096a58a 1-15
+src/components/PhoneAuthPanel.css
+  s_d8fcfc25bc7776::t_7205dd55499189 39-45,53-71,73-75,83-96
+server/auth/passwordAuth.ts
+  s_d8fcfc25bc7776::t_3ddeb23f5539ff 47,53
+app/providers.tsx
+  s_d8fcfc25bc7776::t_474d2ed06fd158 14,21
+app/api/track/route.ts
+  s_d8fcfc25bc7776::t_70012376174b5f 1-30
+src/components/social/AutomationsPage.tsx
+  s_d8fcfc25bc7776::t_474d2ed06fd158 19,114,118,159
+app/api/admin/users/route.ts
+  s_d8fcfc25bc7776::t_39f8da0b942d61 1-18
+app/api/admin/users/[id]/route.ts
+  s_d8fcfc25bc7776::t_c11d1f774f8965 1-20
+src/components/admin/AdminConsole.tsx
+  s_d8fcfc25bc7776::t_ef40083e122861 579-599
+  s_d8fcfc25bc7776::t_ab600ff8a51123 16-48,51-84,89,91-96,105-108,110-181,184-193,207-209,219,248,251,256-265,274-292,299-315,317-371,378-380,383,389-451,453-576,578,600-651,662
+src/components/social/Composer.tsx
+  s_d8fcfc25bc7776::t_474d2ed06fd158 12,179
+src/components/PhoneAuthPanel.tsx
+  s_d8fcfc25bc7776::t_c8f52572915acf 2,10,100,104,141,173-186,223-235
+  s_d8fcfc25bc7776::t_474d2ed06fd158 12,106
+src/components/social/ProfilePage.tsx
+  s_d8fcfc25bc7776::t_474d2ed06fd158 8,187-191
+src/i18n/messages/social.en.ts
+  s_d8fcfc25bc7776::t_3ddeb23f5539ff 248
+src/i18n/messages/social.zh.ts
+  s_d8fcfc25bc7776::t_3ddeb23f5539ff 251
+server/admin/inspect.ts
+  s_d8fcfc25bc7776::t_e3bd0bc13dc465 288
+  s_d8fcfc25bc7776::t_524a5efb3a8811 1-190,192-287,289-387
+  s_d8fcfc25bc7776::t_dac0ca8ba0d949 191
+src/components/admin/AdminConsole.css
+  s_d8fcfc25bc7776::t_b3c8c5e2b41db7 221-359
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "3b55c874d3e0fededd44163bfc2ff6893d412bbe",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
