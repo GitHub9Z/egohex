@@ -437,6 +437,9 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
 
             <div className="dm-chat__feed" ref={feedRef} aria-live="polite">
               {loadingThread && messages.length === 0 ? <DmThreadSkeleton /> : null}
+              {!loadingThread && messages.length === 0 ? (
+                <EmptyState compact description={dm.noMessagesYet} />
+              ) : null}
               {timeline.map((item) =>
                 item.kind === 'day' ? (
                   <DaySeparator key={item.key} label={item.label} />

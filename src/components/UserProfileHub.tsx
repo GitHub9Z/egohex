@@ -12,7 +12,6 @@ import { h5StackEnterTransition, h5StackExitTransition } from '@/lib/h5StackMoti
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { UserRegionDisplay } from '@/components/UserRegionDisplay'
-import { ValuePanelStylePicker } from '@/components/ValuePanelStylePicker'
 import {
   buildShareText,
   buildUserCardView,
@@ -37,6 +36,7 @@ import { defaultAvatarForUser } from '@/lib/userCard'
 import { pinyin } from 'pinyin-pro'
 import { IndexBar } from 'antd-mobile'
 import { ECoinDisplay } from '@/components/ECoinDisplay'
+import { RegionPicker } from '@/components/RegionPicker'
 import { ECoinMark } from '@/components/ECoinMark'
 import { fetchVibeConfig } from '@/lib/vibeClient'
 import { createInviteLink } from '@/api/invite'
@@ -633,34 +633,13 @@ export function UserProfileHub({
                           interactive
                           onRequestVerify={handleRequestVerify}
                         />
-                        <ValuePanelStylePicker
-                          value={draft.valuePanelStyle}
-                          onChange={(valuePanelStyle) => setDraft({ ...draft, valuePanelStyle })}
+                        <RegionPicker
+                          province={draft.province}
+                          location={draft.location}
+                          onChange={(province, location) =>
+                            setDraft({ ...draft, country: '中国', province, location })
+                          }
                         />
-                        <label>
-                          {m.profile.country}
-                          <input
-                            value={draft.country}
-                            onChange={(e) => setDraft({ ...draft, country: e.target.value })}
-                            maxLength={32}
-                          />
-                        </label>
-                        <label>
-                          {m.profile.province}
-                          <input
-                            value={draft.province}
-                            onChange={(e) => setDraft({ ...draft, province: e.target.value })}
-                            maxLength={32}
-                          />
-                        </label>
-                        <label>
-                          {m.profile.city}
-                          <input
-                            value={draft.location}
-                            onChange={(e) => setDraft({ ...draft, location: e.target.value })}
-                            maxLength={32}
-                          />
-                        </label>
                         <label>
                           {m.profile.scene}
                           <input

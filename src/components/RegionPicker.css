@@ -1,0 +1,30 @@
+.region-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.region-picker label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: var(--eh-text-xs);
+  color: var(--text-muted);
+}
+
+.region-picker select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--eh-radius-sm);
+  background: var(--surface);
+  font-size: var(--eh-text-sm);
+  color: var(--text-primary);
+}
+
+@media (max-width: 420px) {
+  .region-picker {
+    grid-template-columns: 1fr;
+  }
+}
