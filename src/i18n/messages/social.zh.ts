@@ -203,6 +203,7 @@ export const socialZh = {
     customTagPlaceholder: '预设里没有？自己加一个（最多 12 字）',
     customTagAdd: '添加',
     customTagFull: '这一类的自定义标签已满',
+    levelUp: 'Level Up',
     requestVerify: '申请认证',
     selfRated: '自评',
     verified: '已认证',

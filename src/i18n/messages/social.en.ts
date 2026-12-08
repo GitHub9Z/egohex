@@ -200,6 +200,7 @@ export const socialEn: SocialMessages = {
     customTagPlaceholder: 'Not in the list? Add your own (max 12 chars)',
     customTagAdd: 'Add',
     customTagFull: 'Custom tags for this category are full',
+    levelUp: 'Level Up',
     requestVerify: 'Get verified',
     selfRated: 'Self-rated',
     verified: 'Verified',

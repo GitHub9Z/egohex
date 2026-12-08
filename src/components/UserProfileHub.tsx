@@ -29,7 +29,7 @@ import type { HubTab } from '@/types/profileHub'
 import type { Person } from '@/types/person'
 import type { UserCard } from '@/types/userCard'
 import type { TagCategory } from '@/data/presetTags'
-import { flattenTagGroups } from '@/data/presetTags'
+import { TAG_CATEGORIES, flattenTagGroups } from '@/data/presetTags'
 import { syncTagMeta } from '@/lib/tagMeta'
 import { regionFilled } from '@/lib/userRegion'
 import { defaultAvatarForUser } from '@/lib/userCard'
@@ -293,6 +293,29 @@ export function UserProfileHub({
     const q = new URLSearchParams({ compose: 'tag_verify', cat: category, tag })
     window.location.assign(`/feed?${q}`)
   }, [])
+
+  const handleTagsChange = useCallback(
+    (tagGroups: UserCard['tagGroups']) => {
+      if (!draft) return
+      const pairs = (groups: UserCard['tagGroups']) =>
+        TAG_CATEGORIES.flatMap((category) => groups[category].map((tag) => ({ category, tag })))
+      const before = new Set(pairs(draft.tagGroups).map((t) => `${t.category}:${t.tag}`))
+      const tagMeta = syncTagMeta(tagGroups, draft.tagMeta)
+      const next = { ...draft, tagGroups, tagMeta }
+      setDraft(next)
+      const added = pairs(tagGroups).find((t) => !before.has(`${t.category}:${t.tag}`))
+      if (!added || profileSetupRequired) return
+      // 新建标签必须立刻发一篇认证博客才能生效
+      setSaving(true)
+      void saveUserCardAsync(next)
+        .then(() => {
+          window.location.assign(`/feed?compose=tag_verify&cat=${added.category}&tag=${encodeURIComponent(added.tag)}`)
+        })
+        .catch((e) => setSetupError(e instanceof Error ? e.message : m.profile.saveFailed))
+        .finally(() => setSaving(false))
+    },
+    [draft, profileSetupRequired, m.profile.saveFailed],
+  )
 
   const handleGuideComplete = useCallback(
     (guide: ProfileGuideDraft) => {
@@ -623,60 +646,61 @@ export function UserProfileHub({
 
                     {editing || profileSetupRequired ? (
                       <div className="profile-hub__form">
-                        <label>
-                          {m.profile.bio}
-                          <textarea
-                            value={draft.bio}
-                            onChange={(e) => setDraft({ ...draft, bio: e.target.value })}
-                            rows={3}
-                            maxLength={280}
+                        <section className="profile-hub__form-section">
+                          <p className="profile-hub__form-title">{m.profile.bio}</p>
+                          <label>
+                            <textarea
+                              value={draft.bio}
+                              onChange={(e) => setDraft({ ...draft, bio: e.target.value })}
+                              rows={3}
+                              maxLength={280}
+                            />
+                          </label>
+                        </section>
+
+                        <section className="profile-hub__form-section">
+                          <p className="profile-hub__form-title">{m.profile.tags}</p>
+                          <TagPresetPicker value={draft.tagGroups} onChange={handleTagsChange} />
+                          <CustomTagInput value={draft.tagGroups} onChange={handleTagsChange} />
+                          <UserCardTagGroups
+                            groups={draft.tagGroups}
+                            tagMeta={draft.tagMeta}
+                            className="profile-hub__tag-groups"
+                            interactive
+                            onRequestVerify={handleRequestVerify}
                           />
-                        </label>
-                        <TagPresetPicker
-                          value={draft.tagGroups}
-                          onChange={(tagGroups) =>
-                            setDraft({
-                              ...draft,
-                              tagGroups,
-                              tagMeta: syncTagMeta(tagGroups, draft.tagMeta),
-                            })
-                          }
-                        />
-                        <CustomTagInput
-                          value={draft.tagGroups}
-                          onChange={(tagGroups) =>
-                            setDraft({ ...draft, tagGroups, tagMeta: syncTagMeta(tagGroups, draft.tagMeta) })
-                          }
-                        />
-                        <UserCardTagGroups
-                          groups={draft.tagGroups}
-                          tagMeta={draft.tagMeta}
-                          className="profile-hub__tag-groups"
-                          interactive
-                          onRequestVerify={handleRequestVerify}
-                        />
-                        <RegionPicker
-                          province={draft.province}
-                          location={draft.location}
-                          onChange={(province, location) =>
-                            setDraft({ ...draft, country: '中国', province, location })
-                          }
-                        />
-                        <label>
-                          {m.profile.scene}
-                          <input
-                            value={draft.scene}
-                            onChange={(e) => setDraft({ ...draft, scene: e.target.value })}
-                            maxLength={80}
+                          <p className="profile-hub__form-hint">{m.profile.tagVerifyHint}</p>
+                        </section>
+
+                        <section className="profile-hub__form-section">
+                          <p className="profile-hub__form-title">{m.profile.formLocation}</p>
+                          <RegionPicker
+                            province={draft.province}
+                            location={draft.location}
+                            onChange={(province, location) =>
+                              setDraft({ ...draft, country: '中国', province, location })
+                            }
                           />
-                        </label>
-                        <ProfileExtrasEditor
-                          extras={draft.extras}
-                          onChange={(extras) => setDraft({ ...draft, extras })}
-                          avatar={draft.image}
-                          defaultAvatar={defaultAvatarForUser(draft.userId, draft.displayName)}
-                          onAvatarChange={(image) => setDraft({ ...draft, image })}
-                        />
+                          <label>
+                            {m.profile.scene}
+                            <input
+                              value={draft.scene}
+                              onChange={(e) => setDraft({ ...draft, scene: e.target.value })}
+                              maxLength={80}
+                            />
+                          </label>
+                        </section>
+
+                        <section className="profile-hub__form-section">
+                          <p className="profile-hub__form-title">{m.profile.formMore}</p>
+                          <ProfileExtrasEditor
+                            extras={draft.extras}
+                            onChange={(extras) => setDraft({ ...draft, extras })}
+                            avatar={draft.image}
+                            defaultAvatar={defaultAvatarForUser(draft.userId, draft.displayName)}
+                            onAvatarChange={(image) => setDraft({ ...draft, image })}
+                          />
+                        </section>
                       </div>
                     ) : (
                       <div className="profile-hub__body">

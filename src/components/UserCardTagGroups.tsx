@@ -129,7 +129,7 @@ function TagPill({
       </span>
       {canRequest ? (
         <button type="button" className="user-card-tags__verify" onClick={() => onRequestVerify(category, tag)}>
-          {m.social.extras.requestVerify}
+          {m.social.extras.levelUp}
         </button>
       ) : null}
     </li>

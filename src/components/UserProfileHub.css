@@ -902,3 +902,32 @@
   font-size: var(--eh-text-sm);
   color: var(--text-primary);
 }
+
+/* 编辑资料：分区卡片，避免表单糊成一团 */
+.profile-hub__form {
+  gap: 0.85rem;
+}
+
+.profile-hub__form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--eh-radius-md);
+  background: var(--surface);
+}
+
+.profile-hub__form-title {
+  margin: 0;
+  font-size: var(--eh-text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.profile-hub__form-hint {
+  margin: 0;
+  font-size: var(--eh-text-xs);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
