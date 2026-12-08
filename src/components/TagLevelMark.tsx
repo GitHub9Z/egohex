@@ -3,11 +3,11 @@ import type { TagItemLevel } from '@/types/tagMeta'
 
 /** 等级颜色取跆拳道腰带：白 → 黄 → 绿 → 黑 */
 export const TAG_LEVEL_COLORS: Record<TagItemLevel, string> = {
-  1: '#D2AE3F',
-  2: '#4E7A63',
-  3: '#4B6B88',
-  4: '#8E4A45',
-  5: '#1D1D1D',
+  1: '#E0A800',
+  2: '#1E8449',
+  3: '#1F6FB2',
+  4: '#C0392B',
+  5: '#111111',
 }
 
 function hexToHsl(hex: string): [number, number, number] {
