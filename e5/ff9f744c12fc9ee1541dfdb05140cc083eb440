@@ -1,0 +1,19 @@
+server/feishu/oauth.ts
+  s_d8fcfc25bc7776::t_e8ea513b4179b0 1,44-68,169-170,188,190,197
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "e5ff9f744c12fc9ee1541dfdb05140cc083eb440",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
