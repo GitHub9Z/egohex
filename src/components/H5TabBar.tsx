@@ -39,7 +39,7 @@ export function H5TabBar() {
       <Link
         href="/"
         prefetch
-        className={`h5-tab-bar__item${searchActive ? ' is-active' : ''}`}
+        className={`h5-tab-bar__item h5-tab-bar__item--primary${searchActive ? ' is-active' : ''}`}
         aria-current={searchActive ? 'page' : undefined}
       >
         <span className="h5-tab-bar__icon" aria-hidden>

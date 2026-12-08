@@ -73,3 +73,28 @@
   opacity: 1;
   font-weight: 500;
 }
+/* 中间「AI找人」做成独立的圆形主按钮，与普通 tab 区分 */
+.h5-tab-bar__item--primary {
+  gap: 0.2rem;
+}
+
+.h5-tab-bar__item--primary .h5-tab-bar__icon {
+  width: 2.55rem;
+  height: 2.55rem;
+  margin-top: -0.85rem;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  color: #ffffff;
+  background: var(--text-primary);
+  box-shadow: 0 6px 16px rgba(15, 15, 15, 0.18);
+}
+
+.h5-tab-bar__item--primary .h5-tab-bar__label {
+  color: var(--text-primary);
+  font-weight: 600;
+  opacity: 1;
+}
+
+.h5-tab-bar__item--primary.is-active .h5-tab-bar__icon {
+  background: var(--eh-brand);
+}

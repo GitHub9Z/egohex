@@ -15,7 +15,7 @@ export const zhMessages = {
     aria: '主菜单',
     feed: '动态',
     network: '人脉',
-    search: '搜索',
+    search: 'AI找人',
     messages: '私信',
     me: '我的',
   },
