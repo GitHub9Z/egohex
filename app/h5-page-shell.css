@@ -308,3 +308,43 @@
     height: auto;
   }
 }
+
+@media (max-width: 640px) {
+  /* 压过组件里同优先级的 max-height，列表才能真的撑到底部 tab */
+  .eh-hub-page .profile-hub.profile-hub--messaging,
+  .eh-hub-page .profile-hub.profile-hub--network {
+    flex: 1 1 auto;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+  }
+
+  .eh-hub-page .profile-hub.profile-hub--messaging .profile-hub__panel--dm {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .eh-hub-page .profile-hub.profile-hub--messaging .dm-shell {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
+
+  .eh-hub-page .profile-hub.profile-hub--messaging .dm-inbox {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
+
+  .eh-hub-page .profile-hub.profile-hub--messaging .dm-inbox__list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
