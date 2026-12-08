@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { PenLine } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { fetchFeed } from '@/api/social'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -88,7 +88,7 @@ export function FeedPage() {
       onClick={openComposer}
       aria-label={s.feed.compose}
     >
-      <PenLine size={22} strokeWidth={1.75} aria-hidden />
+      <Plus size={20} strokeWidth={1.5} aria-hidden />
     </button>
   )
 

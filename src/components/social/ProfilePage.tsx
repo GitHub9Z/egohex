@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { MoreHorizontal, PenLine } from 'lucide-react'
+import { MoreHorizontal, Plus } from 'lucide-react'
 import { fetchFeed, fetchProfile, followUser, removeFriend, setBlocked } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { ECoinDisplay } from '@/components/ECoinDisplay'
@@ -147,7 +147,7 @@ export function ProfilePage({ userId }: { userId: string }) {
       actions={
         v.isSelf ? (
           <Link className="page-shell__icon-btn" href="/feed?compose=note" aria-label={s.feed.compose}>
-            <PenLine size={22} strokeWidth={1.75} aria-hidden />
+            <Plus size={20} strokeWidth={1.5} aria-hidden />
           </Link>
         ) : undefined
       }

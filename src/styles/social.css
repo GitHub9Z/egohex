@@ -1494,9 +1494,21 @@ a.s-list__item:hover {
   color: var(--text-secondary);
 }
 
-.post-card__automation-badge::before {
-  content: '⚡';
-  margin-right: 0.3rem;
+.post-card__automation-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.post-card__automation-logo {
+  flex-shrink: 0;
+}
+
+.post-card__automation-brand {
+  font-family: var(--eh-brand-font);
+  font-weight: 620;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
 }
 
 .post-card__automation-cta {

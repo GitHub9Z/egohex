@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Heart, Link2, MessageCircle, MoreHorizontal } from 'lucide-react'
 import { deletePost, endorsePost, setPostLiked, setServiceStatus } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
+import { EgohexLogo } from '@/components/EgohexLogo'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { openDmWith } from '@/lib/dmDeepLink'
@@ -34,6 +35,21 @@ function stripCardUrls(text: string, urls: Set<string>): string {
     .replace(/[：:，,、\-–—]\s*$/gm, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
+}
+
+function AutomationBadge({ text }: { text: string }) {
+  const [before, ...rest] = text.split('EgoHex')
+  const after = rest.join('EgoHex')
+  return (
+    <span className="post-card__automation-badge">
+      <EgohexLogo size={13} className="post-card__automation-logo" />
+      <span>
+        {before}
+        <span className="post-card__automation-brand">EgoHex</span>
+        {after}
+      </span>
+    </span>
+  )
 }
 
 function LinkCardList({ cards }: { cards: NonNullable<ClientPost['linkCards']> }) {
@@ -322,7 +338,7 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
 
       {post.automation ? (
         <p className="post-card__automation">
-          <span className="post-card__automation-badge">{s.automation.badge}</span>
+          <AutomationBadge text={s.automation.badge} />
           <Link href="/automations" className="post-card__automation-cta">
             {post.automation.kind === 'user_task' && post.viewer.isAuthor ? s.automation.manage : s.automation.cta}
           </Link>
