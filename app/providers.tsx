@@ -11,12 +11,14 @@ import { UrlDeepLinkBootstrap } from '@/components/UrlDeepLinkBootstrap'
 import { H5AppShell } from '@/components/H5AppShell'
 import { H5TabBar } from '@/components/H5TabBar'
 import { ToastProvider } from '@/components/Toast'
+import { AnalyticsBootstrap } from '@/components/AnalyticsBootstrap'
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <LocaleProvider>
       <AuthProvider>
         <ToastProvider>
+        <AnalyticsBootstrap />
         <PwaBootstrap />
         <KeyboardInsetBootstrap />
         <UrlDeepLinkBootstrap />

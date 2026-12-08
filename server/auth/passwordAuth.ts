@@ -5,7 +5,6 @@ import {
   isAiPersonaUser,
   setUserPassword,
 } from './store'
-import { verifyOtp } from './otp'
 import { hashPassword, validatePasswordStrength, verifyPassword } from './password'
 import { normalizePhone } from './phone'
 import type { AccountUser } from './types'
@@ -45,13 +44,13 @@ export type PasswordLoginSuccess = {
 
 /**
  * 已设过密码：校验密码登录。
- * 新号注册、或老账号首次设密码：必须带短信验证码，证明手机号归属，防止抢注与接管。
+ * 新号注册、或老账号首次设密码：直接创建/设置密码（短信验证暂时关闭）。
  */
 export async function loginOrRegisterWithPassword(
   phoneRaw: string,
   password: string,
   displayName?: string,
-  smsCode?: string,
+  _smsCode?: string,
   ip = 'unknown',
 ): Promise<PasswordLoginSuccess | AuthServiceError> {
   const phone = normalizePhone(phoneRaw)
@@ -84,19 +83,6 @@ export async function loginOrRegisterWithPassword(
       isNewUser: false,
     }
   }
-
-  const code = smsCode?.trim()
-  if (!code) {
-    return { status: 400, error: '请先获取并填写短信验证码', codeRequired: true }
-  }
-  let codeOk = false
-  try {
-    codeOk = await verifyOtp(phone, code, ip)
-  } catch (e) {
-    const status = (e as Error & { status?: number }).status ?? 500
-    return { status, error: e instanceof Error ? e.message : '验证失败' }
-  }
-  if (!codeOk) return { status: 401, error: '验证码错误或已过期', codeRequired: true }
 
   const passwordHash = hashPassword(password)
   if (!existing) {

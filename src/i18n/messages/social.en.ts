@@ -245,7 +245,7 @@ export const socialEn: SocialMessages = {
     resendIn: (s: number) => `Resend in ${s}s`,
     codeSent: 'Code sent',
     devCode: (code: string) => `Dev code: ${code}`,
-    descRegisterVerify: 'Set a password and confirm the number with an SMS code.',
+    descRegisterVerify: 'First sign-in creates your account — just set a password.',
     codeRequired: 'Get and enter the SMS code first',
   },
   invite: {

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Loader2, Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff, Loader2, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { H5StackBack } from '@/components/H5StackBack'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
@@ -7,9 +7,9 @@ import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useH5Stack } from '@/hooks/useH5Stack'
 import { focusInputSmooth } from '@/lib/focusInputSmooth'
 import { h5StackEnterTransition, h5StackExitTransition } from '@/lib/h5StackMotion'
-import { fetchPhoneAuthMode, isCodeRequiredError, loginWithPhonePassword } from '@/api/auth'
+import { fetchPhoneAuthMode, loginWithPhonePassword } from '@/api/auth'
 import { ApiError } from '@/api/http'
-import { SmsCodeField } from '@/components/SmsCodeField'
+import { track } from '@/lib/analytics'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import type { PhoneAuthMode, PhoneAuthResult } from '@/types/auth'
@@ -38,7 +38,6 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
   const [step, setStep] = useState<Step>('phone')
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
-  const [code, setCode] = useState('')
   const [mode, setMode] = useState<PhoneAuthMode>('register')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -51,7 +50,6 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
     setStep('phone')
     setPhone('')
     setPassword('')
-    setCode('')
     setMode('register')
     setError(null)
     setShowPassword(false)
@@ -61,7 +59,6 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
 
   const phoneOk = validPhone(phone)
   const passwordOk = password.trim().length >= 6
-  const codeOk = mode === 'login' || code.length === 6
   const phoneHint = phoneTouched && !phoneOk ? m.auth.phoneInvalid : null
   const passwordHint = passwordTouched && !passwordOk ? m.auth.passwordTooShort : null
 
@@ -100,17 +97,16 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
   const handleSubmit = async () => {
     if (busy) return
     setPasswordTouched(true)
-    if (!passwordOk || !codeOk) return
+    if (!passwordOk) return
     setError(null)
     setBusy(true)
     try {
-      const result = await loginWithPhonePassword(phone, password, undefined, mode === 'register' ? code : undefined)
+      const result = await loginWithPhonePassword(phone, password)
       login(result)
+      track(result.isNewUser ? 'auth.register' : 'auth.login')
       onClose()
       if (result.isNewUser) onRegistered?.(result)
     } catch (e) {
-      // 服务端发现需要验证码（例如老账号首次设密码）时切到注册态
-      if (isCodeRequiredError(e)) setMode('register')
       setError(describeError(e))
     } finally {
       setBusy(false)
@@ -142,7 +138,7 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
   const submitLabel =
     step === 'phone' ? m.auth.next : mode === 'register' ? m.auth.submitRegister : m.auth.submitLogin
   const busyLabel = step === 'phone' ? m.auth.checking : m.auth.submitting
-  const canSubmit = step === 'phone' ? phoneOk : passwordOk && codeOk
+  const canSubmit = step === 'phone' ? phoneOk : passwordOk
 
   return (
     <AnimatePresence>
@@ -174,9 +170,20 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
                 </h2>
               </div>
             ) : (
-              <h2 id="phone-auth-title" className="phone-auth-title">
-                {title}
-              </h2>
+              <div className="phone-auth-head">
+                <h2 id="phone-auth-title" className="phone-auth-title">
+                  {title}
+                </h2>
+                <button
+                  type="button"
+                  className="phone-auth-close"
+                  aria-label={m.auth.cancel}
+                  onClick={tryClose}
+                  disabled={busy}
+                >
+                  <X size={18} aria-hidden />
+                </button>
+              </div>
             )}
             <p className="phone-auth-desc">{desc}</p>
 
@@ -213,7 +220,19 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
               ) : (
                 <>
                   <p className="phone-auth-phone-readonly" aria-live="polite">
-                    {phone.replace(/\D/g, '').replace(/(\d{3})(\d{4})(\d{4})/, '$1 $2 $3').trim() || phone}
+                    <span>{phone.replace(/\D/g, '').replace(/(\d{3})(\d{4})(\d{4})/, '$1 $2 $3').trim() || phone}</span>
+                    <button
+                      type="button"
+                      className="phone-auth-change"
+                      disabled={busy}
+                      onClick={() => {
+                        setStep('phone')
+                        setPassword('')
+                        setError(null)
+                      }}
+                    >
+                      {m.auth.changePhone}
+                    </button>
                   </p>
                   <label className="phone-auth-field">
                     <span>{m.auth.password}</span>
@@ -247,15 +266,6 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
                       </span>
                     ) : null}
                   </label>
-                  {mode === 'register' ? (
-                    <SmsCodeField
-                      phone={phone}
-                      value={code}
-                      onChange={setCode}
-                      fieldClassName="phone-auth-field"
-                      disabled={busy}
-                    />
-                  ) : null}
                 </>
               )}
 
@@ -281,26 +291,6 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
                     submitLabel
                   )}
                 </button>
-                <div className="phone-auth-links">
-                  {step === 'password' ? (
-                    <button
-                      type="button"
-                      className="phone-auth-ghost"
-                      disabled={busy}
-                      onClick={() => {
-                        setStep('phone')
-                        setPassword('')
-                        setCode('')
-                        setError(null)
-                      }}
-                    >
-                      {m.auth.back}
-                    </button>
-                  ) : null}
-                  <button type="button" className="phone-auth-ghost" onClick={onClose} disabled={busy}>
-                    {m.auth.cancel}
-                  </button>
-                </div>
               </div>
             </form>
           </motion.div>

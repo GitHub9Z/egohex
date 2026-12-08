@@ -52,4 +52,8 @@ export async function ensureDbIndexes(db: Db) {
   await db.collection('automation_tasks').createIndex({ kind: 1, enabled: 1 })
   await db.collection('settings').createIndex({ at: -1 })
   await db.collection('automation_runs').createIndex({ taskId: 1, dateKey: 1 }, { unique: true })
+  // 全链路埋点：按用户/类型/时间查
+  await db.collection('analytics_events').createIndex({ userId: 1, createdAt: -1 })
+  await db.collection('analytics_events').createIndex({ type: 1, createdAt: -1 })
+  await db.collection('analytics_events').createIndex({ createdAt: -1 })
 }

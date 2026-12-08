@@ -248,7 +248,7 @@ export const socialZh = {
     resendIn: (s: number) => `${s} 秒后重发`,
     codeSent: '验证码已发送',
     devCode: (code: string) => `开发环境验证码：${code}`,
-    descRegisterVerify: '设置密码，并用短信验证码确认手机号归属。',
+    descRegisterVerify: '首次登录会直接创建账号，设置一个密码即可。',
     codeRequired: '请先获取并填写短信验证码',
   },
   invite: {

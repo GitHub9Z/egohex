@@ -16,6 +16,7 @@ import type { PostVisibility } from '@/types/post'
 import { EmptyState } from '@/components/EmptyState'
 import { AutomationsPageSkeleton } from '@/components/skeletons/PageSkeletons'
 import { useToast } from '@/components/Toast'
+import { track } from '@/lib/analytics'
 import { PageShell } from './PageShell'
 
 type FormState = {
@@ -110,9 +111,11 @@ export function AutomationsPage() {
     try {
       if (editingId) {
         await updateAutomation(editingId, draft)
+        track('automation.update')
         toast(s.updated)
       } else {
         await createAutomation({ ...draft, enabled: true })
+        track('automation.create')
         toast(s.created)
       }
       closeForm()
@@ -153,6 +156,7 @@ export function AutomationsPage() {
     setBusy(task.id)
     setError(null)
     try {
+      track('automation.run', { mode })
       const res = await runAutomation(task.id, mode)
       if (mode === 'preview') {
         if ('preview' in res && res.preview) setPreview(res.preview)

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { ArrowUp, ChevronLeft } from 'lucide-react'
 import { fetchDmThread, fetchDmThreads, sendDmMessage } from '@/api/messages'
+import { track } from '@/lib/analytics'
 import { fetchDmRequests, respondDmRequest, setBlocked } from '@/api/social'
 import { consumeDmDraft } from '@/lib/dmDeepLink'
 import { H5StackBack } from '@/components/H5StackBack'
@@ -254,6 +255,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
       startAiReplyWait()
     }, DM_TYPING_DELAY_MS)
 
+    track('dm.message')
     void sendDmMessage(activePeerId, text)
       .then(({ message, reply, access: nextAccess }) => {
         setAccess(nextAccess)

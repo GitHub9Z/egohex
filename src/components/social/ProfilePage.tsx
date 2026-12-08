@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { MoreHorizontal, Plus } from 'lucide-react'
 import { fetchFeed, fetchProfile, followUser, removeFriend, setBlocked } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
+import { track } from '@/lib/analytics'
 import { ECoinDisplay } from '@/components/ECoinDisplay'
 import { ECoinMark } from '@/components/ECoinMark'
 import { UserCardTagGroups } from '@/components/UserCardTagGroups'
@@ -183,7 +184,11 @@ export function ProfilePage({ userId }: { userId: string }) {
                   type="button"
                   className={`s-btn ${v.following ? 's-btn--ghost' : 's-btn--dark'}`}
                   disabled={busy}
-                  onClick={() => requireLogin() && void run(() => followUser(userId, !v.following))}
+                  onClick={() => {
+                    if (!requireLogin()) return
+                    track('follow', { following: !v.following })
+                    void run(() => followUser(userId, !v.following))
+                  }}
                 >
                   {v.following ? s.profile.followingNow : s.profile.follow}
                 </button>

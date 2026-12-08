@@ -31,6 +31,14 @@ export type AdminOverview = {
     matchedCount: number
     createdAt: string
   }[]
+  today: {
+    registrations: number
+    activeUsers: number
+    posts: number
+    dmMessages: number
+    events: number
+    topPaths: { path: string; views: number }[]
+  }
 }
 
 export async function fetchAdminOverview(): Promise<AdminOverview> {
@@ -54,6 +62,7 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
       ecoin: { totalBalance: 0, platformWallet: 0 },
       recentUsers: [],
       recentSearches: [],
+      today: { registrations: 0, activeUsers: 0, posts: 0, dmMessages: 0, events: 0, topPaths: [] },
     }
   }
 
@@ -135,6 +144,33 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
     createdAt: s.createdAt ?? '',
   }))
 
+  const start = new Date()
+  start.setHours(0, 0, 0, 0)
+  const since = start.toISOString()
+  const todayStart = { $gte: since }
+  const [registrationsToday, postsToday, dmsToday, eventsToday, activeAgg, pathAgg] = await Promise.all([
+    db.collection('users').countDocuments({ createdAt: todayStart }),
+    db.collection('posts').countDocuments({ createdAt: todayStart, deletedAt: { $exists: false } }),
+    db.collection('dm_messages').countDocuments({ createdAt: todayStart }),
+    db.collection('analytics_events').countDocuments({ createdAt: todayStart }),
+    db
+      .collection('analytics_events')
+      .aggregate<{ _id: string }>([
+        { $match: { createdAt: todayStart, userId: { $ne: null } } },
+        { $group: { _id: '$userId' } },
+      ])
+      .toArray(),
+    db
+      .collection('analytics_events')
+      .aggregate<{ _id: string; views: number }>([
+        { $match: { createdAt: todayStart, type: 'pageview', path: { $ne: '' } } },
+        { $group: { _id: '$path', views: { $sum: 1 } } },
+        { $sort: { views: -1 } },
+        { $limit: 8 },
+      ])
+      .toArray(),
+  ])
+
   return {
     generatedAt,
     mongo: mongoUp ? 'up' : 'down',
@@ -153,5 +189,13 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
     ecoin: { totalBalance, platformWallet },
     recentUsers,
     recentSearches,
+    today: {
+      registrations: registrationsToday,
+      activeUsers: activeAgg.length,
+      posts: postsToday,
+      dmMessages: dmsToday,
+      events: eventsToday,
+      topPaths: pathAgg.map((r) => ({ path: r._id, views: r.views })),
+    },
   }
 }

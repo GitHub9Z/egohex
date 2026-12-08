@@ -9,6 +9,7 @@ import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { TAG_CATEGORIES, type TagCategory } from '@/data/presetTags'
 import { syncTagMeta, tagValueGain, verifiedTagLevel } from '@/lib/tagMeta'
 import { loadUserCardAsync } from '@/lib/userCard'
+import { track } from '@/lib/analytics'
 import { TAG_LEVEL_MAX, tagMetaKey, type TagItemLevel } from '@/types/tagMeta'
 import { TagLevelMark } from '@/components/TagLevelMark'
 import {
@@ -175,6 +176,7 @@ export function Composer({ open, onClose, onCreated, initialType = 'note', initi
             }
           : {}),
       })
+      track('post.create', { postType: type, postId: post.id })
       reset()
       onCreated(post)
       onClose()
