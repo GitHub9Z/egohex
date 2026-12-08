@@ -171,3 +171,20 @@
   opacity: 0.55;
 }
 
+
+
+/* 与其它 tab 页保持同一套 0.75rem 内容边距 */
+.me-app-home {
+  padding: 0 0 0.75rem;
+}
+
+.me-app-home__banner,
+.me-app-home__profile,
+.me-app-home__group {
+  margin-left: 0.75rem;
+  margin-right: 0.75rem;
+}
+
+.me-app-home__profile {
+  padding: 0.8rem 0.85rem;
+}

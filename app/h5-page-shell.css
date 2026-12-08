@@ -348,3 +348,21 @@
     -webkit-overflow-scrolling: touch;
   }
 }
+
+
+@media (max-width: 640px) {
+  /* 详情态：列表让位给聊天，整块铺满 */
+  .eh-hub-page .profile-hub.profile-hub--messaging .dm-shell--detail {
+    grid-template-columns: 1fr;
+  }
+
+  .eh-hub-page .profile-hub.profile-hub--messaging .dm-shell--detail .dm-inbox {
+    display: none;
+  }
+
+  .eh-hub-page .profile-hub.profile-hub--messaging .dm-shell--detail .dm-chat {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}

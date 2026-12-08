@@ -156,7 +156,7 @@ export const enMessages = {
     save: 'Save card',
     saveFailed: 'Could not save—try again',
     cancel: 'Cancel',
-    edit: 'Edit card',
+    edit: 'Edit profile',
     share: 'Share',
     shareCopied: 'Card text and link copied',
     shareFailed: 'Could not copy—please copy manually',

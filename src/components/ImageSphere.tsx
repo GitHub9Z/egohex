@@ -36,6 +36,8 @@ type ImageSphereProps = {
   personOverrides?: ReadonlyMap<string, Person>
   dmEligibleIds?: ReadonlySet<string>
   onOpenDm?: (peerId: string) => void
+  /** 点击球上的人：优先交给外部跳转用户主页 */
+  onSelectPerson?: (personId: string) => void
   onNetworkRefresh?: () => void
   onRequireAuth?: () => void
 }
@@ -59,6 +61,7 @@ export function ImageSphere({
   personOverrides,
   dmEligibleIds,
   onOpenDm,
+  onSelectPerson,
   onNetworkRefresh,
   onRequireAuth,
 }: ImageSphereProps) {
@@ -285,6 +288,10 @@ export function ImageSphere({
     if (hit) {
       velX.current = 0
       velY.current = 0
+      if (onSelectPerson) {
+        onSelectPerson(hit.id)
+        return
+      }
       setSelected(resolvePerson(hit))
     }
   }

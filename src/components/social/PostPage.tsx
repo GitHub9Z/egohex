@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { addComment, deleteComment, fetchComments, fetchPost } from '@/api/social'
+import { ArrowUp } from 'lucide-react'
 import { AvatarImage } from '@/components/AvatarImage'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -149,11 +150,12 @@ export function PostPage({ postId }: { postId: string }) {
                 />
                 <button
                   type="button"
-                  className="s-btn s-btn--primary"
+                  className="comment-box__send"
+                  aria-label={s.post.send}
                   disabled={!draft.trim() || sending}
                   onClick={() => void send()}
                 >
-                  {s.post.send}
+                  <ArrowUp size={18} strokeWidth={2.25} aria-hidden />
                 </button>
               </div>
               {commentError ? <p className="s-error" role="alert">{commentError}</p> : null}

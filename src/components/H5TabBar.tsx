@@ -45,7 +45,7 @@ export function H5TabBar() {
         aria-current={searchActive ? 'page' : undefined}
       >
         <span className="h5-tab-bar__icon" aria-hidden>
-          <EgohexLogo size={28} />
+          <EgohexLogo size={34} />
         </span>
       </Link>
       <Link href="/messages" prefetch className={`h5-tab-bar__item${messagesActive ? ' is-active' : ''}`}>

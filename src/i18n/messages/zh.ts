@@ -156,7 +156,7 @@ export const zhMessages = {
     save: '保存名片',
     saveFailed: '保存失败，请稍后重试',
     cancel: '取消',
-    edit: '编辑名片',
+    edit: '编辑资料',
     share: '分享',
     shareCopied: '已复制名片文案与链接',
     shareFailed: '无法写入剪贴板，请手动复制',

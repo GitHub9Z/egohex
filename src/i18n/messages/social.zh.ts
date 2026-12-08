@@ -58,7 +58,7 @@ export const socialZh = {
     tagsPlaceholder: '输入标签后回车，最多 5 个',
     claimTag: '申请认证的标签',
     claimPick: '选择名片上的标签',
-    claimNoTags: '名片上还没有标签，先去编辑名片添加。',
+    claimNoTags: '还没有标签，先去编辑资料添加。',
     claimFromTo: (from: string, to: string) => `${from} → ${to}`,
     claimRule: () => '自觉认证：发布后立即升级，无需审核，也无需好友背书。',
     claimGain: (n: number) => `人脉价值提升 ${n}`,

@@ -13,7 +13,6 @@ import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { UserRegionDisplay } from '@/components/UserRegionDisplay'
 import { ValuePanelStylePicker } from '@/components/ValuePanelStylePicker'
-import { valuePanelClassName } from '@/types/valuePanelStyle'
 import {
   buildShareText,
   buildUserCardView,
@@ -277,7 +276,6 @@ export function UserProfileHub({
       }))
   }, [network])
 
-  const tagLevelName = view ? m.value.tagLevels[view.value.tagLevel] : ''
 
   // 升级标签必须发认证博客、由好友背书；这里只负责跳到发布页并预选标签
   const handleRequestVerify = useCallback((category: TagCategory, tag: string) => {
@@ -600,30 +598,6 @@ export function UserProfileHub({
                       </div>
                     </div>
 
-                    {profileSetupRequired ? null : (
-                    <section
-                      className={`profile-hub__scores ${valuePanelClassName(
-                        editing ? draft.valuePanelStyle : view.valuePanelStyle,
-                      )}`}
-                      aria-label={m.profile.scoresAria}
-                    >
-                      <div className="value-panel__head profile-hub__score-main">
-                        <ECoinMark className="value-panel__mark" />
-                        <ECoinDisplay value={view.value.totalValue} variant="hero" locale={locale} />
-                      </div>
-                      <div className="value-panel__metrics profile-hub__score-grid">
-                        <span className="value-panel__chip">
-                          {m.profile.network} <strong>{view.value.networkQuality}</strong>
-                        </span>
-                        <span className="value-panel__chip">
-                          {m.profile.tags} <strong>{tagLevelName}</strong>
-                        </span>
-                        <span className="value-panel__chip">
-                          {m.profile.tagScore} <strong>{view.value.tagScore}</strong>
-                        </span>
-                      </div>
-                    </section>
-                    )}
 
                     {editing || profileSetupRequired ? (
                       <div className="profile-hub__form">

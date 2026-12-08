@@ -198,9 +198,12 @@ function App() {
     [m],
   )
 
-  const handleRecommendSelect = useCallback((personId: string) => {
-    setOpenPersonId(personId)
-  }, [])
+  const handleRecommendSelect = useCallback(
+    (personId: string) => {
+      router.push(`/u/${personId}`)
+    },
+    [router],
+  )
 
   const showHomeSkeleton = homeBootstrapping && homePeople.length === 0
 
@@ -320,6 +323,7 @@ function App() {
               hideSpotlight={Boolean(searchResults)}
               openPersonId={openPersonId}
               onOpenPersonConsumed={() => setOpenPersonId(null)}
+              onSelectPerson={(personId) => router.push(`/u/${personId}`)}
               personOverrides={personOverrides}
               dmEligibleIds={dmEligibleIds}
               onOpenDm={(peerId) => {

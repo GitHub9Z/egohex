@@ -987,15 +987,51 @@
 
 .comment-box__row {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.4rem;
   align-items: flex-end;
+  padding: 0.35rem 0.35rem 0.35rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 1.35rem;
+  background: var(--surface);
+  box-shadow: var(--eh-shadow-sm);
 }
 
 .comment-box__row textarea {
   flex: 1;
-  min-height: 2.5rem;
+  min-height: 2.2rem;
   max-height: 8rem;
-  resize: vertical;
+  padding: 0.45rem 0;
+  resize: none;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: var(--eh-text-sm);
+  line-height: 1.5;
+}
+
+.comment-box__send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: none;
+  border-radius: 50%;
+  color: #ffffff;
+  background: var(--eh-brand);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.comment-box__send:hover:not(:disabled) {
+  background: var(--eh-brand-hover);
+}
+
+.comment-box__send:disabled {
+  color: var(--text-secondary);
+  background: var(--surface-hover);
+  cursor: default;
 }
 
 /* ---------- 个人主页 ---------- */
@@ -1012,9 +1048,9 @@
 /* 没有上传封面时的默认图：品牌红晕 + 浅灰底 + 低透明度 logo，不再是一块灰 */
 .profile-page__cover.is-default {
   background:
-    radial-gradient(120% 140% at 12% 0%, rgba(229, 27, 35, 0.16), transparent 55%),
-    radial-gradient(110% 130% at 92% 8%, rgba(17, 17, 17, 0.1), transparent 60%),
-    linear-gradient(135deg, #fbfbfc, #ececef);
+    radial-gradient(120% 140% at 12% 0%, rgba(255, 255, 255, 0.12), transparent 55%),
+    radial-gradient(110% 130% at 92% 8%, rgba(0, 0, 0, 0.28), transparent 60%),
+    linear-gradient(135deg, #23483c, #12241d);
 }
 
 .profile-page__cover.is-default::after {
@@ -1023,11 +1059,14 @@
   inset: 0;
   background: url('/logo.svg') no-repeat right clamp(1rem, 4vw, 2rem) center /
     clamp(3rem, 12vw, 5rem);
-  opacity: 0.1;
+  opacity: 0.16;
+  filter: grayscale(1) brightness(3);
   pointer-events: none;
 }
 
 .profile-page__card {
+  /* 用户主页卡片：保留圆角，去掉阴影 */
+  box-shadow: none;
   /* flow-root 避免首个子元素的负 margin 与卡片折叠，头像才能真的压到封面上 */
   display: flow-root;
   /* 头像上移压住封面，卡片需在封面之上，否则默认封面的定位层会盖住头像 */
