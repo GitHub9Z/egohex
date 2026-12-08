@@ -43,6 +43,8 @@ type EgohexLogoProps = {
   title?: string
   /** 传入颜色时整枚 logo 用单色渲染（标签等级等场景） */
   mono?: string
+  /** 按路径顺序指定填充色，保留 logo 的多面结构，只换配色 */
+  palette?: string[]
   /** @deprecated 新标识为彩色几何图形，深浅底均使用原色 */
   tone?: 'brand' | 'on-dark'
 }
@@ -52,6 +54,7 @@ export function EgohexLogo({
   className,
   title = 'EgoHex',
   mono,
+  palette,
 }: EgohexLogoProps) {
   return (
     <svg
@@ -64,8 +67,8 @@ export function EgohexLogo({
       aria-label={title}
     >
       <title>{title}</title>
-      {LOGO_PATHS.map((path) => (
-        <path key={path.d.slice(0, 24)} d={path.d} fill={mono ?? path.fill} />
+      {LOGO_PATHS.map((path, i) => (
+        <path key={path.d.slice(0, 24)} d={path.d} fill={palette?.[i] ?? mono ?? path.fill} />
       ))}
     </svg>
   )

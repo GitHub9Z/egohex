@@ -48,6 +48,16 @@ export function UserCardTagGroups({
 
   return (
     <div className={`user-card-tags${className ? ` ${className}` : ''}`}>
+      {showSource ? (
+        <div className="user-card-tags__legend">
+          <span className="user-card-tags__legend-label">{m.profile.tagLevelsAsc}</span>
+          {([1, 2, 3, 4] as const).map((level) => (
+            <span key={level} className="user-card-tags__legend-item" title={m.profile.tagItemLevels[level]}>
+              <TagLevelMark level={level} size={10} />
+            </span>
+          ))}
+        </div>
+      ) : null}
       <ul className="user-card-tags__list">
         {entries.map(({ category, tag }) => (
           <TagPill

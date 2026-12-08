@@ -139,6 +139,7 @@ export const zhMessages = {
     tagVerifying: '认证中…',
     tagVerified: '已认证',
     tagUnverified: '未认证',
+    tagLevelsAsc: '等级 低 → 高',
     tagItemLevels: {
       1: '初级',
       2: '中级',

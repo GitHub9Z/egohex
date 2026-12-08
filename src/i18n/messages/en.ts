@@ -139,6 +139,7 @@ export const enMessages = {
     tagVerifying: 'Verifying…',
     tagVerified: 'Verified',
     tagUnverified: 'Unverified',
+    tagLevelsAsc: 'Level low → high',
     tagItemLevels: {
       1: 'Junior',
       2: 'Mid-level',
