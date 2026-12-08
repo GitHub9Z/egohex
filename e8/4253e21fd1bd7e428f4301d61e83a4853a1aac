@@ -1,0 +1,33 @@
+src/components/Toast.tsx
+  s_d8fcfc25bc7776::t_4157097d151b3f 1-66
+src/components/social/AutomationsPage.tsx
+  s_d8fcfc25bc7776::t_f0584419e4f92f 46,113,116,160
+  s_d8fcfc25bc7776::t_48bbf0515b7960 18
+src/components/social/PostCard.tsx
+  s_d8fcfc25bc7776::t_48bbf0515b7960 14,101,168,170
+src/components/Toast.css
+  s_d8fcfc25bc7776::t_5de7b284d37f9c 1-39
+app/providers.tsx
+  s_d8fcfc25bc7776::t_48bbf0515b7960 13,19,27
+src/components/PersonSpotlightCard.tsx
+  s_d8fcfc25bc7776::t_48bbf0515b7960 13,104,112,114
+src/components/UserProfileHub.tsx
+  s_d8fcfc25bc7776::t_29bfedc76cb428 44,362,365,367,374,376,378,798
+  s_d8fcfc25bc7776::t_ad24728a1af16b 171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "e84253e21fd1bd7e428f4301d61e83a4853a1aac",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
