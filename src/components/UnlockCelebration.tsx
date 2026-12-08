@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { motion } from 'framer-motion'
 import './UnlockCelebration.css'
 
-const COLORS = ['#eab308', '#f59e0b', '#f43f5e', '#3b82f6', '#22c55e', '#a855f7', '#14b8a6', '#f97316']
+const COLORS = ['#C9A227', '#B98B4E', '#9E5A5A', '#5B6B7A', '#4E7A63', '#6E8B8B', '#7E9A82', '#B07A52']
 
 function mulberry32(seed: number) {
   return () => {

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { MessageCircle, Newspaper, UserRound, Users } from 'lucide-react'
+import { AlignLeft, MessageCircle, UserRound, Users } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import { useH5Stack } from '@/hooks/useH5Stack'
@@ -27,7 +27,7 @@ export function H5TabBar() {
     <nav className="h5-tab-bar" aria-label={tabs.aria}>
       <Link href="/feed" prefetch className={`h5-tab-bar__item${feedActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
-          <Newspaper size={22} strokeWidth={1.5} />
+          <AlignLeft size={22} strokeWidth={1.5} />
         </span>
         <span className="h5-tab-bar__label">{tabs.feed}</span>
       </Link>
@@ -41,12 +41,12 @@ export function H5TabBar() {
         href="/"
         prefetch
         className={`h5-tab-bar__item h5-tab-bar__item--primary${searchActive ? ' is-active' : ''}`}
+        aria-label={tabs.search}
         aria-current={searchActive ? 'page' : undefined}
       >
         <span className="h5-tab-bar__icon" aria-hidden>
-          <EgohexLogo size={22} />
+          <EgohexLogo size={28} />
         </span>
-        <span className="h5-tab-bar__label">{tabs.search}</span>
       </Link>
       <Link href="/messages" prefetch className={`h5-tab-bar__item${messagesActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>

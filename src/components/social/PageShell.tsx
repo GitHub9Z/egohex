@@ -39,7 +39,11 @@ export function PageShell({ title: _title, active, actions, children, overlay }:
           <span className="page-shell__h5-edge">
             {active === 'feed' ? null : <H5StackBack onClick={goBack} label={m.nav.back} />}
           </span>
-          <AppBrand />
+          {active === 'feed' ? (
+            <h2 className="page-shell__h5-title">{m.social.nav.feed}</h2>
+          ) : (
+            <AppBrand />
+          )}
           <span className="page-shell__h5-edge page-shell__h5-actions">{actions}</span>
         </header>
       ) : (

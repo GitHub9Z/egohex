@@ -172,6 +172,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 0.4rem;
   flex-shrink: 0;
   box-sizing: border-box;
   min-height: calc(env(safe-area-inset-top, 0px) + var(--eh-h5-nav-row-h));
@@ -181,6 +182,7 @@
 
 .app-h5-head h2 {
   margin: 0;
+  line-height: 1;
   font-family: var(--eh-brand-font);
   font-size: var(--eh-text-md);
   font-weight: 600;

@@ -75,12 +75,13 @@
 }
 /* 中间「AI找人」：扁平品牌 logo，与普通 tab 区分但不做浮起按钮 */
 .h5-tab-bar__item--primary {
-  gap: 0.08rem;
+  justify-content: center;
+  padding-bottom: 0.35rem;
 }
 
 .h5-tab-bar__item--primary .h5-tab-bar__icon {
-  width: 1.55rem;
-  height: 1.55rem;
+  width: 2rem;
+  height: 2rem;
   color: inherit;
 }
 

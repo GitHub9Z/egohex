@@ -14,6 +14,7 @@ import {
 } from '@/lib/dmDeepLink'
 import { AnimatePresence } from 'framer-motion'
 import { AppHeader } from './components/AppHeader'
+import { EgohexLogo } from './components/EgohexLogo'
 import { UserProfileHub } from './components/UserProfileHub'
 import { SphereSkeleton } from './components/home/HomeSkeletons'
 import { ImageSphere } from './components/ImageSphere'
@@ -210,6 +211,7 @@ function App() {
     <div className={`app${searchResults ? ' app--search-overlay' : ''}`}>
       {h5 ? (
         <header className="app-h5-head">
+          <EgohexLogo size={20} />
           <h2>EgoHex</h2>
         </header>
       ) : (

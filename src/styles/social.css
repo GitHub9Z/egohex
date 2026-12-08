@@ -83,6 +83,14 @@
   box-sizing: border-box;
 }
 
+.page-shell__h5-title {
+  margin: 0;
+  font-size: var(--eh-text-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+
 .page-shell__bar--h5 {
   display: grid;
   grid-template-columns: 2.75rem 1fr 2.75rem;
@@ -438,18 +446,18 @@
 }
 
 .post-card__type--tag_verify {
-  color: #6d28d9;
-  background: rgba(139, 92, 246, 0.12);
+  color: #3f5b52;
+  background: rgba(31, 92, 69, 0.08);
 }
 
 .post-card__type--service_offer {
-  color: #1d4ed8;
-  background: rgba(59, 130, 246, 0.12);
+  color: #475569;
+  background: rgba(71, 85, 105, 0.08);
 }
 
 .post-card__type--service_request {
-  color: #b45309;
-  background: rgba(245, 158, 11, 0.14);
+  color: #7a6a3f;
+  background: rgba(183, 164, 122, 0.16);
 }
 
 .post-card__title {
@@ -580,8 +588,8 @@
   margin-top: 0.7rem;
   padding: 0.75rem 0.85rem;
   border-radius: var(--eh-radius-md);
-  background: rgba(139, 92, 246, 0.07);
-  border: 1px solid rgba(139, 92, 246, 0.18);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
 }
 
 .claim-box__head {
@@ -616,13 +624,13 @@
   font-weight: 600;
   padding: 0.1rem 0.5rem;
   border-radius: var(--eh-radius-pill);
-  color: #6d28d9;
-  background: rgba(139, 92, 246, 0.14);
+  color: var(--text-secondary);
+  background: var(--surface-hover);
 }
 
 .claim-box__status--approved {
-  color: #047857;
-  background: rgba(16, 185, 129, 0.14);
+  color: #1f5c45;
+  background: rgba(31, 92, 69, 0.1);
 }
 
 .claim-box__status--expired {
@@ -634,7 +642,7 @@
   height: 6px;
   margin: 0.6rem 0 0.4rem;
   border-radius: 999px;
-  background: rgba(139, 92, 246, 0.14);
+  background: rgba(15, 15, 15, 0.06);
   overflow: hidden;
 }
 
@@ -642,7 +650,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #7c3aed;
+  background: var(--eh-brand);
   transition: width 0.3s ease;
 }
 
