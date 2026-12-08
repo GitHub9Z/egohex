@@ -82,11 +82,12 @@ export async function runAutomationTick(
   }
 }
 
-let timer: NodeJS.Timeout | null = null
+/** instrumentation 与 Route Handler 可能各有一份模块实例，用 globalThis 保证只起一个定时器 */
+const g = globalThis as { __egohexAutomationTimer?: NodeJS.Timeout }
 
 /** 进程内定时器：容器单实例部署时够用；多实例时靠 Mongo 锁与每日唯一索引兜底 */
 export function startAutomationScheduler(): void {
-  if (timer) return
+  if (g.__egohexAutomationTimer) return
   if (process.env.AUTOMATION_ENABLED === 'false') return
   if (!mongoEnabled() || !resolveLlmConfig().apiKey) {
     console.warn('[automation] scheduler not started: mongo or llm key unavailable')
@@ -97,6 +98,6 @@ export function startAutomationScheduler(): void {
   }
   // 启动后 45 秒先跑一次（含人设任务初始化），之后每 5 分钟检查
   setTimeout(run, 45_000)
-  timer = setInterval(run, TICK_MS)
+  g.__egohexAutomationTimer = setInterval(run, TICK_MS)
   console.log('[automation] scheduler started, tick every 5min')
 }
