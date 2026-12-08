@@ -366,3 +366,24 @@
     min-height: 0;
   }
 }
+
+@media (max-width: 640px) {
+  /* 我的 / 人脉 / 私信 / 编辑资料：强制全屏页面，不再呈现弹窗卡片形态 */
+  .eh-hub-page > .profile-hub {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--bg);
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .eh-hub-page > .profile-hub > .profile-hub__panel {
+    background: var(--bg);
+  }
+}
