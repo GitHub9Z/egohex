@@ -58,6 +58,7 @@ export const socialEn: SocialMessages = {
     claimNoTags: 'Your card has no tags yet — add some first.',
     claimFromTo: (from: string, to: string) => `${from} → ${to}`,
     claimRule: () => 'Self-certified: your level updates immediately on publish — no review or endorsements.',
+    claimGain: (n: number) => `Network value +${n}`,
     claimMax: 'Already at the top level',
     priceMin: 'From',
     priceMax: 'To',
@@ -92,6 +93,7 @@ export const socialEn: SocialMessages = {
     claimStatus: { pending: 'In review', approved: 'Verified', expired: 'Expired' },
     claimProgress: (n: number, total: number) => `Endorsements ${n} / ${total}`,
     claimUpgrade: (tag: string, from: string, to: string) => `Requesting ${tag}: ${from} → ${to}`,
+    claimGain: (n: number) => `Network value +${n}`,
     priceLabel: 'Price',
     priceNegotiable: 'Negotiable',
     price: (min: string, max: string, unit: string) =>

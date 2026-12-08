@@ -61,6 +61,7 @@ export const socialZh = {
     claimNoTags: '名片上还没有标签，先去编辑名片添加。',
     claimFromTo: (from: string, to: string) => `${from} → ${to}`,
     claimRule: () => '自觉认证：发布后立即升级，无需审核，也无需好友背书。',
+    claimGain: (n: number) => `人脉价值 +${n}`,
     claimMax: '已是最高等级',
     priceMin: '最低价',
     priceMax: '最高价',
@@ -95,6 +96,7 @@ export const socialZh = {
     claimStatus: { pending: '认证中', approved: '已认证', expired: '已失效' },
     claimProgress: (n: number, total: number) => `背书 ${n} / ${total}`,
     claimUpgrade: (tag: string, from: string, to: string) => `申请将「${tag}」从${from}升为${to}`,
+    claimGain: (n: number) => `人脉价值 +${n}`,
     priceLabel: '价格',
     priceNegotiable: '面议',
     price: (min: string, max: string, unit: string) =>

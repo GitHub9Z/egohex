@@ -17,6 +17,8 @@ export type TagClaim = PostTagRef & {
   toLevel: TagItemLevel
   status: ClaimStatus
   endorsementCount: number
+  /** 升级带来的人脉价值增量，发布时写入 */
+  valueGain?: number
 }
 
 export type ServiceInfo = {

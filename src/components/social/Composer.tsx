@@ -1,15 +1,16 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ImagePlus, X } from 'lucide-react'
+import { ArrowRight, ImagePlus, X } from 'lucide-react'
 import { createPost, uploadImage } from '@/api/social'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { TAG_CATEGORIES, type TagCategory } from '@/data/presetTags'
-import { syncTagMeta } from '@/lib/tagMeta'
+import { syncTagMeta, tagValueGain, verifiedTagLevel } from '@/lib/tagMeta'
 import { loadUserCardAsync } from '@/lib/userCard'
 import { TAG_LEVEL_MAX, tagMetaKey, type TagItemLevel } from '@/types/tagMeta'
+import { TagLevelMark } from '@/components/TagLevelMark'
 import {
   POST_TYPES,
   type ClientPost,
@@ -90,8 +91,17 @@ export function Composer({ open, onClose, onCreated, initialType = 'note', initi
   }, [card])
 
   const selectedClaim = claimOptions.find((o) => o.key === claimKey) ?? null
+
+  const claimGain = useMemo(() => {
+    if (!card || !selectedClaim || selectedClaim.level >= TAG_LEVEL_MAX) return 0
+    const before = syncTagMeta(card.tagGroups, card.tagMeta)
+    const after = {
+      ...before,
+      [selectedClaim.key]: verifiedTagLevel(selectedClaim.level + 1, 'preview'),
+    }
+    return tagValueGain(before, after)
+  }, [card, selectedClaim])
   const isService = type === 'service_offer' || type === 'service_request'
-  const levelName = (n: number) => m.profile.tagItemLevels[n as TagItemLevel]
   const anyUploading = uploads.some((u) => !u.url)
 
   if (!open) return null
@@ -216,8 +226,8 @@ export function Composer({ open, onClose, onCreated, initialType = 'note', initi
                   <option value="">{c.claimPick}</option>
                   {claimOptions.map((o) => (
                     <option key={o.key} value={o.key} disabled={o.level >= TAG_LEVEL_MAX}>
-                      {m.tagCategories[o.category]} · {o.tag} ·{' '}
-                      {o.level >= TAG_LEVEL_MAX ? c.claimMax : c.claimFromTo(levelName(o.level), levelName(o.level + 1))}
+                      {m.tagCategories[o.category]} · {o.tag}
+                      {o.level >= TAG_LEVEL_MAX ? ` · ${c.claimMax}` : ''}
                     </option>
                   ))}
                 </select>
@@ -225,7 +235,12 @@ export function Composer({ open, onClose, onCreated, initialType = 'note', initi
                 <span className="s-field__hint">{c.claimNoTags}</span>
               )}
               {selectedClaim && selectedClaim.level < TAG_LEVEL_MAX ? (
-                <span className="s-field__hint">{c.claimRule()}</span>
+                <span className="s-field__hint claim-tip">
+                  <TagLevelMark level={selectedClaim.level as TagItemLevel} />
+                  <ArrowRight size={12} strokeWidth={1.75} aria-hidden />
+                  <TagLevelMark level={(selectedClaim.level + 1) as TagItemLevel} />
+                  {claimGain > 0 ? <span>{c.claimGain(claimGain)}</span> : null}
+                </span>
               ) : null}
             </label>
           ) : null}

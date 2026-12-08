@@ -8,7 +8,7 @@ import { getUserCard, type UserCardDoc } from '@server/profile/cardRepository'
 import { DAY, HOUR, rateLimit } from '@server/rateLimit'
 import { filterOwnedUploadUrls } from '@server/uploads/store'
 import { TAG_CATEGORIES, cleanCustomTag, type TagCategory } from '@/data/presetTags'
-import { syncTagMeta, verifiedTagLevel } from '@/lib/tagMeta'
+import { syncTagMeta, tagValueGain, verifiedTagLevel } from '@/lib/tagMeta'
 import { TAG_LEVEL_MAX, tagMetaKey, type TagItemLevel } from '@/types/tagMeta'
 import {
   CLAIM_TTL_DAYS,
@@ -195,16 +195,22 @@ export async function createPost(
     doc.service = cleanService(type, input.service)
   }
 
-  await posts.insertOne(doc)
-
+  let upgradedMeta: ReturnType<typeof syncTagMeta> | null = null
   if (doc.tagClaim) {
     const { category, tag, toLevel } = doc.tagClaim
     const meta = syncTagMeta(card.tagGroups, card.tagMeta)
     const key = tagMetaKey(category, tag)
     if ((meta[key]?.level ?? 1) < toLevel) {
-      meta[key] = verifiedTagLevel(toLevel, doc.id)
-      await cards.updateOne({ userId: authorId }, { $set: { tagMeta: meta, updatedAt: now } })
+      upgradedMeta = { ...meta, [key]: verifiedTagLevel(toLevel, doc.id) }
+      const gain = tagValueGain(meta, upgradedMeta)
+      if (gain > 0) doc.tagClaim.valueGain = gain
     }
+  }
+
+  await posts.insertOne(doc)
+
+  if (upgradedMeta) {
+    await cards.updateOne({ userId: authorId }, { $set: { tagMeta: upgradedMeta, updatedAt: now } })
   }
 
   const [hydrated] = await hydratePosts([doc], authorId)

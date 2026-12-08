@@ -2,10 +2,11 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { Heart, Link2, MessageCircle, MoreHorizontal } from 'lucide-react'
+import { ArrowRight, Heart, Link2, MessageCircle, MoreHorizontal } from 'lucide-react'
 import { deletePost, endorsePost, setPostLiked, setServiceStatus } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
+import { TagLevelMark } from '@/components/TagLevelMark'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { openDmWith } from '@/lib/dmDeepLink'
@@ -104,7 +105,6 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
   const authorHref = `/u/${post.author.id}`
   const canFold = post.body.length > FOLD_AT
   const cardUrls = new Set((post.linkCards ?? []).map((c) => c.url))
-  const levelName = (n: number) => m.profile.tagItemLevels[n as 1 | 2 | 3 | 4]
 
   const requireLogin = () => {
     if (user) return true
@@ -234,7 +234,13 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
       {claim ? (
         <div className="claim-box">
           <div className="claim-box__head">
-            <span>{s.post.claimUpgrade(claim.tag, levelName(claim.fromLevel), levelName(claim.toLevel))}</span>
+            <span className="claim-box__levels">
+              <span className="claim-box__tag">{claim.tag}</span>
+              <TagLevelMark level={claim.fromLevel} />
+              <ArrowRight size={12} strokeWidth={1.75} aria-hidden />
+              <TagLevelMark level={claim.toLevel} />
+              {claim.valueGain ? <span className="claim-box__gain">{s.post.claimGain(claim.valueGain)}</span> : null}
+            </span>
             <span className={`claim-box__status claim-box__status--${claim.status}`}>
               {s.post.claimStatus[claim.status]}
             </span>

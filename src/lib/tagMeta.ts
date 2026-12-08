@@ -47,6 +47,13 @@ export function computeTagScoreFromMeta(meta: UserTagMeta): number {
 }
 
 /** 人脉质量加成：高等级 + 认证标签拉动人脉分 */
+/** 升级标签带来的「人脉价值」增量（与个人价值模型同源，去掉随机项） */
+export function tagValueGain(before: UserTagMeta, after: UserTagMeta): number {
+  const value = (meta: UserTagMeta) =>
+    Math.min(100, 52 + networkBoostFromTagMeta(meta)) * 14 + computeTagScoreFromMeta(meta) * 11
+  return Math.max(0, Math.round(value(after) - value(before)))
+}
+
 export function networkBoostFromTagMeta(meta: UserTagMeta): number {
   const items = Object.values(meta)
   if (!items.length) return 0
