@@ -18,9 +18,11 @@ import {
 
 type HubTabPageProps = {
   tab: HubTab
+  /** 直接进入编辑态（编辑资料独立页） */
+  edit?: boolean
 }
 
-function HubTabPageInner({ tab }: HubTabPageProps) {
+function HubTabPageInner({ tab, edit = false }: HubTabPageProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { user, loading: authLoading } = useAuth()
@@ -32,7 +34,7 @@ function HubTabPageInner({ tab }: HubTabPageProps) {
   const queryTab = searchParams.get('tab') as HubTab | null
   const resolvedTab = tab === 'card' && queryTab === 'settings' ? 'settings' : tab
   const peer = resolvedTab === 'messages' ? searchParams.get('peer')?.trim() || null : null
-  const initialEditing = searchParams.get('edit') === '1'
+  const initialEditing = edit || searchParams.get('edit') === '1'
 
   const refreshHome = useCallback(() => {
     setPeopleLoading(true)

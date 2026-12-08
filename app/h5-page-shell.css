@@ -387,3 +387,20 @@
     background: var(--bg);
   }
 }
+
+
+@media (max-width: 640px) {
+  /* 编辑资料独立页：不在底栏外壳里，自行撑满视口 */
+  .me-edit-page {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .me-edit-page .eh-hub-page {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+  }
+}

@@ -129,7 +129,7 @@ export function MeAppHome({
 
       <section className="me-app-home__group" aria-label={m.account.card}>
         <MeRow
-          href="/me?edit=1"
+          href="/me/edit"
           icon={<CreditCard size={22} strokeWidth={1.5} />}
           label={m.profile.edit}
         />

@@ -6,6 +6,7 @@ import { MoreHorizontal, Plus } from 'lucide-react'
 import { fetchFeed, fetchProfile, followUser, removeFriend, setBlocked } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { track } from '@/lib/analytics'
+import { openDmWith } from '@/lib/dmDeepLink'
 import { ECoinDisplay } from '@/components/ECoinDisplay'
 import { ECoinMark } from '@/components/ECoinMark'
 import { UserCardTagGroups } from '@/components/UserCardTagGroups'
@@ -14,7 +15,6 @@ import { useAuth } from '@/context/AuthContext'
 import { useNetworkPurchase } from '@/hooks/useNetworkPurchase'
 import { useLocale } from '@/context/LocaleContext'
 import { defaultTagGroups, TAG_CATEGORIES } from '@/data/presetTags'
-import { hubHref, openDmWith } from '@/lib/dmDeepLink'
 import { formatDate } from '@/lib/socialFormat'
 import { syncTagMeta } from '@/lib/tagMeta'
 import { regionFromPerson } from '@/lib/userRegion'
@@ -168,7 +168,7 @@ export function ProfilePage({ userId }: { userId: string }) {
           <AvatarImage src={person.image} alt={person.name} className="profile-page__avatar" />
           <div className="profile-page__actions">
             {v.isSelf ? (
-              <a className="s-btn s-btn--ghost" href={hubHref('card', { edit: true })}>
+              <a className="s-btn s-btn--ghost" href="/me/edit">
                 {s.profile.edit}
               </a>
             ) : v.blockedByMe ? (

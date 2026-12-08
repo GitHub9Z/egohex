@@ -338,6 +338,7 @@ export function UserProfileHub({
           return
         }
         setEditing(false)
+        if (isPage) router.push('/me')
       })
       .catch((e) => {
         setSetupError(e instanceof Error ? e.message : m.profile.saveFailed)
@@ -352,6 +353,8 @@ export function UserProfileHub({
     handleClose,
     m.profile.setupIncomplete,
     m.profile.saveFailed,
+    isPage,
+    router,
   ])
 
   const handleInvite = useCallback(async () => {
@@ -400,7 +403,14 @@ export function UserProfileHub({
                     h5Stack && tab !== 'settings' && !editing ? null : (
                       <BackButton
                         onClick={
-                          editing ? cancelEditing : tab === 'settings' ? () => router.push('/me') : handleClose
+                          editing
+                            ? () => {
+                                cancelEditing()
+                                router.push('/me')
+                              }
+                            : tab === 'settings'
+                              ? () => router.push('/me')
+                              : handleClose
                         }
                         label={m.nav.back}
                         className="profile-hub__back"
