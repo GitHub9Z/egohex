@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { draftAiMessage, generateAiPersonaReply } from '@server/messages/aiDmReply'
-import { getAgentConfig, isAgentPaused, pauseAgentForPeer } from '@server/agent/config'
-import { cozeReply } from '@server/agent/coze'
+import { isAgentPaused, pauseAgentForPeer } from '@server/agent/config'
+import { getGrant } from '@server/feishu/oauth'
+import { generateFeishuAgentReply } from '@server/agent/reply'
 import {
   getThreadPeer,
   insertDirectMessage,
@@ -68,22 +69,13 @@ export async function POST(req: Request, ctx: RouteContext) {
 
     let agentReply = null as Awaited<ReturnType<typeof insertDirectMessage>> | null
     if (!peerCard?.isAiPersona && !isNewRequest && !message.ai) {
-      const [recipientAgent, senderAgent] = await Promise.all([
-        getAgentConfig(peerId),
-        getAgentConfig(user.id),
+      const [recipientGrant, senderGrant] = await Promise.all([
+        getGrant(peerId),
+        getGrant(user.id),
       ])
       // 双方都开 Agent 时不互相触发，避免机器人对刷
-      if (recipientAgent?.enabled && !senderAgent?.enabled && !(await isAgentPaused(peerId, user.id))) {
-        const history = await listThreadMessages(peerId, user.id, 10)
-        const text = await cozeReply({
-          botId: recipientAgent.botId,
-          apiKey: recipientAgent.apiKey,
-          userId: user.id,
-          messages: history.map((m) => ({
-            role: m.senderId === peerId ? ('assistant' as const) : ('user' as const),
-            content: m.body,
-          })),
-        })
+      if (recipientGrant && !senderGrant && !(await isAgentPaused(peerId, user.id))) {
+        const text = await generateFeishuAgentReply(peerId, user.id, message.body)
         if (text) {
           const low = user.id < peerId ? user.id : peerId
           const high = user.id < peerId ? peerId : user.id
