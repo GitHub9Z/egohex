@@ -11,7 +11,6 @@ import { TAG_CATEGORIES, cleanCustomTag, type TagCategory } from '@/data/presetT
 import { syncTagMeta, verifiedTagLevel } from '@/lib/tagMeta'
 import { TAG_LEVEL_MAX, tagMetaKey, type TagItemLevel } from '@/types/tagMeta'
 import {
-  CLAIM_COOLDOWN_DAYS,
   CLAIM_TTL_DAYS,
   POST_TYPES,
   requiredEndorsementsFor,
@@ -141,7 +140,7 @@ export async function createPost(
   const card = await getUserCard(authorId)
   if (!card) fail(400, '请先完善名片再发布')
 
-  const { posts } = await collections()
+  const { posts, cards } = await collections()
   const body = String(input.body ?? '').trim().slice(0, 5000)
   const title = String(input.title ?? '').trim().slice(0, 80)
   const images = await filterOwnedUploadUrls(
@@ -186,26 +185,8 @@ export async function createPost(
     if (fromLevel >= TAG_LEVEL_MAX) fail(400, '这个标签已经是最高等级')
     const toLevel = (fromLevel + 1) as TagItemLevel
 
-    const recent = await posts.findOne(
-      {
-        authorId,
-        type: 'tag_verify',
-        deletedAt: { $exists: false },
-        'tagClaim.category': category,
-        'tagClaim.tag': tag,
-      },
-      { sort: { createdAt: -1 } },
-    )
-    if (recent?.tagClaim?.status === 'pending' && !claimExpired(recent)) {
-      fail(409, '这个标签已有一条认证申请在进行中')
-    }
-    if (recent?.tagClaim && recent.tagClaim.status !== 'approved') {
-      const expiredAt = Date.parse(recent.createdAt) + CLAIM_TTL_MS
-      if (Date.now() < expiredAt + CLAIM_COOLDOWN_DAYS * DAY) {
-        fail(429, `上次申请失效后需等待 ${CLAIM_COOLDOWN_DAYS} 天才能再次申请`)
-      }
-    }
-    doc.tagClaim = { category, tag, fromLevel, toLevel, status: 'pending', endorsementCount: 0 }
+    // 自觉认证：发布即生效，不做人工审核，也不要求好友背书
+    doc.tagClaim = { category, tag, fromLevel, toLevel, status: 'approved', endorsementCount: 0 }
     doc.tags = [{ category, tag }]
   }
 
@@ -215,6 +196,17 @@ export async function createPost(
   }
 
   await posts.insertOne(doc)
+
+  if (doc.tagClaim) {
+    const { category, tag, toLevel } = doc.tagClaim
+    const meta = syncTagMeta(card.tagGroups, card.tagMeta)
+    const key = tagMetaKey(category, tag)
+    if ((meta[key]?.level ?? 1) < toLevel) {
+      meta[key] = verifiedTagLevel(toLevel, doc.id)
+      await cards.updateOne({ userId: authorId }, { $set: { tagMeta: meta, updatedAt: now } })
+    }
+  }
+
   const [hydrated] = await hydratePosts([doc], authorId)
   return hydrated!
 }

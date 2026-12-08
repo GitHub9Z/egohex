@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import Link from 'next/link'
-import { BadgeCheck } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
 import { TAG_CATEGORIES, type TagCategory, type UserTagGroups } from '@/data/presetTags'
 import {
@@ -10,6 +9,7 @@ import {
   type TagItemLevel,
   type UserTagMeta,
 } from '@/types/tagMeta'
+import { EgohexLogo } from '@/components/EgohexLogo'
 import { TagCategoryIcon } from '@/components/TagCategoryIcon'
 import './UserCardTagGroups.css'
 
@@ -25,6 +25,14 @@ type UserCardTagGroupsProps = {
 }
 
 type TagEntry = { category: TagCategory; tag: string }
+
+/** 等级用 logo 颜色区分：越深越高，最高一级用金色 */
+const TAG_LEVEL_COLORS: Record<TagItemLevel, string> = {
+  1: '#9BC9B4',
+  2: '#5FA68E',
+  3: '#2C765C',
+  4: '#C09A3E',
+}
 
 export function UserCardTagGroups({
   groups,
@@ -98,10 +106,9 @@ function TagPill({
     <span
       className={`user-card-tags__level user-card-tags__level--${level}${verified ? ' is-verified' : ''}`}
       title={`${levelName} · ${sourceLabel}`}
+      aria-label={`${levelName} · ${sourceLabel}`}
     >
-      {verified ? <BadgeCheck size={11} strokeWidth={2.5} aria-hidden /> : null}
-      {levelName}
-      {showSource && !verified && level > 1 ? ` · ${m.social.extras.selfRated}` : ''}
+      <EgohexLogo size={12} mono={TAG_LEVEL_COLORS[level]} title={levelName} />
     </span>
   ) : null
 

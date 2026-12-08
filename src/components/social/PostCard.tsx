@@ -184,7 +184,7 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
   }
 
   const claim = post.tagClaim
-  const required = post.requiredEndorsements ?? 1
+  const required = Math.max(1, post.requiredEndorsements ?? 1)
   const progress = claim ? Math.min(100, Math.round((claim.endorsementCount / required) * 100)) : 0
 
   return (
@@ -243,36 +243,40 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
               {s.post.claimStatus[claim.status]}
             </span>
           </div>
-          <div className="claim-box__bar" aria-hidden>
-            <span style={{ width: `${claim.status === 'approved' ? 100 : progress}%` }} />
-          </div>
-          <div className="claim-box__foot">
-            <span>{s.post.claimProgress(Math.min(claim.endorsementCount, required), required)}</span>
-            {post.endorsers?.length ? (
-              <span className="claim-box__endorsers">
-                {post.endorsers.map((a) => (
-                  <img key={a.id} src={a.image} alt={a.name} title={a.name} />
-                ))}
-              </span>
-            ) : null}
-            {claim.status === 'pending' && !post.viewer.isAuthor ? (
-              <span className="claim-box__cta">
-                {post.viewer.endorsed ? (
-                  <span>{s.post.endorsed}</span>
-                ) : (
-                  <button
-                    type="button"
-                    className="s-btn s-btn--sm s-btn--dark"
-                    disabled={busy || !post.viewer.canEndorse}
-                    title={post.viewer.canEndorse ? undefined : s.post.endorseHint}
-                    onClick={() => void endorse()}
-                  >
-                    {s.post.endorse}
-                  </button>
-                )}
-              </span>
-            ) : null}
-          </div>
+          {claim.status === 'approved' ? null : (
+            <>
+            <div className="claim-box__bar" aria-hidden>
+              <span style={{ width: `${progress}%` }} />
+            </div>
+            <div className="claim-box__foot">
+              <span>{s.post.claimProgress(Math.min(claim.endorsementCount, required), required)}</span>
+              {post.endorsers?.length ? (
+                <span className="claim-box__endorsers">
+                  {post.endorsers.map((a) => (
+                    <img key={a.id} src={a.image} alt={a.name} title={a.name} />
+                  ))}
+                </span>
+              ) : null}
+              {claim.status === 'pending' && !post.viewer.isAuthor ? (
+                <span className="claim-box__cta">
+                  {post.viewer.endorsed ? (
+                    <span>{s.post.endorsed}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="s-btn s-btn--sm s-btn--dark"
+                      disabled={busy || !post.viewer.canEndorse}
+                      title={post.viewer.canEndorse ? undefined : s.post.endorseHint}
+                      onClick={() => void endorse()}
+                    >
+                      {s.post.endorse}
+                    </button>
+                  )}
+                </span>
+              ) : null}
+            </div>
+            </>
+          )}
         </div>
       ) : null}
 

@@ -57,7 +57,7 @@ export const socialEn: SocialMessages = {
     claimPick: 'Pick a tag from your card',
     claimNoTags: 'Your card has no tags yet — add some first.',
     claimFromTo: (from: string, to: string) => `${from} → ${to}`,
-    claimRule: (n: number) => `Needs ${n} direct friend endorsement(s) within 30 days to level up.`,
+    claimRule: () => 'Self-certified: your level updates immediately on publish — no review or endorsements.',
     claimMax: 'Already at the top level',
     priceMin: 'From',
     priceMax: 'To',

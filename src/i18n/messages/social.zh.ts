@@ -60,7 +60,7 @@ export const socialZh = {
     claimPick: '选择名片上的标签',
     claimNoTags: '名片上还没有标签，先去编辑名片添加。',
     claimFromTo: (from: string, to: string) => `${from} → ${to}`,
-    claimRule: (n: number) => `发布后需要 ${n} 位直接好友背书才能升级，30 天内有效。`,
+    claimRule: () => '自觉认证：发布后立即升级，无需审核，也无需好友背书。',
     claimMax: '已是最高等级',
     priceMin: '最低价',
     priceMax: '最高价',

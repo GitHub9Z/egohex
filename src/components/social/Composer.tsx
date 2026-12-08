@@ -12,7 +12,6 @@ import { loadUserCardAsync } from '@/lib/userCard'
 import { TAG_LEVEL_MAX, tagMetaKey, type TagItemLevel } from '@/types/tagMeta'
 import {
   POST_TYPES,
-  requiredEndorsementsFor,
   type ClientPost,
   type PostTagRef,
   type PostType,
@@ -226,7 +225,7 @@ export function Composer({ open, onClose, onCreated, initialType = 'note', initi
                 <span className="s-field__hint">{c.claimNoTags}</span>
               )}
               {selectedClaim && selectedClaim.level < TAG_LEVEL_MAX ? (
-                <span className="s-field__hint">{c.claimRule(requiredEndorsementsFor(selectedClaim.level + 1))}</span>
+                <span className="s-field__hint">{c.claimRule()}</span>
               ) : null}
             </label>
           ) : null}
