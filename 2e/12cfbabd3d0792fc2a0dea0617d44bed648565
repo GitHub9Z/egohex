@@ -1,0 +1,23 @@
+app/api/admin/overview/route.ts
+  s_d8fcfc25bc7776::t_678d8c759411be 2,4-5,10-12,23
+server/admin/auth.ts
+  s_d8fcfc25bc7776::t_cdd67108a1a527 1-12,14,18-24,29,37
+.env.example
+  s_d8fcfc25bc7776::t_678d8c759411be 44-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "2e12cfbabd3d0792fc2a0dea0617d44bed648565",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
