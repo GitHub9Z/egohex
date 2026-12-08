@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronRight, MessageSquare, UserMinus } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { BackButton } from '@/components/BackButton'
 import { H5StackBack } from '@/components/H5StackBack'
 import Link from 'next/link'
@@ -35,7 +35,7 @@ import { flattenTagGroups } from '@/data/presetTags'
 import { syncTagMeta } from '@/lib/tagMeta'
 import { regionFilled } from '@/lib/userRegion'
 import { defaultAvatarForUser } from '@/lib/userCard'
-import { removeFriend } from '@/api/social'
+import { pinyin } from 'pinyin-pro'
 import { ECoinDisplay } from '@/components/ECoinDisplay'
 import { ECoinMark } from '@/components/ECoinMark'
 import { fetchVibeConfig } from '@/lib/vibeClient'
@@ -157,13 +157,11 @@ export function UserProfileHub({
   networkBootstrapping = false,
   initialDmPeerId = null,
   onDmPeerConsumed,
-  onOpenDm,
   profileSetupRequired = false,
   onProfileSetupComplete,
   initialEditing = false,
   onClose,
   onSelectPerson,
-  onNetworkChanged,
 }: UserProfileHubProps) {
   const router = useRouter()
   const { user, updateProfile } = useAuth()
@@ -231,15 +229,6 @@ export function UserProfileHub({
     onDmPeerConsumed?.()
   }, [isPage, open, initialDmPeerId, onDmPeerConsumed])
 
-  const startDm = useCallback(
-    (peerId: string) => {
-      setTab('messages')
-      setActiveDmPeerId(peerId)
-      onOpenDm?.(peerId)
-    },
-    [onOpenDm],
-  )
-
   useEffect(() => {
     if (!user || settingsOnly || (!isPage && !open)) return
     let active = true
@@ -263,6 +252,23 @@ export function UserProfileHub({
     [user, networkPeople, locale],
   )
 
+  const networkGroups = useMemo(() => {
+    const groups = new Map<string, (typeof network)[number][]>()
+    for (const link of network) {
+      const initial = pinyin(link.name, { pattern: 'first', toneType: 'none', type: 'array' })[0] ?? ''
+      const letter = /^[a-z]$/i.test(initial) ? initial.toUpperCase() : '#'
+      const list = groups.get(letter) ?? []
+      list.push(link)
+      groups.set(letter, list)
+    }
+    return [...groups.keys()]
+      .sort((a, b) => (a === '#' ? 1 : b === '#' ? -1 : a.localeCompare(b)))
+      .map((letter) => ({
+        letter,
+        items: (groups.get(letter) ?? []).sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN')),
+      }))
+  }, [network])
+
   const tagLevelName = view ? m.value.tagLevels[view.value.tagLevel] : ''
 
   // 升级标签必须发认证博客、由好友背书；这里只负责跳到发布页并预选标签
@@ -270,19 +276,6 @@ export function UserProfileHub({
     const q = new URLSearchParams({ compose: 'tag_verify', cat: category, tag })
     window.location.assign(`/feed?${q}`)
   }, [])
-
-  const handleRemoveFriend = useCallback(
-    async (personId: string, name: string) => {
-      if (!window.confirm(m.social.profile.removeFriendConfirm(name))) return
-      try {
-        await removeFriend(personId)
-        onNetworkChanged?.()
-      } catch (e) {
-        window.alert(e instanceof Error ? e.message : m.social.common.loadFailed)
-      }
-    },
-    [m.social.profile, m.social.common.loadFailed, onNetworkChanged],
-  )
 
   const handleGuideComplete = useCallback(
     (guide: ProfileGuideDraft) => {
@@ -391,17 +384,20 @@ export function UserProfileHub({
               />
             ) : (
               <>
+                {isPage && h5Stack && tab === 'messages' && activeDmPeerId ? null : (
                 <header
                   className={`profile-hub__head${
                     h5Stack && !profileSetupRequired && !isPage ? ' profile-hub__head--h5' : ''
                   }${isPage && h5Stack ? ' profile-hub__head--route' : ''}`}
                 >
                   {isPage ? (
-                    <BackButton
-                      onClick={tab === 'settings' ? () => router.push('/me') : handleClose}
-                      label={m.nav.back}
-                      className="profile-hub__back"
-                    />
+                    h5Stack && tab !== 'settings' ? null : (
+                      <BackButton
+                        onClick={tab === 'settings' ? () => router.push('/me') : handleClose}
+                        label={m.nav.back}
+                        className="profile-hub__back"
+                      />
+                    )
                   ) : h5Stack && !profileSetupRequired ? (
                     <H5StackBack onClick={handleClose} label={m.nav.back} />
                   ) : null}
@@ -417,6 +413,7 @@ export function UserProfileHub({
                     </button>
                   ) : null}
                 </header>
+                )}
 
                 {profileSetupRequired ? (
                   <p className="profile-hub__onboarding-hint">{m.profile.onboardingHint}</p>
@@ -797,84 +794,87 @@ export function UserProfileHub({
                         </button>
                           </EmptyState>
                     ) : (
-                      <ul className="profile-hub__network">
-                        {network.map((link) => (
-                          <li key={link.personId}>
-                            <article className="profile-hub__network-card">
-                              <button
-                                type="button"
-                                className="profile-hub__network-card-main"
-                                onClick={() => {
-                                  onSelectPerson(link.personId)
-                                  onClose()
-                                }}
-                              >
-                                <AvatarImage
-                                  src={link.image}
-                                  alt=""
-                                  className="profile-hub__network-card-avatar"
-                                />
-                                <span className="profile-hub__network-card-copy">
-                                  <span className="profile-hub__network-card-head">
-                                    <span className="profile-hub__network-card-name">{link.name}</span>
-                                    <span
-                                      className={`profile-hub__network-chip${
-                                        link.degree === 1 ? ' profile-hub__network-chip--direct' : ''
-                                      }`}
+                      <div className="profile-hub__network-shell">
+                        <div className="profile-hub__network-groups">
+                          {networkGroups.map((group) => (
+                            <section
+                              key={group.letter}
+                              id={`network-letter-${group.letter}`}
+                              className="profile-hub__network-group"
+                            >
+                              <h3 className="profile-hub__network-letter" aria-hidden>
+                                {group.letter}
+                              </h3>
+                              <ul className="profile-hub__network">
+                                {group.items.map((link) => (
+                                  <li key={link.personId}>
+                                    <button
+                                      type="button"
+                                      className="profile-hub__network-card-main"
+                                      onClick={() => onSelectPerson(link.personId)}
                                     >
-                                      {m.profile.degree(link.degree)}
-                                    </span>
-                                  </span>
-                                  {link.role ? (
-                                    <span className="profile-hub__network-card-role">{link.role}</span>
-                                  ) : null}
-                                </span>
-                                <span className="profile-hub__network-card-aside">
-                                  {link.valueHint != null ? (
-                                    <span className="profile-hub__network-card-value">
-                                      <ECoinMark variant="inline" />
-                                      <ECoinDisplay
-                                        value={link.valueHint}
-                                        variant="inline"
-                                        locale={locale}
+                                      <AvatarImage
+                                        src={link.image}
+                                        alt=""
+                                        className="profile-hub__network-card-avatar"
                                       />
-                                    </span>
-                                  ) : null}
-                                  {link.degree !== 1 ? (
-                                    <ChevronRight
-                                      size={16}
-                                      strokeWidth={2}
-                                      className="profile-hub__network-card-chevron"
-                                      aria-hidden
-                                    />
-                                  ) : null}
-                                </span>
-                              </button>
-                              {link.degree === 1 ? (
-                                <>
-                                  <button
-                                    type="button"
-                                    className="profile-hub__network-card-dm"
-                                    onClick={() => startDm(link.personId)}
-                                    aria-label={m.messages.networkDm}
-                                  >
-                                    <MessageSquare size={16} strokeWidth={2} aria-hidden />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="profile-hub__network-card-dm"
-                                    onClick={() => void handleRemoveFriend(link.personId, link.name)}
-                                    aria-label={m.social.profile.removeFriend}
-                                    title={m.social.profile.removeFriend}
-                                  >
-                                    <UserMinus size={16} strokeWidth={2} aria-hidden />
-                                  </button>
-                                </>
-                              ) : null}
-                            </article>
-                          </li>
-                        ))}
-                      </ul>
+                                      <span className="profile-hub__network-card-copy">
+                                        <span className="profile-hub__network-card-head">
+                                          <span className="profile-hub__network-card-name">{link.name}</span>
+                                          <span
+                                            className={`profile-hub__network-chip${
+                                              link.degree === 1 ? ' profile-hub__network-chip--direct' : ''
+                                            }`}
+                                          >
+                                            {m.profile.degree(link.degree)}
+                                          </span>
+                                        </span>
+                                        {link.role ? (
+                                          <span className="profile-hub__network-card-role">{link.role}</span>
+                                        ) : null}
+                                      </span>
+                                      <span className="profile-hub__network-card-aside">
+                                        {link.valueHint != null ? (
+                                          <span className="profile-hub__network-card-value">
+                                            <ECoinMark variant="inline" />
+                                            <ECoinDisplay
+                                              value={link.valueHint}
+                                              variant="inline"
+                                              locale={locale}
+                                            />
+                                          </span>
+                                        ) : null}
+                                        <ChevronRight
+                                          size={16}
+                                          strokeWidth={2}
+                                          className="profile-hub__network-card-chevron"
+                                          aria-hidden
+                                        />
+                                      </span>
+                                    </button>
+                                  </li>
+                                ))}
+                              </ul>
+                            </section>
+                          ))}
+                        </div>
+                        <nav className="profile-hub__network-index" aria-label={m.profile.networkIndex}>
+                          {networkGroups.map((group) => (
+                            <button
+                              key={group.letter}
+                              type="button"
+                              className="profile-hub__network-index__item"
+                              onClick={() =>
+                                document
+                                  .getElementById(`network-letter-${group.letter}`)
+                                  ?.scrollIntoView({ block: 'start' })
+                              }
+                            >
+                              {group.letter}
+                            </button>
+                          ))}
+                        </nav>
+                      </div>
                     )}
                   </motion.div>
                 ) : null}

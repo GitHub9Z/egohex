@@ -161,6 +161,7 @@ export const enMessages = {
     shareCopied: 'Card text and link copied',
     shareFailed: 'Could not copy—please copy manually',
     networkHint: '',
+    networkIndex: 'Jump by letter',
     networkEmptyTitle: 'No connections yet',
     networkEmpty: 'Invite friends—real ties show up here (the home sphere is display-only).',
     networkEmptyCta: 'Invite a friend',

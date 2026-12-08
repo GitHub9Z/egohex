@@ -201,3 +201,40 @@
     padding-right: var(--eh-pad-inline-end);
   }
 }
+@media (max-width: 640px) {
+  /* 私信根页：让列表在视口内滚动，而不是撑高整页 */
+  .eh-hub-page .profile-hub--messaging {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .eh-hub-page .profile-hub--messaging .profile-hub__panel--dm {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .eh-hub-page .profile-hub--messaging .dm-shell {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .eh-hub-page .profile-hub--messaging .dm-inbox {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .eh-hub-page .profile-hub--messaging .dm-inbox__list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .eh-hub-page .profile-hub__panel--network {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+}

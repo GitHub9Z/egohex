@@ -799,3 +799,64 @@
   border-radius: 50%;
   object-fit: cover;
 }
+
+/* 人脉：首字母分组 + 右侧快速跳转 */
+.profile-hub__network-shell {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.profile-hub__network-groups {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-hub__network-letter {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -0.2rem;
+  padding: 0.18rem 0.2rem;
+  font-size: var(--eh-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  background: var(--bg);
+}
+
+.profile-hub__network-group .profile-hub__network {
+  padding-right: 0.1rem;
+}
+
+.profile-hub__network-card-main {
+  width: 100%;
+}
+
+.profile-hub__network-index {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 0.1rem 0;
+  gap: 1px;
+}
+
+.profile-hub__network-index__item {
+  padding: 0 0.28rem;
+  border: none;
+  border-radius: 0.25rem;
+  font-size: 0.6rem;
+  line-height: 1.25;
+  color: var(--text-muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.profile-hub__network-index__item:active {
+  color: var(--eh-brand);
+  background: rgba(31, 92, 69, 0.1);
+}

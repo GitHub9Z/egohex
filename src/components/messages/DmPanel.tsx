@@ -318,9 +318,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
   return (
     <div className={`dm-shell${activePeerId ? ' dm-shell--detail' : ''}`}>
       <aside className="dm-inbox" aria-label={dm.inboxAria}>
-        <div className="dm-inbox__head">
-          <p className="dm-inbox__title">{dm.inboxTitle}</p>
-        </div>
+
         {error && !activePeerId ? (
           <p className="dm-panel__error" role="alert">
             {error}

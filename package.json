@@ -30,6 +30,7 @@
     "lucide-react": "^1.77.0",
     "mongodb": "^7.9.1",
     "next": "^15.5.4",
+    "pinyin-pro": "^3.29.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "shadcn": "^4.23.0",

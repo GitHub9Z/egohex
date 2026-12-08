@@ -103,7 +103,7 @@ function HubTabPageInner({ tab }: HubTabPageProps) {
       }}
       onClose={() => router.push('/feed')}
       onNetworkChanged={refreshHome}
-      onSelectPerson={(personId) => router.push(`/p/${personId}`)}
+      onSelectPerson={(personId) => router.push(`/u/${personId}`)}
       onOpenDm={(peerId) => router.push(hubPath('messages', { peer: peerId }))}
     />
   )
