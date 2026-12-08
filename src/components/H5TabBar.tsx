@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { AlignLeft, MessageCircle, UserRound, Users } from 'lucide-react'
+import { House, MessageCircle, UserRound, Users } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import { useH5Stack } from '@/hooks/useH5Stack'
@@ -27,7 +27,7 @@ export function H5TabBar() {
     <nav className="h5-tab-bar" aria-label={tabs.aria}>
       <Link href="/feed" prefetch className={`h5-tab-bar__item${feedActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
-          <AlignLeft size={22} strokeWidth={1.5} />
+          <House size={22} strokeWidth={1.5} />
         </span>
         <span className="h5-tab-bar__label">{tabs.feed}</span>
       </Link>
