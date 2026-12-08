@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server'
-import { adminTokenConfigured, adminUnauthorized, verifyAdminRequest } from '@server/admin/auth'
+import { adminUnauthorized, verifyAdminRequest } from '@server/admin/auth'
 import { fetchAdminOverview } from '@server/admin/overview'
+import { clientIp } from '@server/http'
+import { MINUTE, rateLimit } from '@server/rateLimit'
 
 export const runtime = 'nodejs'
 
 export async function GET(req: Request) {
-  if (!adminTokenConfigured()) {
-    return NextResponse.json({ error: '服务端未配置 ADMIN_OPS_TOKEN' }, { status: 503 })
+  // 默认口令较弱，按 IP 限流把暴力尝试压到每分钟几次
+  if (!(await rateLimit(`admin-overview:${clientIp(req)}`, 10, MINUTE))) {
+    return NextResponse.json({ error: '尝试过于频繁，请稍后再试' }, { status: 429 })
   }
   if (!verifyAdminRequest(req)) return adminUnauthorized()
 
