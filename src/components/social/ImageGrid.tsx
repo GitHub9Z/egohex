@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { ImageLightbox } from './ImageLightbox'
 
 export function ImageGrid({ images }: { images: string[] }) {
   const [open, setOpen] = useState<string | null>(null)
@@ -15,11 +16,7 @@ export function ImageGrid({ images }: { images: string[] }) {
           </button>
         ))}
       </div>
-      {open ? (
-        <div className="lightbox" role="dialog" aria-modal="true" onClick={() => setOpen(null)}>
-          <img src={open} alt="" />
-        </div>
-      ) : null}
+      {open ? <ImageLightbox src={open} onClose={() => setOpen(null)} /> : null}
     </>
   )
 }

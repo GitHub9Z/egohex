@@ -53,21 +53,6 @@
   transition: color 0.15s ease;
 }
 
-.h5-tab-bar__mark {
-  position: absolute;
-  left: 50%;
-  bottom: -0.1rem;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--eh-brand);
-  opacity: 0;
-  transform: translateX(-50%) scale(0.6);
-  transition:
-    opacity 0.15s ease,
-    transform 0.15s ease;
-}
-
 .h5-tab-bar__label {
   max-width: 3.25rem;
   font-size: 0.66rem;
@@ -83,12 +68,7 @@
   color: var(--text-primary);
 }
 
-.h5-tab-bar__item.is-active .h5-tab-bar__mark {
-  opacity: 1;
-  transform: translateX(-50%) scale(1);
-}
-
-.h5-tab-bar__item.is-active .h5-tab-bar__label {
+.h5-tab-bar__item.is-active .h5-tab-bar__item.is-active .h5-tab-bar__label {
   color: var(--text-primary);
   opacity: 1;
   font-weight: 500;

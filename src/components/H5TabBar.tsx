@@ -27,14 +27,12 @@ export function H5TabBar() {
       <Link href="/feed" prefetch className={`h5-tab-bar__item${feedActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
           <Newspaper size={22} strokeWidth={1.5} />
-          <span className="h5-tab-bar__mark" />
         </span>
         <span className="h5-tab-bar__label">{tabs.feed}</span>
       </Link>
       <Link href="/network" prefetch className={`h5-tab-bar__item${networkActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
           <Users size={22} strokeWidth={1.5} />
-          <span className="h5-tab-bar__mark" />
         </span>
         <span className="h5-tab-bar__label">{tabs.network}</span>
       </Link>
@@ -46,21 +44,18 @@ export function H5TabBar() {
       >
         <span className="h5-tab-bar__icon" aria-hidden>
           <Search size={22} strokeWidth={1.5} />
-          <span className="h5-tab-bar__mark" />
         </span>
         <span className="h5-tab-bar__label">{tabs.search}</span>
       </Link>
       <Link href="/messages" prefetch className={`h5-tab-bar__item${messagesActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
           <MessageCircle size={22} strokeWidth={1.5} />
-          <span className="h5-tab-bar__mark" />
         </span>
         <span className="h5-tab-bar__label">{tabs.messages}</span>
       </Link>
       <Link href="/me" prefetch className={`h5-tab-bar__item${meActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
           <UserRound size={22} strokeWidth={1.5} />
-          <span className="h5-tab-bar__mark" />
         </span>
         <span className="h5-tab-bar__label">{tabs.me}</span>
       </Link>

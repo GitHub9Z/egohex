@@ -575,24 +575,6 @@
   display: block;
 }
 
-.lightbox {
-  position: fixed;
-  inset: 0;
-  z-index: 500;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-  background: rgba(0, 0, 0, 0.88);
-  cursor: zoom-out;
-}
-
-.lightbox img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-}
-
 /* 认证博客 */
 .claim-box {
   margin-top: 0.7rem;
