@@ -30,7 +30,6 @@ type MeAppHomeProps = {
   onCompleteProfile: () => void
   onInvite: () => void
   onShare: () => void
-  shareNote: string | null
 }
 
 type RowProps = {
@@ -86,7 +85,6 @@ export function MeAppHome({
   onCompleteProfile,
   onInvite,
   onShare,
-  shareNote,
 }: MeAppHomeProps) {
   const { logout } = useAuth()
   const { locale, m } = useLocale()
@@ -179,11 +177,6 @@ export function MeAppHome({
         />
       </section>
 
-      {shareNote ? (
-        <p className="me-app-home__toast" role="status">
-          {shareNote}
-        </p>
-      ) : null}
     </div>
   )
 }

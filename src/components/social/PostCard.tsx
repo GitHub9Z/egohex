@@ -11,6 +11,7 @@ import { useLocale } from '@/context/LocaleContext'
 import { openDmWith } from '@/lib/dmDeepLink'
 import { formatRelative, formatServicePrice } from '@/lib/socialFormat'
 import type { ClientPost } from '@/types/post'
+import { useToast } from '@/components/Toast'
 import { ImageGrid } from './ImageGrid'
 
 type PostCardProps = {
@@ -97,18 +98,13 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
   const [menuOpen, setMenuOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [toast, setToast] = useState<string | null>(null)
+  const { toast } = useToast()
 
   const href = `/p/${post.id}`
   const authorHref = `/u/${post.author.id}`
   const canFold = post.body.length > FOLD_AT
   const cardUrls = new Set((post.linkCards ?? []).map((c) => c.url))
   const levelName = (n: number) => m.profile.tagItemLevels[n as 1 | 2 | 3 | 4]
-
-  const flash = (text: string) => {
-    setToast(text)
-    window.setTimeout(() => setToast(null), 1800)
-  }
 
   const requireLogin = () => {
     if (user) return true
@@ -169,9 +165,9 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
   const share = async () => {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}${href}`)
-      flash(s.post.shareCopied)
+      toast(s.post.shareCopied)
     } catch {
-      flash(m.profile.shareFailed)
+      toast(m.profile.shareFailed)
     }
   }
 
@@ -374,7 +370,6 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
           </button>
         ) : null}
       </footer>
-      {toast ? <p className="s-toast" role="status">{toast}</p> : null}
     </article>
   )
 }

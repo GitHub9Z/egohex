@@ -528,12 +528,6 @@
   color: var(--text-secondary);
 }
 
-.profile-hub__toast {
-  margin: 0.55rem 0 0;
-  font-size: var(--eh-text-xs);
-  text-align: center;
-  color: var(--text-muted);
-}
 
 .profile-hub__panel--network {
   padding: 0.85rem 1rem 1.25rem;

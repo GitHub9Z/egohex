@@ -10,11 +10,13 @@ import { PwaWelcome } from '@/components/PwaWelcome'
 import { UrlDeepLinkBootstrap } from '@/components/UrlDeepLinkBootstrap'
 import { H5AppShell } from '@/components/H5AppShell'
 import { H5TabBar } from '@/components/H5TabBar'
+import { ToastProvider } from '@/components/Toast'
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <LocaleProvider>
       <AuthProvider>
+        <ToastProvider>
         <PwaBootstrap />
         <KeyboardInsetBootstrap />
         <UrlDeepLinkBootstrap />
@@ -22,6 +24,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <PwaInstallHint />
         <H5AppShell>{children}</H5AppShell>
         <H5TabBar />
+        </ToastProvider>
       </AuthProvider>
     </LocaleProvider>
   )

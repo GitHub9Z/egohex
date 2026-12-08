@@ -295,19 +295,6 @@
   font-size: var(--eh-text-sm);
 }
 
-.s-toast {
-  position: fixed;
-  left: 50%;
-  bottom: calc(1.5rem + env(safe-area-inset-bottom));
-  z-index: 400;
-  transform: translateX(-50%);
-  padding: 0.5rem 0.9rem;
-  border-radius: var(--eh-radius-pill);
-  font-size: var(--eh-text-sm);
-  color: #ffffff;
-  background: rgba(17, 17, 17, 0.88);
-}
-
 .s-field {
   display: flex;
   flex-direction: column;

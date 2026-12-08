@@ -171,9 +171,3 @@
   opacity: 0.55;
 }
 
-.me-app-home__toast {
-  margin: 0.5rem var(--eh-pad-inline-start) 0;
-  font-size: var(--eh-text-sm);
-  text-align: center;
-  color: var(--text-secondary);
-}

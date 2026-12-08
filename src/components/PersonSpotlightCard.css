@@ -87,19 +87,6 @@
   outline-offset: 2px;
 }
 
-.person-card__share-toast {
-  position: absolute;
-  top: 2.85rem;
-  right: 0.85rem;
-  z-index: 3;
-  margin: 0;
-  padding: 0.35rem 0.55rem;
-  border-radius: 0.45rem;
-  font-size: var(--eh-text-xs);
-  color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: var(--eh-shadow-sm);
-}
 
 .person-card__hero {
   display: flex;

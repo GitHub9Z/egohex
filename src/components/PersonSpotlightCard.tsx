@@ -10,6 +10,7 @@ import { useLocale } from '@/context/LocaleContext'
 import { ECoinDisplay } from '@/components/ECoinDisplay'
 import { ECoinMark } from '@/components/ECoinMark'
 import { UserCardTagGroups } from '@/components/UserCardTagGroups'
+import { useToast } from '@/components/Toast'
 import { defaultTagGroups } from '@/data/presetTags'
 import { syncTagMeta, demoTagMetaForShowcase } from '@/lib/tagMeta'
 import type { PurchaseQuote } from '@/api/networkPurchase'
@@ -100,7 +101,7 @@ export function PersonSpotlightCard({
     new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US').format(Math.max(0, n))
 
   const [celebrateKey, setCelebrateKey] = useState(0)
-  const [shareNote, setShareNote] = useState<string | null>(null)
+  const { toast } = useToast()
   const [spendConfirmOpen, setSpendConfirmOpen] = useState(false)
   const completedRef = useRef(false)
 
@@ -108,11 +109,10 @@ export function PersonSpotlightCard({
     const text = buildPersonShareText(enriched, locale)
     try {
       await navigator.clipboard.writeText(text)
-      setShareNote(m.personCard.shareCopied)
+      toast(m.personCard.shareCopied)
     } catch {
-      setShareNote(m.personCard.shareFailed)
+      toast(m.personCard.shareFailed)
     }
-    window.setTimeout(() => setShareNote(null), 2400)
   }
   useEffect(() => {
     if (purchase?.completed && !completedRef.current) {
@@ -134,12 +134,6 @@ export function PersonSpotlightCard({
 
   const main = (
     <>
-      {shareNote ? (
-        <p className="person-card__share-toast" role="status">
-          {shareNote}
-        </p>
-      ) : null}
-
       <header className="person-card__hero">
         <div className="person-card__avatar-wrap">
           <AvatarImage src={enriched.image} alt={enriched.name} className="person-card__avatar" />

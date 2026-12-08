@@ -41,6 +41,7 @@ import { ECoinMark } from '@/components/ECoinMark'
 import { fetchVibeConfig } from '@/lib/vibeClient'
 import { createInviteLink } from '@/api/invite'
 import { MeAppHome } from '@/components/MeAppHome'
+import { useToast } from '@/components/Toast'
 import { EmptyState } from '@/components/EmptyState'
 import { MePageSkeleton, NetworkListSkeleton } from '@/components/skeletons/PageSkeletons'
 import { DmPanel } from '@/components/messages/DmPanel'
@@ -167,16 +168,15 @@ export function UserProfileHub({
   const router = useRouter()
   const { user, updateProfile } = useAuth()
   const { locale, m } = useLocale()
+  const { toast } = useToast()
   const [tab, setTab] = useState<HubTab>(initialTab)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<UserCard | null>(null)
-  const [shareNote, setShareNote] = useState<string | null>(null)
   const [setupError, setSetupError] = useState<string | null>(null)
   const [vibePageEnabled, setVibePageEnabled] = useState(false)
   const [activeDmPeerId, setActiveDmPeerId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const wasOpenRef = useRef(false)
-  const noteTimerRef = useRef<number | null>(null)
 
   const settingsOnly = tab === 'settings' && !user
   const isPage = variant === 'page'
@@ -206,7 +206,6 @@ export function UserProfileHub({
       setTab(profileSetupRequired ? 'card' : initialTab)
       setActiveDmPeerId(null)
       setEditing(initialEditing && !profileSetupRequired)
-      setShareNote(null)
       setSetupError(null)
     }
     if (!open) {
@@ -356,44 +355,27 @@ export function UserProfileHub({
     m.profile.saveFailed,
   ])
 
-  useEffect(() => {
-    return () => {
-      if (noteTimerRef.current) window.clearTimeout(noteTimerRef.current)
-    }
-  }, [])
-
-  const scheduleShareNote = useCallback((text: string | null, ms: number) => {
-    if (noteTimerRef.current) window.clearTimeout(noteTimerRef.current)
-    setShareNote(text)
-    if (text) {
-      noteTimerRef.current = window.setTimeout(() => setShareNote(null), ms)
-    }
-  }, [])
-
   const handleInvite = useCallback(async () => {
     try {
       const { url } = await createInviteLink()
       await navigator.clipboard.writeText(url)
-      scheduleShareNote(m.profile.inviteCopied, 2800)
+      toast(m.profile.inviteCopied)
     } catch (e) {
       const detail = e instanceof Error ? e.message : ''
-      scheduleShareNote(
-        detail ? `${m.profile.inviteFailed}（${detail}）` : m.profile.inviteFailed,
-        2800,
-      )
+      toast(detail ? `${m.profile.inviteFailed}（${detail}）` : m.profile.inviteFailed)
     }
-  }, [m.profile.inviteCopied, m.profile.inviteFailed, scheduleShareNote])
+  }, [m.profile.inviteCopied, m.profile.inviteFailed, toast])
 
   const handleShare = useCallback(async () => {
     if (!view) return
     const text = buildShareText(view, locale)
     try {
       await navigator.clipboard.writeText(text)
-      scheduleShareNote(m.profile.shareCopied, 2400)
+      toast(m.profile.shareCopied)
     } catch {
-      scheduleShareNote(m.profile.shareFailed, 2400)
+      toast(m.profile.shareFailed)
     }
-  }, [view, locale, m.profile.shareCopied, m.profile.shareFailed, scheduleShareNote])
+  }, [view, locale, m.profile.shareCopied, m.profile.shareFailed, toast])
 
   const hubClassName = `profile-hub${tab === 'messages' ? ' profile-hub--messaging' : ''}${
     tab === 'messages' && activeDmPeerId ? ' profile-hub--dm-detail' : ''
@@ -550,7 +532,6 @@ export function UserProfileHub({
                       onCompleteProfile={() => setEditing(true)}
                       onInvite={() => void handleInvite()}
                       onShare={() => void handleShare()}
-                      shareNote={shareNote}
                     />
                   </motion.div>
                 ) : null}
@@ -783,7 +764,6 @@ export function UserProfileHub({
                         </>
                       )}
                     </footer>
-                    {shareNote ? <p className="profile-hub__toast">{shareNote}</p> : null}
                   </motion.div>
                 ) : null}
 
@@ -815,8 +795,7 @@ export function UserProfileHub({
                         <button type="button" className="profile-hub__primary" onClick={() => void handleInvite()}>
                           {m.profile.networkEmptyCta}
                         </button>
-                        {shareNote ? <p className="profile-hub__toast">{shareNote}</p> : null}
-                      </EmptyState>
+                          </EmptyState>
                     ) : (
                       <ul className="profile-hub__network">
                         {network.map((link) => (

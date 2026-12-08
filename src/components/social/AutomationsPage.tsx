@@ -15,6 +15,7 @@ import { AUTOMATION_LIMITS, type AutomationFrequency, type ClientAutomationTask 
 import type { PostVisibility } from '@/types/post'
 import { EmptyState } from '@/components/EmptyState'
 import { AutomationsPageSkeleton } from '@/components/skeletons/PageSkeletons'
+import { useToast } from '@/components/Toast'
 import { PageShell } from './PageShell'
 
 type FormState = {
@@ -42,6 +43,7 @@ function minutesToTime(m: number): string {
 export function AutomationsPage() {
   const { user, loading: authLoading } = useAuth()
   const { locale, m } = useLocale()
+  const { toast } = useToast()
   const s = m.social.automation
 
   const [tasks, setTasks] = useState<ClientAutomationTask[] | null>(null)
@@ -51,7 +53,6 @@ export function AutomationsPage() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   const [tagDraft, setTagDraft] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
   const [preview, setPreview] = useState<{ title: string; body: string } | null>(null)
 
   const load = useCallback(async () => {
@@ -67,11 +68,6 @@ export function AutomationsPage() {
     if (authLoading || !user) return
     void load()
   }, [authLoading, user, load])
-
-  const flash = (text: string) => {
-    setNotice(text)
-    window.setTimeout(() => setNotice(null), 2600)
-  }
 
   const openCreate = () => {
     setEditingId(null)
@@ -114,10 +110,10 @@ export function AutomationsPage() {
     try {
       if (editingId) {
         await updateAutomation(editingId, draft)
-        flash(s.updated)
+        toast(s.updated)
       } else {
         await createAutomation({ ...draft, enabled: true })
-        flash(s.created)
+        toast(s.created)
       }
       closeForm()
       await load()
@@ -161,7 +157,7 @@ export function AutomationsPage() {
       if (mode === 'preview') {
         if ('preview' in res && res.preview) setPreview(res.preview)
       } else {
-        flash(s.ranToday)
+        toast(s.ranToday)
         await load()
       }
     } catch (e) {
@@ -223,7 +219,6 @@ export function AutomationsPage() {
       }
     >
       {error ? <p className="s-error" role="alert">{error}</p> : null}
-      {notice ? <p className="s-toast" role="status">{notice}</p> : null}
 
       {showForm ? (
         <section className="s-card automations__form">

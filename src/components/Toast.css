@@ -1,0 +1,39 @@
+.eh-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  z-index: 400;
+  max-width: min(22rem, calc(100vw - 3rem));
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--eh-radius-pill);
+  font-size: var(--eh-text-sm);
+  line-height: 1.4;
+  text-align: center;
+  color: #ffffff;
+  background: rgba(17, 17, 17, 0.88);
+  box-shadow: 0 6px 20px rgba(15, 15, 15, 0.12);
+  transform: translate(-50%, 0.5rem);
+  opacity: 0;
+  pointer-events: none;
+  animation: eh-toast-in 0.18s ease forwards;
+}
+
+/* 手机端底部有 tab bar，Toast 让位 */
+.eh-toast--above-tab {
+  bottom: calc(4.75rem + env(safe-area-inset-bottom));
+}
+
+@keyframes eh-toast-in {
+  to {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eh-toast {
+    animation: none;
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+}
