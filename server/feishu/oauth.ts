@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomUUID } from 'node:crypto'
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 
 export type FeishuGrant = {
@@ -40,6 +40,31 @@ async function col() {
 }
 
 const secret = () => process.env.FEISHU_TOKEN_SECRET || process.env.FEISHU_APP_SECRET || 'egohex-feishu-dev'
+
+function tokenKey(): Buffer {
+  return createHash('sha256').update(secret()).digest()
+}
+
+function encToken(plain: string): string {
+  if (!plain) return ''
+  const iv = randomBytes(12)
+  const cipher = createCipheriv('aes-256-gcm', tokenKey(), iv)
+  const data = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()])
+  return Buffer.concat([iv, cipher.getAuthTag(), data]).toString('base64')
+}
+
+function decToken(payload: string): string {
+  if (!payload) return ''
+  try {
+    const buf = Buffer.from(payload, 'base64')
+    const decipher = createDecipheriv('aes-256-gcm', tokenKey(), buf.subarray(0, 12))
+    decipher.setAuthTag(buf.subarray(12, 28))
+    return Buffer.concat([decipher.update(buf.subarray(28)), decipher.final()]).toString('utf8')
+  } catch {
+    return ''
+  }
+}
+
 
 export function signState(userId: string): string {
   const ts = Date.now()
@@ -141,8 +166,8 @@ export async function saveGrant(userId: string, tokens: TokenData, profile: { op
         ...(profile.unionId ? { unionId: profile.unionId } : {}),
         name: profile.name,
         ...(profile.avatarUrl ? { avatarUrl: profile.avatarUrl } : {}),
-        accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token,
+        accessToken: encToken(tokens.access_token),
+        refreshToken: encToken(tokens.refresh_token),
         expiresAt: Date.now() + Math.max(60, tokens.expires_in) * 1000,
         ...(tokens.scope ? { scope: tokens.scope } : {}),
         updatedAt: now,
@@ -160,16 +185,16 @@ export async function getGrant(userId: string): Promise<FeishuGrant | null> {
 export async function getValidAccessToken(userId: string): Promise<{ accessToken: string; grant: FeishuGrant } | null> {
   const grant = await getGrant(userId)
   if (!grant) return null
-  if (grant.expiresAt > Date.now() + 60_000) return { accessToken: grant.accessToken, grant }
+  if (grant.expiresAt > Date.now() + 60_000) return { accessToken: decToken(grant.accessToken), grant }
   try {
-    const tokens = await refreshUserToken(grant.refreshToken)
+    const tokens = await refreshUserToken(decToken(grant.refreshToken))
     await saveGrant(userId, tokens, {
       openId: grant.openId,
       unionId: grant.unionId,
       name: grant.name,
       avatarUrl: grant.avatarUrl,
     })
-    return { accessToken: tokens.access_token, grant: { ...grant, accessToken: tokens.access_token } }
+    return { accessToken: tokens.access_token, grant: { ...grant, accessToken: encToken(tokens.access_token) } }
   } catch {
     return null
   }
