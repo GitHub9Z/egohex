@@ -1,0 +1,29 @@
+src/components/RegionPicker.css
+  s_d8fcfc25bc7776::t_8748bb1392ca8d 1-30
+src/components/UserProfileHub.tsx
+  s_d8fcfc25bc7776::t_8748bb1392ca8d 39,636-641
+src/components/RegionPicker.tsx
+  s_d8fcfc25bc7776::t_6325022777e4c7 1-113
+src/components/messages/DmPanel.tsx
+  s_d8fcfc25bc7776::t_8748bb1392ca8d 440-442
+package-lock.json
+  s_d8fcfc25bc7776::t_da67f7cba5a9c9 18,2820-2824
+package.json
+  s_d8fcfc25bc7776::t_8d210c92589f99 25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "2b821b365f1674877b6fcaf7d35a95a30b458c87",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
