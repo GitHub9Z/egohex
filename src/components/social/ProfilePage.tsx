@@ -104,6 +104,11 @@ export function ProfilePage({ userId }: { userId: string }) {
     [tagGroups, tagMeta],
   )
 
+  const purchase = useNetworkPurchase(person ?? null, user?.id, () => {
+    void loadProfile()
+    void loadPosts(true, null)
+  })
+
   if (notFound) {
     return (
       <PageShell>
@@ -118,11 +123,6 @@ export function ProfilePage({ userId }: { userId: string }) {
       </PageShell>
     )
   }
-
-  const purchase = useNetworkPurchase(person ?? null, user?.id, () => {
-    void loadProfile()
-    void loadPosts(true, null)
-  })
 
   const v = view.viewer
   const region = regionFromPerson(person)
