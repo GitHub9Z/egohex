@@ -1,0 +1,48 @@
+server/profile/publicAccount.ts
+  s_d8fcfc25bc7776::t_33f2a6431ca978 60
+src/types/value.ts
+  s_d8fcfc25bc7776::t_33f2a6431ca978 18
+server/ecoin/wallet.ts
+  s_d8fcfc25bc7776::t_33f2a6431ca978 101,108
+src/components/social/WalletPage.tsx
+  s_d8fcfc25bc7776::t_33f2a6431ca978 56-58
+server/social/notifications.ts
+  s_d8fcfc25bc7776::t_33f2a6431ca978 40
+src/i18n/messages/en.ts
+  s_d8fcfc25bc7776::t_9f2d7d29c39c92 31,133,204,264,300
+server/network/purchase.ts
+  s_d8fcfc25bc7776::t_33f2a6431ca978 244
+src/i18n/messages/social.en.ts
+  s_d8fcfc25bc7776::t_33f2a6431ca978 209-210,233
+src/i18n/messages/social.zh.ts
+  s_d8fcfc25bc7776::t_33f2a6431ca978 212-213,236
+src/i18n/messages/zh.ts
+  s_d8fcfc25bc7776::t_9f2d7d29c39c92 31,133,204,264,298
+src/components/PersonSpotlightCard.tsx
+  s_d8fcfc25bc7776::t_33f2a6431ca978 338,343
+src/styles/social.css
+  s_d8fcfc25bc7776::t_33f2a6431ca978 1394-1403
+src/styles/ecoin.css
+  s_d8fcfc25bc7776::t_33f2a6431ca978 5,8,34-35
+  s_d8fcfc25bc7776::t_cc2f4ed2408b66 50,59-60,75-76
+src/components/admin/AdminConsole.tsx
+  s_d8fcfc25bc7776::t_33f2a6431ca978 150
+src/components/ECoinDisplay.tsx
+  s_d8fcfc25bc7776::t_33f2a6431ca978 13,36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "431dec61a5de8ce459d4d7f403c5297b18263eba",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
