@@ -7,14 +7,11 @@ import {
   ChevronRight,
   CreditCard,
   LogOut,
-  MessageCircle,
-  Newspaper,
   Receipt,
   Settings,
   Share2,
   UserPlus,
   UserRound,
-  Users,
   Zap,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -143,16 +140,6 @@ export function MeAppHome({
           icon={<UserRound size={22} strokeWidth={1.5} />}
           label={m.social.nav.myProfile}
         />
-      </section>
-
-      <section className="me-app-home__group" aria-label={m.appTabs.aria}>
-        <MeRow href="/network" icon={<Users size={22} strokeWidth={1.5} />} label={m.account.network} />
-        <MeRow
-          href="/messages"
-          icon={<MessageCircle size={22} strokeWidth={1.5} />}
-          label={m.account.messages}
-        />
-        <MeRow href="/feed" icon={<Newspaper size={22} strokeWidth={1.5} />} label={m.social.nav.feed} />
       </section>
 
       <section className="me-app-home__group">

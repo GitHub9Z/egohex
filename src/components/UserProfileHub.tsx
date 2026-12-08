@@ -1,7 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronRight, MessageSquare, UserMinus } from 'lucide-react'
+import { BackButton } from '@/components/BackButton'
 import { H5StackBack } from '@/components/H5StackBack'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
@@ -162,6 +164,7 @@ export function UserProfileHub({
   onSelectPerson,
   onNetworkChanged,
 }: UserProfileHubProps) {
+  const router = useRouter()
   const { user, updateProfile } = useAuth()
   const { locale, m } = useLocale()
   const [tab, setTab] = useState<HubTab>(initialTab)
@@ -411,15 +414,16 @@ export function UserProfileHub({
                     h5Stack && !profileSetupRequired && !isPage ? ' profile-hub__head--h5' : ''
                   }${isPage && h5Stack ? ' profile-hub__head--route' : ''}`}
                 >
-                  {h5Stack && !profileSetupRequired && !isPage ? (
+                  {isPage ? (
+                    <BackButton
+                      onClick={tab === 'settings' ? () => router.push('/me') : handleClose}
+                      label={m.nav.back}
+                      className="profile-hub__back"
+                    />
+                  ) : h5Stack && !profileSetupRequired ? (
                     <H5StackBack onClick={handleClose} label={m.nav.back} />
                   ) : null}
                   <h2 id="profile-hub-title">{hubTitle}</h2>
-                  {isPage && tab === 'settings' ? (
-                    <Link href="/me" className="profile-hub__route-settings profile-hub__route-settings--back">
-                      {m.nav.back}
-                    </Link>
-                  ) : null}
                   {!h5Stack && !profileSetupRequired && !isPage ? (
                     <button
                       type="button"

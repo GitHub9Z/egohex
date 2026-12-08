@@ -11,6 +11,7 @@ import { useNetworkPurchase } from '@/hooks/useNetworkPurchase'
 import { canOfferNetworkPurchase } from '@/lib/networkPurchaseUi'
 import type { FindPeopleResponse, Person } from '@/types/person'
 import { EmptyState } from '@/components/EmptyState'
+import { BackButton } from '@/components/BackButton'
 import { H5StackBack } from '@/components/H5StackBack'
 import { AvatarImage } from './AvatarImage'
 import { PersonSpotlightCard } from './PersonSpotlightCard'
@@ -138,9 +139,7 @@ export function SearchResultsPage({
         {h5Stack ? (
           <H5StackBack onClick={onClose} label={m.nav.back} />
         ) : (
-          <button type="button" className="search-results__back" onClick={onClose}>
-            {m.searchResults.back}
-          </button>
+          <BackButton onClick={onClose} label={m.nav.back} className="search-results__back" />
         )}
         <h1 id="search-results-title" className="search-results__title">
           {m.searchResults.title}

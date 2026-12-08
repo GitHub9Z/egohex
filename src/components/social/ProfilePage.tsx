@@ -144,7 +144,7 @@ export function ProfilePage({ userId }: { userId: string }) {
   return (
     <PageShell title={person.name}>
       <div
-        className="profile-page__cover"
+        className={`profile-page__cover${view.extras.coverImage ? '' : ' is-default'}`}
         style={view.extras.coverImage ? { backgroundImage: `url(${view.extras.coverImage})` } : undefined}
       />
       <section className="profile-page__card s-card">

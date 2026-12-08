@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { BackButton } from '@/components/BackButton'
 
 const STORAGE_KEY = 'egohex.admin.opsToken'
 
@@ -15,6 +16,7 @@ type Overview = {
 }
 
 export function AdminConsole() {
+  const router = useRouter()
   const [token, setToken] = useState('')
   const [draft, setDraft] = useState('')
   const [overview, setOverview] = useState<Overview | null>(null)
@@ -86,9 +88,7 @@ export function AdminConsole() {
               进入
             </button>
           </form>
-          <Link href="/" className="admin__back">
-            返回首页
-          </Link>
+          <BackButton onClick={() => router.push('/')} label="返回首页" className="admin__back" />
         </div>
       </main>
     )
@@ -190,7 +190,7 @@ export function AdminConsole() {
         ) : null}
 
         <footer className="admin__foot">
-          <Link href="/">返回站点</Link>
+          <a href="/">返回站点</a>
           <span className="admin__muted">灌库请在服务器执行 deploy/seed-on-server.sh</span>
         </footer>
       </div>
