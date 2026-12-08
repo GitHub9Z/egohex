@@ -2,7 +2,7 @@
 
 import type { Locale } from '@/i18n'
 
-export type TagLevel = 1 | 2 | 3 | 4
+export type TagLevel = 1 | 2 | 3 | 4 | 5
 
 export type PersonValue = {
   /** 人脉可触达与关系密度，0–100 */

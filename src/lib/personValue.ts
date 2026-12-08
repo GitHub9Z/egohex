@@ -13,6 +13,7 @@ const TAG_LEVEL_NAMES: Record<TagLevel, string> = {
   2: '中级',
   3: '高级',
   4: '资深',
+  5: '大师',
 }
 
 function hash(s: string) {

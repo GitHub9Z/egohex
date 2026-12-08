@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
-import { deletePost, getPost } from '@server/social/posts'
-import { errorResponse, optionalUser, requireMongo, requireUser } from '@server/http'
+import { deletePost, getPost, recordPostView } from '@server/social/posts'
+import { clientIp, errorResponse, optionalUser, requireMongo, requireUser } from '@server/http'
 
 export const runtime = 'nodejs'
 
@@ -10,7 +10,9 @@ export async function GET(req: Request, ctx: Ctx) {
   try {
     requireMongo()
     const viewer = await optionalUser(req)
-    return NextResponse.json({ post: await getPost((await ctx.params).id, viewer?.id ?? null) })
+    const { id } = await ctx.params
+    await recordPostView(id, viewer?.id ?? null, clientIp(req)).catch(() => {})
+    return NextResponse.json({ post: await getPost(id, viewer?.id ?? null) })
   } catch (e) {
     return errorResponse(e)
   }

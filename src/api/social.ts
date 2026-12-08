@@ -102,3 +102,8 @@ export const fetchDmRequests = () =>
 
 export const respondDmRequest = (peerId: string, action: 'accept' | 'ignore') =>
   api(`/api/messages/requests/${encodeURIComponent(peerId)}`, { body: { action } })
+
+export type PostReader = { id: string; name: string; image: string; role: string; readAt: string }
+
+export const fetchPostReaders = (id: string) =>
+  api<{ readers: PostReader[] }>(`/api/posts/${encodeURIComponent(id)}/readers`).then((d) => d.readers)

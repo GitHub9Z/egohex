@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import type { Filter } from 'mongodb'
 import { getDb } from '@server/db/mongo'
 import { fail } from '@server/http'
@@ -31,6 +31,7 @@ import { attachLinkImages } from '@server/news/linkImage'
 
 type LikeDoc = { postId: string; userId: string; createdAt: string }
 type EndorseDoc = { postId: string; userId: string; createdAt: string }
+type PostViewDoc = { postId: string; userId: string | null; viewerKey: string; createdAt: string }
 type CommentDoc = {
   id: string
   postId: string
@@ -325,6 +326,51 @@ function scheduleLinkImageBackfill(items: ClientPost[]) {
  * 可见性：公开博客所有人可见；仅好友可见的只给作者本人和直接好友。
  * following：我关注的人 + 好友 + 自己；discover：全站公开；author：某个人的主页。
  */
+/** 记录一次阅读（同一用户/IP 只算一次），作者自己不计入 */
+export async function recordPostView(postId: string, viewerId: string | null, ip: string): Promise<void> {
+  const { posts } = await collections()
+  const doc = await posts.findOne({ id: postId, deletedAt: { $exists: false } })
+  if (!doc) return
+  if (viewerId && viewerId === doc.authorId) return
+  const viewerKey = viewerId
+    ? `u:${viewerId}`
+    : `ip:${createHash('sha1').update(ip || 'unknown').digest('hex').slice(0, 16)}`
+  const db = await getDb()
+  try {
+    await db
+      .collection<PostViewDoc>('post_views')
+      .insertOne({ postId, userId: viewerId, viewerKey, createdAt: new Date().toISOString() })
+  } catch (e) {
+    if (isDup(e)) return
+    throw e
+  }
+  await posts.updateOne({ id: postId }, { $inc: { viewCount: 1 } })
+}
+
+export type PostReader = { id: string; name: string; image: string; role: string; readAt: string }
+
+/** 作者查看谁读过：只返回登录用户，最多 200 条 */
+export async function listPostReaders(postId: string, requesterId: string): Promise<PostReader[]> {
+  const { posts } = await collections()
+  const doc = await posts.findOne({ id: postId, deletedAt: { $exists: false } })
+  if (!doc) fail(404, '博客不存在')
+  if (doc.authorId !== requesterId) fail(403, '只有作者可以查看读者')
+  const db = await getDb()
+  const rows = await db
+    .collection<PostViewDoc>('post_views')
+    .find({ postId, userId: { $ne: null } })
+    .sort({ createdAt: -1 })
+    .limit(200)
+    .toArray()
+  const people = await authorMap([...new Set(rows.map((r) => r.userId!).filter(Boolean))])
+  return rows
+    .map((r) => {
+      const a = r.userId ? people.get(r.userId) : null
+      return a ? { ...a, readAt: r.createdAt } : null
+    })
+    .filter((x): x is PostReader => Boolean(x))
+}
+
 export async function listFeed(opts: {
   viewerId: string | null
   mode: FeedMode

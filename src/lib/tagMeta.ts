@@ -66,6 +66,7 @@ export function aggregateTagLevel(meta: UserTagMeta): TagItemLevel {
   const items = Object.values(meta)
   if (!items.length) return 1
   const avg = items.reduce((a, i) => a + i.level, 0) / items.length
+  if (avg >= 4.2) return 5
   if (avg >= 3.4) return 4
   if (avg >= 2.6) return 3
   if (avg >= 1.6) return 2

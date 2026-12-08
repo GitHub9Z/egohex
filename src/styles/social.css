@@ -1746,3 +1746,40 @@ a.s-list__item:hover {
   letter-spacing: -0.01em;
   color: var(--text-muted);
 }
+
+.readers {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.readers__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: var(--eh-text-sm);
+}
+
+.readers__who {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.readers__avatar {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.readers__time {
+  font-size: var(--eh-text-xs);
+  color: var(--text-muted);
+}

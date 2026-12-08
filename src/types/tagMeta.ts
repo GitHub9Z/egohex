@@ -1,7 +1,7 @@
 import type { TagCategory } from '@/data/presetTags'
 
 /** 单标签等级 1–4，认证可提升 */
-export type TagItemLevel = 1 | 2 | 3 | 4
+export type TagItemLevel = 1 | 2 | 3 | 4 | 5
 
 export type TagItemMeta = {
   level: TagItemLevel
@@ -22,7 +22,7 @@ export function isVerifiedTag(meta: TagItemMeta | undefined): boolean {
 /** key = `${category}:${tagName}` */
 export type UserTagMeta = Record<string, TagItemMeta>
 
-export const TAG_LEVEL_MAX = 4 as const
+export const TAG_LEVEL_MAX = 5 as const
 
 export function tagMetaKey(category: TagCategory, tag: string): string {
   return `${category}:${tag}`

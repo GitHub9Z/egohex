@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
-import { addComment, deleteComment, fetchComments, fetchPost } from '@/api/social'
+import { addComment, deleteComment, fetchComments, fetchPost, fetchPostReaders, type PostReader } from '@/api/social'
 import { ArrowUp } from 'lucide-react'
 import { AvatarImage } from '@/components/AvatarImage'
 import { useAuth } from '@/context/AuthContext'
@@ -29,6 +29,7 @@ export function PostPage({ postId }: { postId: string }) {
   const [replyTo, setReplyTo] = useState<ClientComment | null>(null)
   const [sending, setSending] = useState(false)
   const [commentError, setCommentError] = useState<string | null>(null)
+  const [readers, setReaders] = useState<PostReader[]>([])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -47,6 +48,22 @@ export function PostPage({ postId }: { postId: string }) {
   useEffect(() => {
     if (!authLoading) void load()
   }, [authLoading, load])
+
+  useEffect(() => {
+    if (!post?.viewer.isAuthor) {
+      setReaders([])
+      return
+    }
+    let active = true
+    void fetchPostReaders(post.id)
+      .then((list) => {
+        if (active) setReaders(list)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [post?.id, post?.viewer.isAuthor])
 
   const send = async () => {
     const body = draft.trim()
@@ -87,6 +104,28 @@ export function PostPage({ postId }: { postId: string }) {
       {post ? (
         <>
           <PostCard post={post} full onChange={setPost} onDeleted={() => router.push('/feed')} />
+          {post.viewer.isAuthor ? (
+            <section className="comments s-card" aria-label={s.post.readersTitle}>
+              <h3>
+                {s.post.readCount} {post.viewCount ?? 0} · {s.post.readersTitle} {readers.length}
+              </h3>
+              {readers.length ? (
+                <ul className="readers">
+                  {readers.map((r) => (
+                    <li key={r.id} className="readers__item">
+                      <Link href={`/u/${r.id}`} className="readers__who">
+                        <AvatarImage src={r.image} alt="" className="readers__avatar" />
+                        <span>{r.name}</span>
+                      </Link>
+                      <time className="readers__time">{formatRelative(r.readAt, locale, m)}</time>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState compact description={s.post.readersEmpty} />
+              )}
+            </section>
+          ) : null}
           <section className="comments s-card" aria-label={s.post.comments}>
             <h3>
               {s.post.comments} {post.commentCount ? `· ${post.commentCount}` : ''}

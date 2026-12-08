@@ -3,10 +3,11 @@ import type { TagItemLevel } from '@/types/tagMeta'
 
 /** 等级颜色取跆拳道腰带：白 → 黄 → 绿 → 黑 */
 export const TAG_LEVEL_COLORS: Record<TagItemLevel, string> = {
-  1: '#CFC8B6',
-  2: '#D2AE3F',
-  3: '#4E7A63',
-  4: '#1D1D1D',
+  1: '#D2AE3F',
+  2: '#4E7A63',
+  3: '#4B6B88',
+  4: '#8E4A45',
+  5: '#1D1D1D',
 }
 
 function hexToHsl(hex: string): [number, number, number] {
@@ -33,7 +34,7 @@ function tintPalette(base: string): string[] {
   const offsets = [-20, 12, -6, -26, 8, -32, -16, -24, -10]
   return offsets.map((offset) => {
     const lightness = Math.min(94, Math.max(8, l + offset))
-    const sat = base === '#CFC8B6' ? Math.min(22, s) : s
+    const sat = s
     return `hsl(${Math.round(h)} ${Math.round(sat)}% ${Math.round(lightness)}%)`
   })
 }

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { ArrowRight, Heart, Link2, MessageCircle, MoreHorizontal } from 'lucide-react'
+import { ArrowRight, Eye, Heart, Link2, MessageCircle, MoreHorizontal } from 'lucide-react'
 import { deletePost, endorsePost, setPostLiked, setServiceStatus } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
@@ -365,6 +365,10 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
           <MessageCircle size={15} aria-hidden />
           {post.commentCount || s.post.comment}
         </Link>
+        <span className="post-card__action" title={s.post.readCount}>
+          <Eye size={15} aria-hidden />
+          {post.viewCount ?? 0}
+        </span>
         <button type="button" className="post-card__action" onClick={() => void share()}>
           <Link2 size={15} aria-hidden />
           {s.post.share}

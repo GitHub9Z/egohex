@@ -50,6 +50,8 @@ export type PostDoc = {
   linkCards?: LinkCard[]
   likeCount: number
   commentCount: number
+  /** 去重后的阅读人数 */
+  viewCount?: number
   createdAt: string
   updatedAt: string
   deletedAt?: string
