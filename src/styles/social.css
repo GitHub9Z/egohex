@@ -1505,13 +1505,13 @@ a.s-list__item:hover {
 }
 
 .post-card__automation-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
+  display: inline;
 }
 
 .post-card__automation-logo {
-  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: -0.18em;
+  margin: 0 0.18rem 0 0.12rem;
 }
 
 .post-card__automation-brand {

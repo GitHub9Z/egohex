@@ -42,12 +42,10 @@ function AutomationBadge({ text }: { text: string }) {
   const after = rest.join('EgoHex')
   return (
     <span className="post-card__automation-badge">
+      {before}
       <EgohexLogo size={13} className="post-card__automation-logo" />
-      <span>
-        {before}
-        <span className="post-card__automation-brand">EgoHex</span>
-        {after}
-      </span>
+      <span className="post-card__automation-brand">EgoHex</span>
+      {after}
     </span>
   )
 }
