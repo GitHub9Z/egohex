@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Search } from 'lucide-react'
 import { BackButton } from '@/components/BackButton'
 import { H5StackBack } from '@/components/H5StackBack'
 import Link from 'next/link'
@@ -175,6 +175,7 @@ export function UserProfileHub({
   const [setupError, setSetupError] = useState<string | null>(null)
   const [vibePageEnabled, setVibePageEnabled] = useState(false)
   const [activeDmPeerId, setActiveDmPeerId] = useState<string | null>(null)
+  const [networkQuery, setNetworkQuery] = useState('')
   const [saving, setSaving] = useState(false)
   const wasOpenRef = useRef(false)
 
@@ -261,9 +262,17 @@ export function UserProfileHub({
     [user, networkPeople, locale],
   )
 
+  const filteredNetwork = useMemo(() => {
+    const q = networkQuery.trim().toLowerCase()
+    if (!q) return network
+    return network.filter(
+      (link) => link.name.toLowerCase().includes(q) || link.role.toLowerCase().includes(q),
+    )
+  }, [network, networkQuery])
+
   const networkGroups = useMemo(() => {
     const groups = new Map<string, (typeof network)[number][]>()
-    for (const link of network) {
+    for (const link of filteredNetwork) {
       const initial = pinyin(link.name, { pattern: 'first', toneType: 'none', type: 'array' })[0] ?? ''
       const letter = /^[a-z]$/i.test(initial) ? initial.toUpperCase() : '#'
       const list = groups.get(letter) ?? []
@@ -276,7 +285,7 @@ export function UserProfileHub({
         letter,
         items: (groups.get(letter) ?? []).sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN')),
       }))
-  }, [network])
+  }, [filteredNetwork])
 
 
   // 升级标签必须发认证博客、由好友背书；这里只负责跳到发布页并预选标签
@@ -755,12 +764,21 @@ export function UserProfileHub({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                   >
+                    <label className="profile-hub__network-search">
+                      <Search size={16} aria-hidden />
+                      <input
+                        value={networkQuery}
+                        onChange={(e) => setNetworkQuery(e.target.value)}
+                        placeholder={m.profile.networkSearch}
+                        aria-label={m.profile.networkSearch}
+                      />
+                    </label>
                     {networkBootstrapping ? (
                       <NetworkListSkeleton />
-                    ) : network.length === 0 ? (
+                    ) : filteredNetwork.length === 0 ? (
                       <EmptyState
-                        title={m.profile.networkEmptyTitle}
-                        description={m.profile.networkEmpty}
+                        title={networkQuery ? m.profile.networkNoMatch : m.profile.networkEmptyTitle}
+                        description={networkQuery ? '' : m.profile.networkEmpty}
                       >
                         <button type="button" className="profile-hub__primary" onClick={() => void handleInvite()}>
                           {m.profile.networkEmptyCta}

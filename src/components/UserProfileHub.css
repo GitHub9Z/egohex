@@ -880,3 +880,25 @@
   line-height: 1.15rem;
   font-size: 0.62rem;
 }
+
+.profile-hub__network-search {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.6rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--eh-radius-pill);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.profile-hub__network-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: var(--eh-text-sm);
+  color: var(--text-primary);
+}

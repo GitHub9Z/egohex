@@ -164,6 +164,8 @@ export const enMessages = {
     shareFailed: 'Could not copy—please copy manually',
     networkHint: '',
     networkIndex: 'Jump by letter',
+    networkSearch: 'Search connections',
+    networkNoMatch: 'No matching connections',
     networkEmptyTitle: 'No connections yet',
     networkEmpty: 'Invite friends—real ties show up here (the home sphere is display-only).',
     networkEmptyCta: 'Invite a friend',

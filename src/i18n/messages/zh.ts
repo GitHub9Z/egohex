@@ -164,6 +164,8 @@ export const zhMessages = {
     shareFailed: '无法写入剪贴板，请手动复制',
     networkHint: '',
     networkIndex: '按首字母查找',
+    networkSearch: '搜索人脉',
+    networkNoMatch: '没有匹配的人脉',
     networkEmptyTitle: '人脉还是空的',
     networkEmpty: '邀请朋友加入后，真实关系会显示在这里（首页球面仅是示意展示）。',
     networkEmptyCta: '邀请好友',

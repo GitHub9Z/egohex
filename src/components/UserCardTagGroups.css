@@ -41,7 +41,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  align-self: center;
+  height: 1em;
   line-height: 0;
+}
+
+.user-card-tags__level svg {
+  display: block;
 }
 
 .user-card-tags__verify {

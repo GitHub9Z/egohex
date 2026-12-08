@@ -215,6 +215,7 @@
 .s-tabs {
   display: flex;
   gap: 0.25rem;
+  margin-top: -0.45rem;
   border-bottom: 1px solid var(--border);
   margin-bottom: 0.75rem;
 }
