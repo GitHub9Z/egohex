@@ -166,3 +166,22 @@
   color: var(--text-muted);
   cursor: pointer;
 }
+
+/* H5 搜索页：与「私信 / 人脉 / 我的」根页面同一套居中标题导航 */
+.app-h5-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  min-height: calc(env(safe-area-inset-top, 0px) + var(--eh-h5-nav-row-h));
+  padding: env(safe-area-inset-top, 0px) 1rem 0;
+  background: var(--bg);
+}
+
+.app-h5-head h2 {
+  margin: 0;
+  font-size: var(--eh-text-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}

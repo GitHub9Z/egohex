@@ -208,6 +208,11 @@ function App() {
 
   return (
     <div className={`app${searchResults ? ' app--search-overlay' : ''}`}>
+      {h5 ? (
+        <header className="app-h5-head">
+          <h2>{m.appTabs.search}</h2>
+        </header>
+      ) : (
       <AppHeader
         overlayOpen={overlayOpen}
         onOpenProfileHub={(tab) => {
@@ -223,6 +228,7 @@ function App() {
         }}
         onRequestSignIn={() => setAuthOpen(true)}
       />
+      )}
       <PhoneAuthPanel
         open={authOpen}
         onClose={() => setAuthOpen(false)}
