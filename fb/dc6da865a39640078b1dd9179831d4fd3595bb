@@ -1,0 +1,23 @@
+src/components/social/WalletPage.tsx
+  s_d8fcfc25bc7776::t_2de1003e0dc8c7 78
+src/styles/social.css
+  s_d8fcfc25bc7776::t_2de1003e0dc8c7 1740-1748
+server/news/digest.ts
+  s_d8fcfc25bc7776::t_2de1003e0dc8c7 107-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "fbdc6da865a39640078b1dd9179831d4fd3595bb",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
