@@ -184,14 +184,21 @@ export function UserProfileHub({
   const showSectionTabs = !profileSetupRequired && !isPage
   const hubTitle = profileSetupRequired
     ? m.profile.onboardingTitle
-    : isPage
-      ? hubTabTitle(tab, m.profile)
-      : m.profile.title
+    : editing && isPage
+      ? m.profile.edit
+      : isPage
+        ? hubTabTitle(tab, m.profile)
+        : m.profile.title
 
   const handleClose = useCallback(() => {
     setActiveDmPeerId(null)
     onClose()
   }, [onClose])
+
+  const cancelEditing = useCallback(() => {
+    if (user) void loadUserCardAsync(user, locale).then(setDraft)
+    setEditing(false)
+  }, [user, locale])
 
   useEscapeKey(showHub && !profileSetupRequired, handleClose)
   useBodyScrollLock(showHub && !isPage)
@@ -392,9 +399,11 @@ export function UserProfileHub({
                   }${isPage && h5Stack ? ' profile-hub__head--route' : ''}`}
                 >
                   {isPage ? (
-                    h5Stack && tab !== 'settings' ? null : (
+                    h5Stack && tab !== 'settings' && !editing ? null : (
                       <BackButton
-                        onClick={tab === 'settings' ? () => router.push('/me') : handleClose}
+                        onClick={
+                          editing ? cancelEditing : tab === 'settings' ? () => router.push('/me') : handleClose
+                        }
                         label={m.nav.back}
                         className="profile-hub__back"
                       />
@@ -736,10 +745,7 @@ export function UserProfileHub({
                             <button
                               type="button"
                               className="profile-hub__ghost"
-                              onClick={() => {
-                                if (user) void loadUserCardAsync(user, locale).then(setDraft)
-                                setEditing(false)
-                              }}
+                              onClick={cancelEditing}
                             >
                               {m.profile.cancel}
                             </button>
