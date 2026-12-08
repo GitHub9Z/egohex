@@ -75,6 +75,7 @@ export function WalletPage() {
                   <span className={`s-list__amount ${it.amount >= 0 ? 's-list__amount--in' : 's-list__amount--out'}`}>
                     {it.amount >= 0 ? '+' : '−'}
                     {formatNumber(Math.abs(it.amount), locale)}
+                    <span className="s-list__unit">EHC</span>
                   </span>
                 </li>
               ))}

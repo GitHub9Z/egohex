@@ -1737,3 +1737,12 @@ a.s-list__item:hover {
   font-size: var(--eh-text-xs);
   color: #b42318;
 }
+
+.s-list__unit {
+  margin-left: 0.18em;
+  font-family: var(--eh-brand-font);
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-muted);
+}
