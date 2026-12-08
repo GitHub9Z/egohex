@@ -98,14 +98,14 @@ export async function applyWalletDelta(userId: string, delta: number): Promise<n
       { $inc: { balance: amount }, $set: { updatedAt: new Date().toISOString() } },
       { returnDocument: 'after' },
     )
-    if (!res) throw new Error('E-Coin 余额不足')
+    if (!res) throw new Error('EHC 余额不足')
     return Math.max(0, Math.round(res.balance))
   }
 
   // 文件存储只用于本地无 Mongo 的开发模式，不考虑并发
   const current = await getWalletBalance(userId)
   const next = current + amount
-  if (next < 0) throw new Error('E-Coin 余额不足')
+  if (next < 0) throw new Error('EHC 余额不足')
   const list = await readFileWallets()
   const idx = list.findIndex((w) => w.userId === userId)
   const row: WalletDoc = { userId, balance: next, updatedAt: new Date().toISOString() }

@@ -2,10 +2,10 @@
 @import '@fontsource/cinzel/500.css';
 @import '@fontsource/cinzel/600.css';
 
-/* E-Coin：Outfit 轻量数字 + Cinzel 铭牌单位 */
+/* EHC：Outfit 数字 + 与左上角 wordmark 同款的单位字体 */
 .ecoin {
   --ecoin-amount-font: 'Outfit Variable', var(--font-sans), system-ui, sans-serif;
-  --ecoin-unit-font: 'Cinzel', 'Songti SC', 'STSong', serif;
+  --ecoin-unit-font: var(--eh-brand-font);
 
   display: inline-flex;
   align-items: baseline;
@@ -31,7 +31,8 @@
   font-size: 0.44em;
   font-weight: 600;
   font-style: normal;
-  letter-spacing: 0.14em;
+  font-variation-settings: 'wght' 620;
+  letter-spacing: -0.02em;
   text-transform: none;
   line-height: 1;
   padding-bottom: 0.14em;
@@ -46,7 +47,7 @@
 
 .ecoin--hero .ecoin__unit {
   font-size: 0.4em;
-  letter-spacing: 0.16em;
+  letter-spacing: -0.02em;
 }
 
 .ecoin--card .ecoin__amount {
@@ -55,8 +56,8 @@
 }
 
 .ecoin--card .ecoin__unit {
-  font-size: 0.42em;
-  letter-spacing: 0.14em;
+  font-size: 0.46em;
+  letter-spacing: -0.01em;
 }
 
 .ecoin--inline {
@@ -71,8 +72,8 @@
 }
 
 .ecoin--inline .ecoin__unit {
-  font-size: 0.46em;
-  letter-spacing: 0.1em;
+  font-size: 0.64em;
+  letter-spacing: -0.01em;
   color: var(--text-muted, #6b6b6b);
   opacity: 1;
 }

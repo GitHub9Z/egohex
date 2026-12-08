@@ -335,12 +335,12 @@ export function PersonSpotlightCard({
               >
                 {purchase.paying
                   ? m.personCard.purchasePaying
-                  : m.personCard.purchasePay(`${formatCoin(purchase.quote.price)} E-Coin`)}
+                  : m.personCard.purchasePay(`${formatCoin(purchase.quote.price)} EHC`)}
               </button>
               {!purchase.quote.canAfford ? (
                 <p className="person-card__cta-note">
                   {m.personCard.cannotAfford(
-                    `${formatCoin(purchase.quote.price - purchase.quote.buyerBalance)} E-Coin`,
+                    `${formatCoin(purchase.quote.price - purchase.quote.buyerBalance)} EHC`,
                   )}
                 </p>
               ) : null}

@@ -57,7 +57,7 @@ export async function enablePublicAccount(userId: string): Promise<{
   if (existing.isPublicAccount) throw new Error('已是公开账户')
 
   const quote = await quotePublicAccount(userId)
-  if (!quote.canAfford) throw new Error('E-Coin 余额不足')
+  if (!quote.canAfford) throw new Error('EHC 余额不足')
 
   // 原子扣款在前；再用「尚未公开」作条件翻转状态，并发的第二次请求会落空并退款
   await applyWalletDelta(userId, -quote.fee)

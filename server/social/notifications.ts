@@ -37,7 +37,7 @@ function pushCopy(type: NotificationType, name: string, n: Omit<NotificationDoc,
     case 'unlock':
       return { title: '有人解锁了与你的联系', body: `${name} 已成为你的直接好友，可以私信了` }
     case 'income':
-      return { title: 'E-Coin 到账', body: `你获得了 ${n.amount ?? 0} E-Coin 分成` }
+      return { title: 'EHC 到账', body: `你获得了 ${n.amount ?? 0} EHC 分成` }
     case 'invite_joined':
       return { title: '邀请成功', body: `${name} 通过你的邀请加入了 EgoHex` }
     case 'tag_upgraded':

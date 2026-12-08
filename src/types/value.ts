@@ -15,7 +15,7 @@ export type PersonValue = {
   totalValue: number
 }
 
-export const ECOIN_UNIT = 'E-Coin'
+export const ECOIN_UNIT = 'EHC'
 
 export function formatECoinAmount(n: number, locale: Locale = 'en'): string {
   const rounded = Math.round(n)

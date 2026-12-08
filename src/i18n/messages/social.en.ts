@@ -206,8 +206,8 @@ export const socialEn: SocialMessages = {
     markAllRead: 'Mark all read',
     text: {
       unlock: (name: string, amount: string) =>
-        amount ? `${name} unlocked a connection with you — you earned ${amount} E-Coin` : `${name} unlocked a connection with you`,
-      income: (name: string, amount: string) => `${name} unlocked a connection — you earned ${amount} E-Coin`,
+        amount ? `${name} unlocked a connection with you — you earned ${amount} EHC` : `${name} unlocked a connection with you`,
+      income: (name: string, amount: string) => `${name} unlocked a connection — you earned ${amount} EHC`,
       invite_joined: (name: string) => `${name} joined from your invite and is now a direct friend`,
       follow: (name: string) => `${name} followed you`,
       endorse: (name: string, tag: string) => `${name} endorsed your “${tag}”`,
@@ -230,7 +230,7 @@ export const socialEn: SocialMessages = {
       publicAccount: 'Public profile fee',
       other: 'Other',
     },
-    howToEarn: 'You earn E-Coin when someone unlocks a connection through you, or unlocks you.',
+    howToEarn: 'You earn EHC when someone unlocks a connection through you, or unlocks you.',
   },
   search: {
     recent: 'Recent',

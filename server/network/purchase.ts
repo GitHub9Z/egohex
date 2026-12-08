@@ -241,7 +241,7 @@ export async function executeNetworkPurchase(
 ): Promise<PurchaseResult> {
   return withPurchaseLock(buyerId, targetUserId, async () => {
     const quote = await quoteNetworkPurchase(buyerId, targetUserId)
-    if (!quote.canAfford) throw new Error('E-Coin 余额不足')
+    if (!quote.canAfford) throw new Error('EHC 余额不足')
 
     const purchaseId = randomUUID()
 

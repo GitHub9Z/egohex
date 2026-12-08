@@ -209,8 +209,8 @@ export const socialZh = {
     markAllRead: '全部已读',
     text: {
       unlock: (name: string, amount: string) =>
-        amount ? `${name} 解锁了与你的联系，你获得 ${amount} E-Coin` : `${name} 解锁了与你的联系`,
-      income: (name: string, amount: string) => `${name} 解锁人脉，你获得 ${amount} E-Coin 分成`,
+        amount ? `${name} 解锁了与你的联系，你获得 ${amount} EHC` : `${name} 解锁了与你的联系`,
+      income: (name: string, amount: string) => `${name} 解锁人脉，你获得 ${amount} EHC 分成`,
       invite_joined: (name: string) => `${name} 通过你的邀请加入了，已成为直接好友`,
       follow: (name: string) => `${name} 关注了你`,
       endorse: (name: string, tag: string) => `${name} 为你的「${tag}」认证背书`,
@@ -233,7 +233,7 @@ export const socialZh = {
       publicAccount: '开通公开账户',
       other: '其他',
     },
-    howToEarn: '有人通过你解锁人脉、或解锁你本人时，你会获得 E-Coin 分成。',
+    howToEarn: '有人通过你解锁人脉、或解锁你本人时，你会获得 EHC 分成。',
   },
   search: {
     recent: '最近搜索',

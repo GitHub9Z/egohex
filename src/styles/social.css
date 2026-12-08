@@ -1391,6 +1391,16 @@ a.s-list__item:hover {
   font-variant-numeric: tabular-nums;
 }
 
+.wallet-head__unit {
+  margin-left: 0.2rem;
+  font-family: var(--eh-brand-font);
+  font-size: 0.55em;
+  font-weight: 600;
+  font-variation-settings: 'wght' 620;
+  letter-spacing: -0.02em;
+  color: var(--text-secondary);
+}
+
 .wallet-head__hint {
   margin: 0.4rem 0 0;
   font-size: var(--eh-text-xs);

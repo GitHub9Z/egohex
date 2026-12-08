@@ -53,7 +53,9 @@ export function WalletPage() {
         <>
           <section className="wallet-head s-card">
             <div className="wallet-head__label">{w.balance}</div>
-            <div className="wallet-head__value">{formatNumber(data.balance, locale)} E-Coin</div>
+            <div className="wallet-head__value">
+              {formatNumber(data.balance, locale)} <span className="wallet-head__unit">EHC</span>
+            </div>
             <p className="wallet-head__hint">{w.howToEarn}</p>
           </section>
           {data.items.length ? (

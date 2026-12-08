@@ -147,7 +147,7 @@ export function AdminConsole() {
 
             <section className="admin__ecoin">
               <p>
-                E-Coin 流通总量 <strong>{overview.ecoin.totalBalance.toLocaleString('zh-CN')}</strong>
+                EHC 流通总量 <strong>{overview.ecoin.totalBalance.toLocaleString('zh-CN')}</strong>
               </p>
               <p className="admin__muted">
                 平台池 <strong>{overview.ecoin.platformWallet.toLocaleString('zh-CN')}</strong>

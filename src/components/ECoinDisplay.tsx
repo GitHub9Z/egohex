@@ -10,7 +10,7 @@ type ECoinDisplayProps = {
   variant?: ECoinVariant
   locale?: Locale
   className?: string
-  /** 金额右侧是否显示 E-Coin 字样 */
+  /** 金额右侧是否显示 EHC 字样 */
   showUnit?: boolean
 }
 
@@ -33,7 +33,7 @@ export function ECoinDisplay({
       <span className="ecoin__amount">{amount}</span>
       {showUnit ? (
         <span className="ecoin__unit" aria-hidden>
-          E-Coin
+          EHC
         </span>
       ) : null}
     </span>
