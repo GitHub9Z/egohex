@@ -3,6 +3,7 @@ import { chatText } from '@server/llm/chatText'
 import { resolveNewsConfig } from '@server/llm/config'
 import type { UserCardDoc } from '@server/profile/cardRepository'
 import type { LinkCard } from '@/types/post'
+import { attachLinkImages } from './linkImage'
 import { searchIndustryNews, type NewsItem } from './search'
 
 export type PersonaDigest = {
@@ -149,14 +150,16 @@ export async function getPersonaDigest(card: UserCardDoc, dateKey: string): Prom
     (await rewriteAsPost(card, items)) ??
     templateDigest(card, items, cfg.provider === 'mock')
 
+  const enriched = { ...digest, links: await attachLinkImages(digest.links ?? []) }
+
   try {
     await col.insertOne({
       personaId: card.userId,
       dateKey,
-      title: digest.title,
-      body: digest.body,
+      title: enriched.title,
+      body: enriched.body,
       sources: items.map((it) => it.url),
-      links: digest.links,
+      links: enriched.links,
       provider: cfg.provider,
       createdAt: new Date().toISOString(),
     })
@@ -166,5 +169,5 @@ export async function getPersonaDigest(card: UserCardDoc, dateKey: string): Prom
     const again = await col.findOne({ personaId: card.userId, dateKey })
     if (again) return { title: again.title, body: again.body, links: again.links ?? [] }
   }
-  return digest
+  return enriched
 }

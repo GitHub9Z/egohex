@@ -4,6 +4,7 @@ import { searchIndustryNews } from '@server/news/search'
 import { DAY, rateLimit } from '@server/rateLimit'
 import { getUserCard } from '@server/profile/cardRepository'
 import { getPersonaDigest } from '@server/news/digest'
+import { attachLinkImages } from '@server/news/linkImage'
 import { createPost } from '@server/social/posts'
 import { AUTOMATION_LIMITS, type AutomationTaskDoc } from '@/types/automation'
 import type { LinkCard } from '@/types/post'
@@ -50,7 +51,7 @@ async function generate(
   let material = ''
   let allowed = new Set<string>()
   const cardsByUrl = new Map<string, LinkCard>()
-  if (task.useNews) {
+  if (task.kind === 'user') {
     const items = await searchIndustryNews(task.prompt.slice(0, 40), { days: 3, limit: 6 })
     if (items?.length) {
       allowed = new Set(items.map((it) => it.url))
@@ -92,7 +93,8 @@ async function generate(
     const body = keepKnownLinks(parsed.body, allowed)
     const used = [...allowed].filter((url) => body.includes(url))
     if (used.length < 1) return null
-    return { ...parsed, body, links: used.map((u) => cardsByUrl.get(u)!).filter(Boolean).slice(0, 4) }
+    const links = used.map((u) => cardsByUrl.get(u)!).filter(Boolean).slice(0, 4)
+    return { ...parsed, body, links: await attachLinkImages(links) }
   }
   return parsed
 }

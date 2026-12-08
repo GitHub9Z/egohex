@@ -317,6 +317,8 @@ export const socialZh = {
     delete: '删除',
     deleteConfirm: '删除这个任务？已经发布的博客不受影响。',
     created: '任务已创建',
+    edit: '编辑',
+    updated: '任务已更新',
     previewTitle: '预览（未发布）',
     previewEmpty: '点「预览」看看生成效果',
     noKey: '服务端未配置 LLM key，自动化任务暂不可用。',

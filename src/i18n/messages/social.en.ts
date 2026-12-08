@@ -314,6 +314,8 @@ export const socialEn: SocialMessages = {
     delete: 'Delete',
     deleteConfirm: 'Delete this task? Posts already published stay.',
     created: 'Task created',
+    edit: 'Edit',
+    updated: 'Task updated',
     previewTitle: 'Preview (not published)',
     previewEmpty: 'Hit Preview to see the output',
     noKey: 'No LLM key configured on the server, automations are unavailable.',

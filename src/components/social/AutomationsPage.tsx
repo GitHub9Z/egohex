@@ -23,7 +23,6 @@ type FormState = {
   time: string
   weekday: number
   visibility: PostVisibility
-  useNews: boolean
   tags: string[]
 }
 
@@ -33,7 +32,6 @@ const EMPTY_FORM: FormState = {
   time: '09:00',
   weekday: 1,
   visibility: 'public',
-  useNews: false,
   tags: [],
 }
 
@@ -49,6 +47,7 @@ export function AutomationsPage() {
   const [tasks, setTasks] = useState<ClientAutomationTask[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   const [tagDraft, setTagDraft] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
@@ -74,23 +73,53 @@ export function AutomationsPage() {
     window.setTimeout(() => setNotice(null), 2600)
   }
 
+  const openCreate = () => {
+    setEditingId(null)
+    setForm(EMPTY_FORM)
+    setShowForm(true)
+  }
+
+  const openEdit = (task: ClientAutomationTask) => {
+    setEditingId(task.id)
+    setForm({
+      prompt: task.prompt,
+      frequency: task.frequency,
+      time: minutesToTime(task.timeMinutes),
+      weekday: task.weekday ?? 1,
+      visibility: task.visibility,
+      tags: task.tags.map((t) => t.tag),
+    })
+    setShowForm(true)
+    setError(null)
+  }
+
+  const closeForm = () => {
+    setShowForm(false)
+    setEditingId(null)
+    setForm(EMPTY_FORM)
+  }
+
   const submit = async () => {
     setBusy('save')
     setError(null)
+    const draft = {
+      prompt: form.prompt.trim(),
+      frequency: form.frequency,
+      time: form.time,
+      weekday: form.frequency === 'weekly' ? form.weekday : undefined,
+      visibility: form.visibility,
+      useNews: true,
+      tags: form.tags.map((tag) => ({ category: 'skill' as const, tag })),
+    }
     try {
-      await createAutomation({
-        prompt: form.prompt.trim(),
-        frequency: form.frequency,
-        time: form.time,
-        weekday: form.frequency === 'weekly' ? form.weekday : undefined,
-        visibility: form.visibility,
-        useNews: form.useNews,
-        tags: form.tags.map((tag) => ({ category: 'skill' as const, tag })),
-        enabled: true,
-      })
-      setForm(EMPTY_FORM)
-      setShowForm(false)
-      flash(s.created)
+      if (editingId) {
+        await updateAutomation(editingId, draft)
+        flash(s.updated)
+      } else {
+        await createAutomation({ ...draft, enabled: true })
+        flash(s.created)
+      }
+      closeForm()
       await load()
     } catch (e) {
       setError(e instanceof Error ? e.message : s.failed)
@@ -182,14 +211,17 @@ export function AutomationsPage() {
       title={s.title}
       actions={
         !user || (tasks && tasks.length >= AUTOMATION_LIMITS.tasksPerUser) ? undefined : (
-          <button type="button" className="s-btn s-btn--primary s-btn--sm" onClick={() => setShowForm((v) => !v)}>
+          <button
+            type="button"
+            className="s-btn s-btn--primary s-btn--sm"
+            onClick={() => (showForm ? closeForm() : openCreate())}
+          >
             <Plus size={14} aria-hidden />
             {s.create}
           </button>
         )
       }
     >
-      <p className="s-muted" style={{ marginTop: 0 }}>{s.lead}</p>
       {error ? <p className="s-error" role="alert">{error}</p> : null}
       {notice ? <p className="s-toast" role="status">{notice}</p> : null}
 
@@ -261,18 +293,6 @@ export function AutomationsPage() {
             </div>
           </div>
 
-          <label className="automations__check">
-            <input
-              type="checkbox"
-              checked={form.useNews}
-              onChange={(e) => setForm({ ...form, useNews: e.target.checked })}
-            />
-            <span>
-              <strong>{s.useNews}</strong>
-              <span className="s-field__hint">{s.useNewsHint}</span>
-            </span>
-          </label>
-
           <div className="s-field">
             {s.tags}
             <div className="tag-input">
@@ -313,7 +333,7 @@ export function AutomationsPage() {
             >
               {busy === 'save' ? s.saving : s.save}
             </button>
-            <button type="button" className="s-btn s-btn--ghost" onClick={() => setShowForm(false)}>
+            <button type="button" className="s-btn s-btn--ghost" onClick={closeForm}>
               {s.cancel}
             </button>
           </div>
@@ -348,6 +368,9 @@ export function AutomationsPage() {
                 {s.publishNow}
               </button>
               <span className="automations__spacer" />
+              <button type="button" className="s-btn s-btn--quiet s-btn--sm" disabled={busy === task.id} onClick={() => openEdit(task)}>
+                {s.edit}
+              </button>
               <button type="button" className="s-btn s-btn--quiet s-btn--sm" disabled={busy === task.id} onClick={() => void remove(task)}>
                 {s.delete}
               </button>

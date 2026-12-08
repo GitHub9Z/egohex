@@ -149,7 +149,7 @@ export function normalizeDraft(raw: Partial<AutomationDraft> & { time?: string |
     timeMinutes: parseTime(raw.time ?? raw.timeMinutes),
     ...(weekday !== undefined ? { weekday } : {}),
     visibility: raw.visibility === 'friends' ? 'friends' : 'public',
-    useNews: Boolean(raw.useNews),
+    useNews: true,
     tags: cleanTags(raw.tags),
     enabled: raw.enabled === false ? false : true,
   }

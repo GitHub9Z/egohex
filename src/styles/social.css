@@ -1034,6 +1034,8 @@
 }
 
 .profile-page__card {
+  /* flow-root 避免首个子元素的负 margin 与卡片折叠，头像才能真的压到封面上 */
+  display: flow-root;
   /* 头像上移压住封面，卡片需在封面之上，否则默认封面的定位层会盖住头像 */
   position: relative;
   z-index: 1;
@@ -1047,7 +1049,8 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-top: -2.4rem;
+  /* 头像 5.25rem，上移一半，正好压在封面与卡片交界处 */
+  margin-top: -2.625rem;
 }
 
 .profile-page__avatar {
@@ -1618,6 +1621,16 @@ a.s-list__item:hover {
 .link-card:hover {
   border-color: rgba(31, 92, 69, 0.35);
   background: var(--eh-brand-soft);
+}
+
+.link-card__thumb {
+  display: block;
+  width: 100%;
+  height: 7.5rem;
+  object-fit: cover;
+  border-radius: var(--eh-radius-sm);
+  margin-bottom: 0.35rem;
+  background: var(--surface-subtle);
 }
 
 .link-card__site {
