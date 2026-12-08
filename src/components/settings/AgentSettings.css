@@ -1,0 +1,56 @@
+.agent-settings {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+
+.agent-settings__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.agent-settings__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: var(--eh-text-xs);
+  color: var(--text-muted);
+}
+
+.agent-settings__field input {
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--eh-radius-sm);
+  background: var(--surface);
+  font-size: var(--eh-text-sm);
+  color: var(--text-primary);
+}
+
+.agent-settings__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--eh-text-sm);
+  color: var(--text-secondary);
+}
+
+.agent-settings__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.agent-settings__status,
+.agent-settings__notice {
+  margin: 0.5rem 0 0;
+  font-size: var(--eh-text-xs);
+  color: var(--text-muted);
+}
+
+@media (max-width: 480px) {
+  .agent-settings__row {
+    grid-template-columns: 1fr;
+  }
+}

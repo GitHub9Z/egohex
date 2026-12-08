@@ -45,6 +45,8 @@ export async function ensureDbIndexes(db: Db) {
   await db.collection('post_endorsements').createIndex({ postId: 1, userId: 1 }, { unique: true })
   await db.collection('post_views').createIndex({ postId: 1, viewerKey: 1 }, { unique: true })
   await db.collection('post_views').createIndex({ postId: 1, userId: 1 })
+  await db.collection('agent_configs').createIndex({ userId: 1 }, { unique: true })
+  await db.collection('agent_pauses').createIndex({ userId: 1, peerId: 1 }, { unique: true })
   // 人设日报内容按人设+日期缓存，避免同一天重复搜索
   await db.collection('daily_digest_cache').createIndex({ personaId: 1, dateKey: 1 }, { unique: true })
   await db.collection('jobs').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })

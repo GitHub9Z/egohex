@@ -18,6 +18,8 @@ export type DmMessage = {
   senderId: string
   body: string
   createdAt: string
+  /** AI 代聊生成的回复，避免双方 Agent 互相触发 */
+  ai?: boolean
 }
 
 export type DmReadState = {
