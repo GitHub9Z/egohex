@@ -1,0 +1,28 @@
+server/automation/scheduler.ts
+  s_d8fcfc25bc7776::t_2570220ac04925 85-86,90,101
+app/api/home/people/route.ts
+  s_d8fcfc25bc7776::t_08608492a84271 7,13
+app/api/health/route.ts
+  s_d8fcfc25bc7776::t_08608492a84271 3,8
+instrumentation.ts
+  s_d8fcfc25bc7776::t_08608492a84271 2-8,15-20
+server/automation/bootstrap.ts
+  s_d8fcfc25bc7776::t_08608492a84271 1-4,6-13,16-23
+  s_d8fcfc25bc7776::t_2570220ac04925 5,14-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "b8c533744b5c423c78832178fd2cebf080f1cda4",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
