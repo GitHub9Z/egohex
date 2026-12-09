@@ -1,0 +1,25 @@
+.env.example
+  s_d8fcfc25bc7776::t_ca41364b3d6843 89-95
+server/uploads/store.ts
+  s_d8fcfc25bc7776::t_ca41364b3d6843 8,16,18,79-96,104,113,117-120,124
+server/uploads/oss.ts
+  s_d8fcfc25bc7776::t_ca41364b3d6843 1-58
+app/api/uploads/[id]/route.ts
+  s_d8fcfc25bc7776::t_ca41364b3d6843 1,12-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "f9f5583d2cda7b89f9da2786ae5c04f92b1f0304",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
