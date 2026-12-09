@@ -288,6 +288,7 @@ export const zhMessages = {
     regionInvalid: '所在地格式无效，请填城市（如深圳）或「国家 城市」。',
   },
   messages: {
+    aiGenerated: '内容由 AI 自动生成',
     inboxAria: '会话列表',
     inboxTitle: '私信',
     inboxHint: '',

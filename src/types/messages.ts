@@ -26,6 +26,8 @@ export type DmMessage = {
   senderId: string
   body: string
   createdAt: string
+  /** AI 代聊生成的回复，需要在气泡上标注 */
+  ai?: boolean
 }
 
 export type DmIncomingRequest = DmPeer & {

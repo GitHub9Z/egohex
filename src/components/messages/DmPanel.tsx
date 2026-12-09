@@ -534,6 +534,7 @@ function Bubble({
   iso: string
   showStamp: boolean
 }) {
+  const { m } = useLocale()
   return (
     <div className="dm-bubble-block">
       {showStamp ? (
@@ -544,6 +545,7 @@ function Bubble({
       <div className={`dm-bubble-row${mine ? ' dm-bubble-row--mine' : ' dm-bubble-row--theirs'}`}>
         <div className={`dm-bubble${mine ? ' dm-bubble--mine' : ' dm-bubble--theirs'}`}>
           <p className="dm-bubble__text">{msg.body}</p>
+          {msg.ai ? <span className="dm-bubble__ai">{m.messages.aiGenerated}</span> : null}
           {!mine ? <span className="dm-bubble__sr-only">{peerName}</span> : null}
         </div>
       </div>

@@ -91,5 +91,6 @@ export function draftAiMessage(aiPeerId: string, pair: { userLow: string; userHi
     senderId: aiPeerId,
     body,
     createdAt: new Date().toISOString(),
+    ai: true,
   }
 }
