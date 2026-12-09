@@ -1,6 +1,7 @@
 import { mongoEnabled } from '@server/db/mongo'
 import { listNetworkPeople, resolvePeople } from '@server/network/people'
-import { listPublicDiscoverablePeople } from '@server/network/publicDirectory'
+import { listAllDiscoverablePeople } from '@server/network/publicDirectory'
+import { buildAdjacency, loadAllConnections } from '@server/network/connectionGraph'
 import { listPeerIds } from '@server/network/repository'
 import { hiddenUserIds } from '@server/social/blocks'
 import { searchOpenServicePosts } from '@server/social/posts'
@@ -10,6 +11,29 @@ import type { FindPeopleResponse, Person } from '@/types/person'
 import { resolveFindIntent } from './findPeople/llmIntent'
 import { rerankFindCandidates } from './findPeople/llmRerank'
 import { spawnSyntheticPersonaIfNeeded } from './findPeople/syntheticPersona'
+
+async function annotateDegrees(people: Person[], userId: string | null): Promise<Person[]> {
+  if (!userId || !people.length) return people
+  const records = await loadAllConnections()
+  const adj = buildAdjacency(records)
+  const dist = new Map<string, number>([[userId, 0]])
+  let frontier = [userId]
+  for (let d = 1; d <= 3; d++) {
+    const next: string[] = []
+    for (const id of frontier) {
+      for (const edge of adj.get(id) ?? []) {
+        if (dist.has(edge.peer)) continue
+        dist.set(edge.peer, d)
+        next.push(edge.peer)
+      }
+    }
+    frontier = next
+  }
+  return people.map((p) => {
+    const d = dist.get(p.id)
+    return d && d <= 3 ? { ...p, degree: d as 1 | 2 | 3 } : p
+  })
+}
 
 function annotateCanDm(people: Person[], peerIds: Set<string>): Person[] {
   return people.map((p) => ({ ...p, canDm: peerIds.has(p.id) }))
@@ -106,10 +130,10 @@ export async function findPeople(
 ): Promise<FindPeopleResponse> {
   const trimmed = query.trim()
   const network = userId ? await listNetworkPeople(userId) : []
-  const publicPeople = await listPublicDiscoverablePeople(userId)
+  const publicPeople = await listAllDiscoverablePeople(userId)
   const networkIds = new Set(network.map((p) => p.id))
   const extraPublic = publicPeople.filter((p) => !networkIds.has(p.id))
-  const pool = [...network, ...extraPublic]
+  const pool = await annotateDegrees([...network, ...extraPublic], userId)
   const peerIds = userId ? new Set(await listPeerIds(userId)) : new Set<string>()
 
   if (!trimmed) {
@@ -118,11 +142,11 @@ export async function findPeople(
     let summary = '暂无人脉与公开账户可检索，可邀请好友或解锁公开账户'
     if (pool.length) {
       if (networkCount && publicCount) {
-        summary = `人脉 ${networkCount} 人，另有 ${publicCount} 位公开账户可被全站搜到`
+        summary = `全网可检索 ${networkCount + publicCount} 人，其中你的直接人脉 ${networkCount} 人`
       } else if (networkCount) {
         summary = `当前人脉 ${networkCount} 人`
       } else {
-        summary = `${publicCount} 位公开账户可被全站检索`
+        summary = `全网可检索 ${publicCount} 人`
       }
     }
     return {
@@ -154,6 +178,7 @@ export async function findPeople(
   }
 
   result = await mergeServiceMatches(result, trimmed, intent, userId, peerIds)
+  result = { ...result, people: await annotateDegrees(result.people, userId) }
 
   const synthetic = await spawnSyntheticPersonaIfNeeded(
     trimmed,

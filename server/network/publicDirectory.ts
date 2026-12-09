@@ -36,3 +36,26 @@ export async function listPublicDiscoverablePeople(excludeUserId: string | null)
   }
   return result.sort((a, b) => a.name.localeCompare(b.name, 'zh'))
 }
+/** 全网可发现用户：所有有资料卡的用户（排除自己、屏蔽），用于自然语言全网搜索 */
+export async function listAllDiscoverablePeople(excludeUserId: string | null): Promise<Person[]> {
+  if (!mongoEnabled()) return []
+  const db = await getDb()
+  const rows = await db
+    .collection<UserCardDoc>('user_cards')
+    .find({})
+    .limit(1000)
+    .toArray()
+  const hidden = await hiddenUserIds(excludeUserId)
+  const ids = rows
+    .map((r) => r.userId)
+    .filter((id) => id && id !== excludeUserId && !hidden.has(id))
+  if (!ids.length) return []
+  const map = await resolvePeople(ids)
+  const out: Person[] = []
+  for (const id of ids) {
+    const person = map.get(id)
+    if (!person) continue
+    out.push({ ...person, visibility: 'public', degree: undefined, pathNames: undefined, source: 'local' })
+  }
+  return out
+}
