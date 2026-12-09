@@ -28,7 +28,6 @@ import type { Person } from '@/types/person'
 import type { UserCard } from '@/types/userCard'
 import { syncTagMeta } from '@/lib/tagMeta'
 import { regionFilled } from '@/lib/userRegion'
-import { defaultAvatarForUser } from '@/lib/userCard'
 import { pinyin } from 'pinyin-pro'
 import { IndexBar } from 'antd-mobile'
 import { RegionPicker } from '@/components/RegionPicker'
@@ -44,7 +43,6 @@ import { PushNotificationSettings } from '@/components/profile/PushNotificationS
 import { BlockedListSettings } from '@/components/social/BlockedListSettings'
 import { ApiKeySettings } from '@/components/settings/ApiKeySettings'
 import { AccountSettings } from '@/components/settings/AccountSettings'
-import { ProfileExtrasEditor } from '@/components/social/ProfileExtrasEditor'
 import { RichText } from '@/components/RichText'
 import '@/styles/value-figure.css'
 import '@/styles/ecoin.css'
@@ -604,26 +602,41 @@ export function UserProfileHub({
 
                         <section className="profile-hub__form-section">
                           <p className="profile-hub__form-title">{m.profile.formLocation}</p>
-                          <RegionPicker
-                            province={draft.province}
-                            location={draft.location}
-                            onChange={(province, location) =>
-                              setDraft({ ...draft, country: '中国', province, location })
-                            }
-                          />
+                          <label>
+                            国家 / 地区
+                            <select
+                              value={draft.country || '中国'}
+                              onChange={(e) => {
+                                const country = e.target.value
+                                setDraft({ ...draft, country, province: '', location: '' })
+                              }}
+                            >
+                              {['中国', '中国香港', '中国澳门', '中国台湾', '美国', '加拿大', '英国', '法国', '德国', '日本', '韩国', '新加坡', '澳大利亚', '新西兰', '其他'].map((c) => (
+                                <option key={c} value={c}>{c}</option>
+                              ))}
+                            </select>
+                          </label>
+                          {(draft.country || '中国') === '中国' ? (
+                            <RegionPicker
+                              province={draft.province}
+                              location={draft.location}
+                              onChange={(province, location) =>
+                                setDraft({ ...draft, country: '中国', province, location })
+                              }
+                            />
+                          ) : (
+                            <label>
+                              城市
+                              <input
+                                value={draft.location}
+                                onChange={(e) => setDraft({ ...draft, province: '', location: e.target.value })}
+                                maxLength={32}
+                                placeholder="填写城市"
+                              />
+                            </label>
+                          )}
                         </section>
 
-                        <section className="profile-hub__form-section">
-                          <p className="profile-hub__form-title">{m.profile.formMore}</p>
-                          <ProfileExtrasEditor
-                            mediaOnly
-                            extras={draft.extras}
-                            onChange={(extras) => setDraft({ ...draft, extras })}
-                            avatar={draft.image}
-                            defaultAvatar={defaultAvatarForUser(draft.userId, draft.displayName)}
-                            onAvatarChange={(image) => setDraft({ ...draft, image })}
-                          />
-                        </section>
                       </div>
                     ) : (
                       <div className="profile-hub__body">

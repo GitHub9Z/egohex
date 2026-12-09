@@ -1,9 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { MoreHorizontal, Plus } from 'lucide-react'
-import { fetchFeed, fetchProfile, followUser, removeFriend, setBlocked } from '@/api/social'
+import { fetchFeed, fetchProfile, followUser, removeFriend, setBlocked, uploadImage } from '@/api/social'
+import { fetchUserCardRemote, saveUserCardRemote } from '@/api/profileCard'
 import { AvatarImage } from '@/components/AvatarImage'
 import { track } from '@/lib/analytics'
 import { sendFriendRequest } from '@/api/friendRequests'
@@ -47,6 +48,9 @@ export function ProfilePage({ userId }: { userId: string }) {
   const [listKind, setListKind] = useState<'followers' | 'following' | null>(null)
   const [friendState, setFriendState] = useState<'idle' | 'sending' | 'sent'>('idle')
   const [connectOpen, setConnectOpen] = useState(false)
+  const avatarInput = useRef<HTMLInputElement>(null)
+  const coverInput = useRef<HTMLInputElement>(null)
+  const [uploadingMedia, setUploadingMedia] = useState(false)
 
   const loadProfile = useCallback(async () => {
     try {
@@ -170,6 +174,29 @@ export function ProfilePage({ userId }: { userId: string }) {
     return false
   }
 
+  const replaceMedia = async (file: File | undefined, kind: 'avatar' | 'cover') => {
+    if (!file || uploadingMedia) return
+    setUploadingMedia(true)
+    try {
+      const uploaded = await uploadImage(file, kind)
+      const card = await fetchUserCardRemote()
+      if (card) {
+        const next = kind === 'avatar'
+          ? { ...card, image: uploaded.url }
+          : { ...card, extras: { ...card.extras, coverImage: uploaded.url } }
+        await saveUserCardRemote(next)
+        await loadProfile()
+      }
+      toast('已更新')
+    } catch (e) {
+      toast(e instanceof Error ? e.message : s.common.loadFailed)
+    } finally {
+      setUploadingMedia(false)
+      if (avatarInput.current) avatarInput.current.value = ''
+      if (coverInput.current) coverInput.current.value = ''
+    }
+  }
+
   return (
     <PageShell
       bleed
@@ -183,13 +210,39 @@ export function ProfilePage({ userId }: { userId: string }) {
         ) : undefined
       }
     >
-      <div
+      <button
+        type="button"
         className={`profile-page__cover${view.extras.coverImage ? '' : ' is-default'}`}
         style={view.extras.coverImage ? { backgroundImage: `url(${view.extras.coverImage})` } : undefined}
+        disabled={!v.isSelf || uploadingMedia}
+        aria-label={v.isSelf ? '更换封面' : undefined}
+        onClick={() => v.isSelf && coverInput.current?.click()}
+      />
+      <input
+        ref={coverInput}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        onChange={(e) => void replaceMedia(e.target.files?.[0], 'cover')}
       />
       <section className="profile-page__card s-card">
         <div className="profile-page__top">
-          <AvatarImage src={person.image} alt={person.name} className="profile-page__avatar" />
+          <button
+            type="button"
+            className="profile-page__avatar-btn"
+            disabled={!v.isSelf || uploadingMedia}
+            aria-label={v.isSelf ? '更换头像' : undefined}
+            onClick={() => v.isSelf && avatarInput.current?.click()}
+          >
+            <AvatarImage src={person.image} alt={person.name} className="profile-page__avatar" />
+          </button>
+          <input
+            ref={avatarInput}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(e) => void replaceMedia(e.target.files?.[0], 'avatar')}
+          />
           <div className="profile-page__actions">
             {v.isSelf ? (
               <a className="s-btn s-btn--ghost" href="/me/edit">
