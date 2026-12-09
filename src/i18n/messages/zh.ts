@@ -58,7 +58,7 @@ export const zhMessages = {
   searchResults: {
     title: '检索结果',
     all: '全部',
-    networkOnly: '只看人脉',
+    networkOnly: '只看好友',
     back: '返回首页',
     matches: (n: number) => `${n} 位匹配`,
     score: '匹配度',
@@ -197,6 +197,9 @@ export const zhMessages = {
     noIncomingRequests: '暂无新的好友申请',
     friendRequest: '好友申请',
     friendRequested: '已发送，等待对方同意',
+    addFriend: '加好友',
+    addFriendTitle: (name: string) => `添加「${name}」为好友？`,
+    addFriendDesc: '对方同意后即可直接私信。付费直连需对方同意，拒绝或 7 天未处理不会扣款。',
     paidConnect: '付费直连',
     acceptRequest: '接受',
     rejectRequest: '婉拒',

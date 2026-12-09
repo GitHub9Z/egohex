@@ -1,0 +1,72 @@
+.confirm-prompt {
+  position: fixed;
+  inset: 0;
+  z-index: var(--eh-z-modal, 400);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(17, 20, 18, 0.32);
+  backdrop-filter: blur(2px);
+}
+
+.confirm-prompt__card {
+  width: min(22rem, 100%);
+  padding: 1.15rem 1.15rem 0.9rem;
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: 0 18px 45px rgba(15, 20, 17, 0.18);
+}
+
+.confirm-prompt__title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.confirm-prompt__desc {
+  margin: 0.45rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.confirm-prompt__actions {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 1rem;
+}
+
+.confirm-prompt__btn,
+.confirm-prompt__cancel {
+  width: 100%;
+  min-height: 2.5rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--border);
+  font-size: 0.85rem;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.confirm-prompt__btn--primary {
+  border-color: var(--text-primary);
+  background: var(--text-primary);
+  color: #fff;
+}
+
+.confirm-prompt__btn--danger {
+  border-color: rgba(200, 60, 50, 0.3);
+  color: #b3382e;
+}
+
+.confirm-prompt__btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.confirm-prompt__cancel {
+  border-color: transparent;
+  color: var(--text-muted);
+  background: transparent;
+}

@@ -7,6 +7,7 @@
   flex-direction: column;
   background: var(--bg);
   padding: max(0.65rem, env(safe-area-inset-top)) var(--eh-pad-inline-end) var(--eh-pad-page)
+    var(--eh-pad-inline-start)
     var(--eh-pad-inline-start);
   box-sizing: border-box;
   width: 100%;

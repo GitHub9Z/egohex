@@ -15,6 +15,7 @@ import { UserRegionDisplay } from '@/components/UserRegionDisplay'
 import { useAuth } from '@/context/AuthContext'
 import { useNetworkPurchase } from '@/hooks/useNetworkPurchase'
 import { useToast } from '@/components/Toast'
+import { ConfirmPrompt } from '@/components/ConfirmPrompt'
 import { useLocale } from '@/context/LocaleContext'
 import { defaultTagGroups, TAG_CATEGORIES } from '@/data/presetTags'
 import { formatDate } from '@/lib/socialFormat'
@@ -56,6 +57,7 @@ export function ProfilePage({ userId }: { userId: string }) {
   const [listKind, setListKind] = useState<'followers' | 'following' | null>(null)
   const [valueOpen, setValueOpen] = useState(false)
   const [friendState, setFriendState] = useState<'idle' | 'sending' | 'sent'>('idle')
+  const [connectOpen, setConnectOpen] = useState(false)
   const [paidQuote, setPaidQuote] = useState<number | null>(null)
 
   const loadProfile = useCallback(async () => {
@@ -235,13 +237,25 @@ export function ProfilePage({ userId }: { userId: string }) {
               </button>
             ) : (
               <>
-                {v.dmAccess !== 'blocked' ? (
+                {v.dmAccess !== 'blocked' && v.friend ? (
                   <button
                     type="button"
                     className="s-btn s-btn--ghost"
                     onClick={() => requireLogin() && openDmWith(userId)}
                   >
-                    {v.dmAccess === 'open' ? s.profile.message : s.profile.sayHi}
+                    {s.profile.message}
+                  </button>
+                ) : null}
+                {v.dmAccess !== 'blocked' && !v.friend ? (
+                  <button
+                    type="button"
+                    className="s-btn s-btn--dark"
+                    disabled={friendState === 'sending'}
+                    onClick={() => {
+                      if (requireLogin()) setConnectOpen(true)
+                    }}
+                  >
+                    {friendState === 'sent' ? m.profile.friendRequested : m.profile.addFriend}
                   </button>
                 ) : null}
                 <button
@@ -334,49 +348,6 @@ export function ProfilePage({ userId }: { userId: string }) {
                 : m.personCard.purchasePay(`${purchase.quote.price} EHC`)}
             </button>
             {purchase.error ? <span className="profile-page__unlock-error">{purchase.error}</span> : null}
-          </div>
-        ) : null}
-
-        {v.signedIn && !v.friend && !v.isSelf ? (
-          <div className="profile-page__connect">
-            <button
-              type="button"
-              className="s-btn s-btn--ghost s-btn--sm"
-              disabled={friendState !== 'idle'}
-              onClick={async () => {
-                setFriendState('sending')
-                try {
-                  await sendFriendRequest(userId, 'free')
-                  setFriendState('sent')
-                  toast(m.profile.friendRequested)
-                } catch (e) {
-                  setFriendState('idle')
-                  toast(e instanceof Error ? e.message : s.common.loadFailed)
-                }
-              }}
-            >
-              {friendState === 'sent' ? m.profile.friendRequested : m.profile.friendRequest}
-            </button>
-            <button
-              type="button"
-              className="s-btn s-btn--dark s-btn--sm"
-              disabled={friendState !== 'idle'}
-              title={m.profile.connectPaidHint}
-              onClick={async () => {
-                setFriendState('sending')
-                try {
-                  await sendFriendRequest(userId, 'paid')
-                  setFriendState('sent')
-                  toast(m.profile.friendRequested)
-                } catch (e) {
-                  setFriendState('idle')
-                  toast(e instanceof Error ? e.message : s.common.loadFailed)
-                }
-              }}
-            >
-              {m.profile.paidConnect}
-              {paidQuote ? ` · ${paidQuote} EHC` : ''}
-            </button>
           </div>
         ) : null}
 
@@ -485,6 +456,48 @@ export function ProfilePage({ userId }: { userId: string }) {
         </>
       )}
       <FollowListSheet userId={userId} kind={listKind} onClose={() => setListKind(null)} />
+      <ConfirmPrompt
+        open={connectOpen}
+        title={m.profile.addFriendTitle(person.name)}
+        description={m.profile.addFriendDesc}
+        onClose={() => setConnectOpen(false)}
+        actions={[
+          {
+            label: m.profile.friendRequest,
+            tone: 'ghost',
+            disabled: friendState !== 'idle',
+            onClick: async () => {
+              setFriendState('sending')
+              try {
+                await sendFriendRequest(userId, 'free')
+                setFriendState('sent')
+                setConnectOpen(false)
+                toast(m.profile.friendRequested)
+              } catch (e) {
+                setFriendState('idle')
+                toast(e instanceof Error ? e.message : s.common.loadFailed)
+              }
+            },
+          },
+          {
+            label: `${m.profile.paidConnect}${paidQuote ? ` · ${paidQuote} EHC` : ''}`,
+            tone: 'primary',
+            disabled: friendState !== 'idle',
+            onClick: async () => {
+              setFriendState('sending')
+              try {
+                await sendFriendRequest(userId, 'paid')
+                setFriendState('sent')
+                setConnectOpen(false)
+                toast(m.profile.friendRequested)
+              } catch (e) {
+                setFriendState('idle')
+                toast(e instanceof Error ? e.message : s.common.loadFailed)
+              }
+            },
+          },
+        ]}
+      />
     </PageShell>
   )
 }
