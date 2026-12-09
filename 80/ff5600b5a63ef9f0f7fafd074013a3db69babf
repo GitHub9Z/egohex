@@ -1,0 +1,27 @@
+src/components/social/ProfilePage.tsx
+  s_d8fcfc25bc7776::t_1c1b28c90deff0 9
+src/components/AccountMenu.tsx
+  s_d8fcfc25bc7776::t_fb7904dc22fdf8 104,118
+src/components/PersonSpotlightCard.tsx
+  s_d8fcfc25bc7776::t_1c1b28c90deff0 94
+src/components/MeAppHome.tsx
+  s_d8fcfc25bc7776::t_fb7904dc22fdf8 89
+src/styles/social.css
+  s_d8fcfc25bc7776::t_0b591483e89d40 1956-1963
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "80ff5600b5a63ef9f0f7fafd074013a3db69babf",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
