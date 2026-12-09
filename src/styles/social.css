@@ -1181,6 +1181,18 @@
   margin-right: 0.2rem;
 }
 
+.profile-page__tags {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.profile-page__tags h3 {
+  margin: 0 0 0.55rem;
+  font-size: var(--eh-text-sm);
+  font-weight: 600;
+}
+
 .profile-page__section {
   margin-top: 0.85rem;
   padding: 0.9rem 1rem;
@@ -1506,6 +1518,21 @@ a.s-list__item:hover {
   .profile-page__card {
     border-radius: 0 0 var(--eh-radius-lg) var(--eh-radius-lg);
     margin: 0 0.5rem 0.75rem;
+  }
+
+  .page-shell--bleed .page-shell__main {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .page-shell--bleed .profile-page__cover {
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .page-shell--bleed .profile-page__card {
+    margin: 0 0 0.75rem;
+    border-radius: 0;
   }
 
   .extras-view__row {

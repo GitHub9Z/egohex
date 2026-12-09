@@ -210,6 +210,7 @@ export function ProfilePage({ userId }: { userId: string }) {
 
   return (
     <PageShell
+      bleed
       title={person.name}
       actions={
         v.isSelf ? (
@@ -394,20 +395,21 @@ export function ProfilePage({ userId }: { userId: string }) {
           </span>
         </div>
         {actionError ? <p className="s-error" role="alert">{actionError}</p> : null}
+        {!v.blockedByMe ? (
+          <div className="profile-page__tags">
+            <h3>{m.profile.tags}</h3>
+            <UserCardTagGroups groups={tagGroups} tagMeta={tagMeta} showSource />
+            <div style={{ marginTop: '0.85rem' }}>
+              <ProfileExtrasView extras={view.extras} />
+            </div>
+          </div>
+        ) : null}
       </section>
 
       {v.blockedByMe ? (
         <EmptyState inCard className="eh-empty--spaced" description={s.profile.blockedNotice} />
       ) : (
         <>
-          <section className="profile-page__section s-card">
-            <h3>{m.profile.tags}</h3>
-            <UserCardTagGroups groups={tagGroups} tagMeta={tagMeta} showSource />
-            <div style={{ marginTop: '0.85rem' }}>
-              <ProfileExtrasView extras={view.extras} />
-            </div>
-          </section>
-
           <div className="s-tabs" role="tablist" style={{ marginTop: '1rem' }}>
             {(['posts', 'services', 'verified'] as Tab[]).map((t) => (
               <button
