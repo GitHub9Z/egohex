@@ -1,13 +1,16 @@
+'use client'
+
 import { AnimatePresence, motion } from 'framer-motion'
-import { Eye, EyeOff, Loader2, X } from 'lucide-react'
+import { Loader2, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { H5StackBack } from '@/components/H5StackBack'
+import { SmsCodeField } from '@/components/SmsCodeField'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useH5Stack } from '@/hooks/useH5Stack'
 import { focusInputSmooth } from '@/lib/focusInputSmooth'
 import { h5StackEnterTransition, h5StackExitTransition } from '@/lib/h5StackMotion'
-import { fetchPhoneAuthMode, loginWithPhonePassword } from '@/api/auth'
+import { fetchPhoneAuthMode, loginWithSmsCode } from '@/api/auth'
 import { ApiError } from '@/api/http'
 import { track } from '@/lib/analytics'
 import { useAuth } from '@/context/AuthContext'
@@ -18,11 +21,10 @@ import './PhoneAuthPanel.css'
 type PhoneAuthPanelProps = {
   open: boolean
   onClose: () => void
-  /** 注册成功（需完善名片） */
   onRegistered?: (result: PhoneAuthResult) => void
 }
 
-type Step = 'phone' | 'password'
+type Step = 'phone' | 'code'
 
 function phoneDigits(raw: string) {
   return raw.replace(/\D/g, '')
@@ -37,37 +39,31 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
   const { m } = useLocale()
   const [step, setStep] = useState<Step>('phone')
   const [phone, setPhone] = useState('')
-  const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
   const [mode, setMode] = useState<PhoneAuthMode>('register')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [showPassword, setShowPassword] = useState(false)
   const [phoneTouched, setPhoneTouched] = useState(false)
-  const [passwordTouched, setPasswordTouched] = useState(false)
 
   useEffect(() => {
     if (!open) return
     setStep('phone')
     setPhone('')
-    setPassword('')
+    setCode('')
     setMode('register')
     setError(null)
-    setShowPassword(false)
     setPhoneTouched(false)
-    setPasswordTouched(false)
   }, [open])
 
   const phoneOk = validPhone(phone)
-  const passwordOk = password.trim().length >= 6
+  const codeOk = code.length === 6
   const phoneHint = phoneTouched && !phoneOk ? m.auth.phoneInvalid : null
-  const passwordHint = passwordTouched && !passwordOk ? m.auth.passwordTooShort : null
 
-  /** 把接口状态码换成用户能看懂的话，不直接抛服务端内部文案 */
   const describeError = useCallback(
     (e: unknown) => {
       if (e instanceof ApiError) {
         if (e.status === 429) return m.auth.errTooMany
-        if (e.status === 401) return /验证码/.test(e.message) ? m.auth.errCode : m.auth.errCredentials
+        if (e.status === 401) return m.auth.errCode
         if (e.status === 403 || e.status === 400) return e.message || m.auth.verifyFailed
         return m.auth.sendFailed
       }
@@ -84,9 +80,7 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
     setBusy(true)
     try {
       setMode(await fetchPhoneAuthMode(phone))
-      setPassword('')
-      setShowPassword(false)
-      setStep('password')
+      setStep('code')
     } catch (e) {
       setError(describeError(e))
     } finally {
@@ -96,12 +90,11 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
 
   const handleSubmit = async () => {
     if (busy) return
-    setPasswordTouched(true)
-    if (!passwordOk) return
+    if (!codeOk) return
     setError(null)
     setBusy(true)
     try {
-      const result = await loginWithPhonePassword(phone, password)
+      const result = await loginWithSmsCode(phone, code)
       login(result)
       track(result.isNewUser ? 'auth.register' : 'auth.login')
       onClose()
@@ -114,12 +107,7 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
   }
 
   const title =
-    step === 'phone'
-      ? m.auth.title
-      : mode === 'register'
-        ? m.auth.titleRegister
-        : m.auth.titleLogin
-
+    step === 'phone' ? m.auth.title : mode === 'register' ? m.auth.titleRegister : m.auth.titleLogin
   const desc =
     step === 'phone'
       ? m.auth.descPhone
@@ -138,7 +126,7 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
   const submitLabel =
     step === 'phone' ? m.auth.next : mode === 'register' ? m.auth.submitRegister : m.auth.submitLogin
   const busyLabel = step === 'phone' ? m.auth.checking : m.auth.submitting
-  const canSubmit = step === 'phone' ? phoneOk : passwordOk
+  const canSubmit = step === 'phone' ? phoneOk : codeOk
 
   return (
     <AnimatePresence>
@@ -227,45 +215,20 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
                       disabled={busy}
                       onClick={() => {
                         setStep('phone')
-                        setPassword('')
+                        setCode('')
                         setError(null)
                       }}
                     >
                       {m.auth.changePhone}
                     </button>
                   </p>
-                  <label className="phone-auth-field">
-                    <span>{m.auth.password}</span>
-                    <span className="phone-auth-input-wrap">
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-                        placeholder={m.auth.passwordPlaceholder}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        onBlur={() => setPasswordTouched(true)}
-                        onFocus={(e) => focusInputSmooth(e.currentTarget)}
-                        maxLength={72}
-                        autoFocus
-                        aria-invalid={Boolean(passwordHint)}
-                        aria-describedby={passwordHint ? 'phone-auth-password-hint' : undefined}
-                      />
-                      <button
-                        type="button"
-                        className="phone-auth-eye"
-                        aria-label={showPassword ? m.auth.hidePassword : m.auth.showPassword}
-                        aria-pressed={showPassword}
-                        onClick={() => setShowPassword((v) => !v)}
-                      >
-                        {showPassword ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
-                      </button>
-                    </span>
-                    {passwordHint ? (
-                      <span id="phone-auth-password-hint" className="phone-auth-hint phone-auth-hint--error">
-                        {passwordHint}
-                      </span>
-                    ) : null}
-                  </label>
+                  <SmsCodeField
+                    phone={phone}
+                    value={code}
+                    onChange={setCode}
+                    fieldClassName="phone-auth-field"
+                    disabled={busy}
+                  />
                 </>
               )}
 

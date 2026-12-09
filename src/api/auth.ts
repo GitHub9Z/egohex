@@ -1,6 +1,6 @@
 import type { PhoneAuthMode, PhoneAuthResult, UserProfile } from '@/types/auth'
 import { loadStoredToken } from '@/lib/authStorage'
-import { api, ApiError } from './http'
+import { api } from './http'
 
 async function parseError(res: Response) {
   const body = (await res.json().catch(() => ({}))) as { error?: string }
@@ -22,19 +22,12 @@ export async function sendSmsCode(phone: string): Promise<{ ttl: number; mockCod
   return api<{ ttl: number; mockCode?: string }>('/api/auth/sms/send', { body: { phone } })
 }
 
-export async function loginWithPhonePassword(
+export async function loginWithSmsCode(
   phone: string,
-  password: string,
+  code: string,
   displayName?: string,
-  code?: string,
 ): Promise<PhoneAuthResult> {
-  return api<PhoneAuthResult>('/api/auth/password', {
-    body: { phone, password, displayName, ...(code ? { code } : {}) },
-  })
-}
-
-export function isCodeRequiredError(e: unknown): boolean {
-  return e instanceof ApiError && Boolean(e.data.codeRequired)
+  return api<PhoneAuthResult>('/api/auth/sms/verify', { body: { phone, code, displayName } })
 }
 
 export async function fetchMe(): Promise<UserProfile> {
