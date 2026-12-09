@@ -5,7 +5,7 @@ import sharp from 'sharp'
 import type { Metadata, ResizeOptions } from 'sharp'
 import { getDb } from '@server/db/mongo'
 import { fail } from '@server/http'
-import { ossConfigured, ossObjectUrl, putOssObject } from './oss'
+import { ossConfigured, ossSignedUrl, putOssObject } from './oss'
 
 export type UploadKind = 'avatar' | 'cover' | 'post'
 
@@ -115,7 +115,7 @@ export async function readUpload(id: string): Promise<{ redirect?: string; data?
   const doc = await (await col()).findOne({ id: id.toLowerCase() })
   if (!doc) return null
   if (doc.storage === 'oss') {
-    const redirect = ossObjectUrl(doc.path)
+    const redirect = ossSignedUrl(doc.path)
     return redirect ? { redirect } : null
   }
   const abs = path.resolve(UPLOAD_ROOT, doc.path)

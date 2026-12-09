@@ -14,7 +14,7 @@ export async function GET(_req: Request, ctx: Ctx) {
   if (source.redirect) {
     return NextResponse.redirect(source.redirect, {
       status: 302,
-      headers: { 'Cache-Control': 'public, max-age=86400' },
+      headers: { 'Cache-Control': 'public, max-age=600' },
     })
   }
   return new Response(new Uint8Array(source.data ?? Buffer.alloc(0)), {

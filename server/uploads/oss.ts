@@ -31,6 +31,18 @@ export function ossObjectUrl(key: string): string {
   return `${c.publicBase}/${key.split('/').map(encodeURIComponent).join('/')}`
 }
 
+/** 私有 bucket 的临时读地址；每次访问 /api/uploads/<id> 重新签发 */
+export function ossSignedUrl(key: string, ttlSeconds = 3600): string {
+  const c = cfg()
+  if (!c) return ''
+  const expires = Math.floor(Date.now() / 1000) + ttlSeconds
+  const resource = `/${c.bucket}/${key}`
+  const signature = createHmac('sha1', c.keySecret).update(`GET\n\n\n${expires}\n${resource}`).digest('base64')
+  const base = ossObjectUrl(key)
+  const q = `OSSAccessKeyId=${encodeURIComponent(c.keyId)}&Expires=${expires}&Signature=${encodeURIComponent(signature)}`
+  return `${base}${base.includes('?') ? '&' : '?'}${q}`
+}
+
 export async function putOssObject(key: string, body: Buffer, contentType: string): Promise<void> {
   const c = cfg()
   if (!c) throw new Error('OSS 未配置')
