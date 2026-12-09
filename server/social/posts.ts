@@ -5,7 +5,7 @@ import { fail } from '@server/http'
 import { listPeerIds } from '@server/network/repository'
 import { resolvePeople } from '@server/network/people'
 import { getUserCard, type UserCardDoc } from '@server/profile/cardRepository'
-import { DAY, HOUR, rateLimit } from '@server/rateLimit'
+import { DAY, HOUR, MINUTE, rateLimit } from '@server/rateLimit'
 import { filterOwnedUploadUrls } from '@server/uploads/store'
 import { TAG_CATEGORIES, cleanCustomTag, type TagCategory } from '@/data/presetTags'
 import { syncTagMeta, tagValueGain, verifiedTagLevel } from '@/lib/tagMeta'
@@ -603,6 +603,7 @@ export async function toggleCommentLike(
   userId: string,
 ): Promise<{ liked: boolean; likeCount: number }> {
   await loadVisiblePost(postId, userId)
+  if (!(await rateLimit(`comment-like:${userId}`, 60, MINUTE))) fail(429, '操作太频繁，稍后再试')
   const { comments } = await collections()
   const row = await comments.findOne({ id: commentId, postId, deletedAt: { $exists: false } })
   if (!row) fail(404, '评论不存在')

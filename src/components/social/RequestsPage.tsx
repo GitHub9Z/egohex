@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { useToast } from '@/components/Toast'
-import { fetchFriendRequests, respondFriendRequest, type FriendRequestItem } from '@/api/friendRequests'
+import { fetchFriendRequests, respondFriendRequest, withdrawFriendRequest, type FriendRequestItem } from '@/api/friendRequests'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EmptyState } from '@/components/EmptyState'
 import { PageShell } from './PageShell'
@@ -105,6 +105,22 @@ export function RequestsPage() {
                         <span className="requests-item__meta">{m.profile.requestPending}</span>
                       </span>
                     </span>
+                    <button
+                      type="button"
+                      className="s-btn s-btn--quiet s-btn--sm"
+                      disabled={busy === r.id}
+                      onClick={async () => {
+                        setBusy(r.id)
+                        try {
+                          await withdrawFriendRequest(r.id)
+                          await load()
+                        } finally {
+                          setBusy(null)
+                        }
+                      }}
+                    >
+                      {m.profile.withdrawRequest}
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -121,7 +137,7 @@ export function RequestsPage() {
                       <AvatarImage src={r.person.image} alt="" className="requests-item__avatar" />
                       <span>
                         <strong>{r.person.name}</strong>
-                        <span className="requests-item__meta">{m.profile.requestStatus[r.status as 'accepted' | 'rejected' | 'expired']}</span>
+                        <span className="requests-item__meta">{m.profile.requestStatus[r.status as 'accepted' | 'rejected' | 'expired' | 'withdrawn']}</span>
                       </span>
                     </span>
                   </li>

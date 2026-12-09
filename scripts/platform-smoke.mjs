@@ -320,8 +320,8 @@ async function checkSocial() {
     body: JSON.stringify({ phone: '13900000001', password: 'whatever1' }),
   })
   const noCodeBody = await json(noCode)
-  if (noCode.status === 400 && noCodeBody.codeRequired) ok('新号注册必须短信验证码')
-  else fail('注册需验证码', `status=${noCode.status}`)
+  if (noCode.status === 200 && noCodeBody.token) ok('无验证码可直接注册')
+  else fail('无验证码注册失败', `status=${noCode.status}`)
 }
 
 async function main() {

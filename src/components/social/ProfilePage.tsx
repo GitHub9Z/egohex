@@ -6,7 +6,7 @@ import { MoreHorizontal, Plus } from 'lucide-react'
 import { fetchFeed, fetchProfile, followUser, removeFriend, setBlocked } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { track } from '@/lib/analytics'
-import { sendFriendRequest } from '@/api/friendRequests'
+import { fetchFriendQuote, sendFriendRequest } from '@/api/friendRequests'
 import { openDmWith } from '@/lib/dmDeepLink'
 import { ECoinDisplay } from '@/components/ECoinDisplay'
 import { ECoinMark } from '@/components/ECoinMark'
@@ -53,6 +53,7 @@ export function ProfilePage({ userId }: { userId: string }) {
   const [listKind, setListKind] = useState<'followers' | 'following' | null>(null)
   const [valueOpen, setValueOpen] = useState(false)
   const [friendState, setFriendState] = useState<'idle' | 'sending' | 'sent'>('idle')
+  const [paidQuote, setPaidQuote] = useState<number | null>(null)
 
   const loadProfile = useCallback(async () => {
     try {
@@ -128,6 +129,19 @@ export function ProfilePage({ userId }: { userId: string }) {
       </PageShell>
     )
   }
+
+  useEffect(() => {
+    if (!user || !view || view.viewer.friend || view.viewer.isSelf || view.viewer.blockedByMe) return
+    let active = true
+    void fetchFriendQuote(userId)
+      .then((amount) => {
+        if (active) setPaidQuote(amount)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [user, view, userId])
 
   const v = view.viewer
   const region = regionFromPerson(person)
@@ -322,7 +336,7 @@ export function ProfilePage({ userId }: { userId: string }) {
               }}
             >
               {m.profile.paidConnect}
-              {person.value ? ` · ${Math.max(88, Math.round(person.value.totalValue * 0.12))} EHC` : ''}
+              {paidQuote ? ` · ${paidQuote} EHC` : ''}
             </button>
           </div>
         ) : null}

@@ -19,3 +19,9 @@ export const sendFriendRequest = (toUserId: string, type: 'free' | 'paid', note?
 
 export const respondFriendRequest = (id: string, action: 'accept' | 'reject') =>
   api(`/api/friend-requests/${encodeURIComponent(id)}`, { body: { action } })
+
+export const fetchFriendQuote = (toUserId: string) =>
+  api<{ amount: number }>(`/api/friend-requests/quote?toId=${encodeURIComponent(toUserId)}`).then((d) => d.amount)
+
+export const withdrawFriendRequest = (id: string) =>
+  api(`/api/friend-requests/${encodeURIComponent(id)}`, { method: 'DELETE' })

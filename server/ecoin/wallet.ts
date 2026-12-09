@@ -11,6 +11,7 @@ export type WalletDoc = {
 }
 
 export const PLATFORM_WALLET_ID = '__egohex_platform__'
+export const ESCROW_WALLET_ID = '__egohex_escrow__'
 
 const DATA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '../data')
 const WALLETS_FILE = path.join(DATA_DIR, 'ecoin_wallets.json')

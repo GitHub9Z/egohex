@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { fetchUnreadCount } from '@/api/social'
+import { fetchFriendRequests } from '@/api/friendRequests'
 import { AvatarImage } from '@/components/AvatarImage'
 import { ECoinDisplay } from '@/components/ECoinDisplay'
 import { useAuth } from '@/context/AuthContext'
@@ -89,12 +90,18 @@ export function MeAppHome({
   const { logout } = useAuth()
   const { locale, m } = useLocale()
   const [unread, setUnread] = useState(0)
+  const [requestCount, setRequestCount] = useState(0)
 
   useEffect(() => {
     let cancelled = false
     void fetchUnreadCount()
       .then((n) => {
         if (!cancelled) setUnread(n)
+      })
+      .catch(() => {})
+    void fetchFriendRequests()
+      .then((list) => {
+        if (!cancelled) setRequestCount(list.filter((r) => r.direction === 'incoming' && r.status === 'pending').length)
       })
       .catch(() => {})
     return () => {
@@ -145,6 +152,7 @@ export function MeAppHome({
           href="/requests"
           icon={<UserPlus size={22} strokeWidth={1.5} />}
           label={m.profile.friendRequestsTitle}
+          badge={requestCount > 0 ? (requestCount > 99 ? '99+' : String(requestCount)) : undefined}
         />
         <MeRow
           href="/notifications"

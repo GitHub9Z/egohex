@@ -5,11 +5,11 @@ import { resolvePeople, resolvePersonById } from '@server/network/people'
 import { connectUsers, listPeerIds } from '@server/network/repository'
 import { isBlockedEitherWay } from '@server/social/blocks'
 import { notify } from '@server/social/notifications'
-import { applyWalletDelta, PLATFORM_WALLET_ID } from '@server/ecoin/wallet'
+import { applyWalletDelta, appendPurchaseLedger, ESCROW_WALLET_ID, PLATFORM_WALLET_ID } from '@server/ecoin/wallet'
 import { DAY, rateLimit } from '@server/rateLimit'
 
 export type FriendRequestType = 'free' | 'paid'
-export type FriendRequestStatus = 'pending' | 'accepted' | 'rejected' | 'expired'
+export type FriendRequestStatus = 'pending' | 'accepted' | 'rejected' | 'expired' | 'withdrawn'
 
 export type FriendRequestDoc = {
   id: string
@@ -22,6 +22,7 @@ export type FriendRequestDoc = {
   createdAt: string
   expiresAt: string
   respondedAt?: string
+  escrowed?: boolean
 }
 
 async function col() {
@@ -66,6 +67,10 @@ export async function sendFriendRequest(
 
   const note = String(noteRaw ?? '').trim().slice(0, 80)
   const amount = type === 'paid' ? await paidConnectPrice(toId) : undefined
+  if (amount) {
+    await applyWalletDelta(fromId, -amount)
+    await applyWalletDelta(ESCROW_WALLET_ID, amount)
+  }
   const now = new Date()
   const doc: FriendRequestDoc = {
     id: randomUUID(),
@@ -77,8 +82,17 @@ export async function sendFriendRequest(
     status: 'pending',
     createdAt: now.toISOString(),
     expiresAt: new Date(now.getTime() + 7 * DAY).toISOString(),
+    ...(amount ? { escrowed: true } : {}),
   }
-  await rows.insertOne(doc)
+  try {
+    await rows.insertOne(doc)
+  } catch (e) {
+    if (amount) {
+      await applyWalletDelta(ESCROW_WALLET_ID, -amount).catch(() => {})
+      await applyWalletDelta(fromId, amount).catch(() => {})
+    }
+    throw e
+  }
   void notify({
     userId: toId,
     type: 'friend_request',
@@ -104,10 +118,17 @@ export type ClientFriendRequest = {
 export async function listFriendRequests(userId: string): Promise<ClientFriendRequest[]> {
   if (!mongoEnabled()) return []
   const rows = await col()
-  await rows.updateMany(
-    { status: 'pending', expiresAt: { $lte: new Date().toISOString() } },
-    { $set: { status: 'expired' } },
-  )
+  const expired = await rows
+    .find({ status: 'pending', expiresAt: { $lte: new Date().toISOString() } })
+    .toArray()
+  for (const d of expired) {
+    if (d.type === 'paid' && d.amount && d.escrowed) {
+      await applyWalletDelta(ESCROW_WALLET_ID, -d.amount).catch(() => {})
+      await applyWalletDelta(d.fromId, d.amount).catch(() => {})
+      await rows.updateOne({ id: d.id }, { $set: { escrowed: false } })
+    }
+    await rows.updateOne({ id: d.id }, { $set: { status: 'expired' } })
+  }
   const docs = await rows
     .find({ $or: [{ fromId: userId }, { toId: userId }], status: { $in: ['pending', 'accepted', 'rejected'] } })
     .sort({ createdAt: -1 })
@@ -149,14 +170,23 @@ export async function respondFriendRequest(
   if (doc.toId !== userId) fail(403, '无权处理这条申请')
   if (doc.status !== 'pending') fail(409, '这条申请已处理')
   if (doc.expiresAt <= new Date().toISOString()) {
-    await rows.updateOne({ id }, { $set: { status: 'expired' } })
+    if (doc.escrowed && doc.amount) {
+      await applyWalletDelta(ESCROW_WALLET_ID, -doc.amount).catch(() => {})
+      await applyWalletDelta(doc.fromId, doc.amount).catch(() => {})
+    }
+    await rows.updateOne({ id }, { $set: { status: 'expired', escrowed: false } })
     fail(409, '申请已过期')
   }
+  if (await isBlockedEitherWay(doc.fromId, userId)) fail(403, '当前无法与对方建立联系')
 
   if (!accept) {
+    if (doc.type === 'paid' && doc.amount && doc.escrowed) {
+      await applyWalletDelta(ESCROW_WALLET_ID, -doc.amount)
+      await applyWalletDelta(doc.fromId, doc.amount)
+    }
     await rows.updateOne(
       { id, status: 'pending' },
-      { $set: { status: 'rejected', respondedAt: new Date().toISOString() } },
+      { $set: { status: 'rejected', respondedAt: new Date().toISOString(), escrowed: false } },
     )
     return { ok: true }
   }
@@ -164,10 +194,19 @@ export async function respondFriendRequest(
   let charged: number | undefined
   if (doc.type === 'paid' && doc.amount) {
     const amount = doc.amount
-    await applyWalletDelta(doc.fromId, -amount)
     const platformCut = Math.round(amount * 0.2)
+    if (doc.escrowed) {
+      await applyWalletDelta(ESCROW_WALLET_ID, -amount)
+    } else {
+      await applyWalletDelta(doc.fromId, -amount)
+    }
     await applyWalletDelta(userId, amount - platformCut)
     await applyWalletDelta(PLATFORM_WALLET_ID, platformCut)
+    await appendPurchaseLedger([
+      { purchaseId: doc.id, userId: doc.fromId, amount: -amount, role: 'buyer' },
+      { purchaseId: doc.id, userId, amount: amount - platformCut, role: 'target' },
+      { purchaseId: doc.id, userId: PLATFORM_WALLET_ID, amount: platformCut, role: 'platform' },
+    ])
     charged = amount
     void notify({
       userId: doc.fromId,
@@ -184,7 +223,22 @@ export async function respondFriendRequest(
   await connectUsers(doc.fromId, userId)
   await rows.updateOne(
     { id, status: 'pending' },
-    { $set: { status: 'accepted', respondedAt: new Date().toISOString() } },
+    { $set: { status: 'accepted', respondedAt: new Date().toISOString(), escrowed: false } },
   )
   return { ok: true, ...(charged ? { amountCharged: charged } : {}) }
+}
+
+
+export async function withdrawFriendRequest(id: string, userId: string): Promise<{ ok: true }> {
+  const rows = await col()
+  const doc = await rows.findOne({ id })
+  if (!doc) fail(404, '申请不存在')
+  if (doc.fromId !== userId) fail(403, '无权撤回')
+  if (doc.status !== 'pending') fail(409, '这条申请已处理')
+  if (doc.type === 'paid' && doc.amount && doc.escrowed) {
+    await applyWalletDelta(ESCROW_WALLET_ID, -doc.amount)
+    await applyWalletDelta(doc.fromId, doc.amount)
+  }
+  await rows.updateOne({ id }, { $set: { status: 'withdrawn', escrowed: false, respondedAt: new Date().toISOString() } })
+  return { ok: true }
 }
