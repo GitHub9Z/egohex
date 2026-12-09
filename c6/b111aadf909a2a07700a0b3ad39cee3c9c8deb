@@ -1,0 +1,55 @@
+src/components/social/ProfilePage.tsx
+  s_d8fcfc25bc7776::t_90b3156c02280a 4
+  s_d8fcfc25bc7776::t_3588032b20f224 97,334
+  s_d8fcfc25bc7776::t_6b3d0a2e8b7f79 16,321
+  s_d8fcfc25bc7776::t_a6b77f74a8a8e2 21
+app/api/ai/v1/posts/route.ts
+  s_d8fcfc25bc7776::t_6af471e7dfe705 27,30,32,40
+src/components/SearchResultsPage.css
+  s_d8fcfc25bc7776::t_67d8208462f409 184-185
+src/components/RichText.tsx
+  s_d8fcfc25bc7776::t_909902f0543732 1-47
+src/types/post.ts
+  s_d8fcfc25bc7776::t_6af471e7dfe705 48
+src/i18n/messages/social.zh.ts
+  s_d8fcfc25bc7776::t_01b047f6634927 48
+src/components/RichText.css
+  s_d8fcfc25bc7776::t_909902f0543732 1-70
+src/components/social/Composer.tsx
+  s_d8fcfc25bc7776::t_e1812c9cb44a30 3-4,9,21,36,40,59,63,68-70,98,102-105,107,176
+  s_d8fcfc25bc7776::t_751e8a190f1395 22
+package-lock.json
+  s_d8fcfc25bc7776::t_0004c96a784512 23,27,2366-2372,3152-3160,4371-4380
+src/components/social/ProfileExtrasEditor.tsx
+  s_d8fcfc25bc7776::t_768ac1d53e8ec8 23-24,27,100-101,227-228
+src/components/social/FeedPage.tsx
+  s_d8fcfc25bc7776::t_e1812c9cb44a30 8,25,32,41,57,64,85-86
+src/lib/userCard.ts
+  s_d8fcfc25bc7776::t_67d8208462f409 178
+src/components/social/PostCard.tsx
+  s_d8fcfc25bc7776::t_6af471e7dfe705 17,283-289,330-341
+src/i18n/messages/social.en.ts
+  s_d8fcfc25bc7776::t_01b047f6634927 45
+app/api/profile/card/route.ts
+  s_d8fcfc25bc7776::t_67d8208462f409 88
+src/components/settings/ApiKeySettings.tsx
+  s_d8fcfc25bc7776::t_67d8208462f409 118
+src/components/UserProfileHub.tsx
+  s_d8fcfc25bc7776::t_768ac1d53e8ec8 50,84,583,608,627,638
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "c6b111aadf909a2a07700a0b3ad39cee3c9c8deb",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
