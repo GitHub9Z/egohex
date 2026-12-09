@@ -6,6 +6,10 @@ const impl = () => (mongoEnabled() ? mongo : file)
 
 export const findUserByPhone = (phone: string) => impl().findUserByPhone(phone)
 export const findUserById = (id: string) => impl().findUserById(id)
+export const findUsersByPhone = (phone: string) => impl().findUsersByPhone(phone)
+export const createUserForPhone = (phone: string, displayName?: string) =>
+  impl().createUserForPhone(phone, displayName)
+export const deactivateUser = (userId: string) => impl().deactivateUser(userId)
 export const upsertUserByPhone = (phone: string, displayName?: string) =>
   impl().upsertUserByPhone(phone, displayName)
 export const createSession = (userId: string) => impl().createSession(userId)

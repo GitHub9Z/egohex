@@ -42,7 +42,34 @@ export async function findUserByPhone(phone: string): Promise<AccountRecord | nu
 
 export async function findUserById(id: string): Promise<AccountRecord | null> {
   const data = await ensureStore()
-  return data.users.find((u) => u.id === id) ?? null
+  return data.users.find((u) => u.id === id && !u.deactivatedAt) ?? null
+}
+
+export async function findUsersByPhone(phone: string): Promise<AccountRecord[]> {
+  const data = await ensureStore()
+  return data.users.filter((u) => u.phone === phone && !u.deactivatedAt)
+}
+
+export async function createUserForPhone(phone: string, displayName?: string): Promise<AccountUser> {
+  const data = await ensureStore()
+  const user: AccountRecord = {
+    id: randomUUID(),
+    phone,
+    phoneMasked: maskPhone(phone),
+    displayName: displayName?.trim().slice(0, 24) || `账号 ${Math.floor(Math.random() * 90 + 10)}`,
+    createdAt: new Date().toISOString(),
+  }
+  data.users.push(user)
+  await saveStore(data)
+  return toPublicUser(user)
+}
+
+export async function deactivateUser(userId: string): Promise<void> {
+  const data = await ensureStore()
+  const user = data.users.find((u) => u.id === userId)
+  if (user) user.deactivatedAt = new Date().toISOString()
+  data.sessions = data.sessions.filter((s) => s.userId !== userId)
+  await saveStore(data)
 }
 
 export async function upsertUserByPhone(

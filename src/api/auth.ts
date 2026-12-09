@@ -1,4 +1,4 @@
-import type { PhoneAuthMode, PhoneAuthResult, UserProfile } from '@/types/auth'
+import type { AccountOption, PhoneAuthMode, PhoneAuthResult, SmsVerifyResult, UserProfile } from '@/types/auth'
 import { loadStoredToken } from '@/lib/authStorage'
 import { api } from './http'
 
@@ -26,8 +26,8 @@ export async function loginWithSmsCode(
   phone: string,
   code: string,
   displayName?: string,
-): Promise<PhoneAuthResult> {
-  return api<PhoneAuthResult>('/api/auth/sms/verify', { body: { phone, code, displayName } })
+): Promise<SmsVerifyResult> {
+  return api<SmsVerifyResult>('/api/auth/sms/verify', { body: { phone, code, displayName } })
 }
 
 export async function fetchMe(): Promise<UserProfile> {
@@ -40,4 +40,29 @@ export async function fetchMe(): Promise<UserProfile> {
 export async function logoutApi(): Promise<void> {
   const res = await fetch('/api/auth/logout', { method: 'POST', headers: authHeaders() })
   if (!res.ok) await parseError(res)
+}
+
+
+export async function selectLoginAccount(ticket: string, accountId: string): Promise<PhoneAuthResult> {
+  return api<PhoneAuthResult>('/api/auth/account/select', { body: { ticket, accountId } })
+}
+
+export async function createLoginAccount(ticket: string, displayName?: string): Promise<PhoneAuthResult> {
+  return api<PhoneAuthResult>('/api/auth/account/create', { body: { ticket, displayName } })
+}
+
+export async function fetchMyAccounts(): Promise<{ accounts: AccountOption[]; currentId: string }> {
+  return api<{ accounts: AccountOption[]; currentId: string }>('/api/auth/accounts')
+}
+
+export async function switchAccount(accountId: string): Promise<PhoneAuthResult> {
+  return api<PhoneAuthResult>('/api/auth/switch', { body: { accountId } })
+}
+
+export async function createAnotherAccount(displayName?: string): Promise<PhoneAuthResult> {
+  return api<PhoneAuthResult>('/api/auth/account/create', { body: { displayName } })
+}
+
+export async function deactivateAccount(): Promise<void> {
+  await api('/api/auth/deactivate', { method: 'POST' })
 }

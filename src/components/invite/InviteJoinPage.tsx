@@ -6,7 +6,7 @@ import { Loader2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { fetchInviteMeta } from '@/api/invite'
 import { acceptInvite } from '@/api/network'
-import { fetchPhoneAuthMode, loginWithSmsCode } from '@/api/auth'
+import { fetchPhoneAuthMode, loginWithSmsCode, selectLoginAccount } from '@/api/auth'
 import { fetchUserCardRemote } from '@/api/profileCard'
 import { ApiError } from '@/api/http'
 import { useAuth } from '@/context/AuthContext'
@@ -105,7 +105,10 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
     setError(null)
     setBusy(true)
     try {
-      const result = await loginWithSmsCode(phone, code)
+      const verified = await loginWithSmsCode(phone, code)
+      const result = 'requiresAccountSelection' in verified
+        ? await selectLoginAccount(verified.ticket, verified.accounts[0]!.id)
+        : verified
       login(result)
       setSession(result)
       // 新号，或老号但从没建过名片，才需要走引导

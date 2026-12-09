@@ -1,11 +1,16 @@
 import {
   createSession,
+  createUserForPhone,
+  deactivateUser,
   findUserByPhone,
+  findUserById,
+  findUsersByPhone,
   getUserByToken,
   isAiPersonaUser,
   revokeToken,
-  upsertUserByPhone,
 } from './store'
+import { consumeLoginTicket, issueLoginTicket } from './tickets'
+import { getDb, mongoEnabled } from '@server/db/mongo'
 import { issueOtp, verifyOtp } from './otp'
 import { deliverSmsCode } from './smsDeliver'
 import { normalizePhone } from './phone'
@@ -63,11 +68,29 @@ export async function sendSmsCode(
   }
 }
 
-export type VerifySmsSuccess = {
-  user: ReturnType<typeof publicUser>
-  token: string
-  expiresAt: string
-  isNewUser: boolean
+type AccountSummary = { id: string; displayName: string; image?: string }
+
+export type VerifySmsSuccess =
+  | { user: ReturnType<typeof publicUser>; token: string; expiresAt: string; isNewUser: boolean }
+  | { requiresAccountSelection: true; ticket: string; accounts: AccountSummary[] }
+
+async function accountSummaries(phone: string): Promise<AccountSummary[]> {
+  const rows = await findUsersByPhone(phone)
+  if (!rows.length) return []
+  let images = new Map<string, string>()
+  if (mongoEnabled()) {
+    const db = await getDb()
+    const cards = await db
+      .collection<{ userId: string; image?: string; displayName?: string }>('user_cards')
+      .find({ userId: { $in: rows.map((r) => r.id) } })
+      .toArray()
+    images = new Map(cards.map((c) => [c.userId, c.image ?? '']))
+  }
+  return rows.map((r) => ({
+    id: r.id,
+    displayName: r.displayName,
+    ...(images.get(r.id) ? { image: images.get(r.id) } : {}),
+  }))
 }
 
 export async function verifySmsCode(
@@ -87,14 +110,17 @@ export async function verifySmsCode(
 
   try {
     if (!(await verifyOtp(phone, trimmed, ip))) return { status: 401, error: '验证码错误或已过期' }
-    const { user, isNew } = await upsertUserByPhone(phone, displayName)
-    const session = await createSession(user.id)
-    return {
-      user: publicUser(user),
-      token: session.token,
-      expiresAt: session.expiresAt,
-      isNewUser: isNew,
+    const accounts = await accountSummaries(phone)
+    if (accounts.length) {
+      return {
+        requiresAccountSelection: true,
+        ticket: await issueLoginTicket(phone),
+        accounts,
+      }
     }
+    const user = await createUserForPhone(phone, displayName)
+    const session = await createSession(user.id)
+    return { user: publicUser(user), token: session.token, expiresAt: session.expiresAt, isNewUser: true }
   } catch (err) {
     const status = statusOf(err)
     if (status >= 500) console.error('[auth][sms] verify failed', err)
@@ -111,5 +137,47 @@ export async function getMe(token: string | null) {
 
 export async function logout(token: string | null) {
   if (token) await revokeToken(token)
+  return { ok: true as const }
+}
+
+
+export async function selectAccount(ticket: string, accountId: string) {
+  const phone = await consumeLoginTicket(ticket)
+  if (!phone) return { status: 401, error: '登录已过期，请重新验证' } as AuthServiceError
+  const user = await findUserById(accountId)
+  if (!user || user.phone !== phone) return { status: 400, error: '账号不存在' } as AuthServiceError
+  const session = await createSession(user.id)
+  return { user: publicUser(user), token: session.token, expiresAt: session.expiresAt, isNewUser: false }
+}
+
+export async function createAccountFromTicket(ticket: string | null, currentUserId: string | null, displayName?: string) {
+  let phone = ''
+  if (ticket) phone = (await consumeLoginTicket(ticket)) ?? ''
+  else if (currentUserId) {
+    const current = await findUserById(currentUserId)
+    phone = current?.phone ?? ''
+  }
+  if (!phone) return { status: 401, error: '请先验证手机号' } as AuthServiceError
+  const user = await createUserForPhone(phone, displayName)
+  const session = await createSession(user.id)
+  return { user: publicUser(user), token: session.token, expiresAt: session.expiresAt, isNewUser: true }
+}
+
+export async function listMyAccounts(userId: string): Promise<AccountSummary[]> {
+  const current = await findUserById(userId)
+  return current ? accountSummaries(current.phone) : []
+}
+
+export async function switchAccount(userId: string, accountId: string) {
+  const current = await findUserById(userId)
+  if (!current) return { status: 401, error: '登录已过期' } as AuthServiceError
+  const target = await findUserById(accountId)
+  if (!target || target.phone !== current.phone) return { status: 400, error: '账号不存在' } as AuthServiceError
+  const session = await createSession(target.id)
+  return { user: publicUser(target), token: session.token, expiresAt: session.expiresAt, isNewUser: false }
+}
+
+export async function deactivateAccount(userId: string) {
+  await deactivateUser(userId)
   return { ok: true as const }
 }

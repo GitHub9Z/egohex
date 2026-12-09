@@ -10,7 +10,7 @@ import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useH5Stack } from '@/hooks/useH5Stack'
 import { focusInputSmooth } from '@/lib/focusInputSmooth'
 import { h5StackEnterTransition, h5StackExitTransition } from '@/lib/h5StackMotion'
-import { fetchPhoneAuthMode, loginWithSmsCode } from '@/api/auth'
+import { createLoginAccount, fetchPhoneAuthMode, loginWithSmsCode, selectLoginAccount } from '@/api/auth'
 import { ApiError } from '@/api/http'
 import { track } from '@/lib/analytics'
 import { useAuth } from '@/context/AuthContext'
@@ -24,7 +24,7 @@ type PhoneAuthPanelProps = {
   onRegistered?: (result: PhoneAuthResult) => void
 }
 
-type Step = 'phone' | 'code'
+type Step = 'phone' | 'code' | 'accounts'
 
 function phoneDigits(raw: string) {
   return raw.replace(/\D/g, '')
@@ -41,6 +41,8 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
   const [phone, setPhone] = useState('')
   const [code, setCode] = useState('')
   const [mode, setMode] = useState<PhoneAuthMode>('register')
+  const [ticket, setTicket] = useState('')
+  const [accounts, setAccounts] = useState<{ id: string; displayName: string; image?: string }[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [phoneTouched, setPhoneTouched] = useState(false)
@@ -51,6 +53,8 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
     setPhone('')
     setCode('')
     setMode('register')
+    setTicket('')
+    setAccounts([])
     setError(null)
     setPhoneTouched(false)
   }, [open])
@@ -88,6 +92,13 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
     }
   }
 
+  const finishAuth = (result: PhoneAuthResult) => {
+    login(result)
+    track(result.isNewUser ? 'auth.register' : 'auth.login')
+    onClose()
+    if (result.isNewUser) onRegistered?.(result)
+  }
+
   const handleSubmit = async () => {
     if (busy) return
     if (!codeOk) return
@@ -95,10 +106,39 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
     setBusy(true)
     try {
       const result = await loginWithSmsCode(phone, code)
-      login(result)
-      track(result.isNewUser ? 'auth.register' : 'auth.login')
-      onClose()
-      if (result.isNewUser) onRegistered?.(result)
+      if ('requiresAccountSelection' in result) {
+        setTicket(result.ticket)
+        setAccounts(result.accounts)
+        setStep('accounts')
+        return
+      }
+      finishAuth(result)
+    } catch (e) {
+      setError(describeError(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const chooseAccount = async (accountId: string) => {
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      finishAuth(await selectLoginAccount(ticket, accountId))
+    } catch (e) {
+      setError(describeError(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const createAccount = async () => {
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      finishAuth(await createLoginAccount(ticket))
     } catch (e) {
       setError(describeError(e))
     } finally {
@@ -107,10 +147,18 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
   }
 
   const title =
-    step === 'phone' ? m.auth.title : mode === 'register' ? m.auth.titleRegister : m.auth.titleLogin
+    step === 'accounts'
+      ? '选择账号'
+      : step === 'phone'
+        ? m.auth.title
+        : mode === 'register'
+          ? m.auth.titleRegister
+          : m.auth.titleLogin
   const desc =
-    step === 'phone'
-      ? m.auth.descPhone
+    step === 'accounts'
+      ? '这个手机号绑定了多个账号，选择一个继续。'
+      : step === 'phone'
+        ? m.auth.descPhone
       : mode === 'register'
         ? m.social.auth.descRegisterVerify
         : m.auth.descLogin
@@ -232,13 +280,33 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
                 </>
               )}
 
+              {step === 'accounts' ? (
+                <div className="phone-auth-accounts">
+                  {accounts.map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      className="phone-auth-account"
+                      disabled={busy}
+                      onClick={() => void chooseAccount(a.id)}
+                    >
+                      {a.image ? <img src={a.image} alt="" /> : <span className="phone-auth-account__ph" />}
+                      <strong>{a.displayName}</strong>
+                    </button>
+                  ))}
+                  <button type="button" className="phone-auth-account phone-auth-account--new" disabled={busy} onClick={() => void createAccount()}>
+                    ＋ 新建账号
+                  </button>
+                </div>
+              ) : null}
+
               {error ? (
                 <p className="phone-auth-error" role="alert">
                   {error}
                 </p>
               ) : null}
 
-              <div className="phone-auth-actions">
+              <div className={`phone-auth-actions${step === 'accounts' ? ' is-hidden' : ''}`}>
                 <button
                   type="submit"
                   className="phone-auth-primary"

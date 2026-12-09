@@ -46,6 +46,7 @@ import { PublicAccountSettings } from '@/components/profile/PublicAccountSetting
 import { PushNotificationSettings } from '@/components/profile/PushNotificationSettings'
 import { BlockedListSettings } from '@/components/social/BlockedListSettings'
 import { ApiKeySettings } from '@/components/settings/ApiKeySettings'
+import { AccountSettings } from '@/components/settings/AccountSettings'
 import { ProfileExtrasEditor } from '@/components/social/ProfileExtrasEditor'
 import { RichText } from '@/components/RichText'
 import '@/styles/value-figure.css'
@@ -490,6 +491,7 @@ export function UserProfileHub({
                         }
                       />
                     ) : null}
+                    {user ? <AccountSettings /> : null}
                     {user ? <ApiKeySettings /> : null}
                     {user ? <BlockedListSettings /> : null}
                     <SettingsExtras vibePageEnabled={vibePageEnabled} vibeLinkLabel={m.vibe.openFromSettings} />

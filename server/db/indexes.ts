@@ -1,7 +1,9 @@
 import type { Db } from 'mongodb'
 
 export async function ensureDbIndexes(db: Db) {
-  await db.collection('users').createIndex({ phone: 1 }, { unique: true })
+  // 一个手机号可绑定多个账号：先移除历史唯一索引（存在才删），再建普通索引
+await db.collection('users').dropIndex('phone_1').catch(() => {})
+await db.collection('users').createIndex({ phone: 1 })
   await db.collection('sessions').createIndex({ token: 1 }, { unique: true })
   await db.collection('sessions').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
   await db.collection('otp_codes').createIndex({ phone: 1 }, { unique: true })

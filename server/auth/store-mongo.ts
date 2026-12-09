@@ -35,11 +35,33 @@ function toPublicUser(user: UserDoc): AccountUser {
 }
 
 export async function findUserByPhone(phone: string): Promise<AccountRecord | null> {
-  return (await users()).findOne({ phone })
+  return (await users()).findOne({ phone, deactivatedAt: { $exists: false } })
+}
+
+export async function findUsersByPhone(phone: string): Promise<AccountRecord[]> {
+  return (await users()).find({ phone, deactivatedAt: { $exists: false } }).sort({ createdAt: 1 }).toArray()
+}
+
+export async function createUserForPhone(phone: string, displayName?: string): Promise<AccountUser> {
+  const col = await users()
+  const user: UserDoc = {
+    id: randomUUID(),
+    phone,
+    phoneMasked: maskPhone(phone),
+    displayName: displayName?.trim().slice(0, 24) || `账号 ${Math.floor(Math.random() * 90 + 10)}`,
+    createdAt: new Date().toISOString(),
+  }
+  await col.insertOne(user)
+  return toPublicUser(user)
+}
+
+export async function deactivateUser(userId: string): Promise<void> {
+  await (await users()).updateOne({ id: userId }, { $set: { deactivatedAt: new Date().toISOString() } })
+  await (await sessions()).deleteMany({ userId })
 }
 
 export async function findUserById(id: string): Promise<AccountRecord | null> {
-  return (await users()).findOne({ id })
+  return (await users()).findOne({ id, deactivatedAt: { $exists: false } })
 }
 
 export async function upsertUserByPhone(

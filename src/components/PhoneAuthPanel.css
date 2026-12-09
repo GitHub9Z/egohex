@@ -339,3 +339,47 @@
     border-radius: 999px;
   }
 }
+
+
+.phone-auth-actions.is-hidden {
+  display: none;
+}
+
+.phone-auth-accounts {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.phone-auth-account {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+}
+
+.phone-auth-account img,
+.phone-auth-account__ph {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-subtle);
+}
+
+.phone-auth-account strong {
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.phone-auth-account--new {
+  justify-content: center;
+  color: var(--text-secondary);
+  border-style: dashed;
+}

@@ -4,6 +4,7 @@ export type AccountUser = {
   phoneMasked: string
   displayName: string
   createdAt: string
+  deactivatedAt?: string
 }
 
 export type AccountRecord = AccountUser & {
