@@ -1,0 +1,27 @@
+src/components/settings/AccountSettings.tsx
+  s_d8fcfc25bc7776::t_a37e6b63a9ac57 11,93-97
+src/i18n/messages/en.ts
+  s_d8fcfc25bc7776::t_a37e6b63a9ac57 28
+src/components/MeAppHome.tsx
+  s_d8fcfc25bc7776::t_a37e6b63a9ac57 9,180-184
+src/i18n/messages/zh.ts
+  s_d8fcfc25bc7776::t_a37e6b63a9ac57 28
+app/me/accounts/page.tsx
+  s_d8fcfc25bc7776::t_a37e6b63a9ac57 1-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "57af11df88d3438106030d65e26d9ac4ebf0e3b6",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
