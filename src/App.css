@@ -189,3 +189,17 @@
   letter-spacing: -0.02em;
   font-variation-settings: 'wght' 620;
 }
+
+.voice-hold-hint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(5.2rem + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: calc(var(--eh-z-tabbar, 200) + 1);
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(24, 30, 27, 0.9);
+  color: #fff;
+  font-size: 0.78rem;
+  pointer-events: none;
+}

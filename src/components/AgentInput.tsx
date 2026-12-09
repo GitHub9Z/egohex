@@ -67,6 +67,8 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
   const [voice, setVoice] = useState<'idle' | 'recording' | 'transcribing'>('idle')
   const recorderRef = useRef<VoiceRecorder | null>(null)
   const voiceTimer = useRef<number | null>(null)
+  const tabRecorderRef = useRef<VoiceRecorder | null>(null)
+  const [tabListening, setTabListening] = useState(false)
   const thinking = busy
 
   // 登录后、以及每次检索完成后刷新「最近搜索」
@@ -135,10 +137,9 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
     if (fileRef.current) fileRef.current.value = ''
   }
 
-  const submit = async () => {
-    const q = value.trim()
+  const submitQuery = async (raw: string) => {
+    const q = raw.trim()
     if (!q || thinking) return
-    if (attachments.some((a) => a.status === 'uploading')) return
     if (!user) {
       onRequireAuth?.()
       return
@@ -148,6 +149,11 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
       .map((a) => a.name)
     await onSubmit?.(q, { attachmentNames })
     setValue('')
+  }
+
+  const submit = async () => {
+    if (attachments.some((a) => a.status === 'uploading')) return
+    await submitQuery(value)
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -178,7 +184,6 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
       const res = await api<{ text: string }>('/api/asr/transcribe', { form })
       const text = res.text.trim()
       if (text) setValue((prev) => (prev ? `${prev} ${text}` : text))
-      else toast(m.agentInput.voiceFailed)
     } catch (e) {
       toast(e instanceof Error ? e.message : m.agentInput.voiceFailed)
     } finally {
@@ -200,20 +205,60 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
 
   useEffect(() => {
     const onVoice = () => void startVoice()
+    const startHold = async () => {
+      if (tabRecorderRef.current) return
+      try {
+        tabRecorderRef.current = await startVoiceRecording()
+        setTabListening(true)
+      } catch {
+        setTabListening(false)
+      }
+    }
+    const endHold = async () => {
+      const recorder = tabRecorderRef.current
+      tabRecorderRef.current = null
+      setTabListening(false)
+      if (!recorder) return
+      try {
+        const blob = await recorder.stop()
+        const form = new FormData()
+        form.append('file', blob, 'voice.wav')
+        const res = await api<{ text: string }>('/api/asr/transcribe', { form })
+        const text = res.text.trim()
+        // 没识别到内容时静默结束，不弹错误
+        if (text) await submitQuery(text)
+      } catch {
+        // 长按语音失败也不打断用户，静默收起
+      }
+    }
+    const cancelHold = () => {
+      tabRecorderRef.current?.cancel()
+      tabRecorderRef.current = null
+      setTabListening(false)
+    }
     window.addEventListener('egohex:voice-search', onVoice)
+    window.addEventListener('egohex:voice-hold-start', startHold)
+    window.addEventListener('egohex:voice-hold-end', endHold)
+    window.addEventListener('egohex:voice-hold-cancel', cancelHold)
     const url = new URL(window.location.href)
     if (url.searchParams.get('voice') === '1') {
       url.searchParams.delete('voice')
       window.history.replaceState({}, '', url.pathname + url.search + url.hash)
       window.setTimeout(onVoice, 250)
     }
-    return () => window.removeEventListener('egohex:voice-search', onVoice)
-  }, [startVoice])
+    return () => {
+      window.removeEventListener('egohex:voice-search', onVoice)
+      window.removeEventListener('egohex:voice-hold-start', startHold)
+      window.removeEventListener('egohex:voice-hold-end', endHold)
+      window.removeEventListener('egohex:voice-hold-cancel', cancelHold)
+    }
+  }, [startVoice, submitQuery])
 
   const canSend = Boolean(value.trim()) && !thinking && !attachments.some((a) => a.status === 'uploading')
 
   return (
     <footer className="agent-input w-full shrink-0">
+      {tabListening ? <div className="voice-hold-hint" role="status">正在聆听，松开发送</div> : null}
       <form className="agent-input__form mx-auto w-full" onSubmit={handleSubmit}>
         <div
           className={cn(

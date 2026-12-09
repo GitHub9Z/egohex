@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { House, MessageCircle, UserRound, Users } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
 import { EgohexLogo } from '@/components/EgohexLogo'
@@ -17,6 +17,7 @@ export function H5TabBar() {
   const { m } = useLocale()
   const holdTimer = useRef<number | null>(null)
   const longPressed = useRef(false)
+  const [holding, setHolding] = useState(false)
 
   const clearHold = () => {
     if (holdTimer.current) {
@@ -27,12 +28,21 @@ export function H5TabBar() {
 
   const startHold = () => {
     longPressed.current = false
+    setHolding(true)
     clearHold()
     holdTimer.current = window.setTimeout(() => {
       longPressed.current = true
-      if (pathname === '/') window.dispatchEvent(new Event('egohex:voice-search'))
-      else router.push('/?voice=1')
-    }, 520)
+      if (pathname === '/') window.dispatchEvent(new Event('egohex:voice-hold-start'))
+      else router.push('/')
+    }, 300)
+  }
+
+  const endHold = () => {
+    clearHold()
+    setHolding(false)
+    if (longPressed.current && pathname === '/') {
+      window.dispatchEvent(new Event('egohex:voice-hold-end'))
+    }
   }
 
   if (!h5 || !isH5TabRoute(pathname)) return null
@@ -61,13 +71,13 @@ export function H5TabBar() {
       <Link
         href="/"
         prefetch
-        className={`h5-tab-bar__item h5-tab-bar__item--primary${searchActive ? ' is-active' : ''}`}
+        className={`h5-tab-bar__item h5-tab-bar__item--primary${searchActive ? ' is-active' : ''}${holding ? ' is-holding' : ''}`}
         aria-label={tabs.search}
         aria-current={searchActive ? 'page' : undefined}
         onPointerDown={startHold}
-        onPointerUp={clearHold}
-        onPointerLeave={clearHold}
-        onPointerCancel={clearHold}
+        onPointerUp={endHold}
+        onPointerLeave={endHold}
+        onPointerCancel={endHold}
         onContextMenu={(e) => e.preventDefault()}
         onClick={(e) => {
           if (longPressed.current) {
@@ -79,6 +89,7 @@ export function H5TabBar() {
         <span className="h5-tab-bar__icon" aria-hidden>
           <EgohexLogo size={34} />
         </span>
+        {holding ? <span className="h5-tab-bar__voice-pill">松开发送</span> : null}
       </Link>
       <Link href="/messages" prefetch className={`h5-tab-bar__item${messagesActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
