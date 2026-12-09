@@ -101,11 +101,14 @@ async function mergeServiceMatches(
 function applyRerank(base: FindPeopleResponse, rerank: Map<string, { score: number; reason: string }>): FindPeopleResponse {
   const orderedIds = [...rerank.entries()]
     .sort((a, b) => b[1].score - a[1].score)
+    .filter(([, v]) => v.score >= 55)
     .map(([id]) => id)
     .filter((id) => base.matchedIds.includes(id) || base.people.some((p) => p.id === id))
 
   const topIds = orderedIds.slice(0, 10)
-  const restMatched = base.matchedIds.filter((id) => !topIds.includes(id))
+  const restMatched = base.matchedIds.filter(
+    (id) => !topIds.includes(id) && (rerank.get(id)?.score ?? 0) >= 55,
+  )
   const matchedIds = [...topIds, ...restMatched].slice(0, 10)
 
   const people = base.people.map((p) => {
