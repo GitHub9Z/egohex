@@ -1,0 +1,19 @@
+app/api/messages/[peerId]/route.ts
+  s_d8fcfc25bc7776::t_dfeadad17d3e22 69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "870333320d0b9e696cd99cb22bf2cc8c934644a9",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
