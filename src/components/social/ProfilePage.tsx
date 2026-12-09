@@ -43,6 +43,7 @@ export function ProfilePage({ userId }: { userId: string }) {
   const [view, setView] = useState<ProfileView | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [authRequired, setAuthRequired] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('posts')
   const [typeFilter, setTypeFilter] = useState<PostType | 'all'>('all')
   const [posts, setPosts] = useState<ClientPost[]>([])
@@ -62,12 +63,18 @@ export function ProfilePage({ userId }: { userId: string }) {
       setView(await fetchProfile(userId))
       setNotFound(false)
       setAuthRequired(false)
+      setLoadError(null)
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         setAuthRequired(true)
         setNotFound(false)
-      } else {
+      } else if (e instanceof ApiError && e.status === 404) {
         setNotFound(true)
+        setAuthRequired(false)
+      } else {
+        // 网络抖动 / 切后台恢复失败：不要误报「用户不存在」
+        setLoadError(e instanceof Error ? e.message : s.common.loadFailed)
+        setNotFound(false)
         setAuthRequired(false)
       }
     }
@@ -138,6 +145,17 @@ export function ProfilePage({ userId }: { userId: string }) {
   }, [user, view, userId])
 
 
+  if (loadError) {
+    return (
+      <PageShell>
+        <EmptyState inCard description={loadError}>
+          <button type="button" className="s-btn s-btn--primary" onClick={() => void loadProfile()}>
+            {m.social.common.retry ?? '重试'}
+          </button>
+        </EmptyState>
+      </PageShell>
+    )
+  }
   if (authRequired) {
     return (
       <PageShell>
