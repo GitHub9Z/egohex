@@ -261,7 +261,7 @@ export function PostCard({ post, onChange, onDeleted }: PostCardProps) {
         </div>
       ) : null}
 
-      {post.body ? <RichText className="post-card__body" text={stripCardUrls(post.body, cardUrls)} /> : null}
+      {post.body ? <RichText className="post-card__body" format={post.format ?? 'text'} text={stripCardUrls(post.body, cardUrls)} /> : null}
       {post.linkCards?.length ? <LinkCardList cards={post.linkCards} /> : null}
 
       {post.service ? (

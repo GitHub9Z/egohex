@@ -146,6 +146,7 @@ export async function createPost(
 
   const { posts, cards } = await collections()
   const body = String(input.body ?? '').trim().slice(0, 5000)
+  const format = input.format === 'markdown' || input.format === 'html' ? input.format : 'text'
   const title = String(input.title ?? '').trim().slice(0, 80)
   const images = await filterOwnedUploadUrls(
     authorId,
@@ -162,6 +163,7 @@ export async function createPost(
     visibility,
     ...(title ? { title } : {}),
     body,
+    format,
     images,
     tags: cleanTagRefs(input.tags),
     ...(opts.automation ? { automation: opts.automation } : {}),

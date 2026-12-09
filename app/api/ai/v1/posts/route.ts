@@ -24,18 +24,22 @@ export async function POST(req: Request) {
     title?: string
     body?: string
     visibility?: 'public' | 'friends'
+    format?: 'text' | 'markdown' | 'html'
     source?: string
   }
   const text = String(body.body ?? '').trim()
   const source = String(body.source ?? '').trim().slice(0, 40)
+  const format = body.format === 'markdown' || body.format === 'html' ? body.format : body.format === 'text' ? 'text' : null
   if (!text) return NextResponse.json({ error: 'body 不能为空' }, { status: 400 })
   if (!source) return NextResponse.json({ error: '请传 source，例如「豆包定时任务」' }, { status: 400 })
+  if (!format) return NextResponse.json({ error: 'format 必填：text / markdown / html' }, { status: 400 })
 
   try {
     const post = await createPost(auth.userId, {
       type: 'note',
       title: String(body.title ?? '').trim().slice(0, 80),
       body: text,
+      format,
       visibility: body.visibility === 'friends' ? 'friends' : 'public',
     }, { automation: { kind: 'api', source } })
     return NextResponse.json({ id: post.id, url: `/p/${post.id}`, createdAt: post.createdAt })

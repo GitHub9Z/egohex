@@ -45,6 +45,8 @@ export const socialZh = {
     serviceTitle: '服务名称',
     requestTitle: '需求标题',
     body: '正文',
+    formatLabel: '正文格式',
+    formats: { text: '普通文本', markdown: 'Markdown', html: 'HTML' },
     bodyEmpty: '正文不能为空',
     bodyPlaceholder: '说点什么…',
     evidenceLabel: '认证凭据',

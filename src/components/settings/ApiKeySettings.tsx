@@ -115,6 +115,7 @@ Content-Type: application/json
 {
   "title": "今天的行业观察",
   "body": "正文内容……",
+  "format": "markdown",
   "source": "豆包定时任务",
   "visibility": "public"
 }`}</pre>

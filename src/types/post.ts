@@ -4,6 +4,7 @@ import type { TagItemLevel } from '@/types/tagMeta'
 /** 四种博客共用一张 posts 表，只是展示和附加字段不同 */
 export type PostType = 'note' | 'tag_verify' | 'service_offer' | 'service_request'
 export type PostVisibility = 'public' | 'friends'
+export type PostFormat = 'text' | 'markdown' | 'html'
 export type ClaimStatus = 'pending' | 'approved' | 'expired'
 export type ServiceMode = 'online' | 'offline' | 'both'
 export type ServiceStatus = 'open' | 'closed'
@@ -40,6 +41,8 @@ export type PostDoc = {
   visibility: PostVisibility
   title?: string
   body: string
+  /** 正文格式：普通文本 / Markdown / HTML */
+  format?: PostFormat
   images: string[]
   tags: PostTagRef[]
   tagClaim?: TagClaim
@@ -93,6 +96,7 @@ export type CreatePostInput = {
   visibility?: PostVisibility
   title?: string
   body: string
+  format?: PostFormat
   images?: string[]
   tags?: PostTagRef[]
   claim?: PostTagRef

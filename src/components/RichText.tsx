@@ -3,6 +3,7 @@
 import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 import { useEffect, useState } from 'react'
+import type { PostFormat } from '@/types/post'
 import './RichText.css'
 
 function looksHtml(text: string): boolean {
@@ -14,7 +15,7 @@ function looksMarkdown(text: string): boolean {
 }
 
 /** 自动识别 HTML / Markdown / 纯文本，统一净化后展示 */
-export function RichText({ text, className }: { text: string; className?: string }) {
+export function RichText({ text, className, format }: { text: string; className?: string; format?: PostFormat }) {
   const [html, setHtml] = useState('')
 
   useEffect(() => {
@@ -25,7 +26,10 @@ export function RichText({ text, className }: { text: string; className?: string
     }
     let next = ''
     try {
-      if (looksHtml(raw)) next = raw
+      if (format === 'html') next = raw
+      else if (format === 'markdown') next = marked.parse(raw, { async: false }) as string
+      else if (format === 'text') next = raw.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!).replace(/\n/g, '<br />')
+      else if (looksHtml(raw)) next = raw
       else if (looksMarkdown(raw)) next = marked.parse(raw, { async: false }) as string
       else next = raw.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!).replace(/\n/g, '<br />')
     } catch {
@@ -41,7 +45,7 @@ export function RichText({ text, className }: { text: string; className?: string
       a.setAttribute('rel', 'noopener noreferrer nofollow')
     })
     setHtml(doc.body.innerHTML)
-  }, [text])
+  }, [format, text])
 
   return <div className={className ? `rich-text ${className}` : 'rich-text'} dangerouslySetInnerHTML={{ __html: html }} />
 }

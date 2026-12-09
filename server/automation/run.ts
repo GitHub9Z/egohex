@@ -139,6 +139,7 @@ export async function runTask(
         visibility: task.visibility,
         title: draft.title,
         body: draft.body,
+        format: 'markdown',
         tags: task.tags,
       },
       {

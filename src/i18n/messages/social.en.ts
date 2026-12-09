@@ -42,6 +42,8 @@ export const socialEn: SocialMessages = {
     serviceTitle: 'Service name',
     requestTitle: 'What you need',
     body: 'Body',
+    formatLabel: 'Content format',
+    formats: { text: 'Plain text', markdown: 'Markdown', html: 'HTML' },
     bodyEmpty: 'Post content cannot be empty',
     bodyPlaceholder: 'Say something…',
     evidenceLabel: 'Evidence',

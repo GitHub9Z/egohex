@@ -6,7 +6,7 @@ import { createPost, uploadImage } from '@/api/social'
 import { useLocale } from '@/context/LocaleContext'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { track } from '@/lib/analytics'
-import type { ClientPost, PostVisibility } from '@/types/post'
+import type { ClientPost, PostFormat, PostVisibility } from '@/types/post'
 
 type ComposerProps = {
   open: boolean
@@ -24,6 +24,7 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
   const c = s.composer
   const fileRef = useRef<HTMLInputElement>(null)
   const [body, setBody] = useState('')
+  const [format, setFormat] = useState<PostFormat>('text')
   const [visibility, setVisibility] = useState<PostVisibility>('public')
   const [uploads, setUploads] = useState<Upload[]>([])
   const [submitting, setSubmitting] = useState(false)
@@ -63,6 +64,7 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
         type: 'note',
         visibility,
         body,
+        format,
         images: uploads.map((u) => u.url).filter((x): x is string => Boolean(x)),
       })
       track('post.create', { postId: post.id })
@@ -104,7 +106,7 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
               placeholder={c.bodyPlaceholder}
               autoFocus
             />
-            <span className="s-field__hint">支持 Markdown / HTML，自动识别格式</span>
+            
           </label>
 
           <div className="s-field">
@@ -143,6 +145,24 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
               className="sr-only"
               onChange={(e) => void onFiles(e.target.files)}
             />
+          </div>
+
+          <div className="s-field">
+            {c.formatLabel}
+            <div className="s-segment" role="radiogroup">
+              {(['text', 'markdown', 'html'] as PostFormat[]).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  role="radio"
+                  aria-checked={format === f}
+                  className={`s-chip${format === f ? ' is-active' : ''}`}
+                  onClick={() => setFormat(f)}
+                >
+                  {c.formats[f]}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="s-field">
