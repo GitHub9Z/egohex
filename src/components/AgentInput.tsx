@@ -1,4 +1,4 @@
-import { ArrowUp, Loader2, Paperclip, X } from 'lucide-react'
+import { ArrowUp, Loader2, Mic, Paperclip, X } from 'lucide-react'
 import { deleteSearchHistory, fetchSearchHistory } from '@/api/social'
 import {
   useCallback,
@@ -10,6 +10,9 @@ import {
   type KeyboardEvent,
 } from 'react'
 import { Attachment, type AttachmentStatus } from '@/components/ui/motif/attachment'
+import { useToast } from '@/components/Toast'
+import { api } from '@/api/http'
+import { startVoiceRecording, type VoiceRecorder } from '@/lib/voiceRecorder'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { focusInputSmooth } from '@/lib/focusInputSmooth'
@@ -60,6 +63,10 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
   const [value, setValue] = useState('')
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([])
   const [recent, setRecent] = useState<string[]>([])
+  const { toast } = useToast()
+  const [voice, setVoice] = useState<'idle' | 'recording' | 'transcribing'>('idle')
+  const recorderRef = useRef<VoiceRecorder | null>(null)
+  const voiceTimer = useRef<number | null>(null)
   const thinking = busy
 
   // 登录后、以及每次检索完成后刷新「最近搜索」
@@ -155,6 +162,54 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
     }
   }
 
+  const stopVoice = useCallback(async () => {
+    if (voiceTimer.current) {
+      window.clearTimeout(voiceTimer.current)
+      voiceTimer.current = null
+    }
+    const recorder = recorderRef.current
+    recorderRef.current = null
+    if (!recorder) return
+    setVoice('transcribing')
+    try {
+      const blob = await recorder.stop()
+      const form = new FormData()
+      form.append('file', blob, 'voice.wav')
+      const res = await api<{ text: string }>('/api/asr/transcribe', { form })
+      const text = res.text.trim()
+      if (text) setValue((prev) => (prev ? `${prev} ${text}` : text))
+      else toast(m.agentInput.voiceFailed)
+    } catch (e) {
+      toast(e instanceof Error ? e.message : m.agentInput.voiceFailed)
+    } finally {
+      setVoice('idle')
+    }
+  }, [m.agentInput.voiceFailed, toast])
+
+  const startVoice = useCallback(async () => {
+    if (voice !== 'idle' || thinking) return
+    try {
+      const recorder = await startVoiceRecording()
+      recorderRef.current = recorder
+      setVoice('recording')
+      voiceTimer.current = window.setTimeout(() => void stopVoice(), 30_000)
+    } catch {
+      toast(m.agentInput.voiceFailed)
+    }
+  }, [m.agentInput.voiceFailed, stopVoice, thinking, voice])
+
+  useEffect(() => {
+    const onVoice = () => void startVoice()
+    window.addEventListener('egohex:voice-search', onVoice)
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('voice') === '1') {
+      url.searchParams.delete('voice')
+      window.history.replaceState({}, '', url.pathname + url.search + url.hash)
+      window.setTimeout(onVoice, 250)
+    }
+    return () => window.removeEventListener('egohex:voice-search', onVoice)
+  }, [startVoice])
+
   const canSend = Boolean(value.trim()) && !thinking && !attachments.some((a) => a.status === 'uploading')
 
   return (
@@ -234,6 +289,26 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
                 onClick={() => fileRef.current?.click()}
               >
                 <Paperclip className="size-[17px]" strokeWidth={1.75} />
+              </button>
+              <button
+                type="button"
+                className={cn(
+                  'inline-flex size-8 items-center justify-center rounded-full transition-colors',
+                  voice === 'recording'
+                    ? 'bg-red-500 text-white'
+                    : 'text-[color:var(--text-secondary)] hover:bg-neutral-100 hover:text-[color:var(--text-primary)]',
+                  'disabled:pointer-events-none disabled:opacity-40',
+                )}
+                disabled={thinking || voice === 'transcribing'}
+                aria-label={voice === 'recording' ? m.agentInput.voiceListening : m.agentInput.voice}
+                aria-pressed={voice === 'recording'}
+                onClick={() => void (voice === 'recording' ? stopVoice() : startVoice())}
+              >
+                {voice === 'transcribing' ? (
+                  <Loader2 className="size-[17px] animate-spin" strokeWidth={1.75} />
+                ) : (
+                  <Mic className={cn('size-[17px]', voice === 'recording' && 'animate-pulse')} strokeWidth={1.75} />
+                )}
               </button>
             </div>
 

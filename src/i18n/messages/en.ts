@@ -40,6 +40,10 @@ export const enMessages = {
     sendHint: 'Enter to send · Shift+Enter for new line',
     signInToSearch: 'Sign in to run Agent search',
     sending: 'Searching',
+    voice: 'Voice search',
+    voiceListening: 'Listening… tap to stop',
+    voiceTranscribing: 'Transcribing…',
+    voiceFailed: 'Didn’t catch that, try again',
     send: 'Send',
   },
   search: {

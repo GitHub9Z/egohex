@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { useRef } from 'react'
 import { House, MessageCircle, UserRound, Users } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
 import { EgohexLogo } from '@/components/EgohexLogo'
@@ -12,7 +13,27 @@ import './H5TabBar.css'
 export function H5TabBar() {
   const h5 = useH5Stack()
   const pathname = usePathname() ?? '/'
+  const router = useRouter()
   const { m } = useLocale()
+  const holdTimer = useRef<number | null>(null)
+  const longPressed = useRef(false)
+
+  const clearHold = () => {
+    if (holdTimer.current) {
+      window.clearTimeout(holdTimer.current)
+      holdTimer.current = null
+    }
+  }
+
+  const startHold = () => {
+    longPressed.current = false
+    clearHold()
+    holdTimer.current = window.setTimeout(() => {
+      longPressed.current = true
+      if (pathname === '/') window.dispatchEvent(new Event('egohex:voice-search'))
+      else router.push('/?voice=1')
+    }, 520)
+  }
 
   if (!h5 || !isH5TabRoute(pathname)) return null
 
@@ -43,6 +64,17 @@ export function H5TabBar() {
         className={`h5-tab-bar__item h5-tab-bar__item--primary${searchActive ? ' is-active' : ''}`}
         aria-label={tabs.search}
         aria-current={searchActive ? 'page' : undefined}
+        onPointerDown={startHold}
+        onPointerUp={clearHold}
+        onPointerLeave={clearHold}
+        onPointerCancel={clearHold}
+        onContextMenu={(e) => e.preventDefault()}
+        onClick={(e) => {
+          if (longPressed.current) {
+            e.preventDefault()
+            longPressed.current = false
+          }
+        }}
       >
         <span className="h5-tab-bar__icon" aria-hidden>
           <EgohexLogo size={34} />

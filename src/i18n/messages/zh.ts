@@ -40,6 +40,10 @@ export const zhMessages = {
     sendHint: 'Enter 发送 · Shift+Enter 换行',
     signInToSearch: '登录后即可使用 Agent 找人',
     sending: '检索中',
+    voice: '语音搜索',
+    voiceListening: '正在听，再点一次结束',
+    voiceTranscribing: '识别中…',
+    voiceFailed: '没听清，请再试一次',
     send: '发送',
   },
   search: {
