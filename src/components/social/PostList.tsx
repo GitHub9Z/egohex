@@ -29,7 +29,7 @@ export function PostList({ posts, loading, error, hasMore, emptyText, onLoadMore
           ))}
         </div>
       ) : !loading && !error ? (
-        <EmptyState inCard description={emptyText} />
+        <EmptyState description={emptyText} />
       ) : null}
       {error ? (
         <p className="s-error" role="alert">
