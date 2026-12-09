@@ -1,0 +1,60 @@
+server/auth/store-mongo.ts
+  s_d8fcfc25bc7776::t_4346613cc41342 38-60,64
+app/api/auth/switch/route.ts
+  s_d8fcfc25bc7776::t_38dac51b388ecf 1-17
+server/auth/service.ts
+  s_d8fcfc25bc7776::t_2d4186a4599e38 3-4,6-7,12-13,71-93,113-119,121-123,142-181
+app/api/auth/account/select/route.ts
+  s_d8fcfc25bc7776::t_38dac51b388ecf 1-11
+app/api/auth/deactivate/route.ts
+  s_d8fcfc25bc7776::t_38dac51b388ecf 1-15
+app/api/auth/account/create/route.ts
+  s_d8fcfc25bc7776::t_38dac51b388ecf 1-15
+src/components/invite/InviteJoinPage.tsx
+  s_d8fcfc25bc7776::t_e584951b067b31 9
+  s_d8fcfc25bc7776::t_58cb92480ec4d9 108-111
+src/components/UserProfileHub.tsx
+  s_d8fcfc25bc7776::t_f37c6ede18841d 49,494
+server/auth/store-file.ts
+  s_d8fcfc25bc7776::t_b7fcdb9653cc19 45-72
+server/auth/tickets.ts
+  s_d8fcfc25bc7776::t_b7fcdb9653cc19 1-32
+server/db/indexes.ts
+  s_d8fcfc25bc7776::t_1881a28036c61b 4-6
+src/components/settings/AccountSettings.tsx
+  s_d8fcfc25bc7776::t_f37c6ede18841d 1-99
+server/auth/types.ts
+  s_d8fcfc25bc7776::t_b7fcdb9653cc19 7
+src/components/PhoneAuthPanel.tsx
+  s_d8fcfc25bc7776::t_089baad2fcf175 13,27,44-45,56-57,95-101,109-141,150-156,158-161,283-302,309
+src/types/auth.ts
+  s_d8fcfc25bc7776::t_58cb92480ec4d9 30-31
+  s_d8fcfc25bc7776::t_e324319472d252 22-29
+app/api/auth/accounts/route.ts
+  s_d8fcfc25bc7776::t_38dac51b388ecf 1-14
+src/components/PhoneAuthPanel.css
+  s_d8fcfc25bc7776::t_f37c6ede18841d 342-385
+src/api/auth.ts
+  s_d8fcfc25bc7776::t_e324319472d252 44-67
+  s_d8fcfc25bc7776::t_58cb92480ec4d9 1,29-30
+src/components/settings/AccountSettings.css
+  s_d8fcfc25bc7776::t_f37c6ede18841d 1-67
+server/auth/store.ts
+  s_d8fcfc25bc7776::t_b7fcdb9653cc19 9-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "74ca52640ff60c2c8c0bdf16f8ef29be3316fd30",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
