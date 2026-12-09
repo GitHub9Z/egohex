@@ -135,7 +135,7 @@ function cleanLinkCards(cards: NonNullable<PostDoc['linkCards']>): NonNullable<P
 export async function createPost(
   authorId: string,
   input: Partial<CreatePostInput>,
-  opts: { automation?: PostDoc['automation']; linkCards?: PostDoc['linkCards'] } = {},
+  opts: { automation?: PostDoc['automation']; linkCards?: PostDoc['linkCards']; allowExternalImages?: boolean } = {},
 ): Promise<ClientPost> {
   if (!(await rateLimit(`post:${authorId}`, 30, DAY))) fail(429, '今天发得太多了，明天再来')
   const type = POST_TYPES.includes(input.type as PostType) ? (input.type as PostType) : null
@@ -148,11 +148,10 @@ export async function createPost(
   const body = String(input.body ?? '').trim().slice(0, 5000)
   const format = input.format === 'markdown' || input.format === 'html' ? input.format : 'text'
   const title = String(input.title ?? '').trim().slice(0, 80)
-  const images = await filterOwnedUploadUrls(
-    authorId,
-    [...new Set((input.images ?? []).map(String))].slice(0, 9),
-    ['post'],
-  )
+  const rawImages = [...new Set((input.images ?? []).map(String))].slice(0, 9)
+  const images = opts.allowExternalImages
+    ? rawImages.filter((u) => /^https:\/\/[^\s]+$/i.test(u) && !u.includes('@'))
+    : await filterOwnedUploadUrls(authorId, rawImages, ['post'])
   const visibility = input.visibility === 'friends' ? 'friends' : 'public'
   const now = new Date().toISOString()
 

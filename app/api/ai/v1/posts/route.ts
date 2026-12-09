@@ -26,12 +26,15 @@ export async function POST(req: Request) {
     visibility?: 'public' | 'friends'
     format?: 'text' | 'markdown' | 'html'
     source?: string
+    images?: string[]
   }
   const text = String(body.body ?? '').trim()
   const source = String(body.source ?? '').trim().slice(0, 40)
   const format = body.format === 'markdown' || body.format === 'html' ? body.format : body.format === 'text' ? 'text' : null
   if (!text) return NextResponse.json({ error: 'body 不能为空' }, { status: 400 })
-  if (!source) return NextResponse.json({ error: '请传 source，例如「豆包定时任务」' }, { status: 400 })
+  if (source !== 'WORKBUDDY') {
+    return NextResponse.json({ error: 'source 必须为 WORKBUDDY' }, { status: 400 })
+  }
   if (!format) return NextResponse.json({ error: 'format 必填：text / markdown / html' }, { status: 400 })
 
   try {
@@ -40,8 +43,9 @@ export async function POST(req: Request) {
       title: String(body.title ?? '').trim().slice(0, 80),
       body: text,
       format,
+      images: Array.isArray(body.images) ? body.images : [],
       visibility: body.visibility === 'friends' ? 'friends' : 'public',
-    }, { automation: { kind: 'api', source } })
+    }, { automation: { kind: 'api', source }, allowExternalImages: true })
     return NextResponse.json({ id: post.id, url: `/p/${post.id}`, createdAt: post.createdAt })
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : '发布失败' }, { status: 400 })

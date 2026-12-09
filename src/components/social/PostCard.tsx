@@ -16,6 +16,7 @@ import type { ClientPost } from '@/types/post'
 import { useToast } from '@/components/Toast'
 import { ImageGrid } from './ImageGrid'
 import { RichText } from '@/components/RichText'
+import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
 
 type PostCardProps = {
   post: ClientPost
@@ -296,7 +297,13 @@ export function PostCard({ post, onChange, onDeleted }: PostCardProps) {
 
       {post.automation ? (
         <p className="post-card__automation">
-          {post.automation.kind === 'api' && post.automation.source ? (
+          {post.automation.kind === 'api' && post.automation.source === 'WORKBUDDY' ? (
+            <span className="post-card__automation-badge">
+              内容由
+              <WorkBuddyLogo size={14} className="post-card__automation-logo" />
+              <span className="post-card__automation-brand">WorkBuddy</span>
+            </span>
+          ) : post.automation.kind === 'api' && post.automation.source ? (
             <span className="post-card__automation-badge">
               内容由 {post.automation.source} 自动化任务生成
             </span>

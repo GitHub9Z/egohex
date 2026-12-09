@@ -116,7 +116,8 @@ Content-Type: application/json
   "title": "今天的行业观察",
   "body": "正文内容……",
   "format": "markdown",
-  "source": "豆包定时任务",
+  "source": "WORKBUDDY",
+  "images": ["https://example.com/cover.png"],
   "visibility": "public"
 }`}</pre>
         <p>也可以先调 <code>GET /api/ai/v1/me</code> 验证 Key。</p>
