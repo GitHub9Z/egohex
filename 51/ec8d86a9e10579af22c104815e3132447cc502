@@ -1,0 +1,19 @@
+src/components/social/PostCard.tsx
+  s_d8fcfc25bc7776::t_aa247fbaf4e2bc 77,264-265
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "51ec8d86a9e10579af22c104815e3132447cc502",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
