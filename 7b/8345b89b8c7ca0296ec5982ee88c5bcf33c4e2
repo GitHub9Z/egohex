@@ -1,0 +1,32 @@
+src/components/H5TabBar.tsx
+  s_d8fcfc25bc7776::t_f0a680b1ee853d 4-5,16,18-36,67-77
+app/api/asr/transcribe/route.ts
+  s_d8fcfc25bc7776::t_142bfd95207fe9 1-29
+src/i18n/messages/en.ts
+  s_d8fcfc25bc7776::t_54a3e4a600efc3 43-46
+src/lib/voiceRecorder.ts
+  s_d8fcfc25bc7776::t_142bfd95207fe9 1-82
+src/components/AgentInput.tsx
+  s_d8fcfc25bc7776::t_f0a680b1ee853d 176-178
+  s_d8fcfc25bc7776::t_54a3e4a600efc3 1,13-15,66-69,165-175,179-212,293-311
+src/i18n/messages/zh.ts
+  s_d8fcfc25bc7776::t_54a3e4a600efc3 43-46
+server/asr/transcribe.ts
+  s_d8fcfc25bc7776::t_142bfd95207fe9 1-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "7b8345b89b8c7ca0296ec5982ee88c5bcf33c4e2",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
