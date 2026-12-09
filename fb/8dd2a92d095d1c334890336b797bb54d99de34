@@ -1,0 +1,21 @@
+src/components/settings/AgentSettings.tsx
+  s_d8fcfc25bc7776::t_867fff4db5df59 87-103,105
+app/api/feishu/oauth/url/route.ts
+  s_d8fcfc25bc7776::t_867fff4db5df59 1-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "fb8dd2a92d095d1c334890336b797bb54d99de34",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
