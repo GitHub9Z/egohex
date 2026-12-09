@@ -172,6 +172,13 @@ export async function findPeople(
 
   // 语义召回：关键词搜不到（如「农业银行」vs「农行」）时补齐
   const semantic = (await semanticMatches(pool, trimmed)).filter((h) => h.similarity >= 0.45).slice(0, 10)
+  if (!semantic.length && result.matchedIds.length === 0) {
+    result = {
+      ...result,
+      summary: '没有找到高相关度的人脉，试试换一种描述或放宽条件。',
+      message: '暂无高相关度结果',
+    }
+  }
   if (semantic.length) {
     const semScore = new Map(semantic.map((h) => [h.id, Math.round(58 + h.similarity * 38)]))
     const people = result.people.map((p) => {

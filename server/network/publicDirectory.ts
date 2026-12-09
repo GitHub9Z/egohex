@@ -10,7 +10,7 @@ export async function listPublicDiscoverablePeople(excludeUserId: string | null)
   const db = await getDb()
   const rows = await db
     .collection<UserCardDoc>('user_cards')
-    .find({ isPublicAccount: true, isAiPersona: { $ne: true } })
+    .find({ isPublicAccount: true, isAiPersona: { $ne: true }, syntheticSearchFingerprint: { $exists: false } })
     .limit(500)
     .toArray()
 
@@ -42,7 +42,7 @@ export async function listAllDiscoverablePeople(excludeUserId: string | null): P
   const db = await getDb()
   const rows = await db
     .collection<UserCardDoc>('user_cards')
-    .find({ discoverable: { $ne: false }, isAiPersona: { $ne: true } })
+    .find({ discoverable: { $ne: false }, isAiPersona: { $ne: true }, syntheticSearchFingerprint: { $exists: false } })
     .limit(1000)
     .toArray()
   const hidden = await hiddenUserIds(excludeUserId)
