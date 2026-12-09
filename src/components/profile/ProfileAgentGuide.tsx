@@ -56,7 +56,7 @@ export function ProfileAgentGuide({
   }))
   const [stepIndex, setStepIndex] = useState(0)
   const [name, setName] = useState(() => initialDraft?.displayName?.trim() ?? '')
-  const [role, setRole] = useState(() => initialDraft?.role?.trim() ?? '')
+  const [role] = useState(() => initialDraft?.role?.trim() ?? '')
   const [regionInput, setRegionInput] = useState(() => {
     const d = { ...emptyGuideDraft(), ...initialDraft }
     return d.location.trim() || d.province.trim() || ''
@@ -97,7 +97,7 @@ export function ProfileAgentGuide({
   }
 
   const canNext = useMemo(() => {
-    if (step === 'identity') return name.trim().length >= 1 && role.trim().length >= 2
+    if (step === 'identity') return name.trim().length >= 1
     if (tagsStep) return selectedQuickTags.length >= 1
     if (step === 'region') {
       const parsed = parseRegionFromGuideInput(regionInput)
@@ -210,19 +210,6 @@ export function ProfileAgentGuide({
                 placeholder={pa.placeholders.name}
                 maxLength={24}
                 autoFocus
-              />
-            </label>
-            <label className="profile-agent__field">
-              <span className="profile-agent__label">{pa.fieldRole}</span>
-              <input
-                className="profile-agent__input"
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-                placeholder={pa.placeholders.role}
-                maxLength={48}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && canNext) goNext()
-                }}
               />
             </label>
           </div>

@@ -31,10 +31,8 @@ import { regionFilled } from '@/lib/userRegion'
 import { defaultAvatarForUser } from '@/lib/userCard'
 import { pinyin } from 'pinyin-pro'
 import { IndexBar } from 'antd-mobile'
-import { ECoinDisplay } from '@/components/ECoinDisplay'
 import { RegionPicker } from '@/components/RegionPicker'
 import { AgentSettings } from '@/components/settings/AgentSettings'
-import { ECoinMark } from '@/components/ECoinMark'
 import { fetchVibeConfig } from '@/lib/vibeClient'
 import { createInviteLink } from '@/api/invite'
 import { MeAppHome } from '@/components/MeAppHome'
@@ -42,7 +40,6 @@ import { useToast } from '@/components/Toast'
 import { EmptyState } from '@/components/EmptyState'
 import { MePageSkeleton, NetworkListSkeleton } from '@/components/skeletons/PageSkeletons'
 import { DmPanel } from '@/components/messages/DmPanel'
-import { PublicAccountSettings } from '@/components/profile/PublicAccountSettings'
 import { PushNotificationSettings } from '@/components/profile/PushNotificationSettings'
 import { BlockedListSettings } from '@/components/social/BlockedListSettings'
 import { ApiKeySettings } from '@/components/settings/ApiKeySettings'
@@ -484,13 +481,6 @@ export function UserProfileHub({
                     <LanguagePicker variant="panel" />
                     <AgentSettings />
                     {user ? <PushNotificationSettings /> : null}
-                    {user ? (
-                      <PublicAccountSettings
-                        onUpdated={(isPublic) =>
-                          setDraft((d) => (d ? { ...d, isPublicAccount: isPublic } : d))
-                        }
-                      />
-                    ) : null}
                     {user ? <AccountSettings /> : null}
                     {user ? <ApiKeySettings /> : null}
                     {user ? <BlockedListSettings /> : null}
@@ -760,16 +750,6 @@ export function UserProfileHub({
                                       ) : null}
                                     </span>
                                     <span className="profile-hub__network-card-aside">
-                                      {link.valueHint != null ? (
-                                        <span className="profile-hub__network-card-value">
-                                          <ECoinMark variant="inline" />
-                                          <ECoinDisplay
-                                            value={link.valueHint}
-                                            variant="inline"
-                                            locale={locale}
-                                          />
-                                        </span>
-                                      ) : null}
                                       <ChevronRight
                                         size={16}
                                         strokeWidth={2}

@@ -17,9 +17,7 @@ import { AvatarImage } from './AvatarImage'
 import { RelationPathGraph } from './RelationPathGraph'
 import { regionFromPerson } from '@/lib/userRegion'
 import { UserRegionDisplay } from './UserRegionDisplay'
-import { EcoinSpendConfirm } from '@/components/EcoinSpendConfirm'
 import { UnlockCelebration } from './UnlockCelebration'
-import { Skeleton } from '@/components/ui/Skeleton'
 import { buildPersonShareText } from '@/lib/personShare'
 import '@/styles/value-figure.css'
 import '@/styles/value-panel.css'
@@ -92,12 +90,8 @@ export function PersonSpotlightCard({
 
   const showDm = dmAvailable || purchase?.completed
   const offerPurchase = false
-  const formatCoin = (n: number) =>
-    new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US').format(Math.max(0, n))
-
   const [celebrateKey, setCelebrateKey] = useState(0)
   const { toast } = useToast()
-  const [spendConfirmOpen, setSpendConfirmOpen] = useState(false)
   const completedRef = useRef(false)
 
   const handleShare = async () => {
@@ -120,11 +114,9 @@ export function PersonSpotlightCard({
   }, [purchase?.completed])
 
   useEffect(() => {
-    if (purchase?.completed) setSpendConfirmOpen(false)
   }, [purchase?.completed])
 
   useEffect(() => {
-    setSpendConfirmOpen(false)
   }, [person.id])
 
   const main = (
@@ -286,55 +278,8 @@ export function PersonSpotlightCard({
           </button>
         ) : null}
 
-        {offerPurchase && purchase ? (
-          purchase.needLogin ? (
-            <button type="button" className="person-card__cta" onClick={() => purchase.onNeedLogin?.()}>
-              {m.personCard.purchaseNeedLogin}
-            </button>
-          ) : purchase.loading && !purchase.quote ? (
-            <Skeleton className="person-card__cta-skel" aria-hidden />
-          ) : purchase.quote ? (
-            <>
-              <button
-                type="button"
-                className="person-card__cta"
-                disabled={purchase.paying || !purchase.quote.canAfford}
-                onClick={() => setSpendConfirmOpen(true)}
-              >
-                {purchase.paying
-                  ? m.personCard.purchasePaying
-                  : m.personCard.purchasePay(`${formatCoin(purchase.quote.price)} EHC`)}
-              </button>
-              {!purchase.quote.canAfford ? (
-                <p className="person-card__cta-note">
-                  {m.personCard.cannotAfford(
-                    `${formatCoin(purchase.quote.price - purchase.quote.buyerBalance)} EHC`,
-                  )}
-                </p>
-              ) : null}
-            </>
-          ) : null
-        ) : null}
       </footer>
 
-      {purchase?.quote ? (
-        <EcoinSpendConfirm
-          open={spendConfirmOpen}
-          title={m.ecoinSpend.title}
-          lead={m.ecoinSpend.networkUnlockLead(enriched.name)}
-          amount={purchase.quote.price}
-          balance={purchase.quote.buyerBalance}
-          locale={locale}
-          amountLabel={m.ecoinSpend.amountLabel}
-          balanceLabel={m.ecoinSpend.balanceLabel}
-          cancelLabel={m.ecoinSpend.cancel}
-          confirmLabel={m.ecoinSpend.confirm}
-          confirmingLabel={m.ecoinSpend.confirming}
-          busy={purchase.paying}
-          onCancel={() => setSpendConfirmOpen(false)}
-          onConfirm={() => purchase.onPay()}
-        />
-      ) : null}
     </motion.article>
   )
 }

@@ -1961,3 +1961,14 @@ a.s-list__item:hover {
 .person-card__cta-note {
   display: none !important;
 }
+
+/* P0 清理：旧标签/认证/服务类型不再展示 */
+.claim-box,
+.service-box,
+.post-card__type,
+.person-card__tag-groups,
+.person-card__scene,
+.profile-hub__tag-groups,
+.profile-hub__extras {
+  display: none !important;
+}
