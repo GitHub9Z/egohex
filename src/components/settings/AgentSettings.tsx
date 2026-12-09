@@ -84,9 +84,25 @@ export function AgentSettings() {
       {!status.configured ? (
         <p className="agent-settings__notice">{s.agentUnavailable}</p>
       ) : !status.connected ? (
-        <a className="s-btn s-btn--primary s-btn--sm agent-settings__connect" href="/api/feishu/oauth/start">
+        <button
+          type="button"
+          className="s-btn s-btn--primary s-btn--sm agent-settings__connect"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true)
+            setNotice(null)
+            try {
+              const data = await api<{ url: string }>('/api/feishu/oauth/url')
+              window.location.assign(data.url)
+            } catch (e) {
+              setNotice(e instanceof Error ? e.message : s.agentFailed)
+            } finally {
+              setBusy(false)
+            }
+          }}
+        >
           {s.agentConnect}
-        </a>
+        </button>
       ) : (
         <>
           <p className="agent-settings__status">{s.agentConnected(status.name)}</p>
