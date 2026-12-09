@@ -1,0 +1,66 @@
+.accounts-page {
+  padding-top: 0.35rem;
+}
+
+.accounts-page__hero {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin: 0 var(--eh-pad-inline-start) 0.75rem;
+  padding: 1rem;
+  border-radius: var(--eh-radius-md);
+  background: var(--surface);
+  border: 1px solid rgba(15, 15, 15, 0.05);
+}
+
+.accounts-page__hero-avatar,
+.accounts-page__avatar {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--surface-subtle);
+}
+
+.accounts-page__hero-avatar {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.accounts-page__hero-avatar--ph,
+.accounts-page__avatar--ph {
+  display: block;
+}
+
+.accounts-page__avatar {
+  width: 2.15rem;
+  height: 2.15rem;
+}
+
+.accounts-page__hero-label {
+  margin: 0 0 0.15rem;
+  font-size: var(--eh-text-xs);
+  color: var(--text-muted);
+}
+
+.accounts-page__hero-name {
+  margin: 0;
+  font-size: var(--eh-text-md);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.accounts-page__group-title {
+  margin: 0;
+  padding: 0.7rem 1rem 0.25rem;
+  font-size: var(--eh-text-xs);
+  color: var(--text-muted);
+}
+
+.accounts-page__hint {
+  margin: 0.85rem var(--eh-pad-inline-start) 0;
+  font-size: 0.72rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}

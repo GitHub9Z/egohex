@@ -1,12 +1,12 @@
 import { PageShell } from '@/components/social/PageShell'
-import { AccountSettings } from '@/components/settings/AccountSettings'
+import { AccountsPage } from '@/components/settings/AccountsPage'
 
 export const metadata = { title: '切换账号 · EgoHex' }
 
-export default function AccountsPage() {
+export default function AccountsRoute() {
   return (
     <PageShell title="切换账号">
-      <AccountSettings showDeactivate={false} />
+      <AccountsPage />
     </PageShell>
   )
 }
