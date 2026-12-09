@@ -61,9 +61,6 @@ export async function POST(req: Request, ctx: RouteContext) {
         void notifyUserDmPush(user.id, { fromName: aiName, body: text, peerId })
       }
     }
-    // 主人手动回复后，这个会话暂停 AI 代聊
-    void pauseAgentForPeer(user.id, peerId).catch(() => {})
-
     return NextResponse.json({
       message,
       reply,
