@@ -6,6 +6,7 @@ import {
   Bell,
   ChevronRight,
   CreditCard,
+  ArrowLeftRight,
   LogOut,
   Settings,
   Share2,
@@ -176,6 +177,11 @@ export function MeAppHome({
       </section>
 
       <section className="me-app-home__group me-app-home__group--last">
+        <MeRow
+          href="/me/accounts"
+          icon={<ArrowLeftRight size={22} strokeWidth={1.5} />}
+          label={m.account.switchAccount}
+        />
         <MeActionRow
           icon={<LogOut size={22} strokeWidth={1.5} />}
           label={m.account.signOut}

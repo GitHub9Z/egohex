@@ -8,7 +8,7 @@ import './AccountSettings.css'
 
 type Row = { id: string; displayName: string; image?: string }
 
-export function AccountSettings() {
+export function AccountSettings({ showDeactivate = true }: { showDeactivate?: boolean }) {
   const { login, logout } = useAuth()
   const { toast } = useToast()
   const [rows, setRows] = useState<Row[]>([])
@@ -90,9 +90,11 @@ export function AccountSettings() {
         <button type="button" disabled={busy} onClick={() => void create()}>
           新建账号
         </button>
-        <button type="button" className="is-danger" disabled={busy} onClick={() => void deactivate()}>
-          注销当前账号
-        </button>
+        {showDeactivate ? (
+          <button type="button" className="is-danger" disabled={busy} onClick={() => void deactivate()}>
+            注销当前账号
+          </button>
+        ) : null}
       </div>
     </section>
   )

@@ -25,6 +25,7 @@ export const zhMessages = {
     network: '人脉',
     messages: '私信',
     settings: '设置',
+    switchAccount: '切换账号',
     signOut: '退出',
     language: '语言',
     menuPhone: '手机',

@@ -25,6 +25,7 @@ export const enMessages = {
     network: 'Network',
     messages: 'Messages',
     settings: 'Settings',
+    switchAccount: 'Switch account',
     signOut: 'Sign out',
     language: 'Language',
     menuPhone: 'Phone',
