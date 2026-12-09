@@ -1,4 +1,5 @@
 .rich-text {
+  font-family: 'Geist Variable', var(--eh-font-cjk);
   font-size: inherit;
   line-height: 1.68;
   overflow-wrap: anywhere;
@@ -67,4 +68,10 @@
   color: var(--eh-brand);
   text-decoration: underline;
   word-break: break-all;
+}
+
+
+.rich-text code,
+.rich-text pre {
+  font-family: 'Geist Mono Variable', 'Geist Mono', ui-monospace, monospace;
 }

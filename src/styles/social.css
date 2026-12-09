@@ -479,7 +479,8 @@
   line-height: 1.85;
   letter-spacing: 0.01em;
   color: var(--text-primary);
-  white-space: pre-wrap;
+  font-family: 'Geist Variable', var(--eh-font-cjk);
+  white-space: normal;
   word-break: break-word;
 }
 
