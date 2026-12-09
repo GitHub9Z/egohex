@@ -5,6 +5,7 @@ import sharp from 'sharp'
 import type { Metadata, ResizeOptions } from 'sharp'
 import { getDb } from '@server/db/mongo'
 import { fail } from '@server/http'
+import { ossConfigured, ossObjectUrl, putOssObject } from './oss'
 
 export type UploadKind = 'avatar' | 'cover' | 'post'
 
@@ -12,8 +13,9 @@ type UploadDoc = {
   id: string
   ownerId: string
   kind: UploadKind
-  /** 相对 UPLOAD_ROOT 的路径 */
+  /** 本地模式为相对 UPLOAD_ROOT 的路径；OSS 模式为对象 key */
   path: string
+  storage?: 'local' | 'oss'
   width: number
   height: number
   bytes: number
@@ -74,14 +76,24 @@ export async function saveUpload(ownerId: string, kind: UploadKind, input: Buffe
 
   const id = randomUUID()
   const day = new Date().toISOString().slice(0, 10)
-  const rel = path.join(day, `${id}.webp`)
-  const abs = path.join(UPLOAD_ROOT, rel)
-  try {
-    await mkdir(path.dirname(abs), { recursive: true })
-    await writeFile(abs, data)
-  } catch (e) {
-    console.error('[upload] write failed', abs, e)
-    fail(500, '图片保存失败，请联系运维检查上传目录权限')
+  const useOss = ossConfigured()
+  const rel = useOss ? `uploads/${day}/${id}.webp` : path.join(day, `${id}.webp`)
+  if (useOss) {
+    try {
+      await putOssObject(rel, data, 'image/webp')
+    } catch (e) {
+      console.error('[upload] oss put failed', rel, e)
+      fail(502, '图片上传到对象存储失败，请稍后重试')
+    }
+  } else {
+    const abs = path.join(UPLOAD_ROOT, rel)
+    try {
+      await mkdir(path.dirname(abs), { recursive: true })
+      await writeFile(abs, data)
+    } catch (e) {
+      console.error('[upload] write failed', abs, e)
+      fail(500, '图片保存失败，请联系运维检查上传目录权限')
+    }
   }
 
   await (await col()).insertOne({
@@ -89,6 +101,7 @@ export async function saveUpload(ownerId: string, kind: UploadKind, input: Buffe
     ownerId,
     kind,
     path: rel,
+    storage: useOss ? 'oss' : 'local',
     width: info.width,
     height: info.height,
     bytes: data.byteLength,
@@ -97,14 +110,18 @@ export async function saveUpload(ownerId: string, kind: UploadKind, input: Buffe
   return { id, url: uploadUrl(id), width: info.width, height: info.height }
 }
 
-export async function readUpload(id: string): Promise<Buffer | null> {
+export async function readUpload(id: string): Promise<{ redirect?: string; data?: Buffer } | null> {
   if (!UUID_RE.test(id)) return null
   const doc = await (await col()).findOne({ id: id.toLowerCase() })
   if (!doc) return null
+  if (doc.storage === 'oss') {
+    const redirect = ossObjectUrl(doc.path)
+    return redirect ? { redirect } : null
+  }
   const abs = path.resolve(UPLOAD_ROOT, doc.path)
   if (!abs.startsWith(UPLOAD_ROOT + path.sep)) return null
   try {
-    return await readFile(abs)
+    return { data: await readFile(abs) }
   } catch {
     return null
   }
