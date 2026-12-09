@@ -1,0 +1,24 @@
+server/profile/ensureCard.ts
+  s_d8fcfc25bc7776::t_58b8994e9d02cc 1-22,24-27
+  s_d8fcfc25bc7776::t_d8a0b12dee1ffe 23
+server/auth/service.ts
+  s_d8fcfc25bc7776::t_58b8994e9d02cc 14,123,164
+server/social/profile.ts
+  s_d8fcfc25bc7776::t_58b8994e9d02cc 5,20-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "30946cd704420cbe2de1cf684e44fe5db15f167e",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
