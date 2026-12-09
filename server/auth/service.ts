@@ -10,6 +10,7 @@ import { issueOtp, verifyOtp } from './otp'
 import { deliverSmsCode } from './smsDeliver'
 import { normalizePhone } from './phone'
 import { tencentSmsConfigured } from './tencentSms'
+import { aliyunSmsConfigured } from './aliyunSms'
 import type { AccountUser } from './types'
 
 const SHOW_SMS_CODE =
@@ -45,11 +46,15 @@ export async function sendSmsCode(
   try {
     const { code, ttlSec } = await issueOtp(phone, ip)
     await deliverSmsCode(phone, code)
-    const useTencent = tencentSmsConfigured() && (process.env.SMS_PROVIDER || 'log') !== 'log'
+    const provider = (process.env.SMS_PROVIDER || 'log').toLowerCase()
+    const remoteConfigured =
+      (provider === 'tencent' && tencentSmsConfigured()) ||
+      (provider === 'aliyun' && aliyunSmsConfigured()) ||
+      (provider !== 'log' && (tencentSmsConfigured() || aliyunSmsConfigured()))
     return {
       ok: true,
       ttl: ttlSec,
-      ...(SHOW_SMS_CODE && !useTencent ? { mockCode: code } : {}),
+      ...(SHOW_SMS_CODE && !remoteConfigured ? { mockCode: code } : {}),
     }
   } catch (err) {
     const status = statusOf(err)
