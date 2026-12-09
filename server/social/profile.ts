@@ -2,6 +2,7 @@ import { findUserById } from '@server/auth/store'
 import { dmAccess, areDirectFriends } from '@server/messages/requests'
 import { resolvePersonById } from '@server/network/people'
 import { getUserCard } from '@server/profile/cardRepository'
+import { ensureUserCard } from '@server/profile/ensureCard'
 import { toClientPerson } from '@server/sanitize/clientFacing'
 import { buildAdjacency, loadAllConnections } from '@server/network/connectionGraph'
 import { pickProfileExtras } from '@/lib/profileExtras'
@@ -16,8 +17,10 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** 被对方屏蔽时按「用户不存在」处理，不暴露屏蔽关系 */
 export async function getProfileView(targetId: string, viewerId: string | null): Promise<ProfileView | null> {
   if (!UUID_RE.test(targetId)) return null
-  const [user, card] = await Promise.all([findUserById(targetId), getUserCard(targetId)])
-  if (!user || !card) return null
+  const user = await findUserById(targetId)
+  if (!user) return null
+  const card = await getUserCard(targetId) ?? (viewerId === targetId ? await ensureUserCard(user) : null)
+  if (!card) return null
 
   const isSelf = viewerId === targetId
   const blocks = viewerId && !isSelf ? await blockState(viewerId, targetId) : { blockedByMe: false, blockedMe: false }
