@@ -6,6 +6,7 @@ import { connectUsers, listPeerIds } from '@server/network/repository'
 import { isBlockedEitherWay } from '@server/social/blocks'
 import { notify } from '@server/social/notifications'
 import { applyWalletDelta, appendPurchaseLedger, ESCROW_WALLET_ID, PLATFORM_WALLET_ID } from '@server/ecoin/wallet'
+import { followUser } from '@server/social/follows'
 import { DAY, rateLimit } from '@server/rateLimit'
 
 export type FriendRequestType = 'free' | 'paid'
@@ -221,6 +222,10 @@ export async function respondFriendRequest(
   }
 
   await connectUsers(doc.fromId, userId)
+  await Promise.all([
+    followUser(doc.fromId, userId).catch(() => {}),
+    followUser(userId, doc.fromId).catch(() => {}),
+  ])
   await rows.updateOne(
     { id, status: 'pending' },
     { $set: { status: 'accepted', respondedAt: new Date().toISOString(), escrowed: false } },

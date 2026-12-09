@@ -1989,3 +1989,24 @@ a.s-list__item:hover {
 .profile-hub__extras {
   display: none !important;
 }
+
+
+/* 动态首屏：导航与 tabs、tabs 与首条博客都不要再留缝 */
+@media (max-width: 640px) {
+  .page-shell--feed .page-shell__main {
+    padding-top: 0.2rem;
+  }
+
+  .page-shell--feed .s-tabs {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  .page-shell--feed .s-chips {
+    margin-bottom: 0;
+  }
+
+  .page-shell--feed .post-list {
+    margin-top: 0;
+  }
+}

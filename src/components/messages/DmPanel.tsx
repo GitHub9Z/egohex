@@ -423,7 +423,10 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
               {loadingThread && messages.length === 0 ? (
                 <DmChatHeadSkeleton compact={h5Stack} />
               ) : h5Stack ? (
-                <h2 className="h5-stack-nav-title dm-chat__head-title">{peerName}</h2>
+                <>
+                  <h2 className="h5-stack-nav-title dm-chat__head-title">{peerName}</h2>
+                  <span className="dm-chat__head-spacer" aria-hidden />
+                </>
               ) : (
                 <>
                   <AvatarImage src={peerImage} alt="" className="dm-chat__head-avatar" />

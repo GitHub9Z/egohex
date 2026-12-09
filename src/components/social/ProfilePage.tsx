@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useClickOutside } from '@/hooks/useClickOutside'
 import { MoreHorizontal, Plus } from 'lucide-react'
 import { fetchFeed, fetchProfile, followUser, removeFriend, setBlocked, uploadImage } from '@/api/social'
 import { fetchUserCardRemote, saveUserCardRemote } from '@/api/profileCard'
@@ -50,6 +51,8 @@ export function ProfilePage({ userId }: { userId: string }) {
   const [connectOpen, setConnectOpen] = useState(false)
   const avatarInput = useRef<HTMLInputElement>(null)
   const coverInput = useRef<HTMLInputElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  useClickOutside(menuRef, () => setMenuOpen(false), menuOpen)
   const [uploadingMedia, setUploadingMedia] = useState(false)
 
   const loadProfile = useCallback(async () => {
@@ -288,7 +291,7 @@ export function ProfilePage({ userId }: { userId: string }) {
                   {v.following ? s.profile.followingNow : s.profile.follow}
                 </button>
                 {v.signedIn ? (
-                  <div className="menu-pop">
+                  <div className="menu-pop" ref={menuRef}>
                     <button
                       type="button"
                       className="s-btn s-btn--ghost"

@@ -497,6 +497,27 @@
   background: #fff;
 }
 
+.profile-hub__form select {
+  padding: 0.45rem 0;
+  border: 0;
+  border-bottom: 1px solid rgba(15, 15, 15, 0.12);
+  border-radius: 0;
+  background: transparent;
+  font-size: var(--eh-text-sm);
+  font-family: inherit;
+  color: var(--text-primary);
+}
+
+.profile-hub__form input:focus,
+.profile-hub__form textarea:focus,
+.profile-hub__form select:focus,
+.region-picker select:focus,
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+}
+
 .profile-hub__input--title {
   font-size: var(--eh-text-md);
   font-weight: 600;

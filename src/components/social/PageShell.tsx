@@ -37,7 +37,7 @@ export function PageShell({ title: _title, active, actions, children, overlay, b
   }
 
   return (
-    <div className={`page-shell${h5 ? ' page-shell--h5-app' : ''}${bleed ? ' page-shell--bleed' : ''}${flushTop ? ' page-shell--flush-top' : ''}`}>
+    <div className={`page-shell${h5 ? ' page-shell--h5-app' : ''}${bleed ? ' page-shell--bleed' : ''}${flushTop ? ' page-shell--flush-top' : ''}${active === 'feed' ? ' page-shell--feed' : ''}`}>
       {h5 ? (
         <header className="page-shell__bar page-shell__bar--h5">
           <span className="page-shell__h5-edge">

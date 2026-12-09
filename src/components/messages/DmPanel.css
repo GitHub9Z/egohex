@@ -663,3 +663,13 @@
 .dm-access__ghost--danger {
   color: #b42318;
 }
+
+
+.dm-chat__head-title {
+  text-align: center;
+}
+
+.dm-chat__head-spacer {
+  width: 2rem;
+  flex-shrink: 0;
+}

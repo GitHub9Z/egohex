@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useClickOutside } from '@/hooks/useClickOutside'
 import { ArrowRight, Eye, Heart, Link2, MessageCircle, MoreHorizontal } from 'lucide-react'
 import { deletePost, endorsePost, setPostLiked, setServiceStatus } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
@@ -98,6 +99,8 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
   const s = m.social
   const [expanded, setExpanded] = useState(full)
   const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+  useClickOutside(menuRef, () => setMenuOpen(false), menuOpen)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { toast } = useToast()
@@ -202,7 +205,7 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
           <span className={`post-card__type post-card__type--${post.type}`}>{s.postTypes[post.type]}</span>
         ) : null}
         {post.viewer.isAuthor ? (
-          <div className="menu-pop">
+          <div className="menu-pop" ref={menuRef}>
             <button
               type="button"
               className="post-card__action"
