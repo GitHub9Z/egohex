@@ -75,11 +75,12 @@ function LinkCardList({ cards }: { cards: NonNullable<ClientPost['linkCards']> }
   )
 }
 
-export function PostCard({ post, onChange, onDeleted }: PostCardProps) {
+export function PostCard({ post, onChange, onDeleted, full = false }: PostCardProps) {
   const { user } = useAuth()
   const { locale, m } = useLocale()
   const s = m.social
   const [menuOpen, setMenuOpen] = useState(false)
+  const [expanded, setExpanded] = useState(full)
   const menuRef = useRef<HTMLDivElement>(null)
   useClickOutside(menuRef, () => setMenuOpen(false), menuOpen)
   const [busy, setBusy] = useState(false)
@@ -262,7 +263,16 @@ export function PostCard({ post, onChange, onDeleted }: PostCardProps) {
         </div>
       ) : null}
 
-      {post.body ? <RichText className="post-card__body" format={post.format ?? 'text'} text={stripCardUrls(post.body, cardUrls)} /> : null}
+      {post.body ? (
+        <div className={`post-card__rich${!full && !expanded ? ' is-folded' : ''}`}>
+          <RichText className="post-card__body" format={post.format ?? 'text'} text={stripCardUrls(post.body, cardUrls)} />
+        </div>
+      ) : null}
+      {!full && post.body.length > 320 ? (
+        <button type="button" className="post-card__more" onClick={() => setExpanded((v) => !v)}>
+          {expanded ? s.post.collapse : s.post.more}
+        </button>
+      ) : null}
       {post.linkCards?.length ? <LinkCardList cards={post.linkCards} /> : null}
 
       {post.service ? (

@@ -2010,3 +2010,25 @@ a.s-list__item:hover {
     margin-top: 0;
   }
 }
+
+
+/* 富文本折叠用容器裁切，不截断正文内容 */
+.post-card__rich {
+  position: relative;
+}
+
+.post-card__rich.is-folded {
+  max-height: 11rem;
+  overflow: hidden;
+}
+
+.post-card__rich.is-folded::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5rem;
+  background: linear-gradient(to bottom, transparent, var(--surface));
+  pointer-events: none;
+}
