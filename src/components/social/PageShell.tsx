@@ -21,10 +21,12 @@ type PageShellProps = {
   overlay?: ReactNode
   /** 移动端通栏：去掉主内容左右 padding，用于个人主页 */
   bleed?: boolean
+  /** 移动端顶部贴住导航（封面页） */
+  flushTop?: boolean
 }
 
 /** 独立页面外壳：body 全局禁止滚动，这里自建滚动容器 */
-export function PageShell({ title: _title, active, actions, children, overlay, bleed }: PageShellProps) {
+export function PageShell({ title: _title, active, actions, children, overlay, bleed, flushTop }: PageShellProps) {
   const router = useRouter()
   const { m } = useLocale()
   const h5 = useH5Stack()
@@ -35,7 +37,7 @@ export function PageShell({ title: _title, active, actions, children, overlay, b
   }
 
   return (
-    <div className={`page-shell${h5 ? ' page-shell--h5-app' : ''}${bleed ? ' page-shell--bleed' : ''}`}>
+    <div className={`page-shell${h5 ? ' page-shell--h5-app' : ''}${bleed ? ' page-shell--bleed' : ''}${flushTop ? ' page-shell--flush-top' : ''}`}>
       {h5 ? (
         <header className="page-shell__bar page-shell__bar--h5">
           <span className="page-shell__h5-edge">

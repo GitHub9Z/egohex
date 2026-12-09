@@ -1525,6 +1525,10 @@ a.s-list__item:hover {
     padding-right: 0;
   }
 
+  .page-shell--flush-top .page-shell__main {
+    padding-top: 0;
+  }
+
   .page-shell--bleed .profile-page__cover {
     margin: 0;
     border-radius: 0;

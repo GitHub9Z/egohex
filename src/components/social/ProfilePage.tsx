@@ -211,6 +211,7 @@ export function ProfilePage({ userId }: { userId: string }) {
   return (
     <PageShell
       bleed
+      flushTop
       title={person.name}
       actions={
         v.isSelf ? (
