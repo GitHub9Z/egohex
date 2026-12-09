@@ -1,0 +1,70 @@
+.rich-text {
+  font-size: inherit;
+  line-height: 1.68;
+  overflow-wrap: anywhere;
+}
+
+.rich-text > :first-child {
+  margin-top: 0;
+}
+
+.rich-text > :last-child {
+  margin-bottom: 0;
+}
+
+.rich-text p {
+  margin: 0.55em 0;
+}
+
+.rich-text h1,
+.rich-text h2,
+.rich-text h3,
+.rich-text h4 {
+  margin: 0.85em 0 0.4em;
+  font-size: 1.02em;
+  font-weight: 600;
+}
+
+.rich-text ul,
+.rich-text ol {
+  margin: 0.5em 0;
+  padding-left: 1.25em;
+}
+
+.rich-text blockquote {
+  margin: 0.6em 0;
+  padding-left: 0.7em;
+  border-left: 2px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.rich-text code {
+  padding: 0.12em 0.32em;
+  border-radius: 0.3em;
+  background: var(--surface-subtle);
+  font-size: 0.88em;
+}
+
+.rich-text pre {
+  overflow-x: auto;
+  padding: 0.7em;
+  border-radius: 0.6em;
+  background: var(--surface-subtle);
+}
+
+.rich-text pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.rich-text img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5em;
+}
+
+.rich-text a {
+  color: var(--eh-brand);
+  text-decoration: underline;
+  word-break: break-all;
+}

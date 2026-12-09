@@ -1,13 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
 import { Plus } from 'lucide-react'
 import { fetchFeed } from '@/api/social'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
-import { TAG_CATEGORIES, type TagCategory } from '@/data/presetTags'
-import { POST_TYPES, type ClientPost, type FeedMode, type PostTagRef, type PostType } from '@/types/post'
+import type { ClientPost, FeedMode } from '@/types/post'
 import { EmptyState } from '@/components/EmptyState'
 import { FeedPageSkeleton } from '@/components/skeletons/PageSkeletons'
 import { Composer } from './Composer'
@@ -18,39 +16,20 @@ export function FeedPage() {
   const { user, loading: authLoading } = useAuth()
   const { m } = useLocale()
   const s = m.social
-  const params = useSearchParams()
 
   const [mode, setMode] = useState<FeedMode>('discover')
-  const [type, setType] = useState<PostType | 'all'>('all')
   const [posts, setPosts] = useState<ClientPost[]>([])
   const [cursor, setCursor] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [composer, setComposer] = useState<{ open: boolean; type: PostType; claim: PostTagRef | null }>({
-    open: false,
-    type: 'note',
-    claim: null,
-  })
-
-  // 名片里点「申请认证」会带 ?compose=tag_verify&cat=&tag= 跳过来
-  useEffect(() => {
-    const compose = params.get('compose') as PostType | null
-    if (!compose || !POST_TYPES.includes(compose)) return
-    const cat = params.get('cat') as TagCategory | null
-    const tag = params.get('tag')
-    setComposer({
-      open: true,
-      type: compose,
-      claim: cat && TAG_CATEGORIES.includes(cat) && tag ? { category: cat, tag } : null,
-    })
-  }, [params])
+  const [composerOpen, setComposerOpen] = useState(false)
 
   const load = useCallback(
     async (reset: boolean, nextCursor: string | null) => {
       setLoading(true)
       setError(null)
       try {
-        const res = await fetchFeed({ mode, type, cursor: reset ? null : nextCursor })
+        const res = await fetchFeed({ mode, cursor: reset ? null : nextCursor })
         setPosts((prev) => (reset ? res.posts : [...prev, ...res.posts]))
         setCursor(res.nextCursor)
       } catch (e) {
@@ -59,7 +38,7 @@ export function FeedPage() {
         setLoading(false)
       }
     },
-    [mode, type, s.common.loadFailed],
+    [mode, s.common.loadFailed],
   )
 
   useEffect(() => {
@@ -75,14 +54,14 @@ export function FeedPage() {
     setCursor(null)
     document.querySelector('.page-shell__scroll')?.scrollTo({ top: 0 })
     void load(true, null)
-  }, [authLoading, user, mode, type, load])
+  }, [authLoading, user, mode, load])
 
   const openComposer = () => {
     if (!user) {
       window.location.assign('/?auth=1')
       return
     }
-    setComposer({ open: true, type: type === 'all' ? 'note' : type, claim: null })
+    setComposerOpen(true)
   }
 
   const composeAction = (
@@ -103,10 +82,8 @@ export function FeedPage() {
       actions={composeAction}
       overlay={
         <Composer
-          open={composer.open}
-          initialType={composer.type}
-          initialClaim={composer.claim}
-          onClose={() => setComposer((c) => ({ ...c, open: false }))}
+          open={composerOpen}
+          onClose={() => setComposerOpen(false)}
           onCreated={(post) => setPosts((prev) => [post, ...prev])}
         />
       }
@@ -129,21 +106,6 @@ export function FeedPage() {
           </button>
         ))}
       </div>
-      <div className="s-chips" role="tablist">
-        {(['all', ...POST_TYPES] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            aria-selected={type === t}
-            className={`s-chip${type === t ? ' is-active' : ''}`}
-            onClick={() => setType(t)}
-          >
-            {t === 'all' ? s.feed.allTypes : s.postTypes[t]}
-          </button>
-        ))}
-      </div>
-
       {mode === 'following' && !user && !authLoading ? (
         <EmptyState inCard description={s.feed.signInForFollowing}>
           <a className="s-btn s-btn--primary" href="/?auth=1">

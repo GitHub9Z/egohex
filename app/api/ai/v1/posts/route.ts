@@ -24,10 +24,12 @@ export async function POST(req: Request) {
     title?: string
     body?: string
     visibility?: 'public' | 'friends'
-    tags?: { category?: string; tag?: string }[]
+    source?: string
   }
   const text = String(body.body ?? '').trim()
+  const source = String(body.source ?? '').trim().slice(0, 40)
   if (!text) return NextResponse.json({ error: 'body 不能为空' }, { status: 400 })
+  if (!source) return NextResponse.json({ error: '请传 source，例如「豆包定时任务」' }, { status: 400 })
 
   try {
     const post = await createPost(auth.userId, {
@@ -35,8 +37,7 @@ export async function POST(req: Request) {
       title: String(body.title ?? '').trim().slice(0, 80),
       body: text,
       visibility: body.visibility === 'friends' ? 'friends' : 'public',
-      tags: body.tags as never,
-    })
+    }, { automation: { kind: 'api', source } })
     return NextResponse.json({ id: post.id, url: `/p/${post.id}`, createdAt: post.createdAt })
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : '发布失败' }, { status: 400 })

@@ -45,7 +45,7 @@ export type PostDoc = {
   tagClaim?: TagClaim
   service?: ServiceInfo
   /** 由自动化任务生成时标记来源，前端据此显示「由 EgoHex 自动化任务生成」 */
-  automation?: { kind: 'persona_digest' | 'user_task'; taskId?: string }
+  automation?: { kind: 'persona_digest' | 'user_task' | 'api'; taskId?: string; source?: string }
   /** 正文引用的来源卡片；渲染时用卡片替代正文里的裸链接 */
   linkCards?: LinkCard[]
   likeCount: number

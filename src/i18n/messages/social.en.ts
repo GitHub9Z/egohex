@@ -42,6 +42,7 @@ export const socialEn: SocialMessages = {
     serviceTitle: 'Service name',
     requestTitle: 'What you need',
     body: 'Body',
+    bodyEmpty: 'Post content cannot be empty',
     bodyPlaceholder: 'Say something…',
     evidenceLabel: 'Evidence',
     evidencePlaceholder: 'What have you built or achieved? Images welcome. At least 30 characters.',

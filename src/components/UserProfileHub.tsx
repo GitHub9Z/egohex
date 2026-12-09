@@ -21,15 +21,11 @@ import {
 } from '@/lib/userCard'
 import { AvatarImage } from '@/components/AvatarImage'
 import { LanguagePicker } from '@/components/LanguagePicker'
-import { TagPresetPicker } from '@/components/TagPresetPicker'
 import { ProfileAgentGuide } from '@/components/profile/ProfileAgentGuide'
 import type { ProfileGuideDraft } from '@/lib/profileGuideSteps'
-import { UserCardTagGroups } from '@/components/UserCardTagGroups'
 import type { HubTab } from '@/types/profileHub'
 import type { Person } from '@/types/person'
 import type { UserCard } from '@/types/userCard'
-import type { TagCategory } from '@/data/presetTags'
-import { TAG_CATEGORIES, flattenTagGroups } from '@/data/presetTags'
 import { syncTagMeta } from '@/lib/tagMeta'
 import { regionFilled } from '@/lib/userRegion'
 import { defaultAvatarForUser } from '@/lib/userCard'
@@ -51,8 +47,7 @@ import { PushNotificationSettings } from '@/components/profile/PushNotificationS
 import { BlockedListSettings } from '@/components/social/BlockedListSettings'
 import { ApiKeySettings } from '@/components/settings/ApiKeySettings'
 import { ProfileExtrasEditor } from '@/components/social/ProfileExtrasEditor'
-import { ProfileExtrasView } from '@/components/social/ProfileExtrasView'
-import { CustomTagInput } from '@/components/social/CustomTagInput'
+import { RichText } from '@/components/RichText'
 import '@/styles/value-figure.css'
 import '@/styles/ecoin.css'
 import '@/styles/value-panel.css'
@@ -86,13 +81,7 @@ function regionFilledOnCard(card: UserCard): boolean {
 }
 
 function isProfileSetupComplete(card: UserCard): boolean {
-  return (
-    card.displayName.trim().length >= 1 &&
-    card.role.trim().length >= 2 &&
-    card.bio.trim().length >= 8 &&
-    flattenTagGroups(card.tagGroups).length >= 1 &&
-    regionFilledOnCard(card)
-  )
+  return card.displayName.trim().length >= 1 && card.bio.trim().length >= 1 && regionFilledOnCard(card)
 }
 
 function SettingsPanel({
@@ -288,35 +277,6 @@ export function UserProfileHub({
       }))
   }, [filteredNetwork])
 
-
-  // 升级标签必须发认证博客、由好友背书；这里只负责跳到发布页并预选标签
-  const handleRequestVerify = useCallback((category: TagCategory, tag: string) => {
-    const q = new URLSearchParams({ compose: 'tag_verify', cat: category, tag })
-    window.location.assign(`/feed?${q}`)
-  }, [])
-
-  const handleTagsChange = useCallback(
-    (tagGroups: UserCard['tagGroups']) => {
-      if (!draft) return
-      const pairs = (groups: UserCard['tagGroups']) =>
-        TAG_CATEGORIES.flatMap((category) => groups[category].map((tag) => ({ category, tag })))
-      const before = new Set(pairs(draft.tagGroups).map((t) => `${t.category}:${t.tag}`))
-      const tagMeta = syncTagMeta(tagGroups, draft.tagMeta)
-      const next = { ...draft, tagGroups, tagMeta }
-      setDraft(next)
-      const added = pairs(tagGroups).find((t) => !before.has(`${t.category}:${t.tag}`))
-      if (!added || profileSetupRequired) return
-      // 新建标签必须立刻发一篇认证博客才能生效
-      setSaving(true)
-      void saveUserCardAsync(next)
-        .then(() => {
-          window.location.assign(`/feed?compose=tag_verify&cat=${added.category}&tag=${encodeURIComponent(added.tag)}`)
-        })
-        .catch((e) => setSetupError(e instanceof Error ? e.message : m.profile.saveFailed))
-        .finally(() => setSaving(false))
-    },
-    [draft, profileSetupRequired, m.profile.saveFailed],
-  )
 
   const handleGuideComplete = useCallback(
     (guide: ProfileGuideDraft) => {
@@ -620,17 +580,7 @@ export function UserProfileHub({
                         ) : (
                           <h3 className="profile-hub__name">{view.displayName}</h3>
                         )}
-                        {editing ? (
-                          <input
-                            className="profile-hub__input"
-                            value={draft.role}
-                            onChange={(e) => setDraft({ ...draft, role: e.target.value })}
-                            maxLength={48}
-                            placeholder={m.profile.rolePlaceholder}
-                          />
-                        ) : (
-                          <p className="profile-hub__role">{view.role}</p>
-                        )}
+
                         <p className="profile-hub__phone">{view.phoneMasked}</p>
                         {!editing && !profileSetupRequired ? (
                           <p className="profile-hub__region">
@@ -655,23 +605,9 @@ export function UserProfileHub({
                               value={draft.bio}
                               onChange={(e) => setDraft({ ...draft, bio: e.target.value })}
                               rows={3}
-                              maxLength={280}
+                              maxLength={3000}
                             />
                           </label>
-                        </section>
-
-                        <section className="profile-hub__form-section">
-                          <p className="profile-hub__form-title">{m.profile.tags}</p>
-                          <TagPresetPicker value={draft.tagGroups} onChange={handleTagsChange} />
-                          <CustomTagInput value={draft.tagGroups} onChange={handleTagsChange} />
-                          <UserCardTagGroups
-                            groups={draft.tagGroups}
-                            tagMeta={draft.tagMeta}
-                            className="profile-hub__tag-groups"
-                            interactive
-                            onRequestVerify={handleRequestVerify}
-                          />
-                          <p className="profile-hub__form-hint">{m.profile.tagVerifyHint}</p>
                         </section>
 
                         <section className="profile-hub__form-section">
@@ -683,19 +619,12 @@ export function UserProfileHub({
                               setDraft({ ...draft, country: '中国', province, location })
                             }
                           />
-                          <label>
-                            {m.profile.scene}
-                            <input
-                              value={draft.scene}
-                              onChange={(e) => setDraft({ ...draft, scene: e.target.value })}
-                              maxLength={80}
-                            />
-                          </label>
                         </section>
 
                         <section className="profile-hub__form-section">
                           <p className="profile-hub__form-title">{m.profile.formMore}</p>
                           <ProfileExtrasEditor
+                            mediaOnly
                             extras={draft.extras}
                             onChange={(extras) => setDraft({ ...draft, extras })}
                             avatar={draft.image}
@@ -706,22 +635,7 @@ export function UserProfileHub({
                       </div>
                     ) : (
                       <div className="profile-hub__body">
-                        <p className="profile-hub__bio">{view.bio}</p>
-                        <UserCardTagGroups
-                          groups={view.tagGroups}
-                          tagMeta={view.tagMeta}
-                          className="profile-hub__tag-groups"
-                          showSource
-                        />
-                        <div className="profile-hub__extras">
-                          <ProfileExtrasView extras={view.extras} />
-                        </div>
-                        {view.scene.trim() ? (
-                          <p className="profile-hub__meta">
-                            <span className="profile-hub__meta-label">{m.profile.scene}</span>
-                            {view.scene}
-                          </p>
-                        ) : null}
+                        <RichText className="profile-hub__bio" text={view.bio} />
                       </div>
                     )}
 

@@ -85,7 +85,7 @@ export async function PUT(req: Request) {
     userId: user.id,
     displayName: (body.displayName ?? existing?.displayName ?? user.displayName).slice(0, 32),
     role: (body.role ?? existing?.role ?? '').slice(0, 80),
-    bio: (body.bio ?? existing?.bio ?? '').slice(0, 280),
+    bio: (body.bio ?? existing?.bio ?? '').slice(0, 3000),
     tagGroups: groups,
     tagMeta,
     country: region.country.slice(0, 32),

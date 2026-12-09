@@ -175,7 +175,7 @@ export function saveUserCard(card: UserCard): UserCard {
     ...card,
     displayName: card.displayName.trim().slice(0, 24) || card.displayName,
     role: card.role.trim().slice(0, 48),
-    bio: card.bio.trim().slice(0, 280),
+    bio: card.bio.trim().slice(0, 3000),
     country: region.country.slice(0, 32),
     province: region.province.slice(0, 32),
     location: region.location.slice(0, 32),

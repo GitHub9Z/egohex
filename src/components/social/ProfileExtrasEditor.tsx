@@ -20,9 +20,11 @@ type Props = {
   avatar: string
   defaultAvatar: string
   onAvatarChange: (url: string) => void
+  /** 只保留头像/封面上传 */
+  mediaOnly?: boolean
 }
 
-export function ProfileExtrasEditor({ extras, onChange, avatar, defaultAvatar, onAvatarChange }: Props) {
+export function ProfileExtrasEditor({ extras, onChange, avatar, defaultAvatar, onAvatarChange, mediaOnly = false }: Props) {
   const { m } = useLocale()
   const x = m.social.extras
   const avatarRef = useRef<HTMLInputElement>(null)
@@ -95,6 +97,8 @@ export function ProfileExtrasEditor({ extras, onChange, avatar, defaultAvatar, o
       </div>
       {error ? <p className="s-error" role="alert">{error}</p> : null}
 
+      {!mediaOnly ? (
+        <>
       <label className="s-field">
         {x.status}
         <select value={extras.status} onChange={(e) => set('status', e.target.value as ProfileStatus | '')}>
@@ -220,6 +224,8 @@ export function ProfileExtrasEditor({ extras, onChange, avatar, defaultAvatar, o
           />
         </div>
       </div>
+        </>
+      ) : null}
     </div>
   )
 }

@@ -1,0 +1,47 @@
+'use client'
+
+import DOMPurify from 'dompurify'
+import { marked } from 'marked'
+import { useEffect, useState } from 'react'
+import './RichText.css'
+
+function looksHtml(text: string): boolean {
+  return /<\/?(p|div|br|strong|em|ul|ol|li|h[1-6]|blockquote|a|img|pre|code|table|span)\b/i.test(text)
+}
+
+function looksMarkdown(text: string): boolean {
+  return /(^|\n)\s{0,3}(#{1,6}\s|[-*+]\s|\d+\.\s|>\s|```)|(\*\*[^*]+\*\*)|(\[[^\]]+\]\([^)]+\))/.test(text)
+}
+
+/** 自动识别 HTML / Markdown / 纯文本，统一净化后展示 */
+export function RichText({ text, className }: { text: string; className?: string }) {
+  const [html, setHtml] = useState('')
+
+  useEffect(() => {
+    const raw = text.trim()
+    if (!raw) {
+      setHtml('')
+      return
+    }
+    let next = ''
+    try {
+      if (looksHtml(raw)) next = raw
+      else if (looksMarkdown(raw)) next = marked.parse(raw, { async: false }) as string
+      else next = raw.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!).replace(/\n/g, '<br />')
+    } catch {
+      next = raw.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!).replace(/\n/g, '<br />')
+    }
+    const clean = DOMPurify.sanitize(next, {
+      FORBID_TAGS: ['style', 'iframe', 'form', 'input', 'button', 'script', 'object', 'embed'],
+      FORBID_ATTR: ['style', 'onerror', 'onload', 'onclick'],
+    })
+    const doc = new DOMParser().parseFromString(clean, 'text/html')
+    doc.querySelectorAll('a').forEach((a) => {
+      a.setAttribute('target', '_blank')
+      a.setAttribute('rel', 'noopener noreferrer nofollow')
+    })
+    setHtml(doc.body.innerHTML)
+  }, [text])
+
+  return <div className={className ? `rich-text ${className}` : 'rich-text'} dangerouslySetInnerHTML={{ __html: html }} />
+}

@@ -14,6 +14,7 @@ import { formatRelative, formatServicePrice } from '@/lib/socialFormat'
 import type { ClientPost } from '@/types/post'
 import { useToast } from '@/components/Toast'
 import { ImageGrid } from './ImageGrid'
+import { RichText } from '@/components/RichText'
 
 type PostCardProps = {
   post: ClientPost
@@ -227,10 +228,6 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
         ) : null}
       </header>
 
-      {post.title ? (
-        <h2 className="post-card__title">{full ? post.title : <Link href={href}>{post.title}</Link>}</h2>
-      ) : null}
-
       {claim ? (
         <div className="claim-box">
           <div className="claim-box__head">
@@ -283,15 +280,13 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
       ) : null}
 
       {post.body ? (
-        <p className="post-card__body">
-          <BodyText
-            text={
-              canFold && !expanded
-                ? `${stripCardUrls(post.body, cardUrls).slice(0, FOLD_AT)}…`
-                : stripCardUrls(post.body, cardUrls)
-            }
-          />
-        </p>
+        canFold && !expanded ? (
+          <p className="post-card__body">
+            <BodyText text={`${stripCardUrls(post.body, cardUrls).slice(0, FOLD_AT)}…`} />
+          </p>
+        ) : (
+          <RichText className="post-card__body" text={stripCardUrls(post.body, cardUrls)} />
+        )
       ) : null}
       {canFold ? (
         <button type="button" className="post-card__more" onClick={() => setExpanded((v) => !v)}>
@@ -330,22 +325,20 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
 
       <ImageGrid images={post.images} />
 
-      {post.tags.length && post.type !== 'tag_verify' ? (
-        <div className="post-card__tags">
-          {post.tags.map((t) => (
-            <span key={`${t.category}:${t.tag}`} className="post-card__tag">
-              #{t.tag}
-            </span>
-          ))}
-        </div>
-      ) : null}
-
       {post.automation ? (
         <p className="post-card__automation">
-          <AutomationBadge text={s.automation.badge} />
-          <Link href="/automations" className="post-card__automation-cta">
-            {post.automation.kind === 'user_task' && post.viewer.isAuthor ? s.automation.manage : s.automation.cta}
-          </Link>
+          {post.automation.kind === 'api' && post.automation.source ? (
+            <span className="post-card__automation-badge">
+              内容由 {post.automation.source} 自动化任务生成
+            </span>
+          ) : (
+            <AutomationBadge text={s.automation.badge} />
+          )}
+          {post.automation.kind === 'api' ? null : (
+            <Link href="/automations" className="post-card__automation-cta">
+              {post.automation.kind === 'user_task' && post.viewer.isAuthor ? s.automation.manage : s.automation.cta}
+            </Link>
+          )}
         </p>
       ) : null}
 
