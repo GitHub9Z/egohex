@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useLocale } from '@/context/LocaleContext'
+import { api } from '@/api/http'
 import './AgentSettings.css'
 
 type Status = {
@@ -25,17 +26,16 @@ export function AgentSettings() {
   const [notice, setNotice] = useState<string | null>(null)
 
   const loadStatus = useCallback(async () => {
-    const res = await fetch('/api/feishu/status')
-    if (!res.ok) return
-    const data = (await res.json()) as Status
-    setStatus(data)
-    if (data.spaceId) setSpaceId(data.spaceId)
-    if (data.connected) {
-      const sr = await fetch('/api/feishu/spaces')
-      if (sr.ok) {
-        const list = (await sr.json()) as { spaces: Space[] }
+    try {
+      const data = await api<Status>('/api/feishu/status')
+      setStatus(data)
+      if (data.spaceId) setSpaceId(data.spaceId)
+      if (data.connected) {
+        const list = await api<{ spaces: Space[] }>('/api/feishu/spaces')
         setSpaces(list.spaces)
       }
+    } catch {
+      setStatus({ configured: false, connected: false, name: '', spaceId: '', spaceName: '', chunks: 0, syncedAt: null })
     }
   }, [])
 
@@ -49,13 +49,9 @@ export function AgentSettings() {
     setBusy(true)
     setNotice(null)
     try {
-      const res = await fetch('/api/feishu/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ spaceId: space.spaceId, spaceName: space.name }),
+      const data = await api<{ docs?: number; chunks?: number }>('/api/feishu/sync', {
+        body: { spaceId: space.spaceId, spaceName: space.name },
       })
-      const data = (await res.json().catch(() => ({}))) as { docs?: number; chunks?: number; error?: string }
-      if (!res.ok) throw new Error(data.error || s.agentFailed)
       setNotice(s.agentSynced(data.docs ?? 0, data.chunks ?? 0))
       await loadStatus()
     } catch (e) {
@@ -69,7 +65,7 @@ export function AgentSettings() {
     if (!window.confirm(s.agentDisconnectConfirm)) return
     setBusy(true)
     try {
-      await fetch('/api/feishu/disconnect', { method: 'DELETE' })
+      await api('/api/feishu/disconnect', { method: 'DELETE' })
       setSpaces([])
       setNotice(null)
       await loadStatus()
