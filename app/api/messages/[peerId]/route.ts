@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 import { draftAiMessage, generateAiPersonaReply } from '@server/messages/aiDmReply'
+import { getBlogAgentConfig, generateBlogAgentReply } from '@server/agent/blogAgent'
+import { isAgentPaused, pauseAgentForPeer } from '@server/agent/config'
 import {
   getThreadPeer,
   insertDirectMessage,
@@ -61,9 +63,37 @@ export async function POST(req: Request, ctx: RouteContext) {
         void notifyUserDmPush(user.id, { fromName: aiName, body: text, peerId })
       }
     }
+    // 主人手动回复后暂停该会话的 AI 代聊
+    void pauseAgentForPeer(user.id, peerId).catch(() => {})
+
+    let agentReply = null as Awaited<ReturnType<typeof insertDirectMessage>> | null
+    if (!peerCard?.isAiPersona && !isNewRequest && !message.ai) {
+      const [recipientAgent, senderAgent] = await Promise.all([
+        getBlogAgentConfig(peerId),
+        getBlogAgentConfig(user.id),
+      ])
+      if (recipientAgent?.enabled && !senderAgent?.enabled && !(await isAgentPaused(peerId, user.id))) {
+        const text = await generateBlogAgentReply(peerId, user.id, message.body)
+        if (text) {
+          const low = user.id < peerId ? user.id : peerId
+          const high = user.id < peerId ? peerId : user.id
+          agentReply = await insertDirectMessage({
+            ...draftAiMessage(peerId, { userLow: low, userHigh: high }, text),
+            ai: true,
+          })
+          const ownerCard = await getUserCard(peerId)
+          void notifyUserDmPush(user.id, {
+            fromName: (ownerCard?.displayName || '对方').trim() || '对方',
+            body: text,
+            peerId,
+          })
+        }
+      }
+    }
+
     return NextResponse.json({
       message,
-      reply,
+      reply: reply ?? agentReply,
       access: isNewRequest ? 'outgoing_pending' : 'open',
     })
   } catch (e) {

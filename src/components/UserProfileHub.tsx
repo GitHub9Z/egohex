@@ -37,6 +37,7 @@ import { pinyin } from 'pinyin-pro'
 import { IndexBar } from 'antd-mobile'
 import { ECoinDisplay } from '@/components/ECoinDisplay'
 import { RegionPicker } from '@/components/RegionPicker'
+import { AgentSettings } from '@/components/settings/AgentSettings'
 import { ECoinMark } from '@/components/ECoinMark'
 import { fetchVibeConfig } from '@/lib/vibeClient'
 import { createInviteLink } from '@/api/invite'
@@ -120,6 +121,7 @@ function SettingsPanel({
         <p className="profile-hub__settings-title">{m.profile.settingsLanguageTitle}</p>
         <p className="profile-hub__settings-hint">{m.profile.settingsLanguageHint}</p>
         <LanguagePicker variant="panel" />
+        <AgentSettings />
         <p className="profile-hub__settings-hint">{m.profile.publicAccount.signInRequired}</p>
         <SettingsExtras vibePageEnabled={vibePageEnabled} vibeLinkLabel={vibeLinkLabel} />
       </div>
@@ -518,6 +520,7 @@ export function UserProfileHub({
                     <p className="profile-hub__settings-title">{m.profile.settingsLanguageTitle}</p>
                     <p className="profile-hub__settings-hint">{m.profile.settingsLanguageHint}</p>
                     <LanguagePicker variant="panel" />
+                    <AgentSettings />
                     {user ? <PushNotificationSettings /> : null}
                     {user ? (
                       <PublicAccountSettings
