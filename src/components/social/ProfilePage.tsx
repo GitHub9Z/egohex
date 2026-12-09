@@ -115,6 +115,20 @@ export function ProfilePage({ userId }: { userId: string }) {
     void loadPosts(true, null)
   })
 
+  useEffect(() => {
+    if (!user || !view || view.viewer.friend || view.viewer.isSelf || view.viewer.blockedByMe) return
+    let active = true
+    void fetchFriendQuote(userId)
+      .then((amount) => {
+        if (active) setPaidQuote(amount)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [user, view, userId])
+
+
   if (notFound) {
     return (
       <PageShell>
@@ -129,19 +143,6 @@ export function ProfilePage({ userId }: { userId: string }) {
       </PageShell>
     )
   }
-
-  useEffect(() => {
-    if (!user || !view || view.viewer.friend || view.viewer.isSelf || view.viewer.blockedByMe) return
-    let active = true
-    void fetchFriendQuote(userId)
-      .then((amount) => {
-        if (active) setPaidQuote(amount)
-      })
-      .catch(() => {})
-    return () => {
-      active = false
-    }
-  }, [user, view, userId])
 
   const v = view.viewer
   const region = regionFromPerson(person)
