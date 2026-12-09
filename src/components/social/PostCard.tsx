@@ -25,9 +25,6 @@ type PostCardProps = {
   full?: boolean
 }
 
-const FOLD_AT = 240
-const URL_RE = /(https?:\/\/[^\s）)】\]]+)/g
-
 /** 正文里的链接可点：行业日报会带上新闻来源 */
 /** 正文里带卡片预览的链接不再显示裸 URL，只留文字，链接在下方卡片里 */
 function stripCardUrls(text: string, urls: Set<string>): string {
@@ -77,27 +74,10 @@ function LinkCardList({ cards }: { cards: NonNullable<ClientPost['linkCards']> }
   )
 }
 
-function BodyText({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(URL_RE).map((part, i) =>
-        part.startsWith('http') ? (
-          <a key={i} href={part} target="_blank" rel="noopener noreferrer nofollow">
-            {part}
-          </a>
-        ) : (
-          part
-        ),
-      )}
-    </>
-  )
-}
-
-export function PostCard({ post, onChange, onDeleted, full = false }: PostCardProps) {
+export function PostCard({ post, onChange, onDeleted }: PostCardProps) {
   const { user } = useAuth()
   const { locale, m } = useLocale()
   const s = m.social
-  const [expanded, setExpanded] = useState(full)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   useClickOutside(menuRef, () => setMenuOpen(false), menuOpen)
@@ -107,7 +87,6 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
 
   const href = `/p/${post.id}`
   const authorHref = `/u/${post.author.id}`
-  const canFold = post.body.length > FOLD_AT
   const cardUrls = new Set((post.linkCards ?? []).map((c) => c.url))
 
   const requireLogin = () => {
@@ -282,21 +261,8 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
         </div>
       ) : null}
 
-      {post.body ? (
-        canFold && !expanded ? (
-          <p className="post-card__body">
-            <BodyText text={`${stripCardUrls(post.body, cardUrls).slice(0, FOLD_AT)}…`} />
-          </p>
-        ) : (
-          <RichText className="post-card__body" text={stripCardUrls(post.body, cardUrls)} />
-        )
-      ) : null}
-      {canFold ? (
-        <button type="button" className="post-card__more" onClick={() => setExpanded((v) => !v)}>
-          {expanded ? s.post.collapse : s.post.more}
-        </button>
-      ) : null}
-      {post.linkCards?.length && (!canFold || expanded) ? <LinkCardList cards={post.linkCards} /> : null}
+      {post.body ? <RichText className="post-card__body" text={stripCardUrls(post.body, cardUrls)} /> : null}
+      {post.linkCards?.length ? <LinkCardList cards={post.linkCards} /> : null}
 
       {post.service ? (
         <div className="service-box">
