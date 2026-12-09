@@ -11,6 +11,7 @@ import type { FindPeopleResponse, Person } from '@/types/person'
 import { resolveFindIntent } from './findPeople/llmIntent'
 import { rerankFindCandidates } from './findPeople/llmRerank'
 import { spawnSyntheticPersonaIfNeeded } from './findPeople/syntheticPersona'
+import { semanticMatches } from './search/personEmbeddings'
 
 async function annotateDegrees(people: Person[], userId: string | null): Promise<Person[]> {
   if (!userId || !people.length) return people
@@ -165,6 +166,23 @@ export async function findPeople(
     ...ranked,
     people: annotateCanDm(ranked.people, peerIds),
     source: llmUsed ? 'llm' : ranked.source,
+  }
+
+  // 语义召回：关键词搜不到（如「农业银行」vs「农行」）时补齐
+  const semantic = (await semanticMatches(pool, trimmed)).filter((h) => h.similarity >= 0.45).slice(0, 10)
+  if (semantic.length) {
+    const semScore = new Map(semantic.map((h) => [h.id, Math.round(58 + h.similarity * 38)]))
+    const people = result.people.map((p) => {
+      const score = semScore.get(p.id)
+      if (!score || score <= (p.matchScore ?? 0)) return p
+      return { ...p, matchScore: Math.min(96, score), matchReason: '与你的描述语义接近。' }
+    })
+    const byId = new Map(people.map((p) => [p.id, p]))
+    const ids = [...new Set([...semantic.map((h) => h.id), ...result.matchedIds])]
+      .sort((a, b) => (byId.get(b)?.matchScore ?? 0) - (byId.get(a)?.matchScore ?? 0))
+      .filter((id) => (byId.get(id)?.matchScore ?? 0) >= 58)
+      .slice(0, 10)
+    result = { ...result, people, matchedIds: ids }
   }
 
   if (llmUsed && result.matchedIds.length > 0) {
