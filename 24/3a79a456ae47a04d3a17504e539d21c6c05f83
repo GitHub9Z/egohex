@@ -1,0 +1,43 @@
+server/messages/repository.ts
+  s_d8fcfc25bc7776::t_31cf8321902d15 1
+  s_d8fcfc25bc7776::t_568bc11d91e796 91
+  s_d8fcfc25bc7776::t_a5dbbbf03f239c 56-57
+  s_d8fcfc25bc7776::t_4e688b1664d900 112,276
+src/components/RelationPathGraph.tsx
+  s_d8fcfc25bc7776::t_31cf8321902d15 1,27
+src/lib/defaultAvatar.ts
+  s_d8fcfc25bc7776::t_31cf8321902d15 1-6
+src/App.tsx
+  s_d8fcfc25bc7776::t_cfcd3ee0e4c769 22,319-321
+src/components/ImageSphere.tsx
+  s_d8fcfc25bc7776::t_cfcd3ee0e4c769 43-44,69,290
+src/data/sphereMock.ts
+  s_d8fcfc25bc7776::t_cfcd3ee0e4c769 1-13
+src/lib/recommendations.ts
+  s_d8fcfc25bc7776::t_cfcd3ee0e4c769 71-73
+server/defaultAvatar.ts
+  s_d8fcfc25bc7776::t_31cf8321902d15 1-6
+server/network/publicDirectory.ts
+  s_d8fcfc25bc7776::t_31cf8321902d15 13
+src/lib/userCard.ts
+  s_d8fcfc25bc7776::t_31cf8321902d15 1,47
+server/network/people.ts
+  s_d8fcfc25bc7776::t_568bc11d91e796 1,71
+  s_d8fcfc25bc7776::t_a5dbbbf03f239c 14-15,34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "243a79a456ae47a04d3a17504e539d21c6c05f83",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
