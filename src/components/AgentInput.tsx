@@ -67,8 +67,7 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
   const [voice, setVoice] = useState<'idle' | 'recording' | 'transcribing'>('idle')
   const recorderRef = useRef<VoiceRecorder | null>(null)
   const voiceTimer = useRef<number | null>(null)
-  const tabRecorderRef = useRef<VoiceRecorder | null>(null)
-  const [tabListening, setTabListening] = useState(false)
+
   const thinking = busy
 
   // 登录后、以及每次检索完成后刷新「最近搜索」
@@ -205,52 +204,26 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
 
   useEffect(() => {
     const onVoice = () => void startVoice()
-    const startHold = async () => {
-      if (tabRecorderRef.current) return
-      try {
-        tabRecorderRef.current = await startVoiceRecording()
-        setTabListening(true)
-      } catch {
-        setTabListening(false)
-      }
-    }
-    const endHold = async () => {
-      const recorder = tabRecorderRef.current
-      tabRecorderRef.current = null
-      setTabListening(false)
-      if (!recorder) return
-      try {
-        const blob = await recorder.stop()
-        const form = new FormData()
-        form.append('file', blob, 'voice.wav')
-        const res = await api<{ text: string }>('/api/asr/transcribe', { form })
-        const text = res.text.trim()
-        // 没识别到内容时静默结束，不弹错误
-        if (text) await submitQuery(text)
-      } catch {
-        // 长按语音失败也不打断用户，静默收起
-      }
-    }
-    const cancelHold = () => {
-      tabRecorderRef.current?.cancel()
-      tabRecorderRef.current = null
-      setTabListening(false)
+    const onTabText = (e: Event) => {
+      const text = (e as CustomEvent<string>).detail
+      if (text) void submitQuery(text)
     }
     window.addEventListener('egohex:voice-search', onVoice)
-    window.addEventListener('egohex:voice-hold-start', startHold)
-    window.addEventListener('egohex:voice-hold-end', endHold)
-    window.addEventListener('egohex:voice-hold-cancel', cancelHold)
+    window.addEventListener('egohex:voice-submit', onTabText)
     const url = new URL(window.location.href)
     if (url.searchParams.get('voice') === '1') {
       url.searchParams.delete('voice')
       window.history.replaceState({}, '', url.pathname + url.search + url.hash)
       window.setTimeout(onVoice, 250)
     }
+    const pending = sessionStorage.getItem('egohex:voice-query')
+    if (pending) {
+      sessionStorage.removeItem('egohex:voice-query')
+      window.setTimeout(() => void submitQuery(pending), 300)
+    }
     return () => {
       window.removeEventListener('egohex:voice-search', onVoice)
-      window.removeEventListener('egohex:voice-hold-start', startHold)
-      window.removeEventListener('egohex:voice-hold-end', endHold)
-      window.removeEventListener('egohex:voice-hold-cancel', cancelHold)
+      window.removeEventListener('egohex:voice-submit', onTabText)
     }
   }, [startVoice, submitQuery])
 
@@ -258,7 +231,6 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
 
   return (
     <footer className="agent-input w-full shrink-0">
-      {tabListening ? <div className="voice-hold-hint" role="status">正在聆听，松开发送</div> : null}
       <form className="agent-input__form mx-auto w-full" onSubmit={handleSubmit}>
         <div
           className={cn(

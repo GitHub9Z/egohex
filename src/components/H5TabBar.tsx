@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
+import { api } from '@/api/http'
+import { startVoiceRecording, type VoiceRecorder } from '@/lib/voiceRecorder'
 import { House, MessageCircle, UserRound, Users } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
 import { EgohexLogo } from '@/components/EgohexLogo'
@@ -17,7 +19,10 @@ export function H5TabBar() {
   const { m } = useLocale()
   const holdTimer = useRef<number | null>(null)
   const longPressed = useRef(false)
+  const recorderRef = useRef<VoiceRecorder | null>(null)
+  const releasedRef = useRef(false)
   const [holding, setHolding] = useState(false)
+  const [transcribing, setTranscribing] = useState(false)
 
   const clearHold = () => {
     if (holdTimer.current) {
@@ -28,21 +33,53 @@ export function H5TabBar() {
 
   const startHold = () => {
     longPressed.current = false
+    releasedRef.current = false
     setHolding(true)
     clearHold()
     holdTimer.current = window.setTimeout(() => {
       longPressed.current = true
-      if (pathname === '/') window.dispatchEvent(new Event('egohex:voice-hold-start'))
-      else router.push('/')
+      void startVoiceRecording()
+        .then((recorder) => {
+          if (releasedRef.current) recorder.cancel()
+          else recorderRef.current = recorder
+        })
+        .catch(() => {
+          longPressed.current = false
+          setHolding(false)
+        })
     }, 300)
   }
 
   const endHold = () => {
     clearHold()
+    releasedRef.current = true
     setHolding(false)
-    if (longPressed.current && pathname === '/') {
-      window.dispatchEvent(new Event('egohex:voice-hold-end'))
-    }
+    if (!longPressed.current) return
+    longPressed.current = false
+    const recorder = recorderRef.current
+    recorderRef.current = null
+    if (!recorder) return
+    setTranscribing(true)
+    void (async () => {
+      try {
+        const blob = await recorder.stop()
+        const form = new FormData()
+        form.append('file', blob, 'voice.wav')
+        const res = await api<{ text: string }>('/api/asr/transcribe', { form })
+        const text = res.text.trim()
+        if (!text) return
+        if (pathname === '/') {
+          window.dispatchEvent(new CustomEvent('egohex:voice-submit', { detail: text }))
+        } else {
+          sessionStorage.setItem('egohex:voice-query', text)
+          router.push('/')
+        }
+      } catch {
+        // 识别失败静默收起，不打断当前页面
+      } finally {
+        setTranscribing(false)
+      }
+    })()
   }
 
   if (!h5 || !isH5TabRoute(pathname)) return null
@@ -89,7 +126,9 @@ export function H5TabBar() {
         <span className="h5-tab-bar__icon" aria-hidden>
           <EgohexLogo size={34} />
         </span>
-        {holding ? <span className="h5-tab-bar__voice-pill">松开发送</span> : null}
+        {holding || transcribing ? (
+          <span className="h5-tab-bar__voice-pill">{transcribing ? '识别中…' : '松开发送'}</span>
+        ) : null}
       </Link>
       <Link href="/messages" prefetch className={`h5-tab-bar__item${messagesActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
