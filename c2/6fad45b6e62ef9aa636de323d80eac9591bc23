@@ -1,0 +1,35 @@
+src/hooks/useClickOutside.ts
+  s_d8fcfc25bc7776::t_2b17aa1b75cc8a 1-17
+src/styles/social.css
+  s_d8fcfc25bc7776::t_2b17aa1b75cc8a 1992-2012
+src/components/social/PostCard.tsx
+  s_d8fcfc25bc7776::t_2b17aa1b75cc8a 4-5,102-103,208
+src/components/social/ProfilePage.tsx
+  s_d8fcfc25bc7776::t_2b17aa1b75cc8a 5,54-55,294
+src/components/social/PageShell.tsx
+  s_d8fcfc25bc7776::t_2b17aa1b75cc8a 40
+src/components/UserProfileHub.css
+  s_d8fcfc25bc7776::t_2b17aa1b75cc8a 500-520
+server/network/friendRequests.ts
+  s_d8fcfc25bc7776::t_2b17aa1b75cc8a 9,225-228
+src/components/messages/DmPanel.css
+  s_d8fcfc25bc7776::t_2b17aa1b75cc8a 666-675
+src/components/messages/DmPanel.tsx
+  s_d8fcfc25bc7776::t_2ccf77c628e7dd 426-429
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "c26fad45b6e62ef9aa636de323d80eac9591bc23",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
