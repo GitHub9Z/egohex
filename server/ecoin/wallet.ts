@@ -16,11 +16,9 @@ export const ESCROW_WALLET_ID = '__egohex_escrow__'
 const DATA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '../data')
 const WALLETS_FILE = path.join(DATA_DIR, 'ecoin_wallets.json')
 
-function defaultBalanceFor(userId: string): number {
-  if (userId === PLATFORM_WALLET_ID) return 0
-  let h = 0
-  for (let i = 0; i < userId.length; i++) h = (Math.imul(31, h) + userId.charCodeAt(i)) | 0
-  return 12_000 + (Math.abs(h) % 8_000)
+function defaultBalanceFor(_userId: string): number {
+  // 新账号从 0 开始，余额通过任务、人脉分成等方式获得
+  return 0
 }
 
 async function readFileWallets(): Promise<WalletDoc[]> {
@@ -116,7 +114,7 @@ export async function applyWalletDelta(userId: string, delta: number): Promise<n
   return next
 }
 
-export type LedgerKind = 'network_unlock' | 'public_account'
+export type LedgerKind = 'network_unlock' | 'public_account' | 'task_reward'
 
 export type PurchaseLedgerEntry = {
   id: string

@@ -181,7 +181,7 @@ async function persistPersona(
 
   await db.collection('ecoin_wallets').insertOne({
     userId,
-    balance: 14000,
+    balance: 0,
     updatedAt: now,
   })
 

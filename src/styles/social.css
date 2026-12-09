@@ -1864,3 +1864,45 @@ a.s-list__item:hover {
   color: var(--text-primary);
   font-weight: 600;
 }
+
+.wallet-tasks {
+  margin-bottom: 0.75rem;
+  padding: 1rem 1.1rem;
+}
+
+.wallet-tasks__title {
+  margin: 0 0 0.6rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.wallet-tasks__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.wallet-tasks__item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2rem;
+}
+
+.wallet-tasks__name {
+  flex: 1;
+  font-size: 0.86rem;
+}
+
+.wallet-tasks__reward {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.wallet-tasks__state {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}

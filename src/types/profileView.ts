@@ -20,7 +20,7 @@ export type ProfileView = {
 
 export type LedgerItem = {
   id: string
-  kind: 'network_unlock' | 'public_account' | 'other'
+  kind: 'network_unlock' | 'public_account' | 'task_reward' | 'other'
   role: 'buyer' | 'inviter' | 'path' | 'target' | 'platform'
   amount: number
   createdAt: string
