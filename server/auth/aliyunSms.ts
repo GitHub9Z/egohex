@@ -49,7 +49,7 @@ export async function sendAliyunSms(phone: string, code: string): Promise<void> 
     PhoneNumber: phone,
     SignName: c.signName,
     TemplateCode: c.templateCode,
-    TemplateParam: JSON.stringify({ code }),
+    TemplateParam: JSON.stringify({ code, min: '5' }),
     CodeLength: '6',
     ValidTime: '300',
     CodeType: '1',
