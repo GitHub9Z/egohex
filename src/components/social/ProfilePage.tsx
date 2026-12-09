@@ -18,6 +18,7 @@ import { useToast } from '@/components/Toast'
 import { useLocale } from '@/context/LocaleContext'
 import { defaultTagGroups, TAG_CATEGORIES } from '@/data/presetTags'
 import { formatDate } from '@/lib/socialFormat'
+import { ApiError } from '@/api/http'
 import { syncTagMeta } from '@/lib/tagMeta'
 import { regionFromPerson } from '@/lib/userRegion'
 import { isVerifiedTag, tagMetaKey } from '@/types/tagMeta'
@@ -41,6 +42,7 @@ export function ProfilePage({ userId }: { userId: string }) {
 
   const [view, setView] = useState<ProfileView | null>(null)
   const [notFound, setNotFound] = useState(false)
+  const [authRequired, setAuthRequired] = useState(false)
   const [tab, setTab] = useState<Tab>('posts')
   const [typeFilter, setTypeFilter] = useState<PostType | 'all'>('all')
   const [posts, setPosts] = useState<ClientPost[]>([])
@@ -59,8 +61,15 @@ export function ProfilePage({ userId }: { userId: string }) {
     try {
       setView(await fetchProfile(userId))
       setNotFound(false)
-    } catch {
-      setNotFound(true)
+      setAuthRequired(false)
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        setAuthRequired(true)
+        setNotFound(false)
+      } else {
+        setNotFound(true)
+        setAuthRequired(false)
+      }
     }
   }, [userId])
 
@@ -129,6 +138,17 @@ export function ProfilePage({ userId }: { userId: string }) {
   }, [user, view, userId])
 
 
+  if (authRequired) {
+    return (
+      <PageShell>
+        <EmptyState inCard description={m.social.common.signInRequired}>
+          <a className="s-btn s-btn--primary" href="/?auth=1">
+            {m.social.common.signIn}
+          </a>
+        </EmptyState>
+      </PageShell>
+    )
+  }
   if (notFound) {
     return (
       <PageShell>
