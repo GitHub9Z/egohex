@@ -6,7 +6,7 @@ import { MoreHorizontal, Plus } from 'lucide-react'
 import { fetchFeed, fetchProfile, followUser, removeFriend, setBlocked } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { track } from '@/lib/analytics'
-import { fetchFriendQuote, sendFriendRequest } from '@/api/friendRequests'
+import { sendFriendRequest } from '@/api/friendRequests'
 import { openDmWith } from '@/lib/dmDeepLink'
 import { UserRegionDisplay } from '@/components/UserRegionDisplay'
 import { useAuth } from '@/context/AuthContext'
@@ -47,7 +47,6 @@ export function ProfilePage({ userId }: { userId: string }) {
   const [listKind, setListKind] = useState<'followers' | 'following' | null>(null)
   const [friendState, setFriendState] = useState<'idle' | 'sending' | 'sent'>('idle')
   const [connectOpen, setConnectOpen] = useState(false)
-  const [paidQuote, setPaidQuote] = useState<number | null>(null)
 
   const loadProfile = useCallback(async () => {
     try {
@@ -108,18 +107,6 @@ export function ProfilePage({ userId }: { userId: string }) {
     void loadPosts(true, null)
   })
 
-  useEffect(() => {
-    if (!user || !view || view.viewer.friend || view.viewer.isSelf || view.viewer.blockedByMe) return
-    let active = true
-    void fetchFriendQuote(userId)
-      .then((amount) => {
-        if (active) setPaidQuote(amount)
-      })
-      .catch(() => {})
-    return () => {
-      active = false
-    }
-  }, [user, view, userId])
 
 
   if (loadError) {
@@ -353,23 +340,6 @@ export function ProfilePage({ userId }: { userId: string }) {
               setFriendState('sending')
               try {
                 await sendFriendRequest(userId, 'free')
-                setFriendState('sent')
-                setConnectOpen(false)
-                toast(m.profile.friendRequested)
-              } catch (e) {
-                setFriendState('idle')
-                toast(e instanceof Error ? e.message : s.common.loadFailed)
-              }
-            },
-          },
-          {
-            label: `${m.profile.paidConnect}${paidQuote ? ` · ${paidQuote} EHC` : ''}`,
-            tone: 'primary',
-            disabled: friendState !== 'idle',
-            onClick: async () => {
-              setFriendState('sending')
-              try {
-                await sendFriendRequest(userId, 'paid')
                 setFriendState('sent')
                 setConnectOpen(false)
                 toast(m.profile.friendRequested)

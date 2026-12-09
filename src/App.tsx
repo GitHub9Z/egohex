@@ -289,8 +289,6 @@ function App() {
             key="search-results"
             result={searchResults}
             onClose={() => setSearchResults(null)}
-            onRequireAuth={() => setAuthOpen(true)}
-            onNetworkRefresh={refreshHome}
             dmEligibleIds={dmEligibleIds}
             onOpenDm={(peerId) => {
               if (h5) {

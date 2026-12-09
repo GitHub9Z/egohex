@@ -9,7 +9,6 @@ import {
   MessageSquare,
   Newspaper,
   Zap,
-  Receipt,
   Settings,
   UserRound,
   Users,
@@ -19,9 +18,7 @@ import { useH5Stack } from '@/hooks/useH5Stack'
 import { hubHref, hubPath } from '@/lib/dmDeepLink'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
-import { fetchEcoinBalance } from '@/api/networkPurchase'
 import { AvatarImage } from '@/components/AvatarImage'
-import { ECoinDisplay } from '@/components/ECoinDisplay'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { buildUserCardView, defaultAvatarForUser, loadUserCardAsync } from '@/lib/userCard'
 import type { HubTab } from '@/types/profileHub'
@@ -61,10 +58,8 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
   const [unread, setUnread] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
   const [hoverCapable, setHoverCapable] = useState(false)
-  const [balance, setBalance] = useState<number | null>(null)
   const [snapshot, setSnapshot] = useState<MenuSnapshot | null>(null)
   const [triggerImage, setTriggerImage] = useState<{ userId: string; src: string } | null>(null)
-  const [panelLoading, setPanelLoading] = useState(false)
 
   useEffect(() => {
     const mq = window.matchMedia(HOVER_MENU_MQ)
@@ -104,15 +99,10 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
   useEffect(() => {
     if (!menuOpen || !user) return
     let cancelled = false
-    setPanelLoading(snapshot === null)
     void (async () => {
       try {
-        const [bal, card] = await Promise.all([
-          fetchEcoinBalance().catch(() => null),
-          loadUserCardAsync(user, locale).catch(() => null),
-        ])
+        const card = await loadUserCardAsync(user, locale).catch(() => null)
         if (cancelled) return
-        setBalance(bal)
         if (card) {
           const view = buildUserCardView(user, card, locale)
           setSnapshot({
@@ -125,7 +115,7 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
           setSnapshot(null)
         }
       } finally {
-        if (!cancelled) setPanelLoading(false)
+        // no-op
       }
     })()
     return () => {
@@ -233,29 +223,6 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
               {snapshot?.isPublicAccount ? (
                 <span className="account-menu__badge">{m.account.publicBadge}</span>
               ) : null}
-              <dl className="account-menu__stats">
-                <div className="account-menu__stat">
-                  <dt>{m.account.menuBalance}</dt>
-                  <dd>
-                    {panelLoading && balance == null ? (
-                      <Skeleton className="account-menu__stat-skel" />
-                    ) : balance != null ? (
-                      <ECoinDisplay value={balance} variant="inline" locale={locale} />
-                    ) : (
-                      <span className="account-menu__stat-pending">—</span>
-                    )}
-                  </dd>
-                </div>
-                {snapshot ? (
-                  <div className="account-menu__stat">
-                    <dt>{m.account.menuNetworkValue}</dt>
-                    <dd>
-                      <ECoinDisplay value={snapshot.totalValue} variant="inline" locale={locale} />
-                    </dd>
-                  </div>
-                ) : null}
-              </dl>
-
               <div className="account-menu__nav">
                 {MENU_ITEMS.map(({ tab, Icon, labelKey }) => (
                   <button
@@ -282,10 +249,6 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
                   <Bell className="account-menu__item-icon" size={16} strokeWidth={1.75} aria-hidden />
                   <span>{m.social.nav.notifications}</span>
                   {unread > 0 ? <span className="account-menu__count">{unread > 99 ? '99+' : unread}</span> : null}
-                </Link>
-                <Link href="/wallet" role="menuitem" className="account-menu__item" onClick={() => setMenuOpen(false)}>
-                  <Receipt className="account-menu__item-icon" size={16} strokeWidth={1.75} aria-hidden />
-                  <span>{m.social.nav.wallet}</span>
                 </Link>
                 <Link href="/automations" role="menuitem" className="account-menu__item" onClick={() => setMenuOpen(false)}>
                   <Zap className="account-menu__item-icon" size={16} strokeWidth={1.75} aria-hidden />

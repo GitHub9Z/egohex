@@ -7,8 +7,6 @@ import type { Person } from '../types/person'
 import { buildPersonDisplay } from '../lib/personDisplay'
 import { withPersonValue } from '../lib/personValue'
 import { useLocale } from '@/context/LocaleContext'
-import { ECoinDisplay } from '@/components/ECoinDisplay'
-import { ECoinMark } from '@/components/ECoinMark'
 import { UserCardTagGroups } from '@/components/UserCardTagGroups'
 import { useToast } from '@/components/Toast'
 import { defaultTagGroups } from '@/data/presetTags'
@@ -18,7 +16,6 @@ import { canDmPerson, hasRevealedNetworkPath, resolveRelationPathNames } from '@
 import { AvatarImage } from './AvatarImage'
 import { RelationPathGraph } from './RelationPathGraph'
 import { regionFromPerson } from '@/lib/userRegion'
-import { valuePanelClassName } from '@/types/valuePanelStyle'
 import { UserRegionDisplay } from './UserRegionDisplay'
 import { EcoinSpendConfirm } from '@/components/EcoinSpendConfirm'
 import { UnlockCelebration } from './UnlockCelebration'
@@ -75,10 +72,8 @@ export function PersonSpotlightCard({
   const enriched = withPersonValue({ ...person, tagGroups, tagMeta, value: undefined })
   const display = buildPersonDisplay(enriched)
   const region = regionFromPerson(person)
-  const value = enriched.value
   const score = enriched.matchScore ?? 0
   const isHighlighted = score >= 58
-  const tagLevelName = value ? m.value.tagLevels[value.tagLevel] : ''
 
   const isPublicOnly = person.visibility === 'public'
   const isDirectPeer = canDmPerson(person)
@@ -96,7 +91,7 @@ export function PersonSpotlightCard({
   )
 
   const showDm = dmAvailable || purchase?.completed
-  const offerPurchase = Boolean(purchase?.offer && !purchase.completed)
+  const offerPurchase = false
   const formatCoin = (n: number) =>
     new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US').format(Math.max(0, n))
 
@@ -205,27 +200,6 @@ export function PersonSpotlightCard({
         <p className="person-card__degree-only">{m.personCard.firstDegreeNote}</p>
       ) : enriched.degree != null ? (
         <p className="person-card__degree-only">{m.personCard.degreeRelation(enriched.degree)}</p>
-      ) : null}
-
-      {/* 身价是辅助信息，放在「是谁、为什么匹配、怎么认识」之后 */}
-      {value ? (
-        <section
-          className={`person-card__value ${valuePanelClassName(person.valuePanelStyle)}`}
-          aria-label={m.personCard.valueAria}
-        >
-          <div className="value-panel__head person-card__value-total">
-            <ECoinMark className="value-panel__mark" />
-            <ECoinDisplay value={value.totalValue} variant="card" locale={locale} />
-          </div>
-          <div className="value-panel__metrics person-card__value-grid">
-            <span className="value-panel__chip">
-              {m.profile.network} <strong>{value.networkQuality}</strong>
-            </span>
-            <span className="value-panel__chip">
-              {m.profile.tags} <strong>{tagLevelName}</strong>
-            </span>
-          </div>
-        </section>
       ) : null}
 
       {purchase?.error ? (

@@ -7,7 +7,6 @@ import {
   ChevronRight,
   CreditCard,
   LogOut,
-  Receipt,
   Settings,
   Share2,
   UserPlus,
@@ -18,7 +17,6 @@ import { useEffect, useState } from 'react'
 import { fetchUnreadCount } from '@/api/social'
 import { fetchFriendRequests } from '@/api/friendRequests'
 import { AvatarImage } from '@/components/AvatarImage'
-import { ECoinDisplay } from '@/components/ECoinDisplay'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import type { UserCardView } from '@/types/userCard'
@@ -88,7 +86,7 @@ export function MeAppHome({
   onShare,
 }: MeAppHomeProps) {
   const { logout } = useAuth()
-  const { locale, m } = useLocale()
+  const { m } = useLocale()
   const [unread, setUnread] = useState(0)
   const [requestCount, setRequestCount] = useState(0)
 
@@ -127,9 +125,6 @@ export function MeAppHome({
         <span className="me-app-home__profile-text">
           <span className="me-app-home__name">{view.displayName}</span>
           {view.role.trim() ? <span className="me-app-home__role">{view.role}</span> : null}
-          <span className="me-app-home__value">
-            <ECoinDisplay value={view.value.totalValue} variant="inline" locale={locale} />
-          </span>
         </span>
         <ChevronRight className="me-app-home__chevron" size={20} strokeWidth={1.75} aria-hidden />
       </Link>
@@ -160,7 +155,6 @@ export function MeAppHome({
           label={m.social.nav.notifications}
           badge={unreadBadge}
         />
-        <MeRow href="/wallet" icon={<Receipt size={22} strokeWidth={1.5} />} label={m.social.nav.wallet} />
         <MeRow href="/automations" icon={<Zap size={22} strokeWidth={1.5} />} label={m.social.automation.title} />
       </section>
 

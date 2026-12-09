@@ -1953,3 +1953,11 @@ a.s-list__item:hover {
   font-size: 0.76rem;
   color: var(--text-muted);
 }
+
+/* 货币体系下线：旧的解锁/付费入口不再展示 */
+.profile-page__unlock,
+.person-card__purchase-hint,
+.person-card__purchase-error,
+.person-card__cta-note {
+  display: none !important;
+}
