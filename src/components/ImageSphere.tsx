@@ -40,6 +40,8 @@ type ImageSphereProps = {
   onSelectPerson?: (personId: string) => void
   onNetworkRefresh?: () => void
   onRequireAuth?: () => void
+  /** 纯展示：不可点击打开名片 */
+  decorative?: boolean
 }
 
 const SPHERE_SLOTS = 48
@@ -64,6 +66,7 @@ export function ImageSphere({
   onSelectPerson,
   onNetworkRefresh,
   onRequireAuth,
+  decorative = false,
 }: ImageSphereProps) {
   const { user } = useAuth()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -284,6 +287,7 @@ export function ImageSphere({
     downPos.current = null
     if (e.type !== 'pointerup' || !start) return
     if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > TAP_SLOP_PX) return
+    if (decorative) return
     const hit = personAtPoint(e.clientX, e.clientY)
     if (hit) {
       velX.current = 0

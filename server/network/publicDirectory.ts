@@ -10,7 +10,7 @@ export async function listPublicDiscoverablePeople(excludeUserId: string | null)
   const db = await getDb()
   const rows = await db
     .collection<UserCardDoc>('user_cards')
-    .find({ isPublicAccount: true })
+    .find({ isPublicAccount: true, isAiPersona: { $ne: true } })
     .limit(500)
     .toArray()
 

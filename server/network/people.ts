@@ -1,3 +1,4 @@
+import { defaultAvatar } from '@server/defaultAvatar'
 import { findUserById } from '@server/auth/store'
 import { getUserCard, getUserCardsByIds } from '@server/profile/cardRepository'
 import { flattenTagGroups, defaultTagGroups, type UserTagGroups } from '@/data/presetTags'
@@ -10,9 +11,8 @@ import type { Person } from '@/types/person'
 import { hiddenUserIds } from '@server/social/blocks'
 import { listPeerIds } from './repository'
 
-function defaultAvatar(userId: string, displayName: string): string {
-  const seed = encodeURIComponent(`${userId}-${displayName}`)
-  return `https://api.dicebear.com/7.x/notionists/svg?seed=${seed}&backgroundColor=f4f4f5`
+function avatarForUser(userId: string, displayName: string): string {
+  return defaultAvatar(`${userId}-${displayName}`)
 }
 
 async function resolvePerson(userId: string): Promise<Person | null> {
@@ -31,7 +31,7 @@ async function resolvePerson(userId: string): Promise<Person | null> {
     name: displayName,
     role: card?.role ?? '',
     bio: card?.bio ?? '',
-    image: card?.image?.trim() || defaultAvatar(userId, displayName),
+    image: card?.image?.trim() || avatarForUser(userId, displayName),
     location: card ? formatUserRegion(region) : undefined,
     country: region.country || undefined,
     province: region.province || undefined,
@@ -68,7 +68,7 @@ export async function resolvePeople(ids: string[]): Promise<Map<string, Person>>
         name: displayName,
         role: card?.role ?? '',
         bio: card?.bio ?? '',
-        image: card?.image?.trim() || defaultAvatar(id, displayName),
+        image: card?.image?.trim() || avatarForUser(id, displayName),
         location: card ? formatUserRegion(region) : undefined,
         country: region.country || undefined,
         province: region.province || undefined,

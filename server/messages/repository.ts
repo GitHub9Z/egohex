@@ -1,3 +1,4 @@
+import { defaultAvatar } from '@server/defaultAvatar'
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -52,9 +53,8 @@ function pairKey(a: string, b: string): { userLow: string; userHigh: string } {
   return a < b ? { userLow: a, userHigh: b } : { userLow: b, userHigh: a }
 }
 
-function defaultAvatar(userId: string, displayName: string): string {
-  const seed = encodeURIComponent(`${userId}-${displayName}`)
-  return `https://api.dicebear.com/7.x/notionists/svg?seed=${seed}&backgroundColor=f4f4f5`
+function avatarForUser(userId: string, displayName: string): string {
+  return defaultAvatar(`${userId}-${displayName}`)
 }
 
 async function readJsonFile<T>(file: string, fallback: T): Promise<T> {
@@ -88,7 +88,7 @@ async function resolvePeerSummary(peerId: string): Promise<DmPeerSummary> {
     peerId,
     name,
     role: card?.role?.trim() || '',
-    image: card?.image?.trim() || defaultAvatar(peerId, name),
+    image: card?.image?.trim() || avatarForUser(peerId, name),
     isAiPersona: Boolean(card?.isAiPersona),
   }
 }
@@ -109,7 +109,7 @@ async function resolvePeerSummaries(peerIds: string[]): Promise<Map<string, DmPe
         peerId: id,
         name,
         role: card?.role?.trim() || '',
-        image: card?.image?.trim() || defaultAvatar(id, name),
+        image: card?.image?.trim() || avatarForUser(id, name),
         isAiPersona: Boolean(card?.isAiPersona),
       })
     }),
@@ -273,7 +273,7 @@ export async function listInboxThreads(userId: string): Promise<DmThread[]> {
       peerId,
       name: '用户',
       role: '',
-      image: defaultAvatar(peerId, '用户'),
+      image: avatarForUser(peerId, '用户'),
     }
     const last = byPeer.get(peerId)
     return {

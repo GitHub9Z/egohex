@@ -1,3 +1,4 @@
+import { defaultAvatar } from './defaultAvatar'
 import type { Person } from '@/types/person'
 import type { UserCard, UserCardView, NetworkLink } from '@/types/userCard'
 import type { UserProfile } from '@/types/auth'
@@ -43,7 +44,7 @@ export function defaultValuePanelStyleForUser(userId: string): ValuePanelStyle {
 
 export function defaultAvatarForUser(userId: string, displayName: string): string {
   const seed = encodeURIComponent(`${userId}-${displayName}`)
-  return `https://api.dicebear.com/7.x/notionists/svg?seed=${seed}&backgroundColor=f4f4f5`
+  return defaultAvatar(seed)
 }
 
 function loadAllCards(): Record<string, UserCard> {

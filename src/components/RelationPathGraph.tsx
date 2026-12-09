@@ -1,3 +1,4 @@
+import { defaultAvatar } from '@/lib/defaultAvatar'
 import { Fragment } from 'react'
 import { motion } from 'framer-motion'
 import { useLocale } from '@/context/LocaleContext'
@@ -23,7 +24,7 @@ function isSelf(name: string) {
 function imageForNode(name: string, targetImage?: string, isTarget?: boolean): string | null {
   if (isSelf(name)) return null
   if (isTarget && targetImage) return targetImage
-  return `https://api.dicebear.com/7.x/notionists/svg?seed=${encodeURIComponent(name)}&backgroundColor=f4f4f5`
+  return defaultAvatar(name)
 }
 
 function PathLink({ dim }: { dim?: boolean }) {

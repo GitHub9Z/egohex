@@ -19,6 +19,7 @@ import { UserProfileHub } from './components/UserProfileHub'
 import { SphereSkeleton } from './components/home/HomeSkeletons'
 import { ImageSphere } from './components/ImageSphere'
 import { SearchResultsPage } from './components/SearchResultsPage'
+import { SPHERE_MOCK_PEOPLE } from './data/sphereMock'
 import { AgentInput } from './components/AgentInput'
 import { RecommendDock } from './components/RecommendDock'
 import { PhoneAuthPanel } from './components/PhoneAuthPanel'
@@ -315,8 +316,9 @@ function App() {
             </section>
           ) : (
             <ImageSphere
-              people={homePeople}
-              ariaLabel={user ? m.sphere.ariaNetwork : m.sphere.ariaPublic}
+              people={SPHERE_MOCK_PEOPLE}
+              decorative
+              ariaLabel={m.sphere.ariaPublic}
               autoRotate={!searchResults}
               layoutSeed={layoutSeed}
               dimmed={isSearching}

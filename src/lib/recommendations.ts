@@ -68,8 +68,9 @@ export function buildRecommendations(
   userSeed = 'guest',
   locale: Locale = 'en',
 ): RecommendItem[] {
-  if (!people.length) return []
-  const ordered = [...people].sort((a, b) => hash(a.id + userSeed) - hash(b.id + userSeed))
+  const visiblePeople = people.filter((p) => !p.isAiPersona)
+  if (!visiblePeople.length) return []
+  const ordered = [...visiblePeople].sort((a, b) => hash(a.id + userSeed) - hash(b.id + userSeed))
 
   return ordered.slice(0, 12).map((p) => {
     const filter = assignFilter(p, userSeed)
