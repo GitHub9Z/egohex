@@ -1,0 +1,21 @@
+src/components/invite/InviteJoinPage.tsx
+  s_d8fcfc25bc7776::t_25ff8600db2bab 9,107,179
+src/components/UserCardTagGroups.css
+  s_d8fcfc25bc7776::t_25ff8600db2bab 1-4,11,81-84,87-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "f923911aa1b16d5c686b6aa14ad7fb4560cc7537",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
