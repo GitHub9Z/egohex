@@ -53,6 +53,8 @@ export const enMessages = {
   },
   searchResults: {
     title: 'Results',
+    all: 'All',
+    networkOnly: 'Connections',
     back: 'Home',
     matches: (n: number) => `${n} matches`,
     score: 'Fit',
@@ -182,6 +184,9 @@ export const enMessages = {
     formMore: 'Display',
     tagVerifyHint: 'New tags open a verification post immediately; they take effect after publishing.',
     settingsLanguageHint: 'Applies across the app. Default is Chinese.',
+    discoverTitle: 'Search visibility',
+    discoverHint: 'When on, anyone can find you via natural-language search. When off, only direct connections can.',
+    discoverEnable: 'Allow global search',
     agentSave: 'Save',
     agentSaving: 'Saving…',
     agentFailed: 'Save failed',

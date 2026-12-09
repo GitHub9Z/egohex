@@ -53,6 +53,8 @@ export const zhMessages = {
   },
   searchResults: {
     title: '检索结果',
+    all: '全部',
+    networkOnly: '只看人脉',
     back: '返回首页',
     matches: (n: number) => `${n} 位匹配`,
     score: '匹配度',
@@ -182,6 +184,9 @@ export const zhMessages = {
     formMore: '展示设置',
     tagVerifyHint: '新增标签后会立即跳转发一篇认证博客，认证后才生效。',
     settingsLanguageHint: '切换后立即生效，默认中文。',
+    discoverTitle: '搜索可见性',
+    discoverHint: '开启后，其他用户可以通过自然语言搜索找到你；关闭后只对你的直接人脉可见。',
+    discoverEnable: '允许被全站搜索',
     agentSave: '保存',
     agentSaving: '保存中…',
     agentFailed: '保存失败',

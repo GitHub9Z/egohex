@@ -42,7 +42,7 @@ export async function listAllDiscoverablePeople(excludeUserId: string | null): P
   const db = await getDb()
   const rows = await db
     .collection<UserCardDoc>('user_cards')
-    .find({})
+    .find({ discoverable: { $ne: false } })
     .limit(1000)
     .toArray()
   const hidden = await hiddenUserIds(excludeUserId)

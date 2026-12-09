@@ -17,6 +17,8 @@ export type UserCardDoc = Partial<ProfileExtras> & {
   image: string
   valuePanelStyle?: string
   isPublicAccount?: boolean
+  /** 是否允许被全站自然语言搜索，默认 true */
+  discoverable?: boolean
   publicAccountEnabledAt?: string
   /** 平台虚构 AI 人设（非真实注册用户） */
   isAiPersona?: boolean

@@ -176,3 +176,8 @@
   font-size: var(--eh-text-sm);
   color: var(--text-muted);
 }
+.search-results__filters {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.1rem 0 0.6rem;
+}

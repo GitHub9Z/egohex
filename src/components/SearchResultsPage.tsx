@@ -39,6 +39,7 @@ export function SearchResultsPage({
   const { user } = useAuth()
   const [selected, setSelected] = useState<Person | null>(null)
   const [portalReady, setPortalReady] = useState(false)
+  const [onlyNetwork, setOnlyNetwork] = useState(false)
   const purchase = useNetworkPurchase(selected, user?.id, onNetworkRefresh)
   const router = useRouter()
   const h5Stack = useH5Stack()
@@ -62,6 +63,8 @@ export function SearchResultsPage({
       .map((id) => byId.get(id))
       .filter((p): p is Person => Boolean(p))
   }, [result])
+
+  const visibleMatches = onlyNetwork ? matches.filter((p) => p.degree != null) : matches
 
   const spotlightLayer = (
     <AnimatePresence>
@@ -158,12 +161,29 @@ export function SearchResultsPage({
         ) : null}
       </div>
 
+      <div className="search-results__filters" role="group" aria-label={m.searchResults.title}>
+        <button
+          type="button"
+          className={`s-chip${onlyNetwork ? '' : ' is-active'}`}
+          onClick={() => setOnlyNetwork(false)}
+        >
+          {m.searchResults.all}
+        </button>
+        <button
+          type="button"
+          className={`s-chip${onlyNetwork ? ' is-active' : ''}`}
+          onClick={() => setOnlyNetwork(true)}
+        >
+          {m.searchResults.networkOnly}
+        </button>
+      </div>
+
       <div className="search-results__scroll">
-        {matches.length === 0 ? (
+        {visibleMatches.length === 0 ? (
           <EmptyState description={m.searchResults.empty} />
         ) : (
           <ul className="search-results__list" aria-label={m.searchResults.matches(matches.length)}>
-            {matches.map((person) => (
+            {visibleMatches.map((person) => (
               <li key={person.id}>
                 <button
                   type="button"

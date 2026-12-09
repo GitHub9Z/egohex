@@ -9,14 +9,19 @@ export function AgentSettings() {
   const { m } = useLocale()
   const s = m.profile
   const [enabled, setEnabled] = useState(false)
+  const [discoverable, setDiscoverable] = useState(true)
   const [loaded, setLoaded] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     try {
-      const data = await api<{ enabled: boolean }>('/api/agent/blog')
+      const [data, vis] = await Promise.all([
+        api<{ enabled: boolean }>('/api/agent/blog'),
+        api<{ discoverable: boolean }>('/api/profile/discoverable'),
+      ])
       setEnabled(data.enabled)
+      setDiscoverable(vis.discoverable)
     } catch {
       setEnabled(false)
     } finally {
@@ -32,7 +37,10 @@ export function AgentSettings() {
     setBusy(true)
     setNotice(null)
     try {
-      await api('/api/agent/blog', { method: 'PUT', body: { enabled } })
+      await Promise.all([
+        api('/api/agent/blog', { method: 'PUT', body: { enabled } }),
+        api('/api/profile/discoverable', { method: 'PUT', body: { discoverable } }),
+      ])
       setNotice(s.agentBlogSaved)
     } catch (e) {
       setNotice(e instanceof Error ? e.message : s.agentFailed)
@@ -50,6 +58,12 @@ export function AgentSettings() {
       <label className="agent-settings__toggle">
         <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
         {s.agentBlogEnable}
+      </label>
+      <p className="profile-hub__settings-title" style={{ marginTop: '0.9rem' }}>{s.discoverTitle}</p>
+      <p className="profile-hub__settings-hint">{s.discoverHint}</p>
+      <label className="agent-settings__toggle">
+        <input type="checkbox" checked={discoverable} onChange={(e) => setDiscoverable(e.target.checked)} />
+        {s.discoverEnable}
       </label>
       <div className="agent-settings__actions">
         <button type="button" className="s-btn s-btn--primary s-btn--sm" disabled={busy} onClick={() => void save()}>
