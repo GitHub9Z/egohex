@@ -49,6 +49,7 @@ import { DmPanel } from '@/components/messages/DmPanel'
 import { PublicAccountSettings } from '@/components/profile/PublicAccountSettings'
 import { PushNotificationSettings } from '@/components/profile/PushNotificationSettings'
 import { BlockedListSettings } from '@/components/social/BlockedListSettings'
+import { ApiKeySettings } from '@/components/settings/ApiKeySettings'
 import { ProfileExtrasEditor } from '@/components/social/ProfileExtrasEditor'
 import { ProfileExtrasView } from '@/components/social/ProfileExtrasView'
 import { CustomTagInput } from '@/components/social/CustomTagInput'
@@ -529,6 +530,7 @@ export function UserProfileHub({
                         }
                       />
                     ) : null}
+                    {user ? <ApiKeySettings /> : null}
                     {user ? <BlockedListSettings /> : null}
                     <SettingsExtras vibePageEnabled={vibePageEnabled} vibeLinkLabel={m.vibe.openFromSettings} />
                   </div>
