@@ -48,6 +48,7 @@ export function ProfilePage({ userId }: { userId: string }) {
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [listKind, setListKind] = useState<'followers' | 'following' | null>(null)
+  const [valueOpen, setValueOpen] = useState(false)
 
   const loadProfile = useCallback(async () => {
     try {
@@ -247,9 +248,16 @@ export function ProfilePage({ userId }: { userId: string }) {
           {v.friend ? <span className="profile-page__badge profile-page__badge--friend">{s.profile.friend}</span> : null}
           {view.isPublicAccount ? <span className="profile-page__badge">{s.profile.publicAccount}</span> : null}
           {person.value ? (
-            <span className="profile-page__badge">
+            <button
+              type="button"
+              className="profile-page__badge profile-page__badge--value"
+              aria-expanded={valueOpen}
+              title={m.profile.valueBreakdown}
+              onClick={() => setValueOpen((v) => !v)}
+            >
               <ECoinMark variant="inline" /> <ECoinDisplay value={person.value.totalValue} variant="inline" locale={locale} />
-            </span>
+              <span className="profile-page__value-caret" aria-hidden>▾</span>
+            </button>
           ) : null}
         </div>
         {purchase.eligible && !purchase.completed && purchase.quote ? (
@@ -272,24 +280,21 @@ export function ProfilePage({ userId }: { userId: string }) {
           </div>
         ) : null}
 
-        {person.value ? (
-          <details className="profile-page__value-detail">
-            <summary>{m.profile.valueBreakdown}</summary>
-            <ul>
-              <li>
-                <span>{m.profile.network}</span>
-                <strong>{person.value.networkQuality}</strong>
-              </li>
-              <li>
-                <span>{m.profile.tags}</span>
-                <strong>{person.value.tagLevelName}</strong>
-              </li>
-              <li>
-                <span>{m.profile.tagScore}</span>
-                <strong>{person.value.tagScore}</strong>
-              </li>
-            </ul>
-          </details>
+        {valueOpen && person.value ? (
+          <div className="profile-page__value-pop" role="dialog">
+            <div>
+              <span>{m.profile.network}</span>
+              <ECoinDisplay value={Math.round(person.value.networkQuality * 14)} variant="inline" locale={locale} />
+            </div>
+            <div>
+              <span>{m.profile.tags}</span>
+              <ECoinDisplay value={Math.round(person.value.tagScore * 11)} variant="inline" locale={locale} />
+            </div>
+            <div className="profile-page__value-total">
+              <span>{m.profile.value}</span>
+              <ECoinDisplay value={person.value.totalValue} variant="inline" locale={locale} />
+            </div>
+          </div>
         ) : null}
 
         <p className="profile-page__meta">

@@ -1818,32 +1818,49 @@ a.s-list__item:hover {
   color: var(--eh-brand);
 }
 
-.profile-page__value-detail {
-  margin: 0.55rem 0 0.2rem;
-  font-size: var(--eh-text-xs);
-  color: var(--text-secondary);
+.profile-page__badges {
+  position: relative;
 }
 
-.profile-page__value-detail summary {
+.profile-page__badge--value {
+  border: none;
   cursor: pointer;
+  font: inherit;
+}
+
+.profile-page__value-caret {
+  margin-left: 0.15rem;
+  font-size: 0.6em;
   color: var(--text-muted);
 }
 
-.profile-page__value-detail ul {
-  margin: 0.35rem 0 0;
-  padding: 0;
-  list-style: none;
+.profile-page__value-pop {
+  position: absolute;
+  z-index: 5;
+  margin-top: 0.35rem;
+  min-width: 11rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--eh-radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--eh-shadow-sm);
+  font-size: var(--eh-text-xs);
+  color: var(--text-secondary);
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 1rem;
-}
-
-.profile-page__value-detail li {
-  display: inline-flex;
+  flex-direction: column;
   gap: 0.35rem;
 }
 
-.profile-page__value-detail strong {
+.profile-page__value-pop > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.profile-page__value-total {
+  padding-top: 0.3rem;
+  border-top: 1px solid var(--border);
   color: var(--text-primary);
   font-weight: 600;
 }

@@ -931,3 +931,22 @@
   line-height: 1.5;
   color: var(--text-muted);
 }
+
+/* 人脉：搜索固定，列表在剩余高度内滚动 */
+.profile-hub__panel--network {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.profile-hub__network-search {
+  flex-shrink: 0;
+}
+
+.profile-hub__network-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}

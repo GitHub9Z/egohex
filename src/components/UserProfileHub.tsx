@@ -809,7 +809,8 @@ export function UserProfileHub({
                         </button>
                           </EmptyState>
                     ) : (
-                      <IndexBar className="profile-hub__index-bar">
+                      <div className="profile-hub__network-scroll">
+                        <IndexBar className="profile-hub__index-bar">
                         {networkGroups.map((group) => (
                           <IndexBar.Panel key={group.letter} index={group.letter} title={group.letter}>
                             <ul className="profile-hub__network">
@@ -864,7 +865,8 @@ export function UserProfileHub({
                             </ul>
                           </IndexBar.Panel>
                         ))}
-                      </IndexBar>
+                        </IndexBar>
+                      </div>
                     )}
                   </motion.div>
                 ) : null}
