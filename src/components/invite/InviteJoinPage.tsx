@@ -6,13 +6,12 @@ import { Loader2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { fetchInviteMeta } from '@/api/invite'
 import { acceptInvite } from '@/api/network'
-import { fetchPhoneAuthMode, isCodeRequiredError, loginWithPhonePassword } from '@/api/auth'
+import { fetchPhoneAuthMode, loginWithPhonePassword } from '@/api/auth'
 import { fetchUserCardRemote } from '@/api/profileCard'
 import { ApiError } from '@/api/http'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { AppBrand } from '@/components/AppBrand'
-import { SmsCodeField } from '@/components/SmsCodeField'
 import { Skeleton, SkeletonLines } from '@/components/ui/Skeleton'
 import { ProfileAgentGuide } from '@/components/profile/ProfileAgentGuide'
 import { syncTagMeta } from '@/lib/tagMeta'
@@ -50,7 +49,6 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
   const [draft, setDraft] = useState<ProfileGuideDraft>(emptyGuideDraft)
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
-  const [code, setCode] = useState('')
   const [authMode, setAuthMode] = useState<'login' | 'register'>('register')
   const [session, setSession] = useState<PhoneAuthResult | null>(null)
   const [accept, setAccept] = useState<AcceptState>({ kind: 'idle' })
@@ -106,7 +104,7 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
     setError(null)
     setBusy(true)
     try {
-      const result = await loginWithPhonePassword(phone, password, undefined, authMode === 'register' ? code : undefined)
+      const result = await loginWithPhonePassword(phone, password, undefined, undefined)
       login(result)
       setSession(result)
       // 新号，或老号但从没建过名片，才需要走引导
@@ -120,7 +118,6 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
       setBusy(false)
       await runAccept()
     } catch (e) {
-      if (isCodeRequiredError(e)) setAuthMode('register')
       setError(e instanceof Error ? e.message : m.auth.verifyFailed)
       setBusy(false)
     }
@@ -179,7 +176,7 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
   }
 
   const phoneOk = phone.replace(/\D/g, '').length === 11
-  const credsOk = password.trim().length >= 6 && (authMode === 'login' || code.length === 6)
+  const credsOk = password.trim().length >= 6
 
   return (
     <main className="invite-join">
@@ -266,9 +263,6 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
                     autoFocus
                   />
                 </label>
-                {authMode === 'register' ? (
-                  <SmsCodeField phone={phone} value={code} onChange={setCode} fieldClassName="invite-join__field" disabled={busy} />
-                ) : null}
                 {error ? <p className="invite-join__error" role="alert">{error}</p> : null}
                 <div className="invite-join__actions">
                   <button type="submit" className="invite-join__primary" disabled={!credsOk || busy} aria-busy={busy}>

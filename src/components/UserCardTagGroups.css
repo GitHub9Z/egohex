@@ -1,10 +1,14 @@
+.user-card-tags {
+  position: relative;
+}
+
 .user-card-tags__list {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem 0.35rem;
   margin: 0;
-  padding: 0;
+  padding: 1rem 0 0;
   list-style: none;
 }
 
@@ -74,13 +78,14 @@
 }
 
 .user-card-tags__legend {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 0.25rem;
-  margin-bottom: 0.35rem;
-  font-size: var(--eh-text-xs);
-  color: var(--text-muted);
+  gap: 0.2rem;
+  opacity: 0.8;
 }
 
 .user-card-tags__legend-label {
