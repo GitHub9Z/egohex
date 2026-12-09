@@ -215,6 +215,8 @@ export const socialEn: SocialMessages = {
         amount ? `${name} unlocked a connection with you — you earned ${amount} EHC` : `${name} unlocked a connection with you`,
       income: (name: string, amount: string) => `${name} unlocked a connection — you earned ${amount} EHC`,
       invite_joined: (name: string) => `${name} joined from your invite and is now a direct friend`,
+      friend_request: (name: string, extra: string) => (extra ? `${name} wants to connect · ${extra}` : `${name} wants to connect`),
+      friend_accepted: (name: string, extra: string) => (extra ? `${name} ${extra}` : `${name} accepted your friend request`),
       follow: (name: string) => `${name} followed you`,
       endorse: (name: string, tag: string) => `${name} endorsed your “${tag}”`,
       tag_upgraded: (_name: string, tag: string) => `Your “${tag}” verification passed and leveled up`,

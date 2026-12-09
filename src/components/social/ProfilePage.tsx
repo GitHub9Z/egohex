@@ -6,6 +6,7 @@ import { MoreHorizontal, Plus } from 'lucide-react'
 import { fetchFeed, fetchProfile, followUser, removeFriend, setBlocked } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { track } from '@/lib/analytics'
+import { sendFriendRequest } from '@/api/friendRequests'
 import { openDmWith } from '@/lib/dmDeepLink'
 import { ECoinDisplay } from '@/components/ECoinDisplay'
 import { ECoinMark } from '@/components/ECoinMark'
@@ -13,6 +14,7 @@ import { UserCardTagGroups } from '@/components/UserCardTagGroups'
 import { UserRegionDisplay } from '@/components/UserRegionDisplay'
 import { useAuth } from '@/context/AuthContext'
 import { useNetworkPurchase } from '@/hooks/useNetworkPurchase'
+import { useToast } from '@/components/Toast'
 import { useLocale } from '@/context/LocaleContext'
 import { defaultTagGroups, TAG_CATEGORIES } from '@/data/presetTags'
 import { formatDate } from '@/lib/socialFormat'
@@ -34,6 +36,7 @@ type Tab = 'posts' | 'services' | 'verified'
 export function ProfilePage({ userId }: { userId: string }) {
   const { user, loading: authLoading } = useAuth()
   const { locale, m } = useLocale()
+  const { toast } = useToast()
   const s = m.social
 
   const [view, setView] = useState<ProfileView | null>(null)
@@ -49,6 +52,7 @@ export function ProfilePage({ userId }: { userId: string }) {
   const [actionError, setActionError] = useState<string | null>(null)
   const [listKind, setListKind] = useState<'followers' | 'following' | null>(null)
   const [valueOpen, setValueOpen] = useState(false)
+  const [friendState, setFriendState] = useState<'idle' | 'sending' | 'sent'>('idle')
 
   const loadProfile = useCallback(async () => {
     try {
@@ -277,6 +281,49 @@ export function ProfilePage({ userId }: { userId: string }) {
                 : m.personCard.purchasePay(`${purchase.quote.price} EHC`)}
             </button>
             {purchase.error ? <span className="profile-page__unlock-error">{purchase.error}</span> : null}
+          </div>
+        ) : null}
+
+        {v.signedIn && !v.friend && !v.isSelf ? (
+          <div className="profile-page__connect">
+            <button
+              type="button"
+              className="s-btn s-btn--ghost s-btn--sm"
+              disabled={friendState !== 'idle'}
+              onClick={async () => {
+                setFriendState('sending')
+                try {
+                  await sendFriendRequest(userId, 'free')
+                  setFriendState('sent')
+                  toast(m.profile.friendRequested)
+                } catch (e) {
+                  setFriendState('idle')
+                  toast(e instanceof Error ? e.message : s.common.loadFailed)
+                }
+              }}
+            >
+              {friendState === 'sent' ? m.profile.friendRequested : m.profile.friendRequest}
+            </button>
+            <button
+              type="button"
+              className="s-btn s-btn--dark s-btn--sm"
+              disabled={friendState !== 'idle'}
+              title={m.profile.connectPaidHint}
+              onClick={async () => {
+                setFriendState('sending')
+                try {
+                  await sendFriendRequest(userId, 'paid')
+                  setFriendState('sent')
+                  toast(m.profile.friendRequested)
+                } catch (e) {
+                  setFriendState('idle')
+                  toast(e instanceof Error ? e.message : s.common.loadFailed)
+                }
+              }}
+            >
+              {m.profile.paidConnect}
+              {person.value ? ` · ${Math.max(88, Math.round(person.value.totalValue * 0.12))} EHC` : ''}
+            </button>
           </div>
         ) : null}
 

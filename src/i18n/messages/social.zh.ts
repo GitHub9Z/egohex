@@ -218,6 +218,8 @@ export const socialZh = {
         amount ? `${name} 解锁了与你的联系，你获得 ${amount} EHC` : `${name} 解锁了与你的联系`,
       income: (name: string, amount: string) => `${name} 解锁人脉，你获得 ${amount} EHC 分成`,
       invite_joined: (name: string) => `${name} 通过你的邀请加入了，已成为直接好友`,
+      friend_request: (name: string, extra: string) => (extra ? `${name} 想加你为好友 · ${extra}` : `${name} 想加你为好友`),
+      friend_accepted: (name: string, extra: string) => (extra ? `${name} ${extra}` : `${name} 通过了你的好友申请`),
       follow: (name: string) => `${name} 关注了你`,
       endorse: (name: string, tag: string) => `${name} 为你的「${tag}」认证背书`,
       tag_upgraded: (_name: string, tag: string) => `你的「${tag}」认证通过，等级已提升`,

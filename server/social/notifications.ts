@@ -34,6 +34,10 @@ async function actorName(actorId?: string): Promise<string> {
 /** 推送只发需要及时处理的事件；点赞、关注只进站内通知，避免打扰 */
 function pushCopy(type: NotificationType, name: string, n: Omit<NotificationDoc, 'id' | 'createdAt'>) {
   switch (type) {
+    case 'friend_request':
+      return { title: name, body: n.text || '想加你为好友' }
+    case 'friend_accepted':
+      return { title: name, body: n.text || '通过了你的好友申请' }
     case 'unlock':
       return { title: '有人解锁了与你的联系', body: `${name} 已成为你的直接好友，可以私信了` }
     case 'income':

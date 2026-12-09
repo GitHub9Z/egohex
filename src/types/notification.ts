@@ -9,6 +9,8 @@ export type NotificationType =
   | 'post_comment'
   | 'dm_request'
   | 'dm_request_accepted'
+  | 'friend_request'
+  | 'friend_accepted'
 
 export type ClientNotification = {
   id: string

@@ -142,6 +142,11 @@ export function MeAppHome({
 
       <section className="me-app-home__group">
         <MeRow
+          href="/requests"
+          icon={<UserPlus size={22} strokeWidth={1.5} />}
+          label={m.profile.friendRequestsTitle}
+        />
+        <MeRow
           href="/notifications"
           icon={<Bell size={22} strokeWidth={1.5} />}
           label={m.social.nav.notifications}
