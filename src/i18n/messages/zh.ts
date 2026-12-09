@@ -182,7 +182,7 @@ export const zhMessages = {
     settingsLanguageTitle: '界面语言',
     formLocation: '所在地',
     formMore: '展示设置',
-    tagVerifyHint: '新增标签后会立即跳转发一篇认证博客，认证后才生效。',
+    tagVerifyHint: '新增标签后会立即跳转发一篇认证博客，认证后才生效。等级从低到高：黄 → 绿 → 蓝 → 红 → 黑。',
     settingsLanguageHint: '切换后立即生效，默认中文。',
     discoverTitle: '搜索可见性',
     discoverHint: '开启后，其他用户可以通过自然语言搜索找到你；关闭后只对你的直接人脉可见。',

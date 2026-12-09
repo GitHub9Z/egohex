@@ -8,7 +8,7 @@
   align-items: center;
   gap: 0.4rem 0.35rem;
   margin: 0;
-  padding: 1rem 0 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -75,21 +75,6 @@
 }
 .user-card-tags__proof {
   text-decoration: none;
-}
-
-.user-card-tags__legend {
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 0.2rem;
-  opacity: 0.8;
-}
-
-.user-card-tags__legend-label {
-  margin-right: 0.1rem;
 }
 
 .user-card-tags__legend-item {

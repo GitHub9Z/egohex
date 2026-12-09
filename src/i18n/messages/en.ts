@@ -182,7 +182,7 @@ export const enMessages = {
     settingsLanguageTitle: 'Display language',
     formLocation: 'Location',
     formMore: 'Display',
-    tagVerifyHint: 'New tags open a verification post immediately; they take effect after publishing.',
+    tagVerifyHint: 'New tags open a verification post immediately and take effect after publishing. Levels low → high: yellow → green → blue → red → black.',
     settingsLanguageHint: 'Applies across the app. Default is Chinese.',
     discoverTitle: 'Search visibility',
     discoverHint: 'When on, anyone can find you via natural-language search. When off, only direct connections can.',
