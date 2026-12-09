@@ -10,6 +10,7 @@ const ROLE_HINTS: { pattern: RegExp; boost: number; label: string }[] = [
   { pattern: /增长|运营|市场|出海|海外|go.?global/i, boost: 3, label: '增长与出海' },
   { pattern: /创始|创业|ceo|cto|联创/i, boost: 2, label: '创业/负责人' },
   { pattern: /投资|fa|战略/i, boost: 2, label: '投资战略' },
+  { pattern: /银行|金融|对公|信贷|授信|保险|证券|基金/i, boost: 3, label: '金融/银行业' },
 ]
 
 function hashQuery(s: string) {
@@ -44,13 +45,17 @@ function scorePerson(
   intentTags: string[],
   labels: string[],
   degree: number,
-) {
+): { score: number; hits: number } {
   const hay = `${person.name} ${person.role} ${person.bio} ${(person.highlights ?? []).join(' ')}`.toLowerCase()
   let score = 38
+  let hits = 0
 
   for (const t of intentTags) {
-    if (hay.includes(t.toLowerCase())) score += 6
-    if (person.role.includes(t) || person.bio.includes(t)) {
+    const needle = t.toLowerCase()
+    if (hay.includes(needle)) {
+      score += 10
+      hits += 1
+      if (person.role.toLowerCase().includes(needle) || person.bio.toLowerCase().includes(needle)) score += 4
       if (!labels.includes(t)) labels.push(t)
     }
   }
@@ -63,7 +68,7 @@ function scorePerson(
   }
 
   score += Math.max(0, 4 - degree)
-  return Math.min(97, score)
+  return { score: Math.min(97, score), hits }
 }
 
 function reachOf(person: Person): { degree: 1 | 2 | 3; pathNames: string[]; isPublic: boolean } {
@@ -118,6 +123,7 @@ export function rankPeopleInPool(
           ...p,
           source: 'local' as const,
           matchScore: 0,
+          _hits: 0,
           degree: reach.degree,
           pathNames: reach.pathNames,
           visibility: p.visibility,
@@ -126,8 +132,9 @@ export function rankPeopleInPool(
       }
       const raw = scorePerson(p, trimmed, intentHay, labels, reach.degree)
       const jitter = (hashQuery(p.id + trimmed) % 9) - 4
-      const matchScore = Math.max(0, Math.min(97, raw + jitter))
+      const matchScore = Math.max(0, Math.min(97, raw.score + jitter))
       return {
+        _hits: raw.hits,
         ...p,
         source: 'local' as const,
         matchScore,
@@ -143,17 +150,18 @@ export function rankPeopleInPool(
   const inReach = (p: Person) =>
     p.visibility === 'public' || (p.degree ?? 3) <= intent.maxDegree
 
-  let matches = scored.filter((p) => (p.matchScore ?? 0) >= 58 && inReach(p))
+  let matches = scored.filter((p) => (p.matchScore ?? 0) >= 58 && inReach(p) && p._hits > 0)
   if (matches.length === 0) {
+    // 没有真实相关的人时不再用无关账户凑数，避免「搜农行出来一堆买手/程序员」
     matches = scored
-      .filter(inReach)
+      .filter((p) => inReach(p) && p._hits > 0)
       .slice(0, 5)
       .map((p, i) => ({
         ...p,
-        matchScore: Math.max(40, 72 - i * 4),
+        matchScore: Math.max(40, 70 - i * 4),
         matchReason: buildReason(
           intent.tags.slice(0, 1),
-          72 - i * 4,
+          70 - i * 4,
           p.degree ?? 2,
           p.visibility === 'public',
         ),
@@ -164,7 +172,7 @@ export function rankPeopleInPool(
 
   const matchedIds = matches.map((p) => p.id)
   const rest = scored.filter((p) => !matchedIds.includes(p.id))
-  const people = [...matches, ...rest].map(withPersonValue)
+  const people = [...matches, ...rest].map(({ _hits: _hits, ...p }) => withPersonValue(p))
 
   const attachNote =
     attachmentNames.length > 0
@@ -196,7 +204,7 @@ export function attachScores(people: Person[], query: string): Person[] {
     const reach = reachOf(p)
     const matchScore = Math.max(
       55,
-      Math.min(92, scorePerson(p, query, intentHay, labels, reach.degree) - i),
+      Math.min(92, scorePerson(p, query, intentHay, labels, reach.degree).score - i),
     )
     return withPersonValue({
       ...p,
