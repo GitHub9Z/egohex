@@ -1535,6 +1535,22 @@ a.s-list__item:hover {
     border-radius: 0;
   }
 
+  .page-shell--bleed .s-tabs,
+  .page-shell--bleed .s-chips {
+    padding-left: var(--eh-pad-inline-start);
+    padding-right: var(--eh-pad-inline-end);
+  }
+
+  .page-shell--bleed .s-tabs {
+    margin-top: 0;
+  }
+
+  .page-shell--bleed .post-card {
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+
   .extras-view__row {
     grid-template-columns: 1fr;
     gap: 0.15rem;

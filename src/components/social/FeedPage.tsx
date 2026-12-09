@@ -98,6 +98,7 @@ export function FeedPage() {
 
   return (
     <PageShell
+      bleed
       active="feed"
       actions={composeAction}
       overlay={
