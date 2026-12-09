@@ -9,7 +9,9 @@ export async function GET(req: Request) {
   const code = url.searchParams.get('code') ?? ''
   const state = url.searchParams.get('state') ?? ''
   const userId = verifyState(state)
-  const back = (status: string) => NextResponse.redirect(new URL(`/me?tab=settings&feishu=${status}`, req.url))
+  const base = process.env.FEISHU_REDIRECT_URI || req.url
+  const back = (status: string) =>
+    NextResponse.redirect(new URL(`/me?tab=settings&feishu=${status}`, base))
   if (!userId || !code) return back('error')
   try {
     const tokens = await exchangeCode(code)

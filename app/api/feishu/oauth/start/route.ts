@@ -10,6 +10,9 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: '飞书应用未配置（FEISHU_APP_ID / SECRET / REDIRECT_URI）' }, { status: 503 })
   }
   const user = await optionalUser(req).catch(() => null)
-  if (!user) return NextResponse.redirect(new URL('/?auth=1', req.url))
+  if (!user) {
+    const base = process.env.FEISHU_REDIRECT_URI || req.url
+    return NextResponse.redirect(new URL('/?auth=1', base))
+  }
   return NextResponse.redirect(authorizeUrl(user.id))
 }
