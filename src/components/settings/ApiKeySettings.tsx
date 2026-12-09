@@ -107,7 +107,14 @@ export function ApiKeySettings() {
 
       <details className="api-key-settings__docs">
         <summary>怎么让豆包定时发博客</summary>
-        <p>在豆包定时任务的 HTTP 请求里调用：</p>
+        <p>先上传图片（可选），再把返回的 url 放进 images：</p>
+        <pre>{`POST https://www.egohex.com/api/uploads
+Authorization: Bearer ehk_你的Key
+Content-Type: multipart/form-data
+
+file=<图片文件>
+kind=post`}</pre>
+        <p>发布博客：</p>
         <pre>{`POST https://www.egohex.com/api/ai/v1/posts
 Authorization: Bearer ehk_你的Key
 Content-Type: application/json

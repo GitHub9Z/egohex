@@ -149,9 +149,15 @@ export async function createPost(
   const format = input.format === 'markdown' || input.format === 'html' ? input.format : 'text'
   const title = String(input.title ?? '').trim().slice(0, 80)
   const rawImages = [...new Set((input.images ?? []).map(String))].slice(0, 9)
-  const images = opts.allowExternalImages
-    ? rawImages.filter((u) => /^https:\/\/[^\s]+$/i.test(u) && !u.includes('@'))
-    : await filterOwnedUploadUrls(authorId, rawImages, ['post'])
+  let images: string[]
+  if (opts.allowExternalImages) {
+    const localUrls = rawImages.filter((u) => u.startsWith('/api/uploads/'))
+    const externalUrls = rawImages.filter((u) => /^https:\/\/[^\s]+$/i.test(u) && !u.includes('@'))
+    const owned = await filterOwnedUploadUrls(authorId, localUrls, ['post'])
+    images = [...owned, ...externalUrls].slice(0, 9)
+  } else {
+    images = await filterOwnedUploadUrls(authorId, rawImages, ['post'])
+  }
   const visibility = input.visibility === 'friends' ? 'friends' : 'public'
   const now = new Date().toISOString()
 
