@@ -4,7 +4,7 @@ import type { UserProfile } from '@/types/auth'
 import { EMPTY_PROFILE_EXTRAS, type ProfileExtras } from '@/types/profileExtras'
 import { pickProfileExtras, sanitizeProfileExtras } from '@/lib/profileExtras'
 import { shareOrigin } from '@/lib/personShare'
-import { computePersonValue } from '@/lib/personValue'
+import { computeAccountHolderValue, computePersonValue } from '@/lib/personValue'
 import {
   defaultTagGroups,
   flattenTagGroups,
@@ -222,8 +222,7 @@ export function buildUserCardView(
   locale: Locale = 'en',
 ): UserCardView {
   const base = card ?? loadUserCard(user, locale)
-  const person = userCardToPerson(base)
-  const value = computePersonValue(withPersonValueFields(person), base.tagMeta)
+  const value = computeAccountHolderValue(user.id, user.createdAt, base.tagMeta)
   const shareSlug = user.id
 
   return {
@@ -233,10 +232,6 @@ export function buildUserCardView(
     value,
     shareSlug,
   }
-}
-
-function withPersonValueFields(person: Person): Person {
-  return { ...person, matchScore: 72 }
 }
 
 function formatShareTags(groups: UserTagGroups, locale: Locale): string {

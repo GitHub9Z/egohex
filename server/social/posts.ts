@@ -32,6 +32,7 @@ import { attachLinkImages } from '@server/news/linkImage'
 type LikeDoc = { postId: string; userId: string; createdAt: string }
 type EndorseDoc = { postId: string; userId: string; createdAt: string }
 type PostViewDoc = { postId: string; userId: string | null; viewerKey: string; createdAt: string }
+type CommentLikeDoc = { commentId: string; userId: string; createdAt: string }
 type CommentDoc = {
   id: string
   postId: string
@@ -40,6 +41,7 @@ type CommentDoc = {
   body: string
   createdAt: string
   deletedAt?: string
+  likeCount?: number
 }
 
 async function collections() {
@@ -551,6 +553,17 @@ async function hydrateComments(
   const authors = await authorMap([
     ...new Set([...rows, ...extraParents].map((r) => r.authorId)),
   ])
+  const db = await getDb()
+  const ids = rows.map((r) => r.id)
+  const likeRows = ids.length
+    ? await db.collection<CommentLikeDoc>('comment_likes').find({ commentId: { $in: ids } }).toArray()
+    : []
+  const likeCount = new Map<string, number>()
+  const likedSet = new Set<string>()
+  for (const l of likeRows) {
+    likeCount.set(l.commentId, (likeCount.get(l.commentId) ?? 0) + 1)
+    if (viewerId && l.userId === viewerId) likedSet.add(l.commentId)
+  }
   return rows
     .map((r) => {
       const author = authors.get(r.authorId)
@@ -565,6 +578,8 @@ async function hydrateComments(
         body: r.body,
         createdAt: r.createdAt,
         canDelete: Boolean(viewerId && (viewerId === r.authorId || viewerId === postAuthorId)),
+        likeCount: likeCount.get(r.id) ?? 0,
+        liked: likedSet.has(r.id),
       }
     })
     .filter((c): c is ClientComment => c !== null)
@@ -580,6 +595,33 @@ export async function listComments(postId: string, viewerId: string | null): Pro
     .limit(200)
     .toArray()
   return hydrateComments(rows, viewerId, doc.authorId)
+}
+
+export async function toggleCommentLike(
+  postId: string,
+  commentId: string,
+  userId: string,
+): Promise<{ liked: boolean; likeCount: number }> {
+  await loadVisiblePost(postId, userId)
+  const { comments } = await collections()
+  const row = await comments.findOne({ id: commentId, postId, deletedAt: { $exists: false } })
+  if (!row) fail(404, '评论不存在')
+  const db = await getDb()
+  const col = db.collection<CommentLikeDoc>('comment_likes')
+  let liked = false
+  try {
+    await col.insertOne({ commentId, userId, createdAt: new Date().toISOString() })
+    liked = true
+  } catch (e) {
+    if (!isDup(e)) throw e
+    await col.deleteOne({ commentId, userId })
+  }
+  await comments.updateOne(
+    { id: commentId },
+    { $inc: { likeCount: liked ? 1 : -1 } },
+  )
+  const fresh = await comments.findOne({ id: commentId })
+  return { liked, likeCount: Math.max(0, fresh?.likeCount ?? 0) }
 }
 
 export async function deleteComment(postId: string, commentId: string, userId: string): Promise<void> {

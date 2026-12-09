@@ -4,7 +4,7 @@ import { resolvePersonById } from '@server/network/people'
 import { getUserCard } from '@server/profile/cardRepository'
 import { toClientPerson } from '@server/sanitize/clientFacing'
 import { pickProfileExtras } from '@/lib/profileExtras'
-import { withPersonValue } from '@/lib/personValue'
+import { computeAccountHolderValue, withPersonValue } from '@/lib/personValue'
 import type { ProfileView } from '@/types/profileView'
 import { blockState } from './blocks'
 import { followStats, isFollowing } from './follows'
@@ -34,7 +34,10 @@ export async function getProfileView(targetId: string, viewerId: string | null):
   ])
 
   return {
-    person: toClientPerson(withPersonValue({ ...person, canDm: friend })),
+    person: toClientPerson({
+      ...withPersonValue({ ...person, canDm: friend }),
+      value: computeAccountHolderValue(targetId, user.createdAt, card.tagMeta),
+    }),
     extras: pickProfileExtras(card),
     isPublicAccount: Boolean(card.isPublicAccount),
     joinedAt: user.createdAt,

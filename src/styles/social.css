@@ -474,9 +474,10 @@
 }
 
 .post-card__body {
-  margin: 0.45rem 0 0;
+  margin: 0.65rem 0 0;
   font-size: var(--eh-text-base);
-  line-height: 1.65;
+  line-height: 1.85;
+  letter-spacing: 0.01em;
   color: var(--text-primary);
   white-space: pre-wrap;
   word-break: break-word;
@@ -1783,4 +1784,66 @@ a.s-list__item:hover {
 .readers__time {
   font-size: var(--eh-text-xs);
   color: var(--text-muted);
+}
+
+.post-card__title {
+  line-height: 1.35;
+  margin: 0.35rem 0 0.15rem;
+}
+
+.comment {
+  padding: 0.55rem 0;
+}
+
+.comment__body {
+  line-height: 1.7;
+}
+
+.comment__ops {
+  gap: 0.85rem;
+}
+
+.comment__like {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  border: none;
+  background: transparent;
+  font-size: var(--eh-text-xs);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.comment__like.is-on {
+  color: var(--eh-brand);
+}
+
+.profile-page__value-detail {
+  margin: 0.55rem 0 0.2rem;
+  font-size: var(--eh-text-xs);
+  color: var(--text-secondary);
+}
+
+.profile-page__value-detail summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.profile-page__value-detail ul {
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+}
+
+.profile-page__value-detail li {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.profile-page__value-detail strong {
+  color: var(--text-primary);
+  font-weight: 600;
 }

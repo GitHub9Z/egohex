@@ -174,6 +174,7 @@ export const zhMessages = {
     finishSetup: '完成并进入',
     setupIncomplete: '请填写称呼与角色、至少 1 个标签，以及所在地（城市即可）。',
     degree: (n: number) => (n === 1 ? '直接好友' : `${n} 度`),
+    valueBreakdown: '价值构成',
     value: '',
     loadingCard: '正在加载你的名片…',
     settingsLanguageTitle: '界面语言',

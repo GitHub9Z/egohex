@@ -3,8 +3,8 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
-import { addComment, deleteComment, fetchComments, fetchPost, fetchPostReaders, type PostReader } from '@/api/social'
-import { ArrowUp } from 'lucide-react'
+import { addComment, deleteComment, fetchComments, fetchPost, fetchPostReaders, setCommentLiked, type PostReader } from '@/api/social'
+import { ArrowUp, Heart } from 'lucide-react'
 import { AvatarImage } from '@/components/AvatarImage'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { PostDetailSkeleton } from '@/components/skeletons/PageSkeletons'
 import { PageShell } from './PageShell'
 import { PostCard } from './PostCard'
+import { useToast } from '@/components/Toast'
 
 export function PostPage({ postId }: { postId: string }) {
   const { user, loading: authLoading } = useAuth()
@@ -30,6 +31,7 @@ export function PostPage({ postId }: { postId: string }) {
   const [sending, setSending] = useState(false)
   const [commentError, setCommentError] = useState<string | null>(null)
   const [readers, setReaders] = useState<PostReader[]>([])
+  const { toast } = useToast()
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -87,6 +89,21 @@ export function PostPage({ postId }: { postId: string }) {
     }
   }
 
+  const likeComment = async (c: ClientComment) => {
+    if (!user) {
+      window.location.assign('/?auth=1')
+      return
+    }
+    try {
+      const res = await setCommentLiked(postId, c.id)
+      setComments((list) =>
+        list.map((x) => (x.id === c.id ? { ...x, liked: res.liked, likeCount: res.likeCount } : x)),
+      )
+    } catch (e) {
+      toast(e instanceof Error ? e.message : s.common.loadFailed)
+    }
+  }
+
   const remove = async (c: ClientComment) => {
     try {
       await deleteComment(postId, c.id)
@@ -131,7 +148,9 @@ export function PostPage({ postId }: { postId: string }) {
               {s.post.comments} {post.commentCount ? `· ${post.commentCount}` : ''}
             </h3>
             {comments.length === 0 ? <EmptyState compact description={s.post.noComments} /> : null}
-            {comments.map((c) => (
+            {[...comments]
+            .sort((a, b) => b.likeCount - a.likeCount || a.createdAt.localeCompare(b.createdAt))
+            .map((c) => (
               <div key={c.id} className="comment">
                 <Link href={`/u/${c.author.id}`}>
                   <AvatarImage src={c.author.image} alt="" className="comment__avatar" />
@@ -148,6 +167,15 @@ export function PostPage({ postId }: { postId: string }) {
                     {c.body}
                   </p>
                   <div className="comment__ops">
+                    <button
+                      type="button"
+                      className={`comment__like${c.liked ? ' is-on' : ''}`}
+                      aria-pressed={c.liked}
+                      onClick={() => void likeComment(c)}
+                    >
+                      <Heart size={13} fill={c.liked ? 'currentColor' : 'none'} aria-hidden />
+                      {c.likeCount || ''}
+                    </button>
                     {user ? (
                       <button type="button" onClick={() => setReplyTo(c)}>
                         {s.post.reply}

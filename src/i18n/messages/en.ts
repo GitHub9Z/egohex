@@ -174,6 +174,7 @@ export const enMessages = {
     finishSetup: 'Finish setup',
     setupIncomplete: 'Add your name and role, at least one tag, and where you’re based (city is enough).',
     degree: (n: number) => `${n}°`,
+    valueBreakdown: 'Value breakdown',
     value: 'Value',
     loadingCard: 'Loading your card…',
     settingsLanguageTitle: 'Display language',

@@ -84,6 +84,8 @@ export type ClientComment = {
   body: string
   createdAt: string
   canDelete: boolean
+  likeCount: number
+  liked: boolean
 }
 
 export type CreatePostInput = {

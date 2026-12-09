@@ -107,3 +107,9 @@ export type PostReader = { id: string; name: string; image: string; role: string
 
 export const fetchPostReaders = (id: string) =>
   api<{ readers: PostReader[] }>(`/api/posts/${encodeURIComponent(id)}/readers`).then((d) => d.readers)
+
+export const setCommentLiked = (postId: string, commentId: string) =>
+  api<{ liked: boolean; likeCount: number }>(
+    `/api/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}/like`,
+    { method: 'POST' },
+  )

@@ -272,6 +272,26 @@ export function ProfilePage({ userId }: { userId: string }) {
           </div>
         ) : null}
 
+        {person.value ? (
+          <details className="profile-page__value-detail">
+            <summary>{m.profile.valueBreakdown}</summary>
+            <ul>
+              <li>
+                <span>{m.profile.network}</span>
+                <strong>{person.value.networkQuality}</strong>
+              </li>
+              <li>
+                <span>{m.profile.tags}</span>
+                <strong>{person.value.tagLevelName}</strong>
+              </li>
+              <li>
+                <span>{m.profile.tagScore}</span>
+                <strong>{person.value.tagScore}</strong>
+              </li>
+            </ul>
+          </details>
+        ) : null}
+
         <p className="profile-page__meta">
           <UserRegionDisplay
             country={region.country}
