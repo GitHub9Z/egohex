@@ -1,0 +1,21 @@
+server/findPeople.ts
+  s_d8fcfc25bc7776::t_2940ce177cf502 175-181
+server/network/publicDirectory.ts
+  s_d8fcfc25bc7776::t_2940ce177cf502 13,45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "fb6a0093f4b86d22f0d2f74c3fa952d611532865",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
