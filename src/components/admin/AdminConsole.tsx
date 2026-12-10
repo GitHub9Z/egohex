@@ -1,8 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { BackButton } from '@/components/BackButton'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Activity, BarChart3, Database, LogOut, RefreshCw, Search, Users, X } from 'lucide-react'
 
 const STORAGE_KEY = 'egohex.admin.opsToken'
 
@@ -63,15 +62,7 @@ type UserDetail = UserSummary & {
   connectionsList: { id: string; name: string; role: string; since: string }[]
   followersList: { id: string; name: string; since: string }[]
   followingList: { id: string; name: string; since: string }[]
-  postsList: {
-    id: string
-    type: string
-    title: string
-    excerpt: string
-    createdAt: string
-    likeCount: number
-    commentCount: number
-  }[]
+  postsList: { id: string; type: string; title: string; excerpt: string; createdAt: string; likeCount: number; commentCount: number }[]
   ledger: { id: string; kind: string; role: string; amount: number; createdAt: string; counterpart: { id: string; name: string } | null }[]
   automations: { id: string; prompt: string; frequency: string; enabled: boolean; lastRunAt?: string; lastError?: string }[]
   events: EventRow[]
@@ -79,11 +70,16 @@ type UserDetail = UserSummary & {
 
 type Tab = 'overview' | 'users' | 'events'
 
-const fmt = (iso: string | null | undefined, withTime = true) =>
-  iso ? new Date(iso).toLocaleString('zh-CN', withTime ? undefined : { dateStyle: 'short' }) : '—'
+const fmt = (iso: string | null | undefined) =>
+  iso ? new Date(iso).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'
+
+const nav: { id: Tab; label: string; icon: typeof BarChart3 }[] = [
+  { id: 'overview', label: '数据概览', icon: BarChart3 },
+  { id: 'users', label: '用户管理', icon: Users },
+  { id: 'events', label: '事件流', icon: Activity },
+]
 
 export function AdminConsole() {
-  const router = useRouter()
   const [token, setToken] = useState('')
   const [draft, setDraft] = useState('')
   const [tab, setTab] = useState<Tab>('overview')
@@ -98,565 +94,309 @@ export function AdminConsole() {
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    const saved = typeof window !== 'undefined' ? sessionStorage.getItem(STORAGE_KEY) : null
+    const saved = sessionStorage.getItem(STORAGE_KEY)
     if (saved) setToken(saved)
   }, [])
 
-  const request = useCallback(
-    async <T,>(path: string, bearer: string): Promise<T> => {
-      const res = await fetch(path, { headers: { Authorization: `Bearer ${bearer}` } })
-      const body = (await res.json().catch(() => ({}))) as T & { error?: string }
-      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`)
-      return body
-    },
-    [],
-  )
+  const request = useCallback(async <T,>(path: string, bearer: string): Promise<T> => {
+    const res = await fetch(path, { headers: { Authorization: `Bearer ${bearer}` } })
+    const body = (await res.json().catch(() => ({}))) as T & { error?: string }
+    if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`)
+    return body
+  }, [])
 
-  const loadOverview = useCallback(
-    async (bearer: string) => {
-      setLoading(true)
-      setError(null)
-      try {
-        setOverview(await request<Overview>('/api/admin/overview', bearer))
-      } catch (e) {
-        setOverview(null)
-        setError(e instanceof Error ? e.message : '加载失败')
-      } finally {
-        setLoading(false)
-      }
-    },
-    [request],
-  )
+  const loadOverview = useCallback(async (bearer: string) => {
+    setLoading(true); setError(null)
+    try { setOverview(await request<Overview>('/api/admin/overview', bearer)) }
+    catch (e) { setOverview(null); setError(e instanceof Error ? e.message : '加载失败') }
+    finally { setLoading(false) }
+  }, [request])
 
-  const loadUsers = useCallback(
-    async (bearer: string, q = '') => {
-      setLoading(true)
-      setError(null)
-      try {
-        const data = await request<{ users: UserSummary[] }>(
-          `/api/admin/users?q=${encodeURIComponent(q)}&limit=50`,
-          bearer,
-        )
-        setUsers(data.users)
-      } catch (e) {
-        setError(e instanceof Error ? e.message : '加载失败')
-      } finally {
-        setLoading(false)
-      }
-    },
-    [request],
-  )
+  const loadUsers = useCallback(async (bearer: string, q = '') => {
+    setLoading(true); setError(null)
+    try {
+      const data = await request<{ users: UserSummary[] }>(`/api/admin/users?q=${encodeURIComponent(q)}&limit=50`, bearer)
+      setUsers(data.users)
+    } catch (e) { setError(e instanceof Error ? e.message : '加载失败') }
+    finally { setLoading(false) }
+  }, [request])
 
-  const loadDetail = useCallback(
-    async (bearer: string, id: string) => {
-      setError(null)
-      try {
-        const data = await request<{ user: UserDetail }>(`/api/admin/users/${encodeURIComponent(id)}`, bearer)
-        setDetail(data.user)
-      } catch (e) {
-        setDetail(null)
-        setError(e instanceof Error ? e.message : '加载失败')
-      }
-    },
-    [request],
-  )
-
-  const loadEvents = useCallback(
-    async (bearer: string, userId = '', type = '') => {
-      setLoading(true)
-      setError(null)
-      try {
-        const params = new URLSearchParams({ limit: '150' })
-        if (userId.trim()) params.set('userId', userId.trim())
-        if (type.trim()) params.set('type', type.trim())
-        const data = await request<{ events: EventRow[] }>(`/api/admin/events?${params}`, bearer)
-        setEvents(data.events)
-      } catch (e) {
-        setError(e instanceof Error ? e.message : '加载失败')
-      } finally {
-        setLoading(false)
-      }
-    },
-    [request],
-  )
+  const loadEvents = useCallback(async (bearer: string, userId = '', type = '') => {
+    setLoading(true); setError(null)
+    try {
+      const params = new URLSearchParams({ limit: '150' })
+      if (userId.trim()) params.set('userId', userId.trim())
+      if (type.trim()) params.set('type', type.trim())
+      const data = await request<{ events: EventRow[] }>(`/api/admin/events?${params}`, bearer)
+      setEvents(data.events)
+    } catch (e) { setError(e instanceof Error ? e.message : '加载失败') }
+    finally { setLoading(false) }
+  }, [request])
 
   useEffect(() => {
     if (!token) return
-    void loadOverview(token)
-    void loadUsers(token)
-    void loadEvents(token)
+    void loadOverview(token); void loadUsers(token); void loadEvents(token)
   }, [token, loadOverview, loadUsers, loadEvents])
 
-  const openUser = (id: string) => {
-    setTab('users')
-    void loadDetail(token, id)
+  const openUser = async (id: string) => {
+    try {
+      const data = await request<{ user: UserDetail }>(`/api/admin/users/${encodeURIComponent(id)}`, token)
+      setDetail(data.user)
+    } catch (e) { setError(e instanceof Error ? e.message : '加载失败') }
   }
 
-  const handleUnlock = (e: React.FormEvent) => {
-    e.preventDefault()
-    const t = draft.trim()
-    if (!t) return
-    sessionStorage.setItem(STORAGE_KEY, t)
-    setToken(t)
-  }
-
-  const handleLogout = () => {
-    sessionStorage.removeItem(STORAGE_KEY)
-    setToken('')
-    setOverview(null)
-    setUsers(null)
-    setEvents(null)
-    setDetail(null)
-    setDraft('')
-  }
+  const kpis = useMemo(() => [
+    { label: '今日注册', value: overview?.today?.registrations ?? 0 },
+    { label: '今日活跃', value: overview?.today?.activeUsers ?? 0 },
+    { label: '今日发帖', value: overview?.today?.posts ?? 0 },
+    { label: '今日私信', value: overview?.today?.dmMessages ?? 0 },
+  ], [overview])
 
   if (!token) {
     return (
-      <main className="admin">
-        <div className="admin__shell admin__shell--narrow">
-          <p className="admin__eyebrow">EgoHex Ops</p>
-          <h1 className="admin__title">运维后台</h1>
-          <p className="admin__lead">输入固定后台口令（默认 admin），仅用于站内运营查看。</p>
-          <form className="admin__form" onSubmit={handleUnlock}>
-            <label className="admin__label">
-              运维令牌
-              <input
-                type="password"
-                className="admin__input"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                autoComplete="off"
-                placeholder="Bearer 密钥"
-              />
-            </label>
-            <button type="submit" className="admin__primary">
-              进入
-            </button>
+      <main className="console console--login">
+        <div className="console-login">
+          <div className="console-login__brand"><Database size={22} /> EgoHex Console</div>
+          <h1>数据后台</h1>
+          <p>输入运维令牌进入，仅限站内运营使用。</p>
+          <form onSubmit={(e) => {
+            e.preventDefault()
+            const t = draft.trim()
+            if (!t) return
+            sessionStorage.setItem(STORAGE_KEY, t)
+            setToken(t)
+          }}>
+            <input type="password" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="运维令牌" autoFocus />
+            <button type="submit">进入后台</button>
           </form>
-          <BackButton onClick={() => router.push('/')} label="返回首页" className="admin__back" />
         </div>
       </main>
     )
   }
 
   return (
-    <main className="admin">
-      <div className="admin__shell">
-        <header className="admin__head">
+    <main className="console">
+      <aside className="console-side">
+        <div className="console-side__brand"><Database size={20} /><span>EgoHex</span></div>
+        <p className="console-side__eyebrow">CONSOLE</p>
+        <nav>
+          {nav.map((n) => {
+            const Icon = n.icon
+            return (
+              <button key={n.id} type="button" className={tab === n.id ? 'is-active' : ''} onClick={() => setTab(n.id)}>
+                <Icon size={17} /> {n.label}
+              </button>
+            )
+          })}
+        </nav>
+        <div className="console-side__foot">
+          <span className={`console-dot${overview ? ' is-online' : ''}`} />
+          {overview ? `Mongo ${overview.mongo}` : '未连接'}
+          <button type="button" onClick={() => { sessionStorage.removeItem(STORAGE_KEY); setToken('') }}>
+            <LogOut size={15} /> 退出
+          </button>
+        </div>
+      </aside>
+
+      <section className="console-main">
+        <header className="console-top">
           <div>
-            <p className="admin__eyebrow">EgoHex Ops</p>
-            <h1 className="admin__title">运维后台</h1>
-            {overview ? (
-              <p className="admin__meta">
-                Mongo <strong>{overview.mongo}</strong> · 更新于 {fmt(overview.generatedAt)}
-              </p>
-            ) : null}
+            <h1>{nav.find((n) => n.id === tab)?.label}</h1>
+            <p>{overview ? `数据更新于 ${fmt(overview.generatedAt)}` : '正在加载'}</p>
           </div>
-          <div className="admin__head-actions">
-            <button
-              type="button"
-              className="admin__ghost"
-              disabled={loading}
-              onClick={() => {
-                void loadOverview(token)
-                if (tab === 'users') void loadUsers(token, userQuery)
-                if (tab === 'events') void loadEvents(token, eventUser, eventType)
-              }}
-            >
-              {loading ? '刷新中…' : '刷新'}
-            </button>
-            <button type="button" className="admin__ghost" onClick={handleLogout}>
-              退出
-            </button>
-          </div>
+          <button type="button" className="console-btn" disabled={loading} onClick={() => {
+            void loadOverview(token)
+            if (tab === 'users') void loadUsers(token, userQuery)
+            if (tab === 'events') void loadEvents(token, eventUser, eventType)
+          }}>
+            <RefreshCw size={15} /> {loading ? '刷新中' : '刷新'}
+          </button>
         </header>
 
-        <nav className="admin__tabs" aria-label="后台栏目">
-          {(
-            [
-              ['overview', '概览'],
-              ['users', '用户'],
-              ['events', '事件流'],
-            ] as [Tab, string][]
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              className={`admin__tab${tab === key ? ' is-active' : ''}`}
-              onClick={() => setTab(key)}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
-
-        {error ? (
-          <p className="admin__error" role="alert">
-            {error}
-          </p>
-        ) : null}
+        {error ? <div className="console-error">{error}</div> : null}
 
         {tab === 'overview' ? (
-          overview ? (
-            <>
-              <section className="admin__grid" aria-label="今日数据">
-                {[
-                  ['今日注册', overview.today?.registrations ?? 0],
-                  ['今日活跃', overview.today?.activeUsers ?? 0],
-                  ['今日发帖', overview.today?.posts ?? 0],
-                  ['今日私信', overview.today?.dmMessages ?? 0],
-                  ['今日事件', overview.today?.events ?? 0],
-                ].map(([label, value]) => (
-                  <div key={label as string} className="admin__stat">
-                    <p className="admin__stat-label">{label}</p>
-                    <p className="admin__stat-value">{value as number}</p>
+          <div className="console-stack">
+            <div className="kpi-grid">
+              {kpis.map((k) => (
+                <div key={k.label} className="kpi">
+                  <p>{k.label}</p>
+                  <strong>{k.value.toLocaleString('zh-CN')}</strong>
+                  <span>今日</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="kpi-grid kpi-grid--small">
+              {[
+                ['注册用户', overview?.counts.users ?? 0],
+                ['名片', overview?.counts.userCards ?? 0],
+                ['人脉边', overview?.counts.connections ?? 0],
+                ['私信条数', overview?.counts.dmMessages ?? 0],
+                ['检索次数', overview?.counts.searches ?? 0],
+              ].map(([label, value]) => (
+                <div key={label as string} className="kpi kpi--muted">
+                  <p>{label}</p>
+                  <strong>{(value as number).toLocaleString('zh-CN')}</strong>
+                </div>
+              ))}
+            </div>
+
+            <div className="console-grid">
+              <section className="panel">
+                <h2>最近注册</h2>
+                <table>
+                  <thead><tr><th>用户</th><th>手机</th><th>注册时间</th></tr></thead>
+                  <tbody>
+                    {(overview?.recentUsers ?? []).map((u) => (
+                      <tr key={u.id} onClick={() => void openUser(u.id)}>
+                        <td><span className="avatar">{u.displayName.slice(0, 1)}</span>{u.displayName}</td>
+                        <td className="muted">{u.phoneMasked}</td>
+                        <td className="muted">{fmt(u.createdAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+
+              <section className="panel">
+                <h2>最近检索</h2>
+                <table>
+                  <thead><tr><th>关键词</th><th>结果</th><th>时间</th></tr></thead>
+                  <tbody>
+                    {(overview?.recentSearches ?? []).map((s, i) => (
+                      <tr key={`${s.createdAt}-${i}`}>
+                        <td>{s.query || '—'}</td>
+                        <td className="muted">{s.matchedCount} 人</td>
+                        <td className="muted">{fmt(s.createdAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            </div>
+
+            <section className="panel">
+              <h2>今日热门路径</h2>
+              <div className="path-bars">
+                {(overview?.today?.topPaths ?? []).map((p) => (
+                  <div key={p.path} className="path-bar">
+                    <span>{p.path}</span>
+                    <div><i style={{ width: `${Math.min(100, p.views)}%` }} /></div>
+                    <b>{p.views}</b>
                   </div>
                 ))}
-              </section>
-
-              <section className="admin__grid" aria-label="总量">
-                {[
-                  ['注册用户', overview.counts.users],
-                  ['名片', overview.counts.userCards],
-                  ['人脉边', overview.counts.connections],
-                  ['私信条数', overview.counts.dmMessages],
-                  ['检索次数', overview.counts.searches],
-                  ['解锁订单', overview.counts.networkPurchases],
-                  ['公开账户', overview.counts.publicAccounts],
-                  ['人设（库内）', overview.counts.aiPersonas],
-                  ['实时合成', overview.counts.syntheticRuntime],
-                ].map(([label, value]) => (
-                  <div key={label as string} className="admin__stat">
-                    <p className="admin__stat-label">{label}</p>
-                    <p className="admin__stat-value">{value as number}</p>
-                  </div>
-                ))}
-              </section>
-
-              <section className="admin__ecoin">
-                <p>
-                  EHC 流通总量 <strong>{overview.ecoin.totalBalance.toLocaleString('zh-CN')}</strong>
-                </p>
-                <p className="admin__muted">
-                  平台池 <strong>{overview.ecoin.platformWallet.toLocaleString('zh-CN')}</strong>
-                </p>
-              </section>
-
-              <div className="admin__columns">
-                <section>
-                  <h2 className="admin__section-title">今日热门路径</h2>
-                  <ul className="admin__table">
-                    {(overview.today?.topPaths ?? []).map((p) => (
-                      <li key={p.path}>
-                        <span className="admin__cell-name">{p.path}</span>
-                        <span className="admin__cell-muted">{p.views} 次</span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-                <section>
-                  <h2 className="admin__section-title">最近检索</h2>
-                  <ul className="admin__table">
-                    {overview.recentSearches.map((s, i) => (
-                      <li key={`${s.createdAt}-${i}`}>
-                        <span className="admin__cell-name">{s.query || '（空）'}</span>
-                        <span className="admin__cell-muted">{s.matchedCount} 条匹配</span>
-                        <time className="admin__cell-time" dateTime={s.createdAt}>
-                          {fmt(s.createdAt)}
-                        </time>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
+                {!overview?.today?.topPaths?.length ? <p className="muted">暂无数据</p> : null}
               </div>
-
-              <section>
-                <h2 className="admin__section-title">最近注册</h2>
-                <ul className="admin__table">
-                  {overview.recentUsers.map((u) => (
-                    <li key={u.id}>
-                      <button type="button" className="admin__cell-link" onClick={() => openUser(u.id)}>
-                        {u.displayName || u.phoneMasked}
-                      </button>
-                      <span className="admin__cell-muted">{u.phoneMasked}</span>
-                      <time className="admin__cell-time" dateTime={u.createdAt}>
-                        {fmt(u.createdAt, false)}
-                      </time>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            </>
-          ) : loading ? (
-            <p className="admin__muted">加载中…</p>
-          ) : null
+            </section>
+          </div>
         ) : null}
 
         {tab === 'users' ? (
-          <>
-            <form
-              className="admin__search"
-              onSubmit={(e) => {
-                e.preventDefault()
-                void loadUsers(token, userQuery)
-              }}
-            >
-              <input
-                className="admin__input"
-                value={userQuery}
-                onChange={(e) => setUserQuery(e.target.value)}
-                placeholder="搜索昵称或掩码手机号"
-              />
-              <button type="submit" className="admin__primary admin__primary--sm" disabled={loading}>
-                搜索
-              </button>
-            </form>
-
-            {detail ? (
-              <section className="admin__detail" aria-label="用户详情">
-                <div className="admin__detail-head">
-                  <div>
-                    <h2 className="admin__section-title">{detail.displayName || detail.phoneMasked}</h2>
-                    <p className="admin__muted">
-                      {detail.phoneMasked} · 注册 {fmt(detail.createdAt)} · 最近活跃 {fmt(detail.lastActiveAt)}
-                    </p>
-                    {detail.card ? (
-                      <p className="admin__muted">
-                        {[detail.card.role, detail.card.region, detail.card.bio].filter(Boolean).join(' · ')}
-                      </p>
-                    ) : null}
-                    {detail.tags.length ? (
-                      <p className="admin__muted">标签：{detail.tags.join(' · ')}</p>
-                    ) : null}
-                  </div>
-                  <button type="button" className="admin__ghost" onClick={() => setDetail(null)}>
-                    关闭
-                  </button>
-                </div>
-
-                <div className="admin__detail-stats">
-                  {[
-                    ['贴文', detail.posts],
-                    ['人脉', detail.connections],
-                    ['关注者', detail.followers],
-                    ['关注', detail.following],
-                    ['私信', detail.dmMessages],
-                    ['解锁', detail.purchases],
-                    ['检索', detail.searches],
-                    ['EHC', detail.balance],
-                  ].map(([label, value]) => (
-                    <div key={label as string} className="admin__stat admin__stat--compact">
-                      <p className="admin__stat-label">{label}</p>
-                      <p className="admin__stat-value">{value as number}</p>
-                    </div>
+          <div className="console-stack">
+            <div className="toolbar">
+              <div className="search-box">
+                <Search size={16} />
+                <input value={userQuery} onChange={(e) => setUserQuery(e.target.value)} placeholder="搜索名字 / 手机号 / 用户 ID" />
+              </div>
+              <button type="button" className="console-btn" onClick={() => void loadUsers(token, userQuery)}>搜索</button>
+            </div>
+            <section className="panel panel--flush">
+              <table className="user-table">
+                <thead>
+                  <tr><th>用户</th><th>发布</th><th>人脉</th><th>粉丝</th><th>余额</th><th>最近活跃</th><th>加入时间</th></tr>
+                </thead>
+                <tbody>
+                  {(users ?? []).map((u) => (
+                    <tr key={u.id} onClick={() => void openUser(u.id)}>
+                      <td>
+                        <div className="user-cell">
+                          <span className="avatar">{u.displayName.slice(0, 1)}</span>
+                          <span><strong>{u.displayName}</strong><small>{u.phoneMasked}</small></span>
+                        </div>
+                      </td>
+                      <td>{u.posts}</td>
+                      <td>{u.connections}</td>
+                      <td>{u.followers}</td>
+                      <td>{u.balance.toLocaleString('zh-CN')}</td>
+                      <td className="muted">{fmt(u.lastActiveAt)}</td>
+                      <td className="muted">{fmt(u.createdAt)}</td>
+                    </tr>
                   ))}
-                </div>
-
-                <div className="admin__columns">
-                  <section>
-                    <h3 className="admin__section-title">操作路径</h3>
-                    <ul className="admin__events">
-                      {detail.events.map((e) => (
-                        <li key={e.id}>
-                          <time className="admin__cell-time" dateTime={e.createdAt}>
-                            {fmt(e.createdAt)}
-                          </time>
-                          <span className="admin__event-type">{e.type}</span>
-                          <span className="admin__cell-muted">{e.path}</span>
-                          {Object.keys(e.meta).length ? (
-                            <span className="admin__cell-muted">
-                              {Object.entries(e.meta)
-                                .map(([k, v]) => `${k}=${v}`)
-                                .join(' · ')}
-                            </span>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                  <section>
-                    <h3 className="admin__section-title">贴文</h3>
-                    <ul className="admin__table">
-                      {detail.postsList.map((p) => (
-                        <li key={p.id}>
-                          <a className="admin__cell-link" href={`/p/${p.id}`} target="_blank" rel="noreferrer">
-                            {p.title || p.excerpt || p.type}
-                          </a>
-                          <span className="admin__cell-muted">赞 {p.likeCount}</span>
-                          <time className="admin__cell-time" dateTime={p.createdAt}>
-                            {fmt(p.createdAt, false)}
-                          </time>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                </div>
-
-                <div className="admin__columns">
-                  <section>
-                    <h3 className="admin__section-title">人脉（{detail.connectionsList.length}）</h3>
-                    <ul className="admin__table">
-                      {detail.connectionsList.map((c) => (
-                        <li key={c.id}>
-                          <button type="button" className="admin__cell-link" onClick={() => openUser(c.id)}>
-                            {c.name}
-                          </button>
-                          <span className="admin__cell-muted">{c.role}</span>
-                          <time className="admin__cell-time" dateTime={c.since}>
-                            {fmt(c.since, false)}
-                          </time>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                  <section>
-                    <h3 className="admin__section-title">关注 / 关注者</h3>
-                    <p className="admin__muted">关注了 {detail.followingList.length} 人</p>
-                    <ul className="admin__table">
-                      {detail.followingList.slice(0, 10).map((f) => (
-                        <li key={f.id}>
-                          <button type="button" className="admin__cell-link" onClick={() => openUser(f.id)}>
-                            {f.name}
-                          </button>
-                          <time className="admin__cell-time" dateTime={f.since}>
-                            {fmt(f.since, false)}
-                          </time>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="admin__muted">被 {detail.followersList.length} 人关注</p>
-                    <ul className="admin__table">
-                      {detail.followersList.slice(0, 10).map((f) => (
-                        <li key={f.id}>
-                          <button type="button" className="admin__cell-link" onClick={() => openUser(f.id)}>
-                            {f.name}
-                          </button>
-                          <time className="admin__cell-time" dateTime={f.since}>
-                            {fmt(f.since, false)}
-                          </time>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                </div>
-
-                <div className="admin__columns">
-                  <section>
-                    <h3 className="admin__section-title">钱包流水</h3>
-                    <ul className="admin__table">
-                      {detail.ledger.map((l) => (
-                        <li key={l.id}>
-                          <span className={`admin__amount${l.amount < 0 ? ' is-out' : ''}`}>
-                            {l.amount > 0 ? '+' : ''}
-                            {l.amount}
-                          </span>
-                          <span className="admin__cell-muted">{l.role}</span>
-                          <span className="admin__cell-muted">{l.counterpart?.name ?? ''}</span>
-                          <time className="admin__cell-time" dateTime={l.createdAt}>
-                            {fmt(l.createdAt, false)}
-                          </time>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                  <section>
-                    <h3 className="admin__section-title">AI任务</h3>
-                    <ul className="admin__table">
-                      {detail.automations.map((a) => (
-                        <li key={a.id}>
-                          <span className="admin__cell-name">{a.prompt}</span>
-                          <span className="admin__cell-muted">
-                            {a.frequency} · {a.enabled ? '启用' : '停用'} · 上次 {fmt(a.lastRunAt)}
-                          </span>
-                          {a.lastError ? <span className="admin__cell-muted">失败：{a.lastError}</span> : null}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                </div>
-              </section>
-            ) : null}
-
-            {users ? (
-              <ul className="admin__table admin__table--users">
-                {users.map((u) => (
-                  <li key={u.id}>
-                    <button type="button" className="admin__cell-link" onClick={() => void loadDetail(token, u.id)}>
-                      {u.displayName || u.phoneMasked}
-                      {u.isAiPersona ? <span className="admin__pill">AI</span> : null}
-                    </button>
-                    <span className="admin__cell-muted">{u.phoneMasked}</span>
-                    <span className="admin__cell-muted">贴文 {u.posts}</span>
-                    <span className="admin__cell-muted">人脉 {u.connections}</span>
-                    <span className="admin__cell-muted">余额 {u.balance}</span>
-                    <span className="admin__cell-muted">活跃 {fmt(u.lastActiveAt)}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : loading ? (
-              <p className="admin__muted">加载中…</p>
-            ) : null}
-
-          </>
+                </tbody>
+              </table>
+            </section>
+          </div>
         ) : null}
 
         {tab === 'events' ? (
-          <>
-            <form
-              className="admin__search"
-              onSubmit={(e) => {
-                e.preventDefault()
-                void loadEvents(token, eventUser, eventType)
-              }}
-            >
-              <input
-                className="admin__input"
-                value={eventUser}
-                onChange={(e) => setEventUser(e.target.value)}
-                placeholder="按 userId 过滤（可空）"
-              />
-              <input
-                className="admin__input"
-                value={eventType}
-                onChange={(e) => setEventType(e.target.value)}
-                placeholder="按事件类型（如 pageview）"
-              />
-              <button type="submit" className="admin__primary admin__primary--sm" disabled={loading}>
-                筛选
-              </button>
-            </form>
-            <ul className="admin__events">
-              {(events ?? []).map((e) => (
-                <li key={e.id}>
-                  <time className="admin__cell-time" dateTime={e.createdAt}>
-                    {fmt(e.createdAt)}
-                  </time>
-                  <span className="admin__event-type">{e.type}</span>
-                  <span className="admin__cell-name">{e.userName || e.userId || '匿名'}</span>
-                  <span className="admin__cell-muted">{e.path}</span>
-                  {Object.keys(e.meta).length ? (
-                    <span className="admin__cell-muted">
-                      {Object.entries(e.meta)
-                        .map(([k, v]) => `${k}=${v}`)
-                        .join(' · ')}
-                    </span>
-                  ) : null}
-                  {e.userId ? (
-                    <button type="button" className="admin__cell-link" onClick={() => openUser(e.userId!)}>
-                      查看用户
-                    </button>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </>
+          <div className="console-stack">
+            <div className="toolbar">
+              <input className="field" value={eventUser} onChange={(e) => setEventUser(e.target.value)} placeholder="用户 ID" />
+              <input className="field" value={eventType} onChange={(e) => setEventType(e.target.value)} placeholder="事件类型" />
+              <button type="button" className="console-btn" onClick={() => void loadEvents(token, eventUser, eventType)}>筛选</button>
+            </div>
+            <section className="panel panel--flush">
+              <table>
+                <thead><tr><th>时间</th><th>用户</th><th>事件</th><th>路径</th><th>附加信息</th></tr></thead>
+                <tbody>
+                  {(events ?? []).map((e) => (
+                    <tr key={e.id}>
+                      <td className="muted">{fmt(e.createdAt)}</td>
+                      <td>{e.userName || e.userId?.slice(0, 8) || '游客'}</td>
+                      <td><span className="tag">{e.type}</span></td>
+                      <td className="muted">{e.path}</td>
+                      <td className="muted">{JSON.stringify(e.meta)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          </div>
         ) : null}
+      </section>
 
-        <footer className="admin__foot">
-          <a href="/">返回站点</a>
-          <span className="admin__muted">灌库请在服务器执行 deploy/seed-on-server.sh</span>
-        </footer>
-      </div>
+      {detail ? (
+        <>
+          <button type="button" className="drawer-mask" aria-label="关闭" onClick={() => setDetail(null)} />
+          <aside className="drawer">
+            <header>
+              <div>
+                <h2>{detail.displayName}</h2>
+                <p>{detail.phoneMasked} · {detail.card?.region || '未填写地区'}</p>
+              </div>
+              <button type="button" onClick={() => setDetail(null)} aria-label="关闭"><X size={18} /></button>
+            </header>
+            <div className="drawer-body">
+              <div className="detail-stats">
+                {[
+                  ['发布', detail.posts], ['人脉', detail.connections], ['粉丝', detail.followers],
+                  ['关注', detail.following], ['私信', detail.dmMessages], ['检索', detail.searches],
+                ].map(([l, v]) => <div key={l as string}><p>{l}</p><strong>{v as number}</strong></div>)}
+              </div>
+              {detail.card?.bio ? <p className="detail-bio">{detail.card.bio}</p> : null}
+              <h3>最近发布</h3>
+              <ul className="detail-list">
+                {detail.postsList.slice(0, 6).map((p) => (
+                  <li key={p.id}><span>{p.title || p.excerpt || '无标题'}</span><small>{fmt(p.createdAt)}</small></li>
+                ))}
+              </ul>
+              <h3>人脉</h3>
+              <ul className="detail-list">
+                {detail.connectionsList.slice(0, 10).map((c) => (
+                  <li key={c.id}><span>{c.name}</span><small>{c.role || fmt(c.since)}</small></li>
+                ))}
+              </ul>
+              <h3>AI 任务</h3>
+              <ul className="detail-list">
+                {detail.automations.map((a) => (
+                  <li key={a.id}><span>{a.prompt.slice(0, 40)}</span><small>{a.enabled ? '进行中' : '已停用'}</small></li>
+                ))}
+              </ul>
+            </div>
+          </aside>
+        </>
+      ) : null}
     </main>
   )
 }
