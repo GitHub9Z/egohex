@@ -1,0 +1,25 @@
+src/components/social/RevenueWalletPage.tsx
+  s_d8fcfc25bc7776::t_ec2977728f5974 44,52,62
+server/sponsors/store.ts
+  s_d8fcfc25bc7776::t_ec2977728f5974 14-23,81,108,113
+app/api/admin/sponsors/route.ts
+  s_d8fcfc25bc7776::t_ec2977728f5974 21-22
+src/components/admin/AdminConsole.tsx
+  s_d8fcfc25bc7776::t_ec2977728f5974 387-388
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "8f3b085be534082d9acf3d457d600ab0a920836e",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
