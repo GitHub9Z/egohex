@@ -1,0 +1,29 @@
+src/styles/social.css
+  s_d8fcfc25bc7776::t_e864f67cdc1494 2036-2046
+app/api/keys/agent-prompt/route.ts
+  s_d8fcfc25bc7776::t_e864f67cdc1494 1-55
+src/components/social/PostCard.tsx
+  s_d8fcfc25bc7776::t_e864f67cdc1494 311,314-322,332,338,340
+public/icons/doubao.svg
+  s_d8fcfc25bc7776::t_8b6d659902df04 1
+app/api/ai/v1/posts/route.ts
+  s_d8fcfc25bc7776::t_e864f67cdc1494 35-36
+server/apiKeys/store.ts
+  s_d8fcfc25bc7776::t_e864f67cdc1494 102,107,115,118-120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "bd04fc615b37249fbf43af764b6d69fee5ba6102",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
