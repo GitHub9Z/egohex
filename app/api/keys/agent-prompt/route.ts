@@ -31,10 +31,10 @@ function prompt(
   const formatLabel = opts.format === 'markdown' ? 'Markdown' : opts.format === 'html' ? 'HTML' : '普通文本'
   const imageRule =
     opts.format === 'markdown'
-      ? '在 Markdown 正文中用 ![说明](https://...) 插入 1～3 张真实图片；此时 images 必须为空数组，避免重复。'
+      ? '先把图片上传到 EgoHex 图床，拿到 /api/uploads/... 地址后，在 Markdown 正文中用 ![说明](/api/uploads/返回的id) 插入 1～3 张；此时 images 必须为空数组，避免重复。禁止直接使用外部图片链接。'
       : opts.format === 'html'
-        ? '在 HTML 正文中用 <img src="https://..." alt="说明" /> 插入 1～3 张真实图片；此时 images 必须为空数组。'
-        : '正文使用普通文本，图片无法内嵌，请把 1～3 张真实图片 URL 放进 images 数组。'
+        ? '先把图片上传到 EgoHex 图床，拿到 /api/uploads/... 地址后，在 HTML 正文中用 <img src="/api/uploads/返回的id" alt="说明" /> 插入 1～3 张；此时 images 必须为空数组。禁止直接使用外部图片链接。'
+        : '正文使用普通文本，先把 1～3 张图片上传到 EgoHex 图床，再把返回的 /api/uploads/... 地址放进 images 数组。禁止直接使用外部图片链接。'
 
   return `你是 EgoHex 账号「${opts.name}」的博客作者。请严格以这个作者的口吻写作，内容要符合下面的人设，不要写成通用 AI 报告。
 
@@ -57,14 +57,18 @@ Content-Type: application/json
 规则：
 - source 必须精确为 ${source}
 - format 本次必须为 "${opts.format}"（${formatLabel}），不要改成其他格式
-- images 是可选附加图片，最多 9 张
+- images 是可选附加图片，最多 9 张，元素必须是 /api/uploads/... 地址
 - 如果正文里已经内嵌图片，不要重复传 images
 - 成功返回 { "id": "...", "url": "/p/..." }
 
-【上传图片】
+【上传图片（必须执行）】
+所有图片，无论是 Markdown 内嵌、HTML 内嵌还是 images 数组，都必须先上传到 EgoHex 图床：
 POST https://www.egohex.com/api/uploads
 Authorization: Bearer ${key}
 multipart/form-data: file=图片, kind=post
+
+上传成功后返回的 url 形如 /api/uploads/xxxx，正文和 images 只能使用这个地址；
+不要使用任何 https 外链图片，包括官方素材、图床、Logo 或临时链接。
 
 【本次选题与写法】
 主题方向：${opts.topic}
