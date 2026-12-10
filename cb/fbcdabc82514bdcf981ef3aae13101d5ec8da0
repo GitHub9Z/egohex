@@ -1,0 +1,25 @@
+app/api/keys/current/route.ts
+  s_d8fcfc25bc7776::t_c7f367c7e824a3 1-16
+server/apiKeys/store.ts
+  s_d8fcfc25bc7776::t_c7f367c7e824a3 119-130
+server/auth/service.ts
+  s_d8fcfc25bc7776::t_c7f367c7e824a3 15,125,167
+src/components/settings/CompactSettings.tsx
+  s_d8fcfc25bc7776::t_4c66ef3321bd49 16,20-21,34,63,67,71,73-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "cbfbcdabc82514bdcf981ef3aae13101d5ec8da0",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
