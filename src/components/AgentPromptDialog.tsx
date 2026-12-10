@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Loader2 } from 'lucide-react'
 import { api } from '@/api/http'
@@ -39,43 +39,61 @@ export function AgentPromptDialog({
   const [topic, setTopic] = useState('')
   const [template, setTemplate] = useState('deep')
   const [schedule, setSchedule] = useState('none')
-  const [busy, setBusy] = useState(false)
   const [manual, setManual] = useState('')
+  const [prompt, setPrompt] = useState('')
+  const [loadingPrompt, setLoadingPrompt] = useState(false)
 
-  useEscapeKey(open && !busy, onClose)
-  useBodyScrollLock(open)
-  if (!open) return null
-
-  const brand = AGENT_BRANDS[source].label
-
-  const confirm = async () => {
-    if (busy) return
-    setBusy(true)
-    try {
+  useEffect(() => {
+    if (!open) return
+    setManual('')
+    setPrompt('')
+    setLoadingPrompt(true)
+    let cancelled = false
+    const timer = window.setTimeout(() => {
       const params = new URLSearchParams({
         source,
         topic: topic.trim() || 'IT 行业',
         template,
         schedule,
       })
-      const res = await api<{ prompt: string }>(`/api/keys/agent-prompt?${params}`)
-      try {
-        await copyText(res.prompt)
+      void api<{ prompt: string }>(`/api/keys/agent-prompt?${params}`)
+        .then((res) => {
+          if (!cancelled) setPrompt(res.prompt)
+        })
+        .catch(() => {
+          if (!cancelled) setPrompt('')
+        })
+        .finally(() => {
+          if (!cancelled) setLoadingPrompt(false)
+        })
+    }, 350)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [open, source, topic, template, schedule])
+
+  useEscapeKey(open, onClose)
+  useBodyScrollLock(open)
+  if (!open) return null
+
+  const brand = AGENT_BRANDS[source].label
+
+  const confirm = () => {
+    if (!prompt) return
+    // 提示词已在打开表单时预生成，这里同步触发复制，保留用户手势
+    void copyText(prompt)
+      .then(() => {
         toast(`已复制${brand}提示词`)
         onClose()
-      } catch {
-        // 浏览器拒绝剪贴板权限时，直接在弹窗里给出可手动复制的文本
-        setManual(res.prompt)
-      }
-    } catch (e) {
-      toast(e instanceof Error ? e.message : '生成提示词失败')
-    } finally {
-      setBusy(false)
-    }
+      })
+      .catch(() => {
+        setManual(prompt)
+      })
   }
 
   return createPortal(
-    <div className="agent-prompt" role="presentation" onClick={() => !busy && onClose()}>
+    <div className="agent-prompt" role="presentation" onClick={onClose}>
       <div
         className="agent-prompt__card"
         role="dialog"
@@ -133,13 +151,13 @@ export function AgentPromptDialog({
         ) : null}
 
         <div className="agent-prompt__actions">
-          <button type="button" className="agent-prompt__cancel" onClick={onClose} disabled={busy}>
+          <button type="button" className="agent-prompt__cancel" onClick={onClose}>
             {manual ? '关闭' : '取消'}
           </button>
           {!manual ? (
-            <button type="button" className="agent-prompt__confirm" onClick={() => void confirm()} disabled={busy}>
-              {busy ? <Loader2 size={15} className="agent-spinner" aria-hidden /> : '复制提示词'}
-            </button>
+            <button type="button" className="agent-prompt__confirm" onClick={confirm} disabled={loadingPrompt || !prompt}>
+            {loadingPrompt ? <Loader2 size={15} className="agent-spinner" aria-hidden /> : '复制提示词'}
+          </button>
           ) : null}
         </div>
       </div>
