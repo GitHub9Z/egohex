@@ -25,6 +25,8 @@ type PostCardProps = {
   onDeleted?: (id: string) => void
   /** 详情页展示全文，不折叠 */
   full?: boolean
+  /** 详情页不使用卡片样式 */
+  flat?: boolean
 }
 
 /** 正文里的链接可点：行业日报会带上新闻来源 */
@@ -76,7 +78,7 @@ function LinkCardList({ cards }: { cards: NonNullable<ClientPost['linkCards']> }
   )
 }
 
-export function PostCard({ post, onChange, onDeleted, full = false }: PostCardProps) {
+export function PostCard({ post, onChange, onDeleted, full = false, flat = false }: PostCardProps) {
   const { user } = useAuth()
   const { locale, m } = useLocale()
   const s = m.social
@@ -170,7 +172,7 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
   const progress = claim ? Math.min(100, Math.round((claim.endorsementCount / required) * 100)) : 0
 
   return (
-    <article className="post-card s-card">
+    <article className={`post-card${flat ? ' post-card--flat' : ' s-card'}`}>
       <header className="post-card__head">
         <Link href={authorHref}>
           <AvatarImage src={post.author.image} alt="" className="post-card__avatar" />

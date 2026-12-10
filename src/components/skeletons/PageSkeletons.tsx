@@ -30,9 +30,9 @@ function SkelStatus({
   )
 }
 
-export function PostCardSkeleton() {
+export function PostCardSkeleton({ flat = false }: { flat?: boolean }) {
   return (
-    <article className="post-skel">
+    <article className={`post-skel${flat ? ' post-skel--flat' : ''}`}>
       <div className="post-skel__head">
         <Skeleton round className="post-skel__avatar" />
         <div className="post-skel__meta">
@@ -174,7 +174,7 @@ export function ProfilePageSkeleton() {
 export function PostDetailSkeleton() {
   return (
     <SkelStatus className="page-skel">
-      <PostCardSkeleton />
+      <PostCardSkeleton flat />
       <Skeleton className="post-skel__media" style={{ marginTop: '0.75rem' }} />
     </SkelStatus>
   )

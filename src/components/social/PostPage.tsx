@@ -116,13 +116,13 @@ export function PostPage({ postId }: { postId: string }) {
 
   return (
     <PageShell title={post ? s.postTypes[post.type] : undefined}>
-      {error ? <p className="s-empty s-card">{error}</p> : null}
+      {error ? <p className="s-empty">{error}</p> : null}
       {loading ? <PostDetailSkeleton /> : null}
       {post ? (
         <>
-          <PostCard post={post} full onChange={setPost} onDeleted={() => router.push('/feed')} />
+          <PostCard post={post} full flat onChange={setPost} onDeleted={() => router.push('/feed')} />
           {post.viewer.isAuthor ? (
-            <section className="comments s-card" aria-label={s.post.readersTitle}>
+            <section className="comments" aria-label={s.post.readersTitle}>
               <h3>
                 {s.post.readCount} {post.viewCount ?? 0} · {s.post.readersTitle} {readers.length}
               </h3>
@@ -143,7 +143,7 @@ export function PostPage({ postId }: { postId: string }) {
               )}
             </section>
           ) : null}
-          <section className="comments s-card" aria-label={s.post.comments}>
+          <section className="comments" aria-label={s.post.comments}>
             <h3>
               {s.post.comments} {post.commentCount ? `· ${post.commentCount}` : ''}
             </h3>

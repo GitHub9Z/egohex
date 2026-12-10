@@ -280,3 +280,17 @@
   width: 92%;
   height: 0.55rem;
 }
+
+.post-card--flat,
+.post-skel--flat {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.post-card--flat {
+  border-bottom: 1px solid var(--border);
+}
