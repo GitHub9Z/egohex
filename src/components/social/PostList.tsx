@@ -1,6 +1,6 @@
 'use client'
 
-import { useLocale } from '@/context/LocaleContext'
+import { useEffect, useRef } from 'react'
 import type { ClientPost } from '@/types/post'
 import { EmptyState } from '@/components/EmptyState'
 import { FeedListSkeleton, PostListSkeleton } from '@/components/skeletons/PageSkeletons'
@@ -18,8 +18,22 @@ type PostListProps = {
 }
 
 export function PostList({ posts, loading, error, hasMore, emptyText, onLoadMore, onChange, onDeleted }: PostListProps) {
-  const { m } = useLocale()
-  const s = m.social
+  const sentinel = useRef<HTMLDivElement>(null)
+  const loadingRef = useRef(loading)
+  loadingRef.current = loading
+
+  useEffect(() => {
+    const el = sentinel.current
+    if (!el || !hasMore) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && !loadingRef.current) onLoadMore()
+      },
+      { rootMargin: '240px 0px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [hasMore, onLoadMore])
   return (
     <>
       {posts.length ? (
@@ -38,13 +52,7 @@ export function PostList({ posts, loading, error, hasMore, emptyText, onLoadMore
       ) : null}
       {loading && !posts.length ? <FeedListSkeleton count={3} /> : null}
       {loading && posts.length > 0 ? <PostListSkeleton count={1} /> : null}
-      {hasMore && !loading ? (
-        <div style={{ textAlign: 'center', marginTop: '1rem' }}>
-          <button type="button" className="s-btn s-btn--ghost" onClick={onLoadMore}>
-            {s.feed.loadMore}
-          </button>
-        </div>
-      ) : null}
+      {hasMore ? <div ref={sentinel} className="post-list__sentinel" aria-hidden /> : null}
     </>
   )
 }

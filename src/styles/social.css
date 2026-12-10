@@ -2315,3 +2315,8 @@ a.s-list__item:hover {
   margin-top: 1.35rem;
   padding-top: 0;
 }
+
+
+.post-list__sentinel {
+  height: 1px;
+}
