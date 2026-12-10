@@ -70,10 +70,36 @@ export async function getSponsorById(id: string): Promise<SponsorDoc | null> {
 
 export type RevenueKind = 'read' | 'like' | 'withdraw'
 
+/** 批量读取赞助商绑定；读路径不写库，缺失时用稳定 hash 兜底展示 */
+export async function sponsorMapForUsers(userIds: string[]): Promise<Map<string, SponsorDoc>> {
+  const out = new Map<string, SponsorDoc>()
+  if (!mongoEnabled() || !userIds.length) return out
+  const db = await getDb()
+  const [cards, sponsors] = await Promise.all([
+    db.collection<{ userId: string; sponsorId?: string }>('user_cards').find({ userId: { $in: userIds } }).toArray(),
+    listSponsors(),
+  ])
+  const active = sponsors.filter((s) => s.active)
+  if (!active.length) return out
+  const byId = new Map(active.map((s) => [s.id, s]))
+  for (const userId of userIds) {
+    const card = cards.find((c) => c.userId === userId)
+    const bound = card?.sponsorId ? byId.get(card.sponsorId) : undefined
+    if (bound) out.set(userId, bound)
+    else {
+      let h = 0
+      for (let i = 0; i < userId.length; i++) h = (Math.imul(31, h) + userId.charCodeAt(i)) | 0
+      out.set(userId, active[Math.abs(h) % active.length]!)
+    }
+  }
+  return out
+}
+
 export async function creditSponsorRevenue(
   authorId: string,
   postId: string,
   kind: 'read' | 'like',
+  actorId: string,
 ): Promise<void> {
   if (!mongoEnabled()) return
   const sponsor = await ensureUserSponsor(authorId)
@@ -81,20 +107,32 @@ export async function creditSponsorRevenue(
   const amount = Math.round((kind === 'read' ? sponsor.perRead : sponsor.perLike) * 100) / 100
   if (amount <= 0) return
   const db = await getDb()
-  await db.collection('revenue_wallets').updateOne(
-    { userId: authorId },
-    { $inc: { balance: amount }, $set: { updatedAt: new Date().toISOString() } },
-    { upsert: true },
-  )
-  await db.collection('revenue_ledger').insertOne({
-    id: randomUUID(),
-    userId: authorId,
-    sponsorId: sponsor.id,
-    postId,
-    kind,
-    amount,
-    createdAt: new Date().toISOString(),
-  })
+  const ledgerId = randomUUID()
+  try {
+    await db.collection('revenue_ledger').insertOne({
+      id: ledgerId,
+      userId: authorId,
+      sponsorId: sponsor.id,
+      postId,
+      kind,
+      actorId,
+      amount,
+      createdAt: new Date().toISOString(),
+    })
+  } catch (e) {
+    if ((e as { code?: number }).code === 11000) return
+    throw e
+  }
+  try {
+    await db.collection('revenue_wallets').updateOne(
+      { userId: authorId },
+      { $inc: { balance: amount }, $set: { updatedAt: new Date().toISOString() } },
+      { upsert: true },
+    )
+  } catch (e) {
+    await db.collection('revenue_ledger').deleteOne({ id: ledgerId }).catch(() => {})
+    throw e
+  }
 }
 
 export async function getRevenueWallet(userId: string) {
@@ -161,11 +199,16 @@ export async function withdrawRevenue(userId: string, amountRaw: number, account
   )
   if (!res) throw new Error('可提现余额不足')
   const id = randomUUID()
-  await db.collection('withdrawals').insertOne({
-    id, userId, amount, account: account.trim(), status: 'pending', createdAt: new Date().toISOString(),
-  })
-  await db.collection('revenue_ledger').insertOne({
-    id: randomUUID(), userId, kind: 'withdraw', amount: -amount, createdAt: new Date().toISOString(),
-  })
+  try {
+    await db.collection('withdrawals').insertOne({
+      id, userId, amount, account: account.trim(), status: 'pending', createdAt: new Date().toISOString(),
+    })
+    await db.collection('revenue_ledger').insertOne({
+      id: randomUUID(), userId, kind: 'withdraw', amount: -amount, createdAt: new Date().toISOString(),
+    })
+  } catch (e) {
+    await db.collection('revenue_wallets').updateOne({ userId }, { $inc: { balance: amount } }).catch(() => {})
+    throw e
+  }
   return { id, balance: res.balance }
 }
