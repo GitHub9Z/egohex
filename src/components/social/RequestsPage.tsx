@@ -11,6 +11,30 @@ import { EmptyState } from '@/components/EmptyState'
 import { PageShell } from './PageShell'
 import './RequestsPage.css'
 
+function ReferralTimeline({ item, selfId }: { item: FriendRequestItem; selfId: string }) {
+  const path = item.referralPath ?? []
+  if (!path.length) return null
+  const approved = new Set(item.referralApprovedIds ?? [])
+  return (
+    <div className="referral-timeline">
+      <p className="referral-timeline__title">人脉引荐进度</p>
+      <ol>
+        {path.slice(1).map((p) => {
+          const done = approved.has(p.id)
+          const waiting = item.referralWaitingId === p.id
+          return (
+            <li key={p.id} className={done ? 'is-done' : waiting ? 'is-waiting' : ''}>
+              <span className="referral-timeline__dot" aria-hidden />
+              <span className="referral-timeline__name">{p.name}{p.id === selfId ? '（你）' : ''}</span>
+              <em>{done ? '已同意' : waiting ? (p.id === selfId ? '等待你确认' : '等待确认') : '待传递'}</em>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}
+
 export function RequestsPage() {
   const { user, loading: authLoading } = useAuth()
   const { m } = useLocale()
@@ -88,6 +112,7 @@ export function RequestsPage() {
                         {m.profile.rejectRequest}
                       </button>
                     </div>
+                    <ReferralTimeline item={r} selfId={user.id} />
                   </li>
                 ))}
               </ul>
@@ -125,6 +150,7 @@ export function RequestsPage() {
                     >
                       {m.profile.withdrawRequest}
                     </button>
+                    <ReferralTimeline item={r} selfId={user.id} />
                   </li>
                 ))}
               </ul>

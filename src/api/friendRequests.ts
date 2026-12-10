@@ -9,6 +9,9 @@ export type FriendRequestItem = {
   createdAt: string
   direction: 'incoming' | 'outgoing'
   referral?: boolean
+  referralPath?: { id: string; name: string; image: string }[]
+  referralApprovedIds?: string[]
+  referralWaitingId?: string
   person: { id: string; name: string; image: string; role: string }
 }
 

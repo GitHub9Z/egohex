@@ -163,6 +163,9 @@ export type ClientFriendRequest = {
   direction: 'incoming' | 'outgoing'
   /** 该申请还在人脉链路上逐级确认 */
   referral?: boolean
+  referralPath?: { id: string; name: string; image: string }[]
+  referralApprovedIds?: string[]
+  referralWaitingId?: string
 }
 
 export async function listFriendRequests(userId: string): Promise<ClientFriendRequest[]> {
@@ -187,7 +190,8 @@ export async function listFriendRequests(userId: string): Promise<ClientFriendRe
   const others = docs.map((d) =>
     d.fromId === userId ? (d.finalToId ?? d.toId) : d.fromId,
   )
-  const people = await resolvePeople(others)
+  const pathIds = docs.flatMap((d) => d.referralPath ?? [])
+  const people = await resolvePeople([...new Set([...others, ...pathIds])])
   return docs.map((d) => {
     const incoming = d.toId === userId
     const otherId = incoming ? d.fromId : d.toId
@@ -200,7 +204,18 @@ export async function listFriendRequests(userId: string): Promise<ClientFriendRe
       status: d.status,
       createdAt: d.createdAt,
       direction: incoming ? 'incoming' : 'outgoing',
-      ...(d.referralPath?.length ? { referral: true } : {}),
+      ...(d.referralPath?.length
+        ? {
+            referral: true,
+            referralPath: d.referralPath.map((id) => ({
+              id,
+              name: people.get(id)?.name ?? '用户',
+              image: people.get(id)?.image ?? '',
+            })),
+            referralApprovedIds: d.approvedBy ?? [],
+            referralWaitingId: d.toId,
+          }
+        : {}),
       person: {
         id: otherId,
         name: p?.name ?? '用户',
