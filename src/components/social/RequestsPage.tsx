@@ -71,7 +71,11 @@ export function RequestsPage() {
                       <span>
                         <strong>{r.person.name}</strong>
                         <span className="requests-item__meta">
-                          {r.type === 'paid' && r.amount ? `${m.profile.paidConnect} · ${r.amount} EHC` : m.profile.friendRequest}
+                          {r.referral
+                            ? '人脉引荐 · 通过后继续传递'
+                            : r.type === 'paid' && r.amount
+                              ? `${m.profile.paidConnect} · ${r.amount} EHC`
+                              : m.profile.friendRequest}
                           {r.note ? ` · ${r.note}` : ''}
                         </span>
                       </span>
@@ -102,7 +106,7 @@ export function RequestsPage() {
                       <AvatarImage src={r.person.image} alt="" className="requests-item__avatar" />
                       <span>
                         <strong>{r.person.name}</strong>
-                        <span className="requests-item__meta">{m.profile.requestPending}</span>
+                        <span className="requests-item__meta">{r.referral ? '等待链路引荐确认' : m.profile.requestPending}</span>
                       </span>
                     </span>
                     <button

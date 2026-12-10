@@ -8,6 +8,7 @@ export type FriendRequestItem = {
   status: 'pending' | 'accepted' | 'rejected' | 'expired'
   createdAt: string
   direction: 'incoming' | 'outgoing'
+  referral?: boolean
   person: { id: string; name: string; image: string; role: string }
 }
 
