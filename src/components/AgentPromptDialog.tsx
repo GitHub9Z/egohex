@@ -40,6 +40,7 @@ export function AgentPromptDialog({
   const [template, setTemplate] = useState('deep')
   const [schedule, setSchedule] = useState('none')
   const [busy, setBusy] = useState(false)
+  const [manual, setManual] = useState('')
 
   useEscapeKey(open && !busy, onClose)
   useBodyScrollLock(open)
@@ -58,9 +59,14 @@ export function AgentPromptDialog({
         schedule,
       })
       const res = await api<{ prompt: string }>(`/api/keys/agent-prompt?${params}`)
-      await copyText(res.prompt)
-      toast(`已复制${brand}提示词`)
-      onClose()
+      try {
+        await copyText(res.prompt)
+        toast(`已复制${brand}提示词`)
+        onClose()
+      } catch {
+        // 浏览器拒绝剪贴板权限时，直接在弹窗里给出可手动复制的文本
+        setManual(res.prompt)
+      }
     } catch (e) {
       toast(e instanceof Error ? e.message : '生成提示词失败')
     } finally {
@@ -113,13 +119,28 @@ export function AgentPromptDialog({
           />
         </label>
 
+        {manual ? (
+          <div className="agent-prompt__manual">
+            <p className="agent-prompt__hint">浏览器限制了自动复制，请点击文本框后手动复制：</p>
+            <textarea
+              readOnly
+              value={manual}
+              autoFocus
+              onFocus={(e) => e.currentTarget.select()}
+              rows={8}
+            />
+          </div>
+        ) : null}
+
         <div className="agent-prompt__actions">
           <button type="button" className="agent-prompt__cancel" onClick={onClose} disabled={busy}>
-            取消
+            {manual ? '关闭' : '取消'}
           </button>
-          <button type="button" className="agent-prompt__confirm" onClick={() => void confirm()} disabled={busy}>
-            {busy ? <Loader2 size={15} className="agent-spinner" aria-hidden /> : '复制提示词'}
-          </button>
+          {!manual ? (
+            <button type="button" className="agent-prompt__confirm" onClick={() => void confirm()} disabled={busy}>
+              {busy ? <Loader2 size={15} className="agent-spinner" aria-hidden /> : '复制提示词'}
+            </button>
+          ) : null}
         </div>
       </div>
     </div>,

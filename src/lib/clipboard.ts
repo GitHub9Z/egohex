@@ -17,10 +17,16 @@ export async function copyText(text: string): Promise<void> {
   area.style.left = '-9999px'
   area.style.opacity = '0'
   document.body.appendChild(area)
+  window.focus()
   area.focus()
   area.select()
   area.setSelectionRange(0, area.value.length)
-  const ok = document.execCommand('copy')
+  let ok = false
+  try {
+    ok = document.execCommand('copy')
+  } catch {
+    ok = false
+  }
   document.body.removeChild(area)
   if (!ok) throw new Error('复制失败，请长按手动复制')
 }

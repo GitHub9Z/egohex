@@ -85,3 +85,15 @@
 .agent-prompt__confirm:disabled {
   opacity: 0.5;
 }
+
+
+.agent-prompt__manual textarea {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  resize: vertical;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  outline: none;
+}
