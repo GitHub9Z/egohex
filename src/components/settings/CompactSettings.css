@@ -1,0 +1,46 @@
+.compact-settings {
+  padding-top: 0.35rem;
+}
+
+.compact-settings__meta {
+  margin-left: auto;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.compact-settings__key {
+  margin: 0 var(--eh-pad-inline-start) 0.65rem;
+  padding: 0.75rem;
+  border-radius: var(--eh-radius-md);
+  background: var(--surface-subtle);
+  font-size: 0.75rem;
+}
+
+.compact-settings__key p {
+  margin: 0 0 0.4rem;
+  color: var(--text-secondary);
+}
+
+.compact-settings__key code {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 0.72rem;
+}
+
+.compact-settings__key button {
+  margin-top: 0.45rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  background: var(--surface);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.compact-settings__picker {
+  padding: 0.2rem 1rem 0.75rem;
+}
+
+.compact-settings__danger .me-app-home__row-label {
+  color: #b3382e;
+}

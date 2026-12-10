@@ -20,7 +20,7 @@ import {
   saveUserCardAsync,
 } from '@/lib/userCard'
 import { AvatarImage } from '@/components/AvatarImage'
-import { LanguagePicker } from '@/components/LanguagePicker'
+import { CompactSettings } from '@/components/settings/CompactSettings'
 import { ProfileAgentGuide } from '@/components/profile/ProfileAgentGuide'
 import type { ProfileGuideDraft } from '@/lib/profileGuideSteps'
 import type { HubTab } from '@/types/profileHub'
@@ -31,18 +31,12 @@ import { regionFilled } from '@/lib/userRegion'
 import { pinyin } from 'pinyin-pro'
 import { IndexBar } from 'antd-mobile'
 import { RegionPicker } from '@/components/RegionPicker'
-import { AgentSettings } from '@/components/settings/AgentSettings'
-import { fetchVibeConfig } from '@/lib/vibeClient'
 import { createInviteLink } from '@/api/invite'
 import { MeAppHome } from '@/components/MeAppHome'
 import { useToast } from '@/components/Toast'
 import { EmptyState } from '@/components/EmptyState'
 import { MePageSkeleton, NetworkListSkeleton } from '@/components/skeletons/PageSkeletons'
 import { DmPanel } from '@/components/messages/DmPanel'
-import { PushNotificationSettings } from '@/components/profile/PushNotificationSettings'
-import { BlockedListSettings } from '@/components/social/BlockedListSettings'
-import { ApiKeySettings } from '@/components/settings/ApiKeySettings'
-import { AccountSettings } from '@/components/settings/AccountSettings'
 import { RichText } from '@/components/RichText'
 import '@/styles/value-figure.css'
 import '@/styles/ecoin.css'
@@ -80,17 +74,7 @@ function isProfileSetupComplete(card: UserCard): boolean {
   return card.displayName.trim().length >= 1 && card.bio.trim().length >= 1 && regionFilledOnCard(card)
 }
 
-function SettingsPanel({
-  onClose,
-  h5Stack,
-  vibePageEnabled,
-  vibeLinkLabel,
-}: {
-  onClose: () => void
-  h5Stack: boolean
-  vibePageEnabled: boolean
-  vibeLinkLabel: string
-}) {
+function SettingsPanel({ onClose, h5Stack }: { onClose: () => void; h5Stack: boolean }) {
   const { m } = useLocale()
   return (
     <>
@@ -104,23 +88,9 @@ function SettingsPanel({
         ) : null}
       </header>
       <div className="profile-hub__panel profile-hub__panel--settings">
-        <p className="profile-hub__settings-title">{m.profile.settingsLanguageTitle}</p>
-        <p className="profile-hub__settings-hint">{m.profile.settingsLanguageHint}</p>
-        <LanguagePicker variant="panel" />
-        <AgentSettings />
-        <p className="profile-hub__settings-hint">{m.profile.publicAccount.signInRequired}</p>
-        <SettingsExtras vibePageEnabled={vibePageEnabled} vibeLinkLabel={vibeLinkLabel} />
+        <CompactSettings />
       </div>
     </>
-  )
-}
-
-function SettingsExtras({ vibePageEnabled, vibeLinkLabel }: { vibePageEnabled: boolean; vibeLinkLabel: string }) {
-  if (!vibePageEnabled) return null
-  return (
-    <p className="profile-hub__vibe-entry">
-      <Link href="/vibe">{vibeLinkLabel}</Link>
-    </p>
   )
 }
 
@@ -159,7 +129,6 @@ export function UserProfileHub({
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<UserCard | null>(null)
   const [setupError, setSetupError] = useState<string | null>(null)
-  const [vibePageEnabled, setVibePageEnabled] = useState(false)
   const [activeDmPeerId, setActiveDmPeerId] = useState<string | null>(null)
   const [networkQuery, setNetworkQuery] = useState('')
   const [saving, setSaving] = useState(false)
@@ -190,10 +159,6 @@ export function UserProfileHub({
 
   useEscapeKey(showHub && !profileSetupRequired, handleClose)
   useBodyScrollLock(showHub && !isPage)
-
-  useEffect(() => {
-    void fetchVibeConfig().then((c) => setVibePageEnabled(c.enabled))
-  }, [])
 
   useEffect(() => {
     if (open && !wasOpenRef.current) {
@@ -376,12 +341,7 @@ export function UserProfileHub({
 
   const hubInner = (
             settingsOnly ? (
-              <SettingsPanel
-                onClose={handleClose}
-                h5Stack={h5Stack}
-                vibePageEnabled={vibePageEnabled}
-                vibeLinkLabel={m.vibe.openFromSettings}
-              />
+              <SettingsPanel onClose={handleClose} h5Stack={h5Stack} />
             ) : (
               <>
                 {isPage && h5Stack && tab === 'messages' && activeDmPeerId ? null : (
@@ -474,15 +434,7 @@ export function UserProfileHub({
 
                 {tab === 'settings' ? (
                   <div className="profile-hub__panel profile-hub__panel--settings">
-                    <p className="profile-hub__settings-title">{m.profile.settingsLanguageTitle}</p>
-                    <p className="profile-hub__settings-hint">{m.profile.settingsLanguageHint}</p>
-                    <LanguagePicker variant="panel" />
-                    <AgentSettings />
-                    {user ? <PushNotificationSettings /> : null}
-                    {user ? <AccountSettings /> : null}
-                    {user ? <ApiKeySettings /> : null}
-                    {user ? <BlockedListSettings /> : null}
-                    <SettingsExtras vibePageEnabled={vibePageEnabled} vibeLinkLabel={m.vibe.openFromSettings} />
+                    <CompactSettings />
                   </div>
                 ) : null}
 
