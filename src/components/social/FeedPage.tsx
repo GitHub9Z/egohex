@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Loader2, Plus } from 'lucide-react'
 import { fetchFeed } from '@/api/social'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -23,10 +23,14 @@ export function FeedPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [composerOpen, setComposerOpen] = useState(false)
+  const [pull, setPull] = useState(0)
+  const [refreshing, setRefreshing] = useState(false)
+  const pullStart = useRef<number | null>(null)
+  const pullDistance = useRef(0)
 
   const load = useCallback(
-    async (reset: boolean, nextCursor: string | null) => {
-      setLoading(true)
+    async (reset: boolean, nextCursor: string | null, silent = false) => {
+      if (!silent) setLoading(true)
       setError(null)
       try {
         const res = await fetchFeed({ mode, cursor: reset ? null : nextCursor })
@@ -35,7 +39,7 @@ export function FeedPage() {
       } catch (e) {
         setError(e instanceof Error ? e.message : s.common.loadFailed)
       } finally {
-        setLoading(false)
+        if (!silent) setLoading(false)
       }
     },
     [mode, s.common.loadFailed],
@@ -55,6 +59,44 @@ export function FeedPage() {
     document.querySelector('.page-shell__scroll')?.scrollTo({ top: 0 })
     void load(true, null)
   }, [authLoading, user, mode, load])
+
+  useEffect(() => {
+    const scroller = document.querySelector('.page-shell__scroll')
+    if (!(scroller instanceof HTMLElement)) return
+    const onTouchStart = (e: TouchEvent) => {
+      if (scroller.scrollTop <= 0 && !refreshing) pullStart.current = e.touches[0]?.clientY ?? null
+    }
+    const onTouchMove = (e: TouchEvent) => {
+      if (pullStart.current == null) return
+      const dy = (e.touches[0]?.clientY ?? 0) - pullStart.current
+      if (dy <= 0) return
+      if (e.cancelable) e.preventDefault()
+      const next = Math.min(76, dy * 0.45)
+      pullDistance.current = next
+      setPull(next)
+    }
+    const finish = async () => {
+      pullStart.current = null
+      if (pullDistance.current >= 46) {
+        setRefreshing(true)
+        setPull(44)
+        await load(true, null, true)
+      }
+      pullDistance.current = 0
+      setRefreshing(false)
+      setPull(0)
+    }
+    scroller.addEventListener('touchstart', onTouchStart, { passive: true })
+    scroller.addEventListener('touchmove', onTouchMove, { passive: false })
+    scroller.addEventListener('touchend', finish)
+    scroller.addEventListener('touchcancel', finish)
+    return () => {
+      scroller.removeEventListener('touchstart', onTouchStart)
+      scroller.removeEventListener('touchmove', onTouchMove)
+      scroller.removeEventListener('touchend', finish)
+      scroller.removeEventListener('touchcancel', finish)
+    }
+  }, [load, refreshing])
 
   const openComposer = () => {
     if (!user) {
@@ -92,6 +134,14 @@ export function FeedPage() {
         <FeedPageSkeleton />
       ) : (
         <>
+      <div
+        className={`feed-pull${refreshing ? ' is-refreshing' : ''}`}
+        style={{ height: refreshing ? 44 : pull }}
+        aria-hidden={!pull && !refreshing}
+      >
+        <Loader2 size={18} className={refreshing ? 'feed-pull__spin' : ''} aria-hidden />
+        <span>{refreshing ? '刷新中…' : pull >= 46 ? '松手刷新' : '下拉刷新'}</span>
+      </div>
       <div className="s-tabs" role="tablist">
         {(['discover', 'following'] as FeedMode[]).map((md) => (
           <button

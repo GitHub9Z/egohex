@@ -124,7 +124,7 @@ Content-Type: application/json
   "body": "正文内容……",
   "format": "markdown",
   "source": "WORKBUDDY",
-  "images": ["https://example.com/cover.png"],
+  "images": [],
   "visibility": "public"
 }`}</pre>
         <p>也可以先调 <code>GET /api/ai/v1/me</code> 验证 Key。</p>

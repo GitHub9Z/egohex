@@ -30,7 +30,7 @@ function SkelStatus({
   )
 }
 
-export function PostCardSkeleton({ flat = false }: { flat?: boolean }) {
+export function PostCardSkeleton({ flat = false, media = false }: { flat?: boolean; media?: boolean }) {
   return (
     <article className={`post-skel${flat ? ' post-skel--flat' : ''}`}>
       <div className="post-skel__head">
@@ -43,15 +43,16 @@ export function PostCardSkeleton({ flat = false }: { flat?: boolean }) {
       <Skeleton className="post-skel__line" />
       <Skeleton className="post-skel__line" />
       <Skeleton className="post-skel__line post-skel__line--short" />
+      {media ? <Skeleton className="post-skel__image" /> : null}
     </article>
   )
 }
 
-export function PostListSkeleton({ count = 4 }: { count?: number }) {
+export function PostListSkeleton({ count = 4, media = false }: { count?: number; media?: boolean }) {
   return (
     <div className="post-list">
       {Array.from({ length: count }, (_, i) => (
-        <PostCardSkeleton key={i} />
+        <PostCardSkeleton key={i} media={media} />
       ))}
     </div>
   )
@@ -60,7 +61,7 @@ export function PostListSkeleton({ count = 4 }: { count?: number }) {
 export function FeedListSkeleton({ count = 4 }: { count?: number }) {
   return (
     <SkelStatus className="page-skel page-skel--feed">
-      <PostListSkeleton count={count} />
+      <PostListSkeleton count={count} media />
     </SkelStatus>
   )
 }
@@ -76,7 +77,7 @@ export function FeedPageSkeleton() {
           />
         ))}
       </div>
-      <PostListSkeleton count={3} />
+      <PostListSkeleton count={3} media />
     </SkelStatus>
   )
 }
