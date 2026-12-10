@@ -200,7 +200,7 @@ export const zhMessages = {
     friendRequested: '已发送，等待对方同意',
     addFriend: '加好友',
     addFriendTitle: (name: string) => `添加「${name}」为好友？`,
-    addFriendDesc: '对方同意后即可直接私信。付费直连需对方同意，拒绝或 7 天未处理不会扣款。',
+    addFriendDesc: '对方同意后即可直接私信。私密账号会先经过人脉链路逐级引荐。',
     paidConnect: '付费直连',
     acceptRequest: '接受',
     rejectRequest: '婉拒',

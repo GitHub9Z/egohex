@@ -390,7 +390,7 @@ export function ProfilePage({ userId }: { userId: string }) {
         onClose={() => setConnectOpen(false)}
         actions={[
           {
-            label: m.profile.friendRequest,
+            label: '发送好友申请',
             tone: 'ghost',
             disabled: friendState !== 'idle',
             onClick: async () => {

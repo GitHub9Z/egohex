@@ -200,7 +200,7 @@ export const enMessages = {
     friendRequested: 'Sent — waiting for approval',
     addFriend: 'Add friend',
     addFriendTitle: (name: string) => `Add ${name} as a friend?`,
-    addFriendDesc: 'Once accepted, you can DM directly. Paid connect is only charged after acceptance; rejection or 7 days of inactivity is free.',
+    addFriendDesc: 'Once accepted, you can DM directly. Private accounts go through referral approvals along your network path first.',
     paidConnect: 'Paid connect',
     acceptRequest: 'Accept',
     rejectRequest: 'Decline',
