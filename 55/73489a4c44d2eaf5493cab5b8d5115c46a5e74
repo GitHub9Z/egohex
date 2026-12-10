@@ -1,0 +1,26 @@
+server/network/friendRequests.ts
+  s_d8fcfc25bc7776::t_06a3b6c0e01e1d 166-168,193-194,207-218
+src/components/social/RequestsPage.css
+  s_d8fcfc25bc7776::t_61f70597c48a00 56-114
+src/api/friendRequests.ts
+  s_d8fcfc25bc7776::t_06a3b6c0e01e1d 12-14
+src/components/social/RequestsPage.tsx
+  s_d8fcfc25bc7776::t_43ba59ebfd4046 153
+  s_d8fcfc25bc7776::t_61f70597c48a00 14-37,115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "5573489a4c44d2eaf5493cab5b8d5115c46a5e74",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
