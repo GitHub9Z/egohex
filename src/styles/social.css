@@ -506,12 +506,14 @@
 }
 
 .post-card__more {
-  border: none;
+  display: inline-block;
+  border: 0;
   padding: 0;
-  margin-top: 0.2rem;
+  margin-top: 0.35rem;
   font-size: var(--eh-text-sm);
   color: var(--eh-brand);
   background: none;
+  text-decoration: none;
   cursor: pointer;
 }
 

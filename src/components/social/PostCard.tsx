@@ -83,7 +83,6 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
   const { locale, m } = useLocale()
   const s = m.social
   const [menuOpen, setMenuOpen] = useState(false)
-  const [expanded, setExpanded] = useState(full)
   const [promptSource, setPromptSource] = useState<AgentSource | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   useClickOutside(menuRef, () => setMenuOpen(false), menuOpen)
@@ -237,14 +236,12 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
       ) : null}
 
       {post.body ? (
-        <div className={`post-card__rich${!full && !expanded ? ' is-folded' : ''}`}>
+        <div className={`post-card__rich${!full ? ' is-folded' : ''}`}>
           <RichText className="post-card__body" format={post.format ?? 'text'} text={stripCardUrls(post.body, cardUrls)} />
         </div>
       ) : null}
       {!full && post.body.length > 320 ? (
-        <button type="button" className="post-card__more" onClick={() => setExpanded((v) => !v)}>
-          {expanded ? s.post.collapse : s.post.more}
-        </button>
+        <Link href={href} className="post-card__more">查看全文</Link>
       ) : null}
       {post.linkCards?.length ? <LinkCardList cards={post.linkCards} /> : null}
 
