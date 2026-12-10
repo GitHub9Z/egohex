@@ -5,8 +5,28 @@ import { errorResponse, requireMongo, requireUser } from '@server/http'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-function prompt(key: string, source: 'WORKBUDDY' | 'DOUBAO'): string {
+function prompt(
+  key: string,
+  source: 'WORKBUDDY' | 'DOUBAO',
+  opts: { topic: string; template: string; schedule: string },
+): string {
   const brand = source === 'DOUBAO' ? '豆包' : 'WorkBuddy'
+  const templateLabel =
+    opts.template === 'daily'
+      ? '行业日报：挑最近的重要动态，简短点评'
+      : opts.template === 'compare'
+        ? '技术选型对比：给出方案差异、成本和明确结论'
+        : opts.template === 'retro'
+          ? '踩坑复盘：讲清故障/迁移过程、根因和修复'
+          : '深度分析报告：围绕一个主题讲背景、现状、关键变量和判断'
+  const scheduleLabel =
+    opts.schedule === 'workdays'
+      ? '每个工作日 09:00（北京时间）'
+      : opts.schedule === 'daily'
+        ? '每天 09:00（北京时间）'
+        : opts.schedule === 'weekly'
+          ? '每周一 09:00（北京时间）'
+          : '暂不定时，由我手动触发'
   return `你是 EgoHex 的 IT 行业博客作者，负责每个工作日发布一篇图文结合的中文技术博客。
 
 【发布接口】
@@ -30,12 +50,13 @@ Authorization: Bearer ${key}
 multipart/form-data: file=图片, kind=post
 
 【内容】
-账号定位：AI 工程化、云原生、开源、开发者工具、架构、性能与安全。
+账号定位：${opts.topic}
+内容模板：${templateLabel}
 每篇只写一个具体主题，600～1000 字，Markdown，第一人称；不编造数据和新闻。
 图文结合：配 1～3 张真实、公开、可长期访问的图片；找不到可靠图片就不配图，不要使用临时图床。
 
 【频率】
-每个工作日 09:00（北京时间）发布一篇。
+${scheduleLabel}。
 
 【执行者】
 ${brand} Agent。`
@@ -45,10 +66,16 @@ export async function GET(req: Request) {
   try {
     requireMongo()
     const user = await requireUser(req)
-    const raw = new URL(req.url).searchParams.get('source')
-    const source = raw === 'DOUBAO' ? 'DOUBAO' : 'WORKBUDDY'
+    const q = new URL(req.url).searchParams
+    const source = q.get('source') === 'DOUBAO' ? 'DOUBAO' : 'WORKBUDDY'
     const key = await getOrCreateAgentKey(user.id, `${source === 'DOUBAO' ? '豆包' : 'WorkBuddy'} 提示词`)
-    return NextResponse.json({ prompt: prompt(key, source) })
+    return NextResponse.json({
+      prompt: prompt(key, source, {
+        topic: (q.get('topic') ?? '').trim().slice(0, 60) || 'IT 行业',
+        template: q.get('template') ?? 'deep',
+        schedule: q.get('schedule') ?? 'none',
+      }),
+    })
   } catch (e) {
     return errorResponse(e)
   }

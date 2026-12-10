@@ -5,7 +5,6 @@ import { useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
 import { ArrowRight, Eye, Heart, Link2, MessageCircle, MoreHorizontal } from 'lucide-react'
 import { deletePost, endorsePost, setPostLiked, setServiceStatus } from '@/api/social'
-import { api } from '@/api/http'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import { TagLevelMark } from '@/components/TagLevelMark'
@@ -18,6 +17,7 @@ import { useToast } from '@/components/Toast'
 import { ImageGrid } from './ImageGrid'
 import { RichText } from '@/components/RichText'
 import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
+import { AgentPromptDialog, type AgentSource } from '@/components/AgentPromptDialog'
 
 type PostCardProps = {
   post: ClientPost
@@ -84,6 +84,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
   const s = m.social
   const [menuOpen, setMenuOpen] = useState(false)
   const [expanded, setExpanded] = useState(full)
+  const [promptSource, setPromptSource] = useState<AgentSource | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   useClickOutside(menuRef, () => setMenuOpen(false), menuOpen)
   const [busy, setBusy] = useState(false)
@@ -338,15 +339,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
               <button
                 type="button"
                 className="post-card__automation-cta"
-                onClick={async () => {
-                  try {
-                    const res = await api<{ prompt: string }>(`/api/keys/agent-prompt?source=${post.automation?.source ?? 'WORKBUDDY'}`)
-                    await navigator.clipboard.writeText(res.prompt)
-                    toast(`已复制${post.automation?.source === 'DOUBAO' ? '豆包' : 'WorkBuddy'}提示词`)
-                  } catch (e) {
-                    toast(e instanceof Error ? e.message : '复制失败')
-                  }
-                }}
+                onClick={() => setPromptSource(post.automation?.source === 'DOUBAO' ? 'DOUBAO' : 'WORKBUDDY')}
               >
                 复制提示词
               </button>
@@ -360,6 +353,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
       ) : null}
 
       {error ? <p className="s-error" role="alert">{error}</p> : null}
+      <AgentPromptDialog open={promptSource !== null} source={promptSource ?? 'WORKBUDDY'} onClose={() => setPromptSource(null)} />
 
       <footer className="post-card__actions">
         <button

@@ -4,24 +4,14 @@ import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
+import { useState } from 'react'
+import { AgentPromptDialog, type AgentSource } from '@/components/AgentPromptDialog'
 import { PageShell } from './PageShell'
-import { useToast } from '@/components/Toast'
-import { api } from '@/api/http'
 import '@/components/MeAppHome.css'
 import './AutomationHub.css'
 
 export function AutomationHub() {
-  const { toast } = useToast()
-
-  const copyPrompt = async (source: 'WORKBUDDY' | 'DOUBAO', label: string) => {
-    try {
-      const res = await api<{ prompt: string }>(`/api/keys/agent-prompt?source=${source}`)
-      await navigator.clipboard.writeText(res.prompt)
-      toast(`已复制${label}提示词`)
-    } catch (e) {
-      toast(e instanceof Error ? e.message : '复制失败')
-    }
-  }
+  const [promptSource, setPromptSource] = useState<AgentSource | null>(null)
 
   return (
     <PageShell title="自动化任务">
@@ -40,7 +30,7 @@ export function AutomationHub() {
           <button
             type="button"
             className="me-app-home__row me-app-home__row--btn"
-            onClick={() => void copyPrompt('WORKBUDDY', 'WorkBuddy')}
+            onClick={() => setPromptSource('WORKBUDDY')}
           >
             <span className="me-app-home__row-icon" aria-hidden>
               <WorkBuddyLogo size={22} />
@@ -51,7 +41,7 @@ export function AutomationHub() {
           <button
             type="button"
             className="me-app-home__row me-app-home__row--btn"
-            onClick={() => void copyPrompt('DOUBAO', '豆包')}
+            onClick={() => setPromptSource('DOUBAO')}
           >
             <span className="me-app-home__row-icon" aria-hidden>
               <img src="/icons/doubao.svg" alt="" className="automation-hub__doubao" />
@@ -65,6 +55,7 @@ export function AutomationHub() {
           选择 AI 执行入口；WorkBuddy 和豆包会直接复制包含 AccessKey 的提示词。
         </p>
       </div>
+      <AgentPromptDialog open={promptSource !== null} source={promptSource ?? 'WORKBUDDY'} onClose={() => setPromptSource(null)} />
     </PageShell>
   )
 }
