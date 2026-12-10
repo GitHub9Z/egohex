@@ -1,0 +1,42 @@
+src/components/social/AutomationHub.tsx
+  s_d8fcfc25bc7776::t_7478c57cdcb95f 8-9,31-48
+  s_d8fcfc25bc7776::t_b49c378fb20a63 52
+app/api/keys/agent-prompt/route.ts
+  s_d8fcfc25bc7776::t_ba91f7730e4622 10,13,70-73
+src/lib/agentBrand.ts
+  s_d8fcfc25bc7776::t_ba91f7730e4622 1-14
+src/components/social/PostPage.tsx
+  s_d8fcfc25bc7776::t_7872f97655e0a1 118
+src/styles/social.css
+  s_d8fcfc25bc7776::t_7872f97655e0a1 145-153
+src/components/social/PostCard.tsx
+  s_d8fcfc25bc7776::t_7478c57cdcb95f 20-21,318,321,323-328,330,341,345
+src/components/social/PageShell.tsx
+  s_d8fcfc25bc7776::t_7872f97655e0a1 26-27,31,42
+public/icons/openai.svg
+  s_d8fcfc25bc7776::t_075b24a986e80c 1
+public/icons/claude-code.svg
+  s_d8fcfc25bc7776::t_dace599fc76c1b 1
+app/api/ai/v1/posts/route.ts
+  s_d8fcfc25bc7776::t_ba91f7730e4622 35-36
+src/components/skeletons/PageSkeletons.css
+  s_d8fcfc25bc7776::t_7872f97655e0a1 30,297-301
+src/components/AgentPromptDialog.tsx
+  s_d8fcfc25bc7776::t_7478c57cdcb95f 11,46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "8b92487f42e5cda008edfe5281fa20a51081cb3c",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
