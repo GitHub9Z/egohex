@@ -21,16 +21,25 @@ export function PwaWelcome() {
 
   useEffect(() => {
     if (!ready) return
-    if (!isStandaloneDisplay()) return
-    if (sessionStorage.getItem(SESSION_KEY) === '1') return
+    const boot = document.documentElement
+    if (!isStandaloneDisplay()) {
+      boot.classList.remove('egohex-pwa-welcome-boot')
+      return
+    }
+    if (sessionStorage.getItem(SESSION_KEY) === '1') {
+      boot.classList.remove('egohex-pwa-welcome-boot')
+      return
+    }
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduced) {
       sessionStorage.setItem(SESSION_KEY, '1')
+      boot.classList.remove('egohex-pwa-welcome-boot')
       return
     }
 
     setPhase('show')
+    requestAnimationFrame(() => document.documentElement.classList.remove('egohex-pwa-welcome-boot'))
     const hold = window.setTimeout(() => setPhase('exit'), HOLD_MS)
     return () => clearTimeout(hold)
   }, [ready])
