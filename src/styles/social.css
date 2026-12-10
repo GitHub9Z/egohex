@@ -2320,3 +2320,10 @@ a.s-list__item:hover {
 .post-list__sentinel {
   height: 1px;
 }
+
+/* 桌面个人主页：资料卡与第一篇博客之间留出间距 */
+@media (min-width: 641px) {
+  .profile-page__card {
+    margin-bottom: 1rem;
+  }
+}
