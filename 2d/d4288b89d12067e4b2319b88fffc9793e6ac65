@@ -1,0 +1,28 @@
+src/components/social/RevenueWalletPage.tsx
+  s_d8fcfc25bc7776::t_d171921bb51e69 10-11,55-66
+src/components/social/RevenueWalletPage.css
+  s_d8fcfc25bc7776::t_d171921bb51e69 18-24
+src/components/admin/AdminConsole.tsx
+  s_d8fcfc25bc7776::t_18e6a430b7bb55 447-450
+  s_d8fcfc25bc7776::t_a91a0515deb5ad 4,71,81,94,136-142,157-158,425-446,451-453
+app/api/admin/withdrawals/route.ts
+  s_d8fcfc25bc7776::t_549f46b1a05ab0 1-22
+server/sponsors/store.ts
+  s_d8fcfc25bc7776::t_549f46b1a05ab0 108-147,153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "2dd4288b89d12067e4b2319b88fffc9793e6ac65",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": null
+    }
+  }
+}
