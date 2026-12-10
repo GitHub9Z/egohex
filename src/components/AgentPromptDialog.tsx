@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Loader2 } from 'lucide-react'
 import { api } from '@/api/http'
+import { copyText } from '@/lib/clipboard'
 import { useToast } from '@/components/Toast'
 import { Select } from '@/components/ui/Select'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
@@ -57,7 +58,7 @@ export function AgentPromptDialog({
         schedule,
       })
       const res = await api<{ prompt: string }>(`/api/keys/agent-prompt?${params}`)
-      await navigator.clipboard.writeText(res.prompt)
+      await copyText(res.prompt)
       toast(`已复制${brand}提示词`)
       onClose()
     } catch (e) {

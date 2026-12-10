@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Copy, Plus, Trash2 } from 'lucide-react'
 import { api } from '@/api/http'
+import { copyText } from '@/lib/clipboard'
 import { useToast } from '@/components/Toast'
 import './ApiKeySettings.css'
 
@@ -76,7 +77,7 @@ export function ApiKeySettings() {
           <button
             type="button"
             onClick={() => {
-              void navigator.clipboard.writeText(newKey).then(() => toast('已复制'))
+              void copyText(newKey).then(() => toast('已复制'))
             }}
           >
             <Copy size={14} aria-hidden /> 复制

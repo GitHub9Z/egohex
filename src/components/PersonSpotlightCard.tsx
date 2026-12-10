@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { copyText } from '@/lib/clipboard'
 import { motion } from 'framer-motion'
 import { Share2, X } from 'lucide-react'
 import { H5StackBack } from '@/components/H5StackBack'
@@ -97,7 +98,7 @@ export function PersonSpotlightCard({
   const handleShare = async () => {
     const text = buildPersonShareText(enriched, locale)
     try {
-      await navigator.clipboard.writeText(text)
+      await copyText(text)
       toast(m.personCard.shareCopied)
     } catch {
       toast(m.personCard.shareFailed)

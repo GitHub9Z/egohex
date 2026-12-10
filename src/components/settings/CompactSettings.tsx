@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Globe2, KeyRound, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
 import { api } from '@/api/http'
+import { copyText } from '@/lib/clipboard'
 import { LOCALE_LABELS, LOCALES } from '@/i18n'
 import { Select } from '@/components/ui/Select'
 import { useLocale } from '@/context/LocaleContext'
@@ -108,7 +109,7 @@ export function CompactSettings() {
           className="me-app-home__row me-app-home__row--btn"
           onClick={() => {
             if (!key) return
-            void navigator.clipboard.writeText(key.key).then(() => toast('AccessKey 已复制'))
+            void copyText(key.key).then(() => toast('AccessKey 已复制'))
           }}
         >
           <span className="me-app-home__row-icon"><KeyRound size={20} strokeWidth={1.6} /></span>

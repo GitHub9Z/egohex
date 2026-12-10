@@ -3,6 +3,7 @@ import { ChevronRight, Search } from 'lucide-react'
 import { BackButton } from '@/components/BackButton'
 import { H5StackBack } from '@/components/H5StackBack'
 import Link from 'next/link'
+import { copyText } from '@/lib/clipboard'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
@@ -318,7 +319,7 @@ export function UserProfileHub({
   const handleInvite = useCallback(async () => {
     try {
       const { url } = await createInviteLink()
-      await navigator.clipboard.writeText(url)
+      await copyText(url)
       toast(m.profile.inviteCopied)
     } catch (e) {
       const detail = e instanceof Error ? e.message : ''
@@ -330,7 +331,7 @@ export function UserProfileHub({
     if (!view) return
     const text = buildShareText(view, locale)
     try {
-      await navigator.clipboard.writeText(text)
+      await copyText(text)
       toast(m.profile.shareCopied)
     } catch {
       toast(m.profile.shareFailed)
