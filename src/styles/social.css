@@ -2186,3 +2186,14 @@ a.s-list__item:hover {
 .post-card__rich.is-clickable {
   cursor: pointer;
 }
+
+/* 桌面动态：首篇博客与上方筛选/卡片留出间距；H5 保持无间距 */
+@media (min-width: 641px) {
+  .page-shell--feed .post-list {
+    margin-top: 0.85rem;
+  }
+
+  .page-shell--feed .post-list > .post-card:first-child {
+    border-top: 1px solid var(--border);
+  }
+}
