@@ -25,7 +25,7 @@ export function RepostDialog({
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
-          maxLength={500}
+          maxLength={140}
           rows={3}
           placeholder="说点什么…（可选）"
           autoFocus

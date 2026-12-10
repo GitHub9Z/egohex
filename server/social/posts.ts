@@ -525,7 +525,7 @@ export async function createRepost(postId: string, userId: string, comment = '')
     authorId: userId,
     type: 'note',
     visibility: 'public',
-    body: comment.trim().slice(0, 5000),
+    body: comment.trim().slice(0, 140),
     format: 'text',
     images: [],
     tags: [],

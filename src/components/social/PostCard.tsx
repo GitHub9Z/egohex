@@ -194,14 +194,17 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
       </header>
 
       {post.repost ? (
-        <Link href={`/p/${post.repost.id}`} className="post-repost">
-          <div className="post-repost__head">
-            <AvatarImage src={post.repost.author.image} alt="" className="post-repost__avatar" />
-            <span>{post.repost.author.name}</span>
-            {post.repost.relationDegree ? <em>转发者与原作者 · {post.repost.relationDegree} 度人脉</em> : null}
-          </div>
-          <p>{post.repost.body.replace(/<[^>]+>/g, '').slice(0, 180)}</p>
-        </Link>
+        <div className="post-repost-wrap">
+          {post.body ? <p className="post-repost__text">{post.body}</p> : null}
+          <Link href={`/p/${post.repost.id}`} className="post-repost">
+            <div className="post-repost__head">
+              <AvatarImage src={post.repost.author.image} alt="" className="post-repost__avatar" />
+              <span>{post.repost.author.name}</span>
+              {post.repost.relationDegree ? <em>转发者与原作者 · {post.repost.relationDegree} 度人脉</em> : null}
+            </div>
+            <p>{post.repost.body.replace(/<[^>]+>/g, '').slice(0, 180)}</p>
+          </Link>
+        </div>
       ) : null}
 
       {claim ? (
@@ -255,7 +258,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         </div>
       ) : null}
 
-      {post.body ? (
+      {post.body && !post.repost ? (
         <div className={`post-card__rich${!full ? ' is-folded is-clickable' : ''}`} onClick={openDetail}>
           <RichText className="post-card__body" format={post.format ?? 'text'} text={stripCardUrls(post.body, cardUrls)} />
         </div>
