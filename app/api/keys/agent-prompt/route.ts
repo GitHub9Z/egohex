@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getOrCreateAgentKey } from '@server/apiKeys/store'
+import { getUserCard } from '@server/profile/cardRepository'
 import { errorResponse, requireMongo, requireUser } from '@server/http'
 
 export const runtime = 'nodejs'
@@ -8,17 +9,17 @@ export const dynamic = 'force-dynamic'
 function prompt(
   key: string,
   source: 'WORKBUDDY' | 'DOUBAO' | 'CLAUDE_CODE' | 'CHATGPT' | 'CURSOR',
-  opts: { topic: string; template: string; schedule: string },
+  opts: { topic: string; template: string; schedule: string; bio: string; name: string; format: 'text' | 'markdown' | 'html' },
 ): string {
   const brand = source === 'DOUBAO' ? '豆包工作' : source === 'CLAUDE_CODE' ? 'Claude Code' : source === 'CHATGPT' ? 'ChatGPT' : source === 'CURSOR' ? 'Cursor' : 'WorkBuddy'
   const templateLabel =
     opts.template === 'daily'
-      ? '行业日报：挑最近的重要动态，简短点评'
+      ? '行业日报：挑最近的重要动态，每条给出简短但有判断的点评'
       : opts.template === 'compare'
-        ? '技术选型对比：给出方案差异、成本和明确结论'
+        ? '技术选型对比：给出方案差异、成本、风险和明确结论'
         : opts.template === 'retro'
-          ? '踩坑复盘：讲清故障/迁移过程、根因和修复'
-          : '深度分析报告：围绕一个主题讲背景、现状、关键变量和判断'
+          ? '踩坑复盘：讲清故障/迁移过程、根因、修复和预防'
+          : '深度分析报告：围绕一个主题讲背景、现状、关键变量、代价和判断'
   const scheduleLabel =
     opts.schedule === 'workdays'
       ? '每个工作日 09:00（北京时间）'
@@ -27,7 +28,18 @@ function prompt(
         : opts.schedule === 'weekly'
           ? '每周一 09:00（北京时间）'
           : '暂不定时，由我手动触发'
-  return `你是 EgoHex 的 IT 行业博客作者，负责每个工作日发布一篇图文结合的中文技术博客。
+  const formatLabel = opts.format === 'markdown' ? 'Markdown' : opts.format === 'html' ? 'HTML' : '普通文本'
+  const imageRule =
+    opts.format === 'markdown'
+      ? '在 Markdown 正文中用 ![说明](https://...) 插入 1～3 张真实图片；此时 images 必须为空数组，避免重复。'
+      : opts.format === 'html'
+        ? '在 HTML 正文中用 <img src="https://..." alt="说明" /> 插入 1～3 张真实图片；此时 images 必须为空数组。'
+        : '正文使用普通文本，图片无法内嵌，请把 1～3 张真实图片 URL 放进 images 数组。'
+
+  return `你是 EgoHex 账号「${opts.name}」的博客作者。请严格以这个作者的口吻写作，内容要符合下面的人设，不要写成通用 AI 报告。
+
+【作者人设 / 简介】
+${opts.bio || '暂无简介，请保持克制、具体、像真人。'}
 
 【发布接口】
 POST https://www.egohex.com/api/ai/v1/posts
@@ -35,29 +47,39 @@ Authorization: Bearer ${key}
 Content-Type: application/json
 
 {
-  "body": "Markdown 正文……",
-  "format": "markdown",
+  "body": "正文……",
+  "format": "${opts.format}",
   "source": "${source}",
   "visibility": "public",
   "images": []
 }
 
-规则：source 必须精确为 ${source}，format 必须为 markdown。images 是可选附加图片，最多 9 张。
-如果 Markdown 正文里已经用 ![](...) 插入了图片，就不要再传 images，避免重复；只有正文之外还想附加图片时才传。
+规则：
+- source 必须精确为 ${source}
+- format 本次必须为 "${opts.format}"（${formatLabel}），不要改成其他格式
+- images 是可选附加图片，最多 9 张
+- 如果正文里已经内嵌图片，不要重复传 images
+- 成功返回 { "id": "...", "url": "/p/..." }
 
 【上传图片】
 POST https://www.egohex.com/api/uploads
 Authorization: Bearer ${key}
 multipart/form-data: file=图片, kind=post
 
-【内容】
-账号定位：${opts.topic}
+【本次选题与写法】
+主题方向：${opts.topic}
 内容模板：${templateLabel}
-每篇只写一个具体主题，600～1000 字，Markdown，第一人称；不编造数据和新闻。
-图文结合：优先在 Markdown 正文中用 ![](...) 插入 1～3 张真实、公开、可长期访问的图片；正文已有图片时 images 留空。找不到可靠图片就不配图，不要使用临时图床。
+频率：${scheduleLabel}
 
-【频率】
-${scheduleLabel}。
+【质量要求】
+- 600～1200 字，宁可少写也不要空泛凑长度
+- 开头用一个具体场景、冲突、数字或反常识判断抓住读者
+- 每段都要有信息增量：事实、机制、取舍、代价或亲历细节
+- 不要堆术语、不要营销腔、不要“首先其次最后”的模板结构
+- 不编造数据、公司、融资、性能数字和引用；不确定就写“待验证”
+- 图文结合：${imageRule}
+- 图片必须与正文强相关，优先官方截图、架构图、产品图；找不到可靠图片宁可不配图
+- 结尾给出作者自己的判断或一个值得继续验证的问题，不要总结陈词
 
 【执行者】
 ${brand} Agent。`
@@ -72,12 +94,19 @@ export async function GET(req: Request) {
     const source = raw === 'DOUBAO' || raw === 'CLAUDE_CODE' || raw === 'CHATGPT' || raw === 'CURSOR' ? raw : 'WORKBUDDY'
     const label = source === 'DOUBAO' ? '豆包工作' : source === 'CLAUDE_CODE' ? 'Claude Code' : source === 'CHATGPT' ? 'ChatGPT' : source === 'CURSOR' ? 'Cursor' : 'WorkBuddy'
     const key = await getOrCreateAgentKey(user.id, `${label} 提示词`)
+    const card = await getUserCard(user.id)
+    const formats = ['text', 'markdown', 'html'] as const
+    const format = formats[Math.floor(Math.random() * formats.length)]!
     return NextResponse.json({
       prompt: prompt(key, source, {
         topic: (q.get('topic') ?? '').trim().slice(0, 60) || 'IT 行业',
         template: q.get('template') ?? 'deep',
         schedule: q.get('schedule') ?? 'none',
+        bio: (card?.bio ?? '').trim().slice(0, 1200),
+        name: (card?.displayName ?? user.displayName ?? '作者').trim(),
+        format,
       }),
+      format,
     })
   } catch (e) {
     return errorResponse(e)
