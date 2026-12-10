@@ -204,7 +204,7 @@ export function SearchResultsPage({
                         </span>
                       ) : null}
                     </span>
-                    <span className="search-results__role">{person.role}</span>
+                    <span className="search-results__bio">{person.bio}</span>
                     {person.degree != null ? (
                       <span className="search-results__reason">
                         {m.searchResults.degree(person.degree)}

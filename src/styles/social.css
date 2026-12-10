@@ -2082,3 +2082,24 @@ a.s-list__item:hover {
 .post-card__automation-brand {
   margin-left: 0.2rem;
 }
+
+
+.post-card__author-bio {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.profile-page__bio,
+.profile-hub__bio,
+.person-card__bio,
+.search-results__bio {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

@@ -758,9 +758,6 @@ export function UserProfileHub({
                                           {m.profile.degree(link.degree)}
                                         </span>
                                       </span>
-                                      {link.role ? (
-                                        <span className="profile-hub__network-card-role">{link.role}</span>
-                                      ) : null}
                                     </span>
                                     <span className="profile-hub__network-card-aside">
                                       <ChevronRight

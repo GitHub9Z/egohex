@@ -231,7 +231,7 @@ export async function createPost(
 async function authorMap(ids: string[]): Promise<Map<string, PostAuthor>> {
   const people = await resolvePeople(ids)
   const map = new Map<string, PostAuthor>()
-  for (const [id, p] of people) map.set(id, { id, name: p.name, image: p.image, role: p.role })
+  for (const [id, p] of people) map.set(id, { id, name: p.name, image: p.image, bio: p.bio })
   return map
 }
 

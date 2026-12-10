@@ -125,7 +125,7 @@ export function MeAppHome({
         <AvatarImage src={avatarSrc} alt="" className="me-app-home__avatar" />
         <span className="me-app-home__profile-text">
           <span className="me-app-home__name">{view.displayName}</span>
-          {view.role.trim() ? <span className="me-app-home__role">{view.role}</span> : null}
+          {view.bio.trim() ? <span className="me-app-home__role">{view.bio}</span> : null}
         </span>
         <ChevronRight className="me-app-home__chevron" size={20} strokeWidth={1.75} aria-hidden />
       </Link>

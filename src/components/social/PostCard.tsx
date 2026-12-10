@@ -182,10 +182,10 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         <Link href={authorHref} className="post-card__who">
           <span className="post-card__name">{post.author.name}</span>
           <span className="post-card__meta">
-            {[post.author.role, formatRelative(post.createdAt, locale, m), post.visibility === 'friends' ? s.visibility.friends : '']
-              .filter(Boolean)
-              .join(' · ')}
+            {formatRelative(post.createdAt, locale, m)}
+            {post.visibility === 'friends' ? ` · ${s.visibility.friends}` : ''}
           </span>
+          {post.author.bio ? <span className="post-card__author-bio">{post.author.bio}</span> : null}
         </Link>
         {post.type !== 'note' ? (
           <span className={`post-card__type post-card__type--${post.type}`}>{s.postTypes[post.type]}</span>

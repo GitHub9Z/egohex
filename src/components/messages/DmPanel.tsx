@@ -87,7 +87,6 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
   const [messages, setMessages] = useState<DmMessage[]>([])
   const [peerName, setPeerName] = useState('')
   const [peerImage, setPeerImage] = useState('')
-  const [peerRole, setPeerRole] = useState('')
   const [input, setInput] = useState('')
   const [loadingInbox, setLoadingInbox] = useState(true)
   const [loadingThread, setLoadingThread] = useState(false)
@@ -144,7 +143,6 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
           setAccess(nextAccess)
           setPeerName(peer.name)
           setPeerImage(peer.image)
-          setPeerRole(peer.role)
           setMessages((prev) => mergeThreadMessages(list, prev))
           loadInbox(true)
         })
@@ -432,7 +430,6 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
                   <AvatarImage src={peerImage} alt="" className="dm-chat__head-avatar" />
                   <span className="dm-chat__head-text">
                     <span className="dm-chat__head-name">{peerName}</span>
-                    {peerRole ? <span className="dm-chat__head-role">{peerRole}</span> : null}
                   </span>
                 </>
               )}

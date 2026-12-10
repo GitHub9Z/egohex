@@ -7,7 +7,6 @@ import type { Person } from '../types/person'
 import { buildPersonDisplay } from '../lib/personDisplay'
 import { withPersonValue } from '../lib/personValue'
 import { useLocale } from '@/context/LocaleContext'
-import { UserCardTagGroups } from '@/components/UserCardTagGroups'
 import { useToast } from '@/components/Toast'
 import { defaultTagGroups } from '@/data/presetTags'
 import { syncTagMeta, demoTagMetaForShowcase } from '@/lib/tagMeta'
@@ -127,7 +126,6 @@ export function PersonSpotlightCard({
         </div>
         <div className="person-card__identity">
           <h2 className="person-card__name">{enriched.name}</h2>
-          <p className="person-card__role">{enriched.role}</p>
           <p className="person-card__meta">
             <UserRegionDisplay
               country={region.country}
@@ -163,12 +161,6 @@ export function PersonSpotlightCard({
 
       <section className="person-card__body">
         <p className="person-card__bio">{enriched.bio}</p>
-        <UserCardTagGroups
-          groups={tagGroups}
-          tagMeta={tagMeta}
-          className="person-card__tag-groups"
-        />
-        <p className="person-card__scene">{display.scene}</p>
       </section>
 
       {showGraph && pathNames ? (

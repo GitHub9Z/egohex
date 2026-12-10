@@ -34,7 +34,6 @@ type AccountMenuProps = {
 
 type MenuSnapshot = {
   image?: string
-  role: string
   totalValue: number
   isPublicAccount: boolean
 }
@@ -107,7 +106,6 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
           const view = buildUserCardView(user, card, locale)
           setSnapshot({
             image: view.image,
-            role: view.role,
             totalValue: view.value.totalValue,
             isPublicAccount: Boolean(view.isPublicAccount),
           })
@@ -217,9 +215,6 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
               <p className="account-menu__card-meta">
                 {m.account.menuPhone} {user.phoneMasked}
               </p>
-              {snapshot?.role.trim() ? (
-                <p className="account-menu__card-role">{snapshot.role}</p>
-              ) : null}
               {snapshot?.isPublicAccount ? (
                 <span className="account-menu__badge">{m.account.publicBadge}</span>
               ) : null}
