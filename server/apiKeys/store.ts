@@ -99,12 +99,12 @@ export async function userByApiKey(raw: string): Promise<{ userId: string; keyId
 }
 
 
-export async function getOrCreateWorkbuddyKey(userId: string): Promise<string> {
+export async function getOrCreateAgentKey(userId: string, label: string): Promise<string> {
   if (!mongoEnabled()) throw new Error('当前环境不支持 AccessKey')
   const rows = await col()
   const existing = await rows.findOne({
     userId,
-    name: 'WorkBuddy 提示词',
+    name: label,
     revokedAt: { $exists: false },
     enc: { $exists: true },
   })
@@ -112,6 +112,10 @@ export async function getOrCreateWorkbuddyKey(userId: string): Promise<string> {
     const raw = decrypt(existing.enc)
     if (raw) return raw
   }
-  const created = await createApiKey(userId, 'WorkBuddy 提示词')
+  const created = await createApiKey(userId, label)
   return created.key
+}
+
+export async function getOrCreateWorkbuddyKey(userId: string): Promise<string> {
+  return getOrCreateAgentKey(userId, 'WorkBuddy 提示词')
 }

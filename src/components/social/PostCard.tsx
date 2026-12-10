@@ -308,12 +308,18 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
 
       {post.automation ? (
         <p className="post-card__automation">
-          {post.automation.kind === 'api' && post.automation.source === 'WORKBUDDY' ? (
+          {post.automation.kind === 'api' && (post.automation.source === 'WORKBUDDY' || post.automation.source === 'DOUBAO') ? (
             <span className="post-card__automation-badge">
               内容由
-              <WorkBuddyLogo size={14} className="post-card__automation-logo" />
-              <span className="post-card__automation-brand">WorkBuddy</span>
-              生成
+              {post.automation.source === 'DOUBAO' ? (
+                <img className="post-card__automation-logo post-card__automation-logo--doubao" src="/icons/doubao.svg" alt="" />
+              ) : (
+                <WorkBuddyLogo size={14} className="post-card__automation-logo" />
+              )}
+              <span className="post-card__automation-brand">
+                {post.automation.source === 'DOUBAO' ? '豆包' : 'WorkBuddy'}
+              </span>
+              <span className="post-card__automation-suffix">生成</span>
             </span>
           ) : post.automation.kind === 'api' && post.automation.source ? (
             <span className="post-card__automation-badge">
@@ -323,15 +329,15 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
             <AutomationBadge text={s.automation.badge} />
           )}
           {post.automation.kind === 'api' ? (
-            post.automation.source === 'WORKBUDDY' && post.viewer.isAuthor ? (
+            (post.automation.source === 'WORKBUDDY' || post.automation.source === 'DOUBAO') && post.viewer.isAuthor ? (
               <button
                 type="button"
                 className="post-card__automation-cta"
                 onClick={async () => {
                   try {
-                    const res = await api<{ prompt: string }>('/api/keys/workbuddy-prompt')
+                    const res = await api<{ prompt: string }>(`/api/keys/agent-prompt?source=${post.automation?.source ?? 'WORKBUDDY'}`)
                     await navigator.clipboard.writeText(res.prompt)
-                    toast('已复制 WorkBuddy 提示词')
+                    toast(`已复制${post.automation?.source === 'DOUBAO' ? '豆包' : 'WorkBuddy'}提示词`)
                   } catch (e) {
                     toast(e instanceof Error ? e.message : '复制失败')
                   }

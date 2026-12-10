@@ -2033,3 +2033,14 @@ a.s-list__item:hover {
   background: linear-gradient(to bottom, transparent, var(--surface));
   pointer-events: none;
 }
+
+
+.post-card__automation-logo--doubao {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.post-card__automation-suffix {
+  margin-left: 0.2rem;
+}
