@@ -1012,13 +1012,13 @@
 
 .comment-box__row {
   display: flex;
-  gap: 0.4rem;
+  gap: 0.3rem;
   align-items: flex-end;
-  padding: 0.35rem 0.35rem 0.35rem 0.9rem;
-  border: 1px solid var(--border);
-  border-radius: 1.35rem;
-  background: var(--surface);
-  box-shadow: var(--eh-shadow-sm);
+  padding: 0.3rem 0.3rem 0.3rem 0.9rem;
+  border: 0;
+  border-radius: 1.1rem;
+  background: var(--surface-subtle);
+  box-shadow: none;
 }
 
 .comment-box__row textarea {
@@ -1032,6 +1032,34 @@
   background: transparent;
   font-size: var(--eh-text-sm);
   line-height: 1.5;
+}
+
+.comment-box__voice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.comment-box__voice.is-on {
+  background: #fdecec;
+  color: #c0392b;
+}
+
+.comment-box__voice:disabled {
+  opacity: 0.5;
+}
+
+.comment-box__row textarea:focus,
+.comment-box__row textarea:focus-visible {
+  outline: none;
 }
 
 .comment-box__send {

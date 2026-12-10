@@ -2,9 +2,9 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { addComment, deleteComment, fetchComments, fetchPost, fetchPostReaders, setCommentLiked, type PostReader } from '@/api/social'
-import { ArrowUp, Heart } from 'lucide-react'
+import { ArrowUp, Heart, Loader2, Mic } from 'lucide-react'
 import { AvatarImage } from '@/components/AvatarImage'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -15,6 +15,8 @@ import { PostDetailSkeleton } from '@/components/skeletons/PageSkeletons'
 import { PageShell } from './PageShell'
 import { PostCard } from './PostCard'
 import { useToast } from '@/components/Toast'
+import { api } from '@/api/http'
+import { startVoiceRecording, type VoiceRecorder } from '@/lib/voiceRecorder'
 
 export function PostPage({ postId }: { postId: string }) {
   const { user, loading: authLoading } = useAuth()
@@ -31,6 +33,8 @@ export function PostPage({ postId }: { postId: string }) {
   const [sending, setSending] = useState(false)
   const [commentError, setCommentError] = useState<string | null>(null)
   const [readers, setReaders] = useState<PostReader[]>([])
+  const [voice, setVoice] = useState<'idle' | 'recording' | 'transcribing'>('idle')
+  const recorderRef = useRef<VoiceRecorder | null>(null)
   const { toast } = useToast()
 
   const load = useCallback(async () => {
@@ -66,6 +70,34 @@ export function PostPage({ postId }: { postId: string }) {
       active = false
     }
   }, [post?.id, post?.viewer.isAuthor])
+
+  const voiceInput = async () => {
+    if (voice === 'recording') {
+      const recorder = recorderRef.current
+      recorderRef.current = null
+      if (!recorder) return
+      setVoice('transcribing')
+      try {
+        const blob = await recorder.stop()
+        const form = new FormData()
+        form.append('file', blob, 'voice.wav')
+        const res = await api<{ text: string }>('/api/asr/transcribe', { form })
+        if (res.text.trim()) setDraft((prev) => (prev ? `${prev} ${res.text.trim()}` : res.text.trim()))
+      } catch {
+        /* 空识别或失败静默 */
+      } finally {
+        setVoice('idle')
+      }
+      return
+    }
+    if (voice !== 'idle') return
+    try {
+      recorderRef.current = await startVoiceRecording()
+      setVoice('recording')
+    } catch {
+      setVoice('idle')
+    }
+  }
 
   const send = async () => {
     const body = draft.trim()
@@ -215,6 +247,15 @@ export function PostPage({ postId }: { postId: string }) {
                     }
                   }}
                 />
+                <button
+                  type="button"
+                  className={`comment-box__voice${voice === 'recording' ? ' is-on' : ''}`}
+                  disabled={voice === 'transcribing'}
+                  aria-label="语音输入"
+                  onClick={() => void voiceInput()}
+                >
+                  {voice === 'transcribing' ? <Loader2 size={16} className="feed-pull__spin" /> : <Mic size={17} />}
+                </button>
                 <button
                   type="button"
                   className="comment-box__send"
