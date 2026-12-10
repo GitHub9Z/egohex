@@ -1,0 +1,21 @@
+src/components/admin/AdminConsole.tsx
+  s_d8fcfc25bc7776::t_927205028d1a39 95,158-164,328,361,363-374,418-447
+src/components/admin/AdminConsole.css
+  s_d8fcfc25bc7776::t_927205028d1a39 190-209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "aebd80abff4f9459b983013b7d66adc0924e66e1",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
