@@ -6,7 +6,32 @@
 .page-skel--feed {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0;
+}
+
+.page-skel--feed .page-skel__tabs {
+  display: flex;
+  gap: 1.1rem;
+  align-items: center;
+  height: 2.45rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.page-skel__tab {
+  width: 2.6rem;
+  height: 0.72rem;
+}
+
+.page-skel__tab--short {
+  width: 2.1rem;
+}
+
+.page-skel--feed .page-skel__chips {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.55rem 0.9rem 0.55rem;
+  overflow: hidden;
 }
 
 .page-skel__chips {
@@ -26,10 +51,19 @@
 }
 
 .post-skel {
-  padding: 0.85rem 0.95rem;
+  padding: 0.95rem 1rem 0.7rem;
   border-radius: 0;
-  border: 1px solid rgba(15, 15, 15, 0.06);
+  border: 0;
+  border-bottom: 1px solid var(--border);
   background: var(--surface);
+}
+
+.page-skel--feed .post-skel:first-child {
+  border-top: 0;
+}
+
+.page-skel--feed .post-list {
+  gap: 0;
 }
 
 .post-skel__head {
@@ -40,8 +74,8 @@
 }
 
 .post-skel__avatar {
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.4rem;
+  height: 2.4rem;
 }
 
 .post-skel__meta {
@@ -53,7 +87,7 @@
 
 .post-skel__name {
   width: 5.5rem;
-  height: 0.65rem;
+  height: 0.72rem;
 }
 
 .post-skel__time {

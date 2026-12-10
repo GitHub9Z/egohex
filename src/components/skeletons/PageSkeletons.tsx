@@ -69,15 +69,20 @@ export function FeedListSkeleton({ count = 4 }: { count?: number }) {
 export function FeedPageSkeleton() {
   return (
     <SkelStatus className="page-skel page-skel--feed">
+      <div className="page-skel__tabs" aria-hidden>
+        <Skeleton className="page-skel__tab" />
+        <Skeleton className="page-skel__tab page-skel__tab--short" />
+      </div>
       <div className="page-skel__chips" aria-hidden>
-        {Array.from({ length: 5 }, (_, i) => (
-          <Skeleton
-            key={i}
-            className={`page-skel__chip${i < 2 ? ' page-skel__chip--wide' : ''}`}
-          />
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className={`page-skel__chip${i < 2 ? ' page-skel__chip--wide' : ''}`} />
         ))}
       </div>
-      <PostListSkeleton count={3} media />
+      <div className="post-list">
+        {Array.from({ length: 3 }, (_, i) => (
+          <PostCardSkeleton key={i} media />
+        ))}
+      </div>
     </SkelStatus>
   )
 }
