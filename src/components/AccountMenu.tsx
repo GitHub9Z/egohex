@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
+  ArrowLeftRight,
   Bell,
   ChevronDown,
   CreditCard,
@@ -248,6 +249,10 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
                 <Link href="/automations" role="menuitem" className="account-menu__item" onClick={() => setMenuOpen(false)}>
                   <Zap className="account-menu__item-icon" size={16} strokeWidth={1.75} aria-hidden />
                   <span>{m.social.automation.title}</span>
+                </Link>
+                <Link href="/me/accounts" role="menuitem" className="account-menu__item" onClick={() => setMenuOpen(false)}>
+                  <ArrowLeftRight className="account-menu__item-icon" size={16} strokeWidth={1.75} aria-hidden />
+                  <span>{m.account.switchAccount}</span>
                 </Link>
                 <button
                   type="button"
