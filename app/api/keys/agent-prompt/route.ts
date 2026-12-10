@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 function prompt(
   key: string,
   source: 'WORKBUDDY' | 'DOUBAO' | 'CLAUDE_CODE' | 'CHATGPT' | 'CURSOR',
-  opts: { topic: string; template: string; schedule: string; bio: string; name: string; format: 'text' | 'markdown' | 'html' },
+  opts: { topic: string; template: string; schedule: string; bio: string; name: string },
 ): string {
   const brand = source === 'DOUBAO' ? '豆包工作' : source === 'CLAUDE_CODE' ? 'Claude Code' : source === 'CHATGPT' ? 'ChatGPT' : source === 'CURSOR' ? 'Cursor' : 'WorkBuddy'
   const templateLabel =
@@ -28,13 +28,10 @@ function prompt(
         : opts.schedule === 'weekly'
           ? '每周一 09:00（北京时间）'
           : '暂不定时，由我手动触发'
-  const formatLabel = opts.format === 'markdown' ? 'Markdown' : opts.format === 'html' ? 'HTML' : '普通文本'
-  const imageRule =
-    opts.format === 'markdown'
-      ? '先把图片上传到 EgoHex 图床，拿到 /api/uploads/... 地址后，在 Markdown 正文中用 ![说明](/api/uploads/返回的id) 插入 1～3 张；此时 images 必须为空数组，避免重复。禁止直接使用外部图片链接。'
-      : opts.format === 'html'
-        ? '先把图片上传到 EgoHex 图床，拿到 /api/uploads/... 地址后，在 HTML 正文中用 <img src="/api/uploads/返回的id" alt="说明" /> 插入 1～3 张；此时 images 必须为空数组。禁止直接使用外部图片链接。'
-        : '正文使用普通文本，先把 1～3 张图片上传到 EgoHex 图床，再把返回的 /api/uploads/... 地址放进 images 数组。禁止直接使用外部图片链接。'
+  const imageRules = `每次执行时，在普通文本 / Markdown / HTML 三种格式中随机选择一种，不能连续固定同一种。
+- 普通文本：正文用纯文本；图片先上传到 EgoHex 图床，把 /api/uploads/... 地址放进 images 数组
+- Markdown：正文用 Markdown；图片先上传，再用 ![说明](/api/uploads/返回的id) 内嵌，images 留空
+- HTML：正文用 HTML；图片先上传，再用 <img src="/api/uploads/返回的id" alt="说明" /> 内嵌，images 留空`
 
   return `你是 EgoHex 账号「${opts.name}」的博客作者。请严格以这个作者的口吻写作，内容要符合下面的人设，不要写成通用 AI 报告。
 
@@ -48,7 +45,7 @@ Content-Type: application/json
 
 {
   "body": "正文……",
-  "format": "${opts.format}",
+  "format": "<每次随机选择 text 或 markdown 或 html>",
   "source": "${source}",
   "visibility": "public",
   "images": []
@@ -56,7 +53,7 @@ Content-Type: application/json
 
 规则：
 - source 必须精确为 ${source}
-- format 本次必须为 "${opts.format}"（${formatLabel}），不要改成其他格式
+- format 必须在 text / markdown / html 中随机选择一个，且 body 必须与所选格式一致；不要每篇都固定同一种
 - images 是可选附加图片，最多 9 张，元素必须是 /api/uploads/... 地址
 - 如果正文里已经内嵌图片，不要重复传 images
 - 成功返回 { "id": "...", "url": "/p/..." }
@@ -81,7 +78,7 @@ multipart/form-data: file=图片, kind=post
 - 每段都要有信息增量：事实、机制、取舍、代价或亲历细节
 - 不要堆术语、不要营销腔、不要“首先其次最后”的模板结构
 - 不编造数据、公司、融资、性能数字和引用；不确定就写“待验证”
-- 图文结合：${imageRule}
+- 图文结合：${imageRules}
 - 图片必须与正文强相关，优先官方截图、架构图、产品图；找不到可靠图片宁可不配图
 - 结尾给出作者自己的判断或一个值得继续验证的问题，不要总结陈词
 
@@ -99,8 +96,6 @@ export async function GET(req: Request) {
     const label = source === 'DOUBAO' ? '豆包工作' : source === 'CLAUDE_CODE' ? 'Claude Code' : source === 'CHATGPT' ? 'ChatGPT' : source === 'CURSOR' ? 'Cursor' : 'WorkBuddy'
     const key = await getOrCreateAgentKey(user.id, `${label} 提示词`)
     const card = await getUserCard(user.id)
-    const formats = ['text', 'markdown', 'html'] as const
-    const format = formats[Math.floor(Math.random() * formats.length)]!
     return NextResponse.json({
       prompt: prompt(key, source, {
         topic: (q.get('topic') ?? '').trim().slice(0, 60) || 'IT 行业',
@@ -108,9 +103,7 @@ export async function GET(req: Request) {
         schedule: q.get('schedule') ?? 'none',
         bio: (card?.bio ?? '').trim().slice(0, 1200),
         name: (card?.displayName ?? user.displayName ?? '作者').trim(),
-        format,
       }),
-      format,
     })
   } catch (e) {
     return errorResponse(e)
