@@ -369,7 +369,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           </span>
         ) : null}
         <span className="post-card__actions-spacer" />
-        {!post.automation && post.author.sponsor ? (
+        {post.author.sponsor ? (
           <span className="post-card__sponsor">
             <img src={post.author.sponsor.logo} alt="" />
             <span>{post.author.sponsor.name} 赞助</span>

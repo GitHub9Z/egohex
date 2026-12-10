@@ -361,7 +361,7 @@ export async function recordPostView(postId: string, viewerId: string | null, ip
     throw e
   }
   await posts.updateOne({ id: postId }, { $inc: { viewCount: 1 } })
-  if (!doc.automation) await creditSponsorRevenue(doc.authorId, postId, 'read').catch(() => {})
+  await creditSponsorRevenue(doc.authorId, postId, 'read').catch(() => {})
 }
 
 export type PostReader = { id: string; name: string; image: string; role: string; readAt: string }
@@ -529,7 +529,7 @@ export async function likePost(postId: string, userId: string): Promise<void> {
     throw e
   }
   await posts.updateOne({ id: postId }, { $inc: { likeCount: 1 } })
-  if (!doc.automation) await creditSponsorRevenue(doc.authorId, postId, 'like').catch(() => {})
+  await creditSponsorRevenue(doc.authorId, postId, 'like').catch(() => {})
   void notify({
     userId: doc.authorId,
     type: 'post_like',
