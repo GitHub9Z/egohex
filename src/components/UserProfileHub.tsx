@@ -21,6 +21,7 @@ import {
 } from '@/lib/userCard'
 import { AvatarImage } from '@/components/AvatarImage'
 import { CompactSettings } from '@/components/settings/CompactSettings'
+import { Select } from '@/components/ui/Select'
 import { ProfileAgentGuide } from '@/components/profile/ProfileAgentGuide'
 import type { ProfileGuideDraft } from '@/lib/profileGuideSteps'
 import type { HubTab } from '@/types/profileHub'
@@ -556,17 +557,12 @@ export function UserProfileHub({
                           <p className="profile-hub__form-title">{m.profile.formLocation}</p>
                           <label>
                             国家 / 地区
-                            <select
+                            <Select
                               value={draft.country || '中国'}
-                              onChange={(e) => {
-                                const country = e.target.value
-                                setDraft({ ...draft, country, province: '', location: '' })
-                              }}
-                            >
-                              {['中国', '中国香港', '中国澳门', '中国台湾', '美国', '加拿大', '英国', '法国', '德国', '日本', '韩国', '新加坡', '澳大利亚', '新西兰', '其他'].map((c) => (
-                                <option key={c} value={c}>{c}</option>
-                              ))}
-                            </select>
+                              options={['中国', '中国香港', '中国澳门', '中国台湾', '美国', '加拿大', '英国', '法国', '德国', '日本', '韩国', '新加坡', '澳大利亚', '新西兰', '其他'].map((c) => ({ value: c, label: c }))}
+                              onChange={(country) => setDraft({ ...draft, country, province: '', location: '' })}
+                              ariaLabel="国家或地区"
+                            />
                           </label>
                           {(draft.country || '中国') === '中国' ? (
                             <RegionPicker

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useLocale } from '@/context/LocaleContext'
+import { Select } from '@/components/ui/Select'
 import {
   CUSTOM_TAG_LIMIT,
   TAG_CATEGORIES,
@@ -37,13 +38,12 @@ export function CustomTagInput({
     <div className="s-field">
       {x.customTag}
       <div className="extras-editor__row">
-        <select className="s-input" value={category} onChange={(e) => setCategory(e.target.value as TagCategory)}>
-          {TAG_CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {m.tagCategories[c]}
-            </option>
-          ))}
-        </select>
+        <Select
+          value={category}
+          options={TAG_CATEGORIES.map((c) => ({ value: c, label: m.tagCategories[c] }))}
+          onChange={(v) => setCategory(v as TagCategory)}
+          ariaLabel="标签分类"
+        />
         <input
           className="s-input"
           value={draft}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Globe2, KeyRound, RefreshCw, Trash2 } from 'lucide-react'
 import { api } from '@/api/http'
 import { LOCALE_LABELS, LOCALES } from '@/i18n'
+import { Select } from '@/components/ui/Select'
 import { useLocale } from '@/context/LocaleContext'
 import { useAuth } from '@/context/AuthContext'
 import { useToast } from '@/components/Toast'
@@ -82,15 +83,15 @@ export function CompactSettings() {
         <div className="me-app-home__row compact-settings__lang-row">
           <span className="me-app-home__row-icon"><Globe2 size={20} strokeWidth={1.6} /></span>
           <span className="me-app-home__row-label">界面语言</span>
-          <select
-            className="compact-settings__select"
+          <Select
+            className="compact-settings__lang"
+            arrow="right"
+            align="right"
             value={locale}
-            onChange={(e) => setLocale(e.target.value as typeof locale)}
-          >
-            {LOCALES.map((code) => (
-              <option key={code} value={code}>{LOCALE_LABELS[code]}</option>
-            ))}
-          </select>
+            options={LOCALES.map((code) => ({ value: code, label: LOCALE_LABELS[code] }))}
+            onChange={(v) => setLocale(v as typeof locale)}
+            ariaLabel="界面语言"
+          />
         </div>
       </section>
 

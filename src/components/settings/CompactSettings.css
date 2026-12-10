@@ -56,3 +56,18 @@
   color: var(--text-primary);
   outline: none;
 }
+
+.compact-settings__lang {
+  margin-left: auto;
+}
+
+.compact-settings__lang .eh-select__trigger {
+  padding: 0.25rem 0;
+  background: transparent;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.compact-settings .me-app-home__group {
+  overflow: visible;
+}

@@ -3,6 +3,7 @@
 import pca from 'china-division/dist/pca-code.json'
 import { useMemo } from 'react'
 import './RegionPicker.css'
+import { Select } from '@/components/ui/Select'
 
 type RegionNode = { code: string; name: string; children?: RegionNode[] }
 
@@ -50,63 +51,48 @@ export function RegionPicker({
     <div className="region-picker">
       <label>
         省 / 直辖市
-        <select
+        <Select
           value={matchProvince?.code ?? ''}
-          onChange={(e) => {
-            const next = provinces.find((p) => p.code === e.target.value)
+          placeholder="请选择"
+          options={provinces.map((p) => ({ value: p.code, label: p.name }))}
+          onChange={(v) => {
+            const next = provinces.find((p) => p.code === v)
             if (!next) return
             const city = next.children?.[0]
             const area = city?.children?.[0] ?? null
             if (city) emit(next, city, area)
             else onChange(next.name, '')
           }}
-        >
-          <option value="">请选择</option>
-          {provinces.map((p) => (
-            <option key={p.code} value={p.code}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+        />
       </label>
 
       <label>
         城市
-        <select
+        <Select
           value={matchCity?.code ?? ''}
           disabled={!matchProvince?.children?.length}
-          onChange={(e) => {
+          options={(matchProvince?.children ?? []).map((c) => ({ value: c.code, label: c.name }))}
+          onChange={(v) => {
             if (!matchProvince) return
-            const city = matchProvince.children?.find((c) => c.code === e.target.value)
+            const city = matchProvince.children?.find((c) => c.code === v)
             if (!city) return
             emit(matchProvince, city, city.children?.[0] ?? null)
           }}
-        >
-          {(matchProvince?.children ?? []).map((c) => (
-            <option key={c.code} value={c.code}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+        />
       </label>
 
       <label>
         区县
-        <select
+        <Select
           value={matchArea?.code ?? ''}
           disabled={!matchCity?.children?.length}
-          onChange={(e) => {
+          options={(matchCity?.children ?? []).map((a) => ({ value: a.code, label: a.name }))}
+          onChange={(v) => {
             if (!matchProvince || !matchCity) return
-            const area = matchCity.children?.find((a) => a.code === e.target.value) ?? null
+            const area = matchCity.children?.find((a) => a.code === v) ?? null
             emit(matchProvince, matchCity, area)
           }}
-        >
-          {(matchCity?.children ?? []).map((a) => (
-            <option key={a.code} value={a.code}>
-              {a.name}
-            </option>
-          ))}
-        </select>
+        />
       </label>
     </div>
   )

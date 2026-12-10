@@ -1,0 +1,86 @@
+.eh-select {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.eh-select__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-width: 0;
+  padding: 0.35rem 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--eh-text-sm);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.eh-select__trigger:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.eh-select__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eh-select__value.is-placeholder {
+  color: var(--text-muted);
+}
+
+.eh-select__arrow {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.eh-select__menu {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  z-index: 80;
+  min-width: 10rem;
+  max-height: 16rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  border-radius: 0.65rem;
+  background: var(--surface);
+  box-shadow: 0 10px 30px rgba(15, 20, 17, 0.14);
+}
+
+.eh-select__menu--left {
+  left: 0;
+}
+
+.eh-select__menu--right {
+  right: 0;
+}
+
+.eh-select__menu button {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.eh-select__menu button.is-active {
+  background: var(--surface-subtle);
+  font-weight: 550;
+}
+
+.eh-select__menu button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

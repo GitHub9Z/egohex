@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { uploadImage, type UploadKind } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { useLocale } from '@/context/LocaleContext'
+import { Select } from '@/components/ui/Select'
 import {
   PROFILE_EXTRAS_LIMITS,
   PROFILE_LINK_TYPES,
@@ -101,14 +102,13 @@ export function ProfileExtrasEditor({ extras, onChange, avatar, defaultAvatar, o
         <>
       <label className="s-field">
         {x.status}
-        <select value={extras.status} onChange={(e) => set('status', e.target.value as ProfileStatus | '')}>
-          <option value="">{x.statusNone}</option>
-          {PROFILE_STATUSES.map((st) => (
-            <option key={st} value={st}>
-              {x.statuses[st]}
-            </option>
-          ))}
-        </select>
+        <Select
+          value={extras.status}
+          placeholder={x.statusNone}
+          options={[{ value: '', label: x.statusNone }, ...PROFILE_STATUSES.map((st) => ({ value: st, label: x.statuses[st] }))]}
+          onChange={(v) => set('status', v as ProfileStatus | '')}
+          ariaLabel={x.status}
+        />
       </label>
 
       {(['offer', 'focus', 'seeking'] as const).map((key) => (
@@ -179,12 +179,12 @@ export function ProfileExtrasEditor({ extras, onChange, avatar, defaultAvatar, o
         <div className="extras-editor__rows">
           {extras.links.map((row, i) => (
             <div key={i} className="extras-editor__row">
-              <select className="s-input" value={row.type}
-                onChange={(e) => set('links', extras.links.map((r, j) => (j === i ? { ...r, type: e.target.value as ProfileLinkType } : r)))}>
-                {PROFILE_LINK_TYPES.map((t) => (
-                  <option key={t} value={t}>{x.linkTypes[t]}</option>
-                ))}
-              </select>
+              <Select
+                value={row.type}
+                options={PROFILE_LINK_TYPES.map((t) => ({ value: t, label: x.linkTypes[t] }))}
+                onChange={(v) => set('links', extras.links.map((r, j) => (j === i ? { ...r, type: v as ProfileLinkType } : r)))}
+                ariaLabel={x.linkTypes[row.type]}
+              />
               <input className="s-input" placeholder={row.type === 'wechat' ? x.wechatValue : x.linkValue} value={row.value} maxLength={200}
                 onChange={(e) => set('links', extras.links.map((r, j) => (j === i ? { ...r, value: e.target.value } : r)))} />
               <button type="button" className="s-btn s-btn--quiet s-btn--sm" onClick={() => set('links', extras.links.filter((_, j) => j !== i))}>

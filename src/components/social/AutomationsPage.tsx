@@ -14,6 +14,7 @@ import { useLocale } from '@/context/LocaleContext'
 import { AUTOMATION_LIMITS, type AutomationFrequency, type ClientAutomationTask } from '@/types/automation'
 import type { PostVisibility } from '@/types/post'
 import { EmptyState } from '@/components/EmptyState'
+import { Select } from '@/components/ui/Select'
 import { AutomationsPageSkeleton } from '@/components/skeletons/PageSkeletons'
 import { useToast } from '@/components/Toast'
 import { track } from '@/lib/analytics'
@@ -241,27 +242,25 @@ export function AutomationsPage() {
           <div className="s-row">
             <label className="s-field">
               {s.frequency}
-              <select
+              <Select
                 value={form.frequency}
-                onChange={(e) => setForm({ ...form, frequency: e.target.value as AutomationFrequency })}
-              >
-                <option value="daily">{s.daily}</option>
-                <option value="weekly">{s.weekly}</option>
-              </select>
+                options={[
+                  { value: 'daily', label: s.daily },
+                  { value: 'weekly', label: s.weekly },
+                ]}
+                onChange={(v) => setForm({ ...form, frequency: v as AutomationFrequency })}
+                ariaLabel={s.frequency}
+              />
             </label>
             {form.frequency === 'weekly' ? (
               <label className="s-field">
                 {s.weekday}
-                <select
-                  value={form.weekday}
-                  onChange={(e) => setForm({ ...form, weekday: Number(e.target.value) })}
-                >
-                  {s.weekdays.map((w, i) => (
-                    <option key={w} value={i}>
-                      {w}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  value={String(form.weekday)}
+                  options={s.weekdays.map((w, i) => ({ value: String(i), label: w }))}
+                  onChange={(v) => setForm({ ...form, weekday: Number(v) })}
+                  ariaLabel={s.weekday}
+                />
               </label>
             ) : null}
             <label className="s-field">

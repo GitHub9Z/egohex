@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { Loader2 } from 'lucide-react'
 import { api } from '@/api/http'
 import { useToast } from '@/components/Toast'
+import { Select } from '@/components/ui/Select'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import './AgentPromptDialog.css'
@@ -93,20 +94,22 @@ export function AgentPromptDialog({
 
         <label className="agent-prompt__field">
           内容模板
-          <select value={template} onChange={(e) => setTemplate(e.target.value)}>
-            {TEMPLATES.map((t) => (
-              <option key={t.id} value={t.id}>{t.label}</option>
-            ))}
-          </select>
+          <Select
+            value={template}
+            onChange={setTemplate}
+            options={TEMPLATES.map((t) => ({ value: t.id, label: t.label }))}
+            ariaLabel="内容模板"
+          />
         </label>
 
         <label className="agent-prompt__field">
           是否定时
-          <select value={schedule} onChange={(e) => setSchedule(e.target.value)}>
-            {SCHEDULES.map((s) => (
-              <option key={s.id} value={s.id}>{s.label}</option>
-            ))}
-          </select>
+          <Select
+            value={schedule}
+            onChange={setSchedule}
+            options={SCHEDULES.map((s) => ({ value: s.id, label: s.label }))}
+            ariaLabel="是否定时"
+          />
         </label>
 
         <div className="agent-prompt__actions">
