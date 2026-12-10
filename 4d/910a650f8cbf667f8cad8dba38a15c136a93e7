@@ -1,0 +1,21 @@
+app/api/messages/[peerId]/route.ts
+  s_d8fcfc25bc7776::t_694311f98756cf 4,73
+src/components/messages/DmPanel.tsx
+  s_d8fcfc25bc7776::t_694311f98756cf 581-585
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "4d910a650f8cbf667f8cad8dba38a15c136a93e7",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
