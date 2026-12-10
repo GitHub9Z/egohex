@@ -17,7 +17,8 @@ import { useToast } from '@/components/Toast'
 import { ImageGrid } from './ImageGrid'
 import { RichText } from '@/components/RichText'
 import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
-import { AgentPromptDialog, type AgentSource } from '@/components/AgentPromptDialog'
+import { AgentPromptDialog } from '@/components/AgentPromptDialog'
+import { AGENT_BRANDS, isAgentSource, type AgentSource } from '@/lib/agentBrand'
 
 type PostCardProps = {
   post: ClientPost
@@ -314,17 +315,19 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
 
       {post.automation ? (
         <p className="post-card__automation">
-          {post.automation.kind === 'api' && (post.automation.source === 'WORKBUDDY' || post.automation.source === 'DOUBAO') ? (
+          {post.automation.kind === 'api' && isAgentSource(post.automation.source) ? (
             <span className="post-card__automation-badge">
               内容由
-              {post.automation.source === 'DOUBAO' ? (
-                <img className="post-card__automation-logo post-card__automation-logo--doubao" src="/icons/doubao.svg" alt="" />
-              ) : (
+              {post.automation.source === 'WORKBUDDY' ? (
                 <WorkBuddyLogo size={14} className="post-card__automation-logo" />
+              ) : (
+                <img
+                  className="post-card__automation-logo post-card__automation-logo--doubao"
+                  src={AGENT_BRANDS[post.automation.source].icon}
+                  alt=""
+                />
               )}
-              <span className="post-card__automation-brand">
-                {post.automation.source === 'DOUBAO' ? '豆包' : 'WorkBuddy'}
-              </span>
+              <span className="post-card__automation-brand">{AGENT_BRANDS[post.automation.source].label}</span>
               <span className="post-card__automation-suffix">生成</span>
             </span>
           ) : post.automation.kind === 'api' && post.automation.source ? (
@@ -335,11 +338,11 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
             <AutomationBadge text={s.automation.badge} />
           )}
           {post.automation.kind === 'api' ? (
-            (post.automation.source === 'WORKBUDDY' || post.automation.source === 'DOUBAO') && post.viewer.isAuthor ? (
+            isAgentSource(post.automation.source) && post.viewer.isAuthor ? (
               <button
                 type="button"
                 className="post-card__automation-cta"
-                onClick={() => setPromptSource(post.automation?.source === 'DOUBAO' ? 'DOUBAO' : 'WORKBUDDY')}
+                onClick={() => setPromptSource(isAgentSource(post.automation?.source) ? post.automation.source : 'WORKBUDDY')}
               >
                 复制提示词
               </button>

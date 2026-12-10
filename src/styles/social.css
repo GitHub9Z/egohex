@@ -142,6 +142,15 @@
   padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
 }
 
+.page-shell--paper {
+  background: #fff;
+}
+
+.page-shell--paper .page-shell__scroll,
+.page-shell--paper .page-shell__main {
+  background: #fff;
+}
+
 /* ---------- 通用控件 ---------- */
 
 .s-btn {

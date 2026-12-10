@@ -7,10 +7,10 @@ export const dynamic = 'force-dynamic'
 
 function prompt(
   key: string,
-  source: 'WORKBUDDY' | 'DOUBAO',
+  source: 'WORKBUDDY' | 'DOUBAO' | 'CLAUDE_CODE' | 'CHATGPT',
   opts: { topic: string; template: string; schedule: string },
 ): string {
-  const brand = source === 'DOUBAO' ? '豆包' : 'WorkBuddy'
+  const brand = source === 'DOUBAO' ? '豆包工作' : source === 'CLAUDE_CODE' ? 'Claude Code' : source === 'CHATGPT' ? 'ChatGPT' : 'WorkBuddy'
   const templateLabel =
     opts.template === 'daily'
       ? '行业日报：挑最近的重要动态，简短点评'
@@ -67,8 +67,10 @@ export async function GET(req: Request) {
     requireMongo()
     const user = await requireUser(req)
     const q = new URL(req.url).searchParams
-    const source = q.get('source') === 'DOUBAO' ? 'DOUBAO' : 'WORKBUDDY'
-    const key = await getOrCreateAgentKey(user.id, `${source === 'DOUBAO' ? '豆包' : 'WorkBuddy'} 提示词`)
+    const raw = q.get('source')
+    const source = raw === 'DOUBAO' || raw === 'CLAUDE_CODE' || raw === 'CHATGPT' ? raw : 'WORKBUDDY'
+    const label = source === 'DOUBAO' ? '豆包工作' : source === 'CLAUDE_CODE' ? 'Claude Code' : source === 'CHATGPT' ? 'ChatGPT' : 'WorkBuddy'
+    const key = await getOrCreateAgentKey(user.id, `${label} 提示词`)
     return NextResponse.json({
       prompt: prompt(key, source, {
         topic: (q.get('topic') ?? '').trim().slice(0, 60) || 'IT 行业',

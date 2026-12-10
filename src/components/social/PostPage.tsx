@@ -115,7 +115,7 @@ export function PostPage({ postId }: { postId: string }) {
   }
 
   return (
-    <PageShell title={post ? s.postTypes[post.type] : undefined}>
+    <PageShell paper title={post ? s.postTypes[post.type] : undefined}>
       {error ? <p className="s-empty">{error}</p> : null}
       {loading ? <PostDetailSkeleton /> : null}
       {post ? (

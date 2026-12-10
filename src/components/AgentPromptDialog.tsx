@@ -8,8 +8,7 @@ import { useToast } from '@/components/Toast'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import './AgentPromptDialog.css'
-
-export type AgentSource = 'WORKBUDDY' | 'DOUBAO'
+import { AGENT_BRANDS, type AgentSource } from '@/lib/agentBrand'
 
 const TEMPLATES = [
   { id: 'deep', label: '深度分析报告' },
@@ -44,7 +43,7 @@ export function AgentPromptDialog({
   useBodyScrollLock(open)
   if (!open) return null
 
-  const brand = source === 'DOUBAO' ? '豆包' : 'WorkBuddy'
+  const brand = AGENT_BRANDS[source].label
 
   const confirm = async () => {
     if (busy) return
