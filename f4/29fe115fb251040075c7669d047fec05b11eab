@@ -1,0 +1,22 @@
+app/layout.tsx
+  s_d8fcfc25bc7776::t_90f193591b86ef 44-55,57-60
+src/components/PwaWelcome.tsx
+  s_d8fcfc25bc7776::t_90f193591b86ef 42
+  s_d8fcfc25bc7776::t_1b35518f0c5905 24-32,37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "f429fe115fb251040075c7669d047fec05b11eab",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
