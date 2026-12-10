@@ -1,0 +1,21 @@
+src/styles/social.css
+  s_d8fcfc25bc7776::t_8b37b2041eba7a 1015,1017-1021,1037-1062
+src/components/social/PostPage.tsx
+  s_d8fcfc25bc7776::t_8b37b2041eba7a 5,7,18-19,36-37,74-101,250-258
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "2f0097ca66ab07fd175039a97cf51a4d1f75e55f",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
