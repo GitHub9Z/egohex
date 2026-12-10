@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { ArrowUp, ChevronLeft } from 'lucide-react'
 import { fetchDmThread, fetchDmThreads, sendDmMessage } from '@/api/messages'
 import { track } from '@/lib/analytics'
-import { fetchDmRequests, respondDmRequest, setBlocked } from '@/api/social'
+import { fetchDmRequests, respondDmRequest, setBlocked, fetchNotifications } from '@/api/social'
+import type { ClientNotification } from '@/types/notification'
 import { fetchFriendRequests, respondFriendRequest, type FriendRequestItem } from '@/api/friendRequests'
 import { consumeDmDraft } from '@/lib/dmDeepLink'
 import { H5StackBack } from '@/components/H5StackBack'
@@ -84,6 +85,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
   const [threads, setThreads] = useState<DmThread[]>([])
   const [requests, setRequests] = useState<DmIncomingRequest[]>([])
   const [friendRequests, setFriendRequests] = useState<FriendRequestItem[]>([])
+  const [socialNotices, setSocialNotices] = useState<ClientNotification[]>([])
   const [access, setAccess] = useState<DmAccess>('open')
   const [responding, setResponding] = useState(false)
   const [messages, setMessages] = useState<DmMessage[]>([])
@@ -120,6 +122,9 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
     if (!silent) setLoadingInbox(true)
     void fetchFriendRequests()
       .then((list) => setFriendRequests(list.filter((r) => r.direction === 'incoming' && r.status === 'pending')))
+      .catch(() => {})
+    void fetchNotifications()
+      .then((list) => setSocialNotices(list.filter((n) => n.type === 'post_like' || n.type === 'post_comment').slice(0, 20)))
       .catch(() => {})
     void fetchDmThreads()
       .then(({ threads: list, requestCount }) => {
@@ -326,6 +331,28 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
           <p className="dm-panel__error" role="alert">
             {error}
           </p>
+        ) : null}
+        {socialNotices.length ? (
+          <div className="dm-requests">
+            <p className="dm-requests__title">赞和评论</p>
+            <ul className="dm-inbox__list">
+              <li>
+                <a className="dm-inbox__row" href="/notifications">
+                  <span className="dm-inbox__avatar-wrap">
+                    <span className="dm-inbox__notice-icon">♥</span>
+                    {socialNotices.some((n) => !n.read) ? <span className="dm-inbox__dot" aria-hidden /> : null}
+                  </span>
+                  <span className="dm-inbox__row-body">
+                    <span className="dm-inbox__row-top">
+                      <span className="dm-inbox__name">赞和评论</span>
+                      <span className="dm-inbox__time">{socialNotices.filter((n) => !n.read).length || ''}</span>
+                    </span>
+                    <span className="dm-inbox__preview">{socialNotices[0]?.text || '有人赞了或评论了你的博客'}</span>
+                  </span>
+                </a>
+              </li>
+            </ul>
+          </div>
         ) : null}
         {friendRequests.length ? (
           <div className="dm-requests">

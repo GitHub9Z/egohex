@@ -3,7 +3,6 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import {
-  Bell,
   Wallet,
   ChevronRight,
   CreditCard,
@@ -15,8 +14,6 @@ import {
   UserRound,
   Zap,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { fetchUnreadCount } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -89,22 +86,6 @@ export function MeAppHome({
 }: MeAppHomeProps) {
   const { logout } = useAuth()
   const { m } = useLocale()
-  const [unread, setUnread] = useState(0)
-
-  useEffect(() => {
-    let cancelled = false
-    void fetchUnreadCount()
-      .then((n) => {
-        if (!cancelled) setUnread(n)
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  const unreadBadge = unread > 0 ? (unread > 99 ? '99+' : String(unread)) : undefined
-
   return (
     <div className="me-app-home">
       {incomplete ? (
@@ -139,12 +120,6 @@ export function MeAppHome({
       </section>
 
       <section className="me-app-home__group">
-        <MeRow
-          href="/notifications"
-          icon={<Bell size={22} strokeWidth={1.5} />}
-          label={m.social.nav.notifications}
-          badge={unreadBadge}
-        />
         <MeRow href="/wallet" icon={<Wallet size={22} strokeWidth={1.5} />} label="收益钱包" />
         <MeRow href="/automations" icon={<Zap size={22} strokeWidth={1.5} />} label={m.social.automation.title} />
       </section>
