@@ -1,0 +1,22 @@
+.automation-hub {
+  padding-top: 0.35rem;
+}
+
+.automation-hub__doubao {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.automation-hub__hint {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.automation-hub__note {
+  margin: 0.85rem var(--eh-pad-inline-start) 0;
+  font-size: 0.72rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
