@@ -1,0 +1,19 @@
+app/api/keys/agent-prompt/route.ts
+  s_d8fcfc25bc7776::t_7bf1d4d2cf9bd4 34,36-37,60,64-65,70-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "9f199de4d522007ca41b9d06015873ee1be29b24",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
