@@ -2271,19 +2271,13 @@ a.s-list__item:hover {
   white-space: nowrap;
 }
 
-@container (max-width: 21rem) {
+@container (max-width: 16rem) {
   .post-card__action-label,
   .post-card__sponsor-label {
     display: none;
   }
 }
 
-@media (max-width: 380px) {
-  .post-card__action-label,
-  .post-card__sponsor-label {
-    display: none;
-  }
-}
 
 .post-card__sponsor-label {
   white-space: nowrap;

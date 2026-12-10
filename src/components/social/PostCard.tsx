@@ -4,8 +4,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
-import { ArrowRight, Eye, Forward, Heart, MessageCircle, MoreHorizontal } from 'lucide-react'
-import { deletePost, endorsePost, reportPost, repostPost, setPostLiked, setServiceStatus } from '@/api/social'
+import { ArrowRight, Eye, Heart, MessageCircle, MoreHorizontal } from 'lucide-react'
+import { deletePost, endorsePost, setPostLiked, setServiceStatus } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import { TagLevelMark } from '@/components/TagLevelMark'
@@ -17,8 +17,6 @@ import type { ClientPost } from '@/types/post'
 import { ImageGrid } from './ImageGrid'
 import { RichText } from '@/components/RichText'
 import { bioFirstLine } from '@/lib/bioDisplay'
-import { useToast } from '@/components/Toast'
-import { RepostDialog } from './RepostDialog'
 import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
 import { AgentPromptDialog } from '@/components/AgentPromptDialog'
 import { AGENT_BRANDS, isAgentSource, type AgentSource } from '@/lib/agentBrand'
@@ -85,12 +83,9 @@ function LinkCardList({ cards }: { cards: NonNullable<ClientPost['linkCards']> }
 export function PostCard({ post, onChange, onDeleted, full = false, flat = false }: PostCardProps) {
   const router = useRouter()
   const { user } = useAuth()
-  const { toast } = useToast()
   const { locale, m } = useLocale()
   const s = m.social
   const [menuOpen, setMenuOpen] = useState(false)
-  const [repostOpen, setRepostOpen] = useState(false)
-  const [reposting, setReposting] = useState(false)
   const [promptSource, setPromptSource] = useState<AgentSource | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   useClickOutside(menuRef, () => setMenuOpen(false), menuOpen)
@@ -165,21 +160,6 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
 
 
 
-  const submitRepost = async (text: string) => {
-    if (!requireLogin()) return
-    setReposting(true)
-    try {
-      const res = await repostPost(post.id, text)
-      setRepostOpen(false)
-      toast('已转发')
-      router.push(`/p/${res.post.id}`)
-    } catch (e) {
-      toast(e instanceof Error ? e.message : '转发失败')
-    } finally {
-      setReposting(false)
-    }
-  }
-
   const contact = () => {
     if (!requireLogin()) return
     const title = post.title ?? ''
@@ -208,17 +188,6 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           </span>
           {post.author.bio ? <span className="post-card__author-bio">{bioFirstLine(post.author.bio)}</span> : null}
         </Link>
-        {full && !post.viewer.isAuthor ? (
-          <button
-            type="button"
-            className="post-card__repost-btn"
-            aria-label="转发"
-            title="转发"
-            onClick={() => setRepostOpen(true)}
-          >
-            <Forward size={17} strokeWidth={1.8} aria-hidden />
-          </button>
-        ) : null}
         {post.type !== 'note' ? (
           <span className={`post-card__type post-card__type--${post.type}`}>{s.postTypes[post.type]}</span>
         ) : null}
@@ -371,8 +340,6 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
       {error ? <p className="s-error" role="alert">{error}</p> : null}
       <AgentPromptDialog open={promptSource !== null} source={promptSource ?? 'WORKBUDDY'} onClose={() => setPromptSource(null)} />
 
-      <RepostDialog open={repostOpen} busy={reposting} onClose={() => setRepostOpen(false)} onConfirm={(text) => void submitRepost(text)} />
-
       <footer className="post-card__actions">
         {post.viewer.isAuthor ? (
           <div className="menu-pop menu-pop--foot" ref={menuRef}>
@@ -415,23 +382,6 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           <MessageCircle size={15} aria-hidden />
           <span className="post-card__action-label">{post.commentCount || s.post.comment}</span>
         </Link>
-        {!post.viewer.isAuthor ? (
-          <button
-            type="button"
-            className="post-card__action"
-            onClick={async () => {
-              const reason = window.prompt('举报原因（可选）') ?? ''
-              try {
-                await reportPost(post.id, reason)
-                toast('已提交举报')
-              } catch (e) {
-                toast(e instanceof Error ? e.message : '举报失败')
-              }
-            }}
-          >
-            举报
-          </button>
-        ) : null}
         {full ? (
           <span className="post-card__action" title={s.post.readCount}>
             <Eye size={15} aria-hidden />

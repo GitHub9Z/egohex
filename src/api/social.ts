@@ -56,8 +56,6 @@ export const updatePostRemote = (
   input: { body: string; format: 'text' | 'markdown' | 'html'; images?: string[]; visibility?: 'public' | 'friends' },
 ) => api<{ post: ClientPost }>(`/api/posts/${encodeURIComponent(id)}`, { method: 'PATCH', body: input })
 
-export const reportPost = (id: string, reason: string) => api(`/api/posts/${encodeURIComponent(id)}/report`, { body: { reason } })
-
 export const repostPost = (id: string, body: string) => api<{ post: ClientPost }>(`/api/posts/${encodeURIComponent(id)}/repost`, { body: { body } })
 
 export const deletePost = (id: string) => api(`/api/posts/${encodeURIComponent(id)}`, { method: 'DELETE' })

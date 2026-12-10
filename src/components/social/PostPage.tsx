@@ -3,8 +3,8 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { addComment, deleteComment, fetchComments, fetchPost, fetchPostReaders, setCommentLiked, type PostReader } from '@/api/social'
-import { ArrowUp, Heart, Loader2, Mic } from 'lucide-react'
+import { addComment, deleteComment, fetchComments, fetchPost, fetchPostReaders, repostPost, setCommentLiked, type PostReader } from '@/api/social'
+import { ArrowUp, Forward, Heart, Loader2, Mic } from 'lucide-react'
 import { AvatarImage } from '@/components/AvatarImage'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -13,6 +13,7 @@ import type { ClientComment, ClientPost } from '@/types/post'
 import { EmptyState } from '@/components/EmptyState'
 import { PostDetailSkeleton } from '@/components/skeletons/PageSkeletons'
 import { PageShell } from './PageShell'
+import { RepostDialog } from './RepostDialog'
 import { PostCard } from './PostCard'
 import { useToast } from '@/components/Toast'
 import { api } from '@/api/http'
@@ -34,6 +35,8 @@ export function PostPage({ postId }: { postId: string }) {
   const [commentError, setCommentError] = useState<string | null>(null)
   const [readers, setReaders] = useState<PostReader[]>([])
   const [voice, setVoice] = useState<'idle' | 'recording' | 'transcribing'>('idle')
+  const [repostOpen, setRepostOpen] = useState(false)
+  const [reposting, setReposting] = useState(false)
   const recorderRef = useRef<VoiceRecorder | null>(null)
   const { toast } = useToast()
 
@@ -99,6 +102,21 @@ export function PostPage({ postId }: { postId: string }) {
     }
   }
 
+  const submitRepost = async (text: string) => {
+    if (!post) return
+    setReposting(true)
+    try {
+      const res = await repostPost(post.id, text)
+      setRepostOpen(false)
+      toast('已转发')
+      router.push(`/p/${res.post.id}`)
+    } catch (e) {
+      toast(e instanceof Error ? e.message : '转发失败')
+    } finally {
+      setReposting(false)
+    }
+  }
+
   const send = async () => {
     const body = draft.trim()
     if (!body || sending) return
@@ -147,7 +165,15 @@ export function PostPage({ postId }: { postId: string }) {
   }
 
   return (
-    <PageShell paper title={post ? s.postTypes[post.type] : undefined}>
+    <PageShell
+      paper
+      title={post ? s.postTypes[post.type] : undefined}
+      actions={post && !post.viewer.isAuthor ? (
+        <button type="button" className="page-shell__icon-btn" aria-label="转发" onClick={() => setRepostOpen(true)}>
+          <Forward size={19} strokeWidth={1.8} aria-hidden />
+        </button>
+      ) : undefined}
+    >
       {error ? <p className="s-empty">{error}</p> : null}
       {loading ? <PostDetailSkeleton /> : null}
       {post ? (
@@ -271,6 +297,7 @@ export function PostPage({ postId }: { postId: string }) {
           </section>
         </>
       ) : null}
+      <RepostDialog open={repostOpen} busy={reposting} onClose={() => setRepostOpen(false)} onConfirm={(text) => void submitRepost(text)} />
     </PageShell>
   )
 }
