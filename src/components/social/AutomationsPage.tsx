@@ -348,7 +348,11 @@ export function AutomationsPage() {
             <header className="automations__head">
               <Zap size={15} aria-hidden />
               <strong>{schedule(task)}</strong>
-              {!task.enabled ? <span className="automations__off">{s.disabledTag}</span> : null}
+              {task.enabled ? (
+                <span className="automations__on">{s.activeTag}</span>
+              ) : (
+                <span className="automations__off">{s.disabledTag}</span>
+              )}
               <span className="automations__spacer" />
               <button type="button" className="s-btn s-btn--quiet s-btn--sm" disabled={busy === task.id} onClick={() => void toggle(task)}>
                 {task.enabled ? s.pause : s.enabled}

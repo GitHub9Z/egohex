@@ -479,6 +479,29 @@ export async function deletePost(postId: string, userId: string): Promise<void> 
   )
 }
 
+export async function updatePost(
+  postId: string,
+  userId: string,
+  input: Partial<Pick<CreatePostInput, 'body' | 'format' | 'images' | 'visibility'>>,
+): Promise<ClientPost> {
+  const { posts } = await collections()
+  const doc = await posts.findOne({ id: postId, deletedAt: { $exists: false } })
+  if (!doc) fail(404, '内容不存在或已删除')
+  if (doc.authorId !== userId) fail(403, '只能编辑自己的博客')
+  const body = input.body === undefined ? doc.body : String(input.body).trim().slice(0, 5000)
+  if (!body) fail(400, '正文不能为空')
+  const format = input.format === 'markdown' || input.format === 'html' ? input.format : 'text'
+  const images = input.images === undefined
+    ? doc.images
+    : await filterOwnedUploadUrls(userId, [...new Set(input.images.map(String))].slice(0, 9), ['post'])
+  const visibility = input.visibility === 'friends' ? 'friends' : 'public'
+  await posts.updateOne(
+    { id: postId },
+    { $set: { body, format, images, visibility, updatedAt: new Date().toISOString() } },
+  )
+  return getPost(postId, userId)
+}
+
 export async function setServiceStatus(postId: string, userId: string, status: 'open' | 'closed') {
   const { posts } = await collections()
   const res = await posts.updateOne(

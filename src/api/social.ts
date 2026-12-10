@@ -51,6 +51,11 @@ export const createPost = (input: CreatePostInput) =>
 export const fetchPost = (id: string) =>
   api<{ post: ClientPost }>(`/api/posts/${encodeURIComponent(id)}`).then((d) => d.post)
 
+export const updatePostRemote = (
+  id: string,
+  input: { body: string; format: 'text' | 'markdown' | 'html'; images?: string[]; visibility?: 'public' | 'friends' },
+) => api<{ post: ClientPost }>(`/api/posts/${encodeURIComponent(id)}`, { method: 'PATCH', body: input })
+
 export const deletePost = (id: string) => api(`/api/posts/${encodeURIComponent(id)}`, { method: 'DELETE' })
 
 export const setPostLiked = (id: string, liked: boolean) =>

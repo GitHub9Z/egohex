@@ -199,6 +199,9 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
             </button>
             {menuOpen ? (
               <div className="menu-pop__list" role="menu">
+                <Link href={`/p/${post.id}/edit`} role="menuitem" className="menu-pop__item">
+                  编辑博客
+                </Link>
                 {post.service ? (
                   <button type="button" role="menuitem" className="menu-pop__item" disabled={busy} onClick={() => void toggleService()}>
                     {post.service.status === 'open' ? s.post.closeService : s.post.reopenService}

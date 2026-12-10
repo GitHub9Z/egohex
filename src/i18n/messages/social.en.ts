@@ -323,6 +323,7 @@ export const socialEn: SocialMessages = {
     tags: 'Tags',
     tagsPlaceholder: 'Type a tag and press Enter, up to 3',
     enabled: 'Enable',
+    activeTag: 'Active',
     pause: 'Pause',
     save: 'Save',
     saving: 'Saving…',
