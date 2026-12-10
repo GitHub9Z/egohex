@@ -20,6 +20,7 @@
 }
 
 .h5-tab-bar__item {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -135,8 +136,8 @@
 
 .h5-tab-bar__badge {
   position: absolute;
-  top: 0.3rem;
-  left: calc(50% + 0.45rem);
+  top: 0.18rem;
+  left: calc(50% + 0.28rem);
   min-width: 1rem;
   padding: 0 0.25rem;
   border-radius: 999px;
