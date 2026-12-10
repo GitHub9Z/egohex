@@ -7,7 +7,8 @@ import { PageShell } from './PageShell'
 import './RevenueWalletPage.css'
 
 type Item = { id: string; kind: string; amount: number; createdAt: string }
-type Data = { balance: number; items: Item[]; sponsor: { name: string; logo: string } | null }
+type Withdrawal = { id: string; amount: number; account: string; status: string; createdAt: string }
+type Data = { balance: number; items: Item[]; withdrawals?: Withdrawal[]; sponsor: { name: string; logo: string } | null }
 
 export function RevenueWalletPage() {
   const { toast } = useToast()
@@ -51,7 +52,18 @@ export function RevenueWalletPage() {
           <h2>提现</h2>
           <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} placeholder="提现金额" inputMode="numeric" />
           <input value={account} onChange={(e) => setAccount(e.target.value)} placeholder="收款账号 / 微信 / 支付宝" />
-          <button type="button" onClick={() => void withdraw()} disabled={busy || !amount || !account}>提交提现</button>
+          <button type="button" onClick={() => void withdraw()} disabled={busy || Number(amount) < 100 || !account}>提交提现</button>
+          <p className="revenue__hint">满 100 元可提现，提交后由后台人工审核并支付宝转账。</p>
+        </section>
+
+        <section className="revenue__list">
+          <h2>提现记录</h2>
+          {data?.withdrawals?.length ? data.withdrawals.map((w) => (
+            <div key={w.id} className="revenue__row">
+              <span>{w.account}<small>{new Date(w.createdAt).toLocaleString()}</small></span>
+              <b>{w.status === 'pending' ? '待审核' : w.status === 'approved' ? '待打款' : w.status === 'paid' ? '已打款' : '已驳回'}</b>
+            </div>
+          )) : <p className="revenue__empty">还没有提现记录</p>}
         </section>
 
         <section className="revenue__list">

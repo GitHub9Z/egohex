@@ -105,12 +105,52 @@ export async function getRevenueWallet(userId: string) {
     db.collection('revenue_ledger').find({ userId }).sort({ createdAt: -1 }).limit(100).toArray(),
     ensureUserSponsor(userId),
   ])
-  return { balance: Math.round((wallet?.balance ?? 0) * 100) / 100, items: rows, sponsor }
+  const withdrawals = await db.collection('withdrawals').find({ userId }).sort({ createdAt: -1 }).limit(50).toArray()
+  return { balance: Math.round((wallet?.balance ?? 0) * 100) / 100, items: rows, withdrawals, sponsor }
+}
+
+export async function listWithdrawals() {
+  if (!mongoEnabled()) return []
+  const db = await getDb()
+  const rows = await db.collection('withdrawals').find({}).sort({ createdAt: -1 }).limit(200).toArray()
+  const userIds = [...new Set(rows.map((r) => String(r.userId)))]
+  const users = await db.collection('users').find({ id: { $in: userIds } }).toArray()
+  const names = new Map(users.map((u) => [u.id, u.displayName]))
+  return rows.map((r) => ({ ...r, userName: names.get(String(r.userId)) ?? String(r.userId).slice(0, 8) }))
+}
+
+export async function reviewWithdrawal(id: string, action: 'approve' | 'reject' | 'paid') {
+  if (!mongoEnabled()) throw new Error('当前环境不支持提现')
+  const db = await getDb()
+  const row = await db.collection<{ id: string; userId: string; amount: number; status: string }>('withdrawals').findOne({ id })
+  if (!row) throw new Error('提现申请不存在')
+  if (action === 'reject') {
+    if (row.status !== 'pending' && row.status !== 'approved') throw new Error('当前状态不能驳回')
+    await db.collection('revenue_wallets').updateOne(
+      { userId: row.userId },
+      { $inc: { balance: row.amount }, $set: { updatedAt: new Date().toISOString() } },
+      { upsert: true },
+    )
+    await db.collection('revenue_ledger').insertOne({
+      id: randomUUID(), userId: row.userId, kind: 'refund', amount: row.amount, createdAt: new Date().toISOString(),
+    })
+    await db.collection('withdrawals').updateOne({ id }, { $set: { status: 'rejected', reviewedAt: new Date().toISOString() } })
+    return { ok: true, status: 'rejected' }
+  }
+  if (action === 'approve') {
+    if (row.status !== 'pending') throw new Error('当前状态不能审核')
+    await db.collection('withdrawals').updateOne({ id }, { $set: { status: 'approved', reviewedAt: new Date().toISOString() } })
+    return { ok: true, status: 'approved' }
+  }
+  if (row.status !== 'approved') throw new Error('请先审核通过再标记已打款')
+  await db.collection('withdrawals').updateOne({ id }, { $set: { status: 'paid', paidAt: new Date().toISOString() } })
+  return { ok: true, status: 'paid' }
 }
 
 export async function withdrawRevenue(userId: string, amountRaw: number, account: string) {
   if (!mongoEnabled()) throw new Error('当前环境不支持提现')
   const amount = Math.round(amountRaw * 100) / 100
+  if (amount < 100) throw new Error('满 100 元才能提现')
   if (amount <= 0) throw new Error('提现金额不正确')
   if (!account.trim()) throw new Error('请填写收款账号')
   const db = await getDb()

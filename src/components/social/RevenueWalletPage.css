@@ -15,3 +15,10 @@
 .revenue__row b { font-weight: 600; }
 .revenue__row b.is-out { color: #b3382e; }
 .revenue__empty { margin: 0; font-size: 0.78rem; color: var(--text-muted); }
+
+
+.revenue__hint {
+  margin: 0.2rem 0 0;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}

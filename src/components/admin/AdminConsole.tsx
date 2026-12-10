@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Activity, BadgeDollarSign, BarChart3, Database, LogOut, RefreshCw, Search, Users, X } from 'lucide-react'
+import { Activity, BadgeDollarSign, BarChart3, Database, LogOut, RefreshCw, Search, Users, Wallet, X } from 'lucide-react'
 
 const STORAGE_KEY = 'egohex.admin.opsToken'
 
@@ -68,7 +68,7 @@ type UserDetail = UserSummary & {
   events: EventRow[]
 }
 
-type Tab = 'overview' | 'users' | 'events' | 'sponsors'
+type Tab = 'overview' | 'users' | 'events' | 'sponsors' | 'withdrawals'
 
 const fmt = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'
@@ -78,6 +78,7 @@ const nav: { id: Tab; label: string; icon: typeof BarChart3 }[] = [
   { id: 'users', label: '用户管理', icon: Users },
   { id: 'events', label: '事件流', icon: Activity },
   { id: 'sponsors', label: '赞助商', icon: BadgeDollarSign },
+  { id: 'withdrawals', label: '提现审核', icon: Wallet },
 ]
 
 export function AdminConsole() {
@@ -90,6 +91,7 @@ export function AdminConsole() {
   const [detail, setDetail] = useState<UserDetail | null>(null)
   const [events, setEvents] = useState<EventRow[] | null>(null)
   const [sponsors, setSponsors] = useState<{ id: string; name: string; logo: string; perRead: number; perLike: number; active: boolean }[] | null>(null)
+  const [withdrawals, setWithdrawals] = useState<{ id: string; userName: string; amount: number; account: string; status: string; createdAt: string }[] | null>(null)
   const [eventUser, setEventUser] = useState('')
   const [eventType, setEventType] = useState('')
   const [selectedEvent, setSelectedEvent] = useState<EventRow | null>(null)
@@ -131,6 +133,13 @@ export function AdminConsole() {
     } catch (e) { setError(e instanceof Error ? e.message : '加载失败') }
   }, [request])
 
+  const loadWithdrawals = useCallback(async (bearer: string) => {
+    try {
+      const data = await request<{ withdrawals: { id: string; userName: string; amount: number; account: string; status: string; createdAt: string }[] }>('/api/admin/withdrawals', bearer)
+      setWithdrawals(data.withdrawals)
+    } catch (e) { setError(e instanceof Error ? e.message : '加载失败') }
+  }, [request])
+
   const loadEvents = useCallback(async (bearer: string, userId = '', type = '') => {
     setLoading(true); setError(null)
     try {
@@ -145,8 +154,8 @@ export function AdminConsole() {
 
   useEffect(() => {
     if (!token) return
-    void loadOverview(token); void loadUsers(token); void loadEvents(token); void loadSponsors(token)
-  }, [token, loadOverview, loadUsers, loadEvents, loadSponsors])
+    void loadOverview(token); void loadUsers(token); void loadEvents(token); void loadSponsors(token); void loadWithdrawals(token)
+  }, [token, loadOverview, loadUsers, loadEvents, loadSponsors, loadWithdrawals])
 
   const openUser = async (id: string) => {
     try {
@@ -406,6 +415,42 @@ export function AdminConsole() {
                       <td><input className="field" type="number" step="0.01" value={sp.perRead} onChange={(e) => setSponsors((rows) => rows?.map((r, j) => j === i ? { ...r, perRead: Number(e.target.value) || 0 } : r) ?? null)} /></td>
                       <td><input className="field" type="number" step="0.01" value={sp.perLike} onChange={(e) => setSponsors((rows) => rows?.map((r, j) => j === i ? { ...r, perLike: Number(e.target.value) || 0 } : r) ?? null)} /></td>
                       <td><input type="checkbox" checked={sp.active} onChange={(e) => setSponsors((rows) => rows?.map((r, j) => j === i ? { ...r, active: e.target.checked } : r) ?? null)} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          </div>
+        ) : null}
+
+        {tab === 'withdrawals' ? (
+          <div className="console-stack">
+            <section className="panel panel--flush">
+              <table>
+                <thead><tr><th>用户</th><th>金额</th><th>支付宝账号</th><th>状态</th><th>申请时间</th><th>操作</th></tr></thead>
+                <tbody>
+                  {(withdrawals ?? []).map((w) => (
+                    <tr key={w.id}>
+                      <td>{w.userName}</td>
+                      <td>¥ {Number(w.amount).toFixed(2)}</td>
+                      <td className="muted">{w.account}</td>
+                      <td><span className="tag">{w.status === 'pending' ? '待审核' : w.status === 'approved' ? '待打款' : w.status === 'paid' ? '已打款' : '已驳回'}</span></td>
+                      <td className="muted">{fmt(w.createdAt)}</td>
+                      <td>
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          {w.status === 'pending' ? (
+                            <>
+                              <button type="button" className="console-btn" onClick={() => { void fetch('/api/admin/withdrawals', { method: 'PATCH', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: w.id, action: 'approve' }) }).then(() => loadWithdrawals(token)) }}>通过</button>
+                              <button type="button" className="console-btn" onClick={() => { void fetch('/api/admin/withdrawals', { method: 'PATCH', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: w.id, action: 'reject' }) }).then(() => loadWithdrawals(token)) }}>驳回</button>
+                            </>
+                          ) : w.status === 'approved' ? (
+                            <>
+                              <button type="button" className="console-btn" onClick={() => { void fetch('/api/admin/withdrawals', { method: 'PATCH', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: w.id, action: 'paid' }) }).then(() => loadWithdrawals(token)) }}>标记已打款</button>
+                              <button type="button" className="console-btn" onClick={() => { void fetch('/api/admin/withdrawals', { method: 'PATCH', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: w.id, action: 'reject' }) }).then(() => loadWithdrawals(token)) }}>驳回退款</button>
+                            </>
+                          ) : null}
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
