@@ -4,6 +4,7 @@ import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 import { useEffect, useRef, useState } from 'react'
 import type { PostFormat } from '@/types/post'
+import { ImageLightbox } from '@/components/social/ImageLightbox'
 import './RichText.css'
 
 function looksHtml(text: string): boolean {
@@ -18,6 +19,7 @@ function looksMarkdown(text: string): boolean {
 export function RichText({ text, className, format }: { text: string; className?: string; format?: PostFormat }) {
   const [html, setHtml] = useState('')
   const ref = useRef<HTMLDivElement>(null)
+  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null)
 
   useEffect(() => {
     const raw = text.trim()
@@ -56,6 +58,12 @@ export function RichText({ text, className, format }: { text: string; className?
       img.classList.add('rich-text__img')
       img.loading = 'lazy'
       img.decoding = 'async'
+      const open = (e: Event) => {
+        e.preventDefault()
+        setLightbox({ src: img.currentSrc || img.src, alt: img.alt || '' })
+      }
+      img.addEventListener('click', open)
+      cleanups.push(() => img.removeEventListener('click', open))
       const done = () => img.classList.add('is-loaded')
       const fail = () => img.classList.add('is-error')
       if (img.complete && img.naturalWidth > 0) done()
@@ -72,10 +80,13 @@ export function RichText({ text, className, format }: { text: string; className?
   }, [html])
 
   return (
-    <div
-      ref={ref}
-      className={className ? `rich-text ${className}` : 'rich-text'}
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
+    <>
+      <div
+        ref={ref}
+        className={className ? `rich-text ${className}` : 'rich-text'}
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+      {lightbox ? <ImageLightbox src={lightbox.src} alt={lightbox.alt} onClose={() => setLightbox(null)} /> : null}
+    </>
   )
 }
