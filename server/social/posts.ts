@@ -511,7 +511,7 @@ export async function getPost(postId: string, viewerId: string | null): Promise<
 }
 
 /** 转发：生成一条引用原帖的新博客 */
-export async function createRepost(postId: string, userId: string): Promise<ClientPost> {
+export async function createRepost(postId: string, userId: string, comment = ''): Promise<ClientPost> {
   const { posts } = await collections()
   const source = await posts.findOne({ id: postId, deletedAt: { $exists: false } })
   if (!source) fail(404, '原博客不存在或已删除')
@@ -525,7 +525,7 @@ export async function createRepost(postId: string, userId: string): Promise<Clie
     authorId: userId,
     type: 'note',
     visibility: 'public',
-    body: '',
+    body: comment.trim().slice(0, 5000),
     format: 'text',
     images: [],
     tags: [],

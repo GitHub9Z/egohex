@@ -2242,3 +2242,49 @@ a.s-list__item:hover {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+
+.post-card__repost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin-left: auto;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.post-card__repost-btn:hover {
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+}
+
+.post-card__actions {
+  container-type: inline-size;
+}
+
+.post-card__action {
+  white-space: nowrap;
+}
+
+@container (max-width: 21rem) {
+  .post-card__action-label,
+  .post-card__sponsor-label {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .post-card__action-label,
+  .post-card__sponsor-label {
+    display: none;
+  }
+}
+
+.post-card__sponsor-label {
+  white-space: nowrap;
+}

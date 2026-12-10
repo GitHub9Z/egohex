@@ -11,7 +11,8 @@ export async function POST(req: Request, ctx: Ctx) {
   try {
     requireMongo()
     const user = await requireUser(req)
-    const post = await createRepost((await ctx.params).id, user.id)
+    const body = (await req.json().catch(() => ({}))) as { body?: string }
+    const post = await createRepost((await ctx.params).id, user.id, body.body ?? '')
     return NextResponse.json({ post })
   } catch (e) {
     return errorResponse(e)

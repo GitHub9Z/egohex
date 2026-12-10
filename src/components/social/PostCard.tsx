@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
-import { ArrowRight, Eye, Heart, MessageCircle, MoreHorizontal, Repeat2 } from 'lucide-react'
+import { ArrowRight, Eye, Forward, Heart, MessageCircle, MoreHorizontal } from 'lucide-react'
 import { deletePost, endorsePost, reportPost, repostPost, setPostLiked, setServiceStatus } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
@@ -18,6 +18,7 @@ import { ImageGrid } from './ImageGrid'
 import { RichText } from '@/components/RichText'
 import { bioFirstLine } from '@/lib/bioDisplay'
 import { useToast } from '@/components/Toast'
+import { RepostDialog } from './RepostDialog'
 import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
 import { AgentPromptDialog } from '@/components/AgentPromptDialog'
 import { AGENT_BRANDS, isAgentSource, type AgentSource } from '@/lib/agentBrand'
@@ -88,6 +89,8 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
   const { locale, m } = useLocale()
   const s = m.social
   const [menuOpen, setMenuOpen] = useState(false)
+  const [repostOpen, setRepostOpen] = useState(false)
+  const [reposting, setReposting] = useState(false)
   const [promptSource, setPromptSource] = useState<AgentSource | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   useClickOutside(menuRef, () => setMenuOpen(false), menuOpen)
@@ -162,14 +165,18 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
 
 
 
-  const repost = async () => {
+  const submitRepost = async (text: string) => {
     if (!requireLogin()) return
+    setReposting(true)
     try {
-      const res = await repostPost(post.id)
+      const res = await repostPost(post.id, text)
+      setRepostOpen(false)
       toast('已转发')
       router.push(`/p/${res.post.id}`)
     } catch (e) {
       toast(e instanceof Error ? e.message : '转发失败')
+    } finally {
+      setReposting(false)
     }
   }
 
@@ -201,6 +208,17 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           </span>
           {post.author.bio ? <span className="post-card__author-bio">{bioFirstLine(post.author.bio)}</span> : null}
         </Link>
+        {full && !post.viewer.isAuthor ? (
+          <button
+            type="button"
+            className="post-card__repost-btn"
+            aria-label="转发"
+            title="转发"
+            onClick={() => setRepostOpen(true)}
+          >
+            <Forward size={17} strokeWidth={1.8} aria-hidden />
+          </button>
+        ) : null}
         {post.type !== 'note' ? (
           <span className={`post-card__type post-card__type--${post.type}`}>{s.postTypes[post.type]}</span>
         ) : null}
@@ -353,6 +371,8 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
       {error ? <p className="s-error" role="alert">{error}</p> : null}
       <AgentPromptDialog open={promptSource !== null} source={promptSource ?? 'WORKBUDDY'} onClose={() => setPromptSource(null)} />
 
+      <RepostDialog open={repostOpen} busy={reposting} onClose={() => setRepostOpen(false)} onConfirm={(text) => void submitRepost(text)} />
+
       <footer className="post-card__actions">
         {post.viewer.isAuthor ? (
           <div className="menu-pop menu-pop--foot" ref={menuRef}>
@@ -389,16 +409,12 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           onClick={() => void toggleLike()}
         >
           <Heart size={15} fill={post.viewer.liked ? 'currentColor' : 'none'} aria-hidden />
-          {post.likeCount || s.post.like}
+          <span className="post-card__action-label">{post.likeCount || s.post.like}</span>
         </button>
         <Link href={href} className="post-card__action">
           <MessageCircle size={15} aria-hidden />
-          {post.commentCount || s.post.comment}
+          <span className="post-card__action-label">{post.commentCount || s.post.comment}</span>
         </Link>
-        <button type="button" className="post-card__action" onClick={() => void repost()}>
-          <Repeat2 size={15} aria-hidden />
-          转发
-        </button>
         {!post.viewer.isAuthor ? (
           <button
             type="button"
@@ -419,14 +435,14 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         {full ? (
           <span className="post-card__action" title={s.post.readCount}>
             <Eye size={15} aria-hidden />
-            {post.viewCount ?? 0}
+            <span className="post-card__action-label">{post.viewCount ?? 0}</span>
           </span>
         ) : null}
         <span className="post-card__actions-spacer" />
         {post.author.sponsor ? (
           <span className="post-card__sponsor">
             <img src={post.author.sponsor.logo} alt="" />
-            <span>{post.author.sponsor.name} 赞助</span>
+            <span className="post-card__sponsor-label">{post.author.sponsor.name} 赞助</span>
           </span>
         ) : null}
         {post.viewer.canContact ? (
