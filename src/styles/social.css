@@ -2298,3 +2298,20 @@ a.s-list__item:hover {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* 博客详情：用留白代替连续分割线 */
+.page-shell--paper .post-card--flat {
+  border-bottom: 0;
+}
+
+.page-shell--paper .post-card__actions {
+  border-top: 0;
+  margin-top: 0.4rem;
+  padding-top: 0.15rem;
+}
+
+.page-shell--paper .comments {
+  border-top: 0;
+  margin-top: 1.35rem;
+  padding-top: 0;
+}
