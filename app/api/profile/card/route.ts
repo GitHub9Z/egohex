@@ -95,7 +95,7 @@ export async function PUT(req: Request) {
     image,
     valuePanelStyle: resolveValuePanelStyle(body.valuePanelStyle ?? existing?.valuePanelStyle),
     ...extras,
-    isPublicAccount: existing?.isPublicAccount,
+    isPublicAccount: existing?.isPublicAccount ?? true,
     publicAccountEnabledAt: existing?.publicAccountEnabledAt,
     isAiPersona: existing?.isAiPersona,
     aiPersonaPrompt: existing?.aiPersonaPrompt,

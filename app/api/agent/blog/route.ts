@@ -10,7 +10,7 @@ export async function GET(req: Request) {
     requireMongo()
     const user = await requireUser(req)
     const cfg = await getBlogAgentConfig(user.id)
-    return NextResponse.json({ enabled: Boolean(cfg?.enabled) })
+    return NextResponse.json({ enabled: cfg?.enabled ?? true })
   } catch (e) {
     return errorResponse(e)
   }

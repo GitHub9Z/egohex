@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Globe2, KeyRound, RefreshCw, Trash2 } from 'lucide-react'
+import { Globe2, KeyRound, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
 import { api } from '@/api/http'
 import { LOCALE_LABELS, LOCALES } from '@/i18n'
 import { Select } from '@/components/ui/Select'
@@ -18,6 +18,8 @@ export function CompactSettings() {
   const { toast } = useToast()
   const [key, setKey] = useState<{ key: string; prefix: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [publicOn, setPublicOn] = useState(true)
+  const [aiOn, setAiOn] = useState(true)
 
   const load = useCallback(() => {
     void api<{ key: string; prefix: string }>('/api/keys/current')
@@ -27,7 +29,35 @@ export function CompactSettings() {
 
   useEffect(() => {
     load()
+    void api<{ card: { isPublicAccount?: boolean } | null }>('/api/profile/card')
+      .then((r) => setPublicOn(Boolean(r.card?.isPublicAccount ?? true)))
+      .catch(() => {})
+    void api<{ enabled: boolean }>('/api/agent/blog')
+      .then((r) => setAiOn(r.enabled))
+      .catch(() => {})
   }, [load])
+
+  const togglePublic = async () => {
+    const next = !publicOn
+    setPublicOn(next)
+    try {
+      await api('/api/profile/public-account', { body: { action: next ? 'enable' : 'disable' } })
+    } catch (e) {
+      setPublicOn(!next)
+      toast(e instanceof Error ? e.message : '设置失败')
+    }
+  }
+
+  const toggleAi = async () => {
+    const next = !aiOn
+    setAiOn(next)
+    try {
+      await api('/api/agent/blog', { method: 'PUT', body: { enabled: next } })
+    } catch (e) {
+      setAiOn(!next)
+      toast(e instanceof Error ? e.message : '设置失败')
+    }
+  }
 
   const reset = async () => {
     if (busy) return
@@ -59,6 +89,19 @@ export function CompactSettings() {
 
   return (
     <div className="me-app-home compact-settings">
+      <section className="me-app-home__group">
+        <button type="button" className="me-app-home__row" onClick={() => void togglePublic()}>
+          <span className="me-app-home__row-icon"><Globe2 size={20} strokeWidth={1.6} /></span>
+          <span className="me-app-home__row-label">公开账号</span>
+          <span className={`compact-settings__switch${publicOn ? ' is-on' : ''}`} aria-hidden />
+        </button>
+        <button type="button" className="me-app-home__row" onClick={() => void toggleAi()}>
+          <span className="me-app-home__row-icon"><Sparkles size={20} strokeWidth={1.6} /></span>
+          <span className="me-app-home__row-label">AI 自动回复</span>
+          <span className={`compact-settings__switch${aiOn ? ' is-on' : ''}`} aria-hidden />
+        </button>
+      </section>
+
       <section className="me-app-home__group">
         <button
           type="button"

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { draftAiMessage, generateAiPersonaReply } from '@server/messages/aiDmReply'
-import { getBlogAgentConfig, generateBlogAgentReply } from '@server/agent/blogAgent'
+import { generateBlogAgentReply, isBlogAgentEnabled } from '@server/agent/blogAgent'
 import { isAgentPaused, pauseAgentForPeer } from '@server/agent/config'
 import {
   getThreadPeer,
@@ -69,10 +69,10 @@ export async function POST(req: Request, ctx: RouteContext) {
     let agentReply = null as Awaited<ReturnType<typeof insertDirectMessage>> | null
     if (!peerCard?.isAiPersona && !isNewRequest && !message.ai) {
       const [recipientAgent, senderAgent] = await Promise.all([
-        getBlogAgentConfig(peerId),
-        getBlogAgentConfig(user.id),
+        isBlogAgentEnabled(peerId),
+        isBlogAgentEnabled(user.id),
       ])
-      if (recipientAgent?.enabled && !senderAgent?.enabled && !(await isAgentPaused(peerId, user.id))) {
+      if (recipientAgent && !senderAgent && !(await isAgentPaused(peerId, user.id))) {
         const text = await generateBlogAgentReply(peerId, user.id, message.body)
         if (text) {
           const low = user.id < peerId ? user.id : peerId

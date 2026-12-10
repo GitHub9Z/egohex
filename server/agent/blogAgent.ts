@@ -15,6 +15,11 @@ export async function getBlogAgentConfig(userId: string): Promise<BlogAgentConfi
   return (await col()).findOne({ userId })
 }
 
+export async function isBlogAgentEnabled(userId: string): Promise<boolean> {
+  const cfg = await getBlogAgentConfig(userId)
+  return cfg?.enabled ?? true
+}
+
 export async function setBlogAgentEnabled(userId: string, enabled: boolean): Promise<void> {
   if (!mongoEnabled()) throw new Error('未启用数据库')
   await (await col()).updateOne(

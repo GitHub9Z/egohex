@@ -1,8 +1,4 @@
-import { randomUUID } from 'node:crypto'
-import { getDb } from '@server/db/mongo'
 import {
-  applyWalletDelta,
-  appendPurchaseLedger,
   getWalletBalance,
   PLATFORM_WALLET_ID,
 } from '@server/ecoin/wallet'
@@ -54,53 +50,15 @@ export async function enablePublicAccount(userId: string): Promise<{
 }> {
   const existing = await getUserCard(userId)
   if (!existing) throw new Error('请先完善名片')
-  if (existing.isPublicAccount) throw new Error('已是公开账户')
-
-  const quote = await quotePublicAccount(userId)
-  if (!quote.canAfford) throw new Error('EHC 余额不足')
-
-  // 原子扣款在前；再用「尚未公开」作条件翻转状态，并发的第二次请求会落空并退款
-  await applyWalletDelta(userId, -quote.fee)
   const now = new Date().toISOString()
-  let flipped = false
-  try {
-    const db = await getDb()
-    const res = await db
-      .collection<UserCardDoc>('user_cards')
-      .updateOne(
-        { userId, isPublicAccount: { $ne: true } },
-        { $set: { isPublicAccount: true, publicAccountEnabledAt: now, updatedAt: now } },
-      )
-    flipped = res.matchedCount > 0
-  } catch (e) {
-    await applyWalletDelta(userId, quote.fee)
-    throw e
-  }
-  if (!flipped) {
-    await applyWalletDelta(userId, quote.fee)
-    throw new Error('已是公开账户')
-  }
-
-  await applyWalletDelta(PLATFORM_USER_ID, quote.platformFee)
-  const purchaseId = randomUUID()
-  await appendPurchaseLedger([
-    { purchaseId, userId, amount: -quote.fee, role: 'buyer', kind: 'public_account' },
-    {
-      purchaseId,
-      userId: PLATFORM_USER_ID,
-      amount: quote.platformFee,
-      role: 'platform',
-      kind: 'public_account',
-    },
-  ])
-
-  const card = (await getUserCard(userId)) ?? { ...existing, isPublicAccount: true }
-  const buyerBalance = await getWalletBalance(userId)
-  return {
-    quote: { ...quote, isPublic: true, buyerBalance, canAfford: buyerBalance >= quote.fee },
-    card,
-    buyerBalance,
-  }
+  const card = await upsertUserCard({
+    ...existing,
+    isPublicAccount: true,
+    discoverable: true,
+    publicAccountEnabledAt: existing.publicAccountEnabledAt ?? now,
+    updatedAt: now,
+  })
+  return { quote: { ...(await quotePublicAccount(userId)), fee: 0, platformFee: 0, isPublic: true }, card, buyerBalance: 0 }
 }
 
 export async function disablePublicAccount(userId: string): Promise<UserCardDoc> {

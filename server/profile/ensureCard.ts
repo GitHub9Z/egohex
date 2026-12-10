@@ -19,7 +19,8 @@ export async function ensureUserCard(user: Pick<AccountUser, 'id' | 'displayName
     location: '',
     scene: '',
     image: defaultAvatar(`${user.id}-${user.displayName}`),
-    discoverable: false,
+    discoverable: true,
+    isPublicAccount: true,
     ...EMPTY_PROFILE_EXTRAS,
     updatedAt: now,
   }
