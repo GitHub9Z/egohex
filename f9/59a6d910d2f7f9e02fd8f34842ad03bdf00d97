@@ -1,0 +1,33 @@
+app/automations/egohex/page.tsx
+  s_d8fcfc25bc7776::t_0dc6d02f7ab97c 3
+src/components/social/AutomationHub.tsx
+  s_d8fcfc25bc7776::t_0dc6d02f7ab97c 18,25
+src/components/admin/AdminConsole.tsx
+  s_d8fcfc25bc7776::t_0dc6d02f7ab97c 563
+src/i18n/messages/social.zh.ts
+  s_d8fcfc25bc7776::t_0dc6d02f7ab97c 308-309,347,349-350
+app/api/automations/route.ts
+  s_d8fcfc25bc7776::t_0dc6d02f7ab97c 24
+app/automations/page.tsx
+  s_d8fcfc25bc7776::t_0dc6d02f7ab97c 3
+src/i18n/messages/social.en.ts
+  s_d8fcfc25bc7776::t_0dc6d02f7ab97c 305,344,346-347
+src/components/social/PostCard.tsx
+  s_d8fcfc25bc7776::t_0dc6d02f7ab97c 335
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "f959a6d910d2f7f9e02fd8f34842ad03bdf00d97",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
