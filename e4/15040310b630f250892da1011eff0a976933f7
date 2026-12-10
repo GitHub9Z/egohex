@@ -1,0 +1,21 @@
+src/components/ImageSphere.css
+  s_d8fcfc25bc7776::t_b82bb6efb06ab0 178,180-182,191
+src/components/ImageSphere.tsx
+  s_d8fcfc25bc7776::t_b82bb6efb06ab0 160-170,185,200-201,227-231
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "e415040310b630f250892da1011eff0a976933f7",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
