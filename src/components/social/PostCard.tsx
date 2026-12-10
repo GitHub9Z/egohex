@@ -375,7 +375,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         {!post.automation && post.author.sponsor ? (
           <span className="post-card__sponsor">
             <img src={post.author.sponsor.logo} alt="" />
-            <span>{post.author.sponsor.name}</span>
+            <span>{post.author.sponsor.name} 赞助</span>
           </span>
         ) : null}
         {post.viewer.canContact ? (

@@ -2124,6 +2124,7 @@ a.s-list__item:hover {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
+  line-height: 1;
   margin-right: 0.45rem;
   font-family: var(--eh-brand-font);
   font-size: 0.72rem;
@@ -2132,9 +2133,11 @@ a.s-list__item:hover {
 }
 
 .post-card__sponsor img {
+  display: block;
   width: 14px;
   height: 14px;
   object-fit: contain;
+  align-self: center;
 }
 
 
