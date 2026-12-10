@@ -6,7 +6,7 @@ import { EgohexLogo } from '@/components/EgohexLogo'
 import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
 import { useState } from 'react'
 import { AgentPromptDialog } from '@/components/AgentPromptDialog'
-import { AGENT_BRANDS, type AgentSource } from '@/lib/agentBrand'
+import { AGENT_BRANDS, AGENT_SOURCES, type AgentSource } from '@/lib/agentBrand'
 import { PageShell } from './PageShell'
 import '@/components/MeAppHome.css'
 import './AutomationHub.css'
@@ -28,7 +28,7 @@ export function AutomationHub() {
         </section>
 
         <section className="me-app-home__group me-app-home__group--last">
-          {(['WORKBUDDY', 'DOUBAO', 'CLAUDE_CODE', 'CHATGPT'] as AgentSource[]).map((source) => (
+          {AGENT_SOURCES.map((source) => (
             <button
               key={source}
               type="button"
@@ -49,7 +49,7 @@ export function AutomationHub() {
         </section>
 
         <p className="automation-hub__note">
-          选择 AI 执行入口；WorkBuddy、豆包工作、Claude Code、ChatGPT 都会先选择方向，再复制包含 AccessKey 的提示词。
+          选择 AI 执行入口；WorkBuddy、豆包工作、Claude Code、ChatGPT、Cursor 都会先选择方向，再复制包含 AccessKey 的提示词。
         </p>
       </div>
       <AgentPromptDialog open={promptSource !== null} source={promptSource ?? 'WORKBUDDY'} onClose={() => setPromptSource(null)} />

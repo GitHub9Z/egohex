@@ -32,8 +32,8 @@ export async function POST(req: Request) {
   const source = String(body.source ?? '').trim().slice(0, 40)
   const format = body.format === 'markdown' || body.format === 'html' ? body.format : body.format === 'text' ? 'text' : null
   if (!text) return NextResponse.json({ error: 'body 不能为空' }, { status: 400 })
-  if (!['WORKBUDDY', 'DOUBAO', 'CLAUDE_CODE', 'CHATGPT'].includes(source)) {
-    return NextResponse.json({ error: 'source 必须为 WORKBUDDY / DOUBAO / CLAUDE_CODE / CHATGPT' }, { status: 400 })
+  if (!['WORKBUDDY', 'DOUBAO', 'CLAUDE_CODE', 'CHATGPT', 'CURSOR'].includes(source)) {
+    return NextResponse.json({ error: 'source 必须为 WORKBUDDY / DOUBAO / CLAUDE_CODE / CHATGPT / CURSOR' }, { status: 400 })
   }
   if (!format) return NextResponse.json({ error: 'format 必填：text / markdown / html' }, { status: 400 })
 

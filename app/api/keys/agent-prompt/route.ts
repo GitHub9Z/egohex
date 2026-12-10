@@ -7,10 +7,10 @@ export const dynamic = 'force-dynamic'
 
 function prompt(
   key: string,
-  source: 'WORKBUDDY' | 'DOUBAO' | 'CLAUDE_CODE' | 'CHATGPT',
+  source: 'WORKBUDDY' | 'DOUBAO' | 'CLAUDE_CODE' | 'CHATGPT' | 'CURSOR',
   opts: { topic: string; template: string; schedule: string },
 ): string {
-  const brand = source === 'DOUBAO' ? '豆包工作' : source === 'CLAUDE_CODE' ? 'Claude Code' : source === 'CHATGPT' ? 'ChatGPT' : 'WorkBuddy'
+  const brand = source === 'DOUBAO' ? '豆包工作' : source === 'CLAUDE_CODE' ? 'Claude Code' : source === 'CHATGPT' ? 'ChatGPT' : source === 'CURSOR' ? 'Cursor' : 'WorkBuddy'
   const templateLabel =
     opts.template === 'daily'
       ? '行业日报：挑最近的重要动态，简短点评'
@@ -68,8 +68,8 @@ export async function GET(req: Request) {
     const user = await requireUser(req)
     const q = new URL(req.url).searchParams
     const raw = q.get('source')
-    const source = raw === 'DOUBAO' || raw === 'CLAUDE_CODE' || raw === 'CHATGPT' ? raw : 'WORKBUDDY'
-    const label = source === 'DOUBAO' ? '豆包工作' : source === 'CLAUDE_CODE' ? 'Claude Code' : source === 'CHATGPT' ? 'ChatGPT' : 'WorkBuddy'
+    const source = raw === 'DOUBAO' || raw === 'CLAUDE_CODE' || raw === 'CHATGPT' || raw === 'CURSOR' ? raw : 'WORKBUDDY'
+    const label = source === 'DOUBAO' ? '豆包工作' : source === 'CLAUDE_CODE' ? 'Claude Code' : source === 'CHATGPT' ? 'ChatGPT' : source === 'CURSOR' ? 'Cursor' : 'WorkBuddy'
     const key = await getOrCreateAgentKey(user.id, `${label} 提示词`)
     return NextResponse.json({
       prompt: prompt(key, source, {
