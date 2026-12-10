@@ -1,0 +1,19 @@
+src/components/AgentPromptDialog.tsx
+  s_d8fcfc25bc7776::t_dcec97a96f9f55 3,43-44,46-52,59-86,89-92,96,154,158-160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "aefac43726424e312c1a2ec864576829d36aa6ee",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
