@@ -75,3 +75,30 @@
 .rich-text pre {
   font-family: 'Geist Mono Variable', 'Geist Mono', ui-monospace, monospace;
 }
+
+
+.rich-text__img {
+  display: block;
+  min-height: 9rem;
+  border-radius: 0.5rem;
+  background: linear-gradient(100deg, var(--surface-subtle) 25%, rgba(255,255,255,.65) 37%, var(--surface-subtle) 63%);
+  background-size: 400% 100%;
+  animation: rich-img-shimmer 1.4s ease infinite;
+}
+
+.rich-text__img.is-loaded {
+  min-height: 0;
+  background: none;
+  animation: none;
+}
+
+.rich-text__img.is-error {
+  min-height: 4rem;
+  background: var(--surface-subtle);
+  animation: none;
+}
+
+@keyframes rich-img-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}

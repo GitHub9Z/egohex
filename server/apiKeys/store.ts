@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 
 export type ApiKeyDoc = {
@@ -7,9 +7,33 @@ export type ApiKeyDoc = {
   name: string
   prefix: string
   hash: string
+  /** 仅 WorkBuddy 提示词需要回显，加密保存 */
+  enc?: string
   createdAt: string
   lastUsedAt?: string
   revokedAt?: string
+}
+
+function secret(): Buffer {
+  return createHash('sha256').update(process.env.API_KEY_SECRET || process.env.AGENT_SECRET || 'egohex-api-key').digest()
+}
+
+function encrypt(raw: string): string {
+  const iv = randomBytes(12)
+  const cipher = createCipheriv('aes-256-gcm', secret(), iv)
+  const data = Buffer.concat([cipher.update(raw, 'utf8'), cipher.final()])
+  return Buffer.concat([iv, cipher.getAuthTag(), data]).toString('base64')
+}
+
+function decrypt(payload: string): string {
+  try {
+    const buf = Buffer.from(payload, 'base64')
+    const decipher = createDecipheriv('aes-256-gcm', secret(), buf.subarray(0, 12))
+    decipher.setAuthTag(buf.subarray(12, 28))
+    return Buffer.concat([decipher.update(buf.subarray(28)), decipher.final()]).toString('utf8')
+  } catch {
+    return ''
+  }
 }
 
 function hashKey(key: string): string {
@@ -35,6 +59,7 @@ export async function createApiKey(userId: string, name: string) {
     name: name.trim().slice(0, 40) || '默认 Key',
     prefix,
     hash,
+    enc: encrypt(key),
     createdAt: new Date().toISOString(),
   }
   await (await col()).insertOne(doc)
@@ -71,4 +96,22 @@ export async function userByApiKey(raw: string): Promise<{ userId: string; keyId
   if (!doc) return null
   void (await col()).updateOne({ id: doc.id }, { $set: { lastUsedAt: new Date().toISOString() } })
   return { userId: doc.userId, keyId: doc.id }
+}
+
+
+export async function getOrCreateWorkbuddyKey(userId: string): Promise<string> {
+  if (!mongoEnabled()) throw new Error('当前环境不支持 AccessKey')
+  const rows = await col()
+  const existing = await rows.findOne({
+    userId,
+    name: 'WorkBuddy 提示词',
+    revokedAt: { $exists: false },
+    enc: { $exists: true },
+  })
+  if (existing?.enc) {
+    const raw = decrypt(existing.enc)
+    if (raw) return raw
+  }
+  const created = await createApiKey(userId, 'WorkBuddy 提示词')
+  return created.key
 }

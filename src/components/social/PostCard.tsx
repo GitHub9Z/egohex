@@ -5,6 +5,7 @@ import { useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
 import { ArrowRight, Eye, Heart, Link2, MessageCircle, MoreHorizontal } from 'lucide-react'
 import { deletePost, endorsePost, setPostLiked, setServiceStatus } from '@/api/social'
+import { api } from '@/api/http'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import { TagLevelMark } from '@/components/TagLevelMark'
@@ -312,6 +313,7 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
               内容由
               <WorkBuddyLogo size={14} className="post-card__automation-logo" />
               <span className="post-card__automation-brand">WorkBuddy</span>
+              生成
             </span>
           ) : post.automation.kind === 'api' && post.automation.source ? (
             <span className="post-card__automation-badge">
@@ -320,7 +322,25 @@ export function PostCard({ post, onChange, onDeleted, full = false }: PostCardPr
           ) : (
             <AutomationBadge text={s.automation.badge} />
           )}
-          {post.automation.kind === 'api' ? null : (
+          {post.automation.kind === 'api' ? (
+            post.automation.source === 'WORKBUDDY' && post.viewer.isAuthor ? (
+              <button
+                type="button"
+                className="post-card__automation-cta"
+                onClick={async () => {
+                  try {
+                    const res = await api<{ prompt: string }>('/api/keys/workbuddy-prompt')
+                    await navigator.clipboard.writeText(res.prompt)
+                    toast('已复制 WorkBuddy 提示词')
+                  } catch (e) {
+                    toast(e instanceof Error ? e.message : '复制失败')
+                  }
+                }}
+              >
+                复制提示词
+              </button>
+            ) : null
+          ) : (
             <Link href="/automations" className="post-card__automation-cta">
               {post.automation.kind === 'user_task' && post.viewer.isAuthor ? s.automation.manage : s.automation.cta}
             </Link>

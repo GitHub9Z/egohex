@@ -2,7 +2,7 @@
 
 import DOMPurify from 'dompurify'
 import { marked } from 'marked'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { PostFormat } from '@/types/post'
 import './RichText.css'
 
@@ -17,6 +17,7 @@ function looksMarkdown(text: string): boolean {
 /** 自动识别 HTML / Markdown / 纯文本，统一净化后展示 */
 export function RichText({ text, className, format }: { text: string; className?: string; format?: PostFormat }) {
   const [html, setHtml] = useState('')
+  const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const raw = text.trim()
@@ -47,5 +48,34 @@ export function RichText({ text, className, format }: { text: string; className?
     setHtml(doc.body.innerHTML)
   }, [format, text])
 
-  return <div className={className ? `rich-text ${className}` : 'rich-text'} dangerouslySetInnerHTML={{ __html: html }} />
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const cleanups: (() => void)[] = []
+    el.querySelectorAll('img').forEach((img) => {
+      img.classList.add('rich-text__img')
+      img.loading = 'lazy'
+      img.decoding = 'async'
+      const done = () => img.classList.add('is-loaded')
+      const fail = () => img.classList.add('is-error')
+      if (img.complete && img.naturalWidth > 0) done()
+      else {
+        img.addEventListener('load', done, { once: true })
+        img.addEventListener('error', fail, { once: true })
+        cleanups.push(() => {
+          img.removeEventListener('load', done)
+          img.removeEventListener('error', fail)
+        })
+      }
+    })
+    return () => cleanups.forEach((fn) => fn())
+  }, [html])
+
+  return (
+    <div
+      ref={ref}
+      className={className ? `rich-text ${className}` : 'rich-text'}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  )
 }
