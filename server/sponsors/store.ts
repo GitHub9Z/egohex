@@ -11,16 +11,16 @@ export type SponsorDoc = {
 }
 
 export const DEFAULT_SPONSORS: SponsorDoc[] = [
-  { id: 'nike', name: 'Nike', logo: '/sponsors/nike.svg', perRead: 1, perLike: 30, active: true },
-  { id: 'adidas', name: 'adidas', logo: '/sponsors/adidas.svg', perRead: 1, perLike: 28, active: true },
-  { id: 'apple', name: 'Apple', logo: '/sponsors/apple.svg', perRead: 2, perLike: 40, active: true },
-  { id: 'samsung', name: 'Samsung', logo: '/sponsors/samsung.svg', perRead: 1, perLike: 26, active: true },
-  { id: 'sony', name: 'Sony', logo: '/sponsors/sony.svg', perRead: 1, perLike: 24, active: true },
-  { id: 'netflix', name: 'Netflix', logo: '/sponsors/netflix.svg', perRead: 1, perLike: 32, active: true },
-  { id: 'starbucks', name: 'Starbucks', logo: '/sponsors/starbucks.svg', perRead: 1, perLike: 22, active: true },
-  { id: 'mcdonalds', name: "McDonald's", logo: '/sponsors/mcdonalds.svg', perRead: 1, perLike: 20, active: true },
-  { id: 'spotify', name: 'Spotify', logo: '/sponsors/spotify.svg', perRead: 1, perLike: 25, active: true },
-  { id: 'cocacola', name: 'Coca-Cola', logo: '/sponsors/cocacola.svg', perRead: 1, perLike: 27, active: true },
+  { id: 'nike', name: 'Nike', logo: '/sponsors/nike.svg', perRead: 0.02, perLike: 0.1, active: true },
+  { id: 'adidas', name: 'adidas', logo: '/sponsors/adidas.svg', perRead: 0.02, perLike: 0.1, active: true },
+  { id: 'apple', name: 'Apple', logo: '/sponsors/apple.svg', perRead: 0.02, perLike: 0.1, active: true },
+  { id: 'samsung', name: 'Samsung', logo: '/sponsors/samsung.svg', perRead: 0.02, perLike: 0.1, active: true },
+  { id: 'sony', name: 'Sony', logo: '/sponsors/sony.svg', perRead: 0.02, perLike: 0.1, active: true },
+  { id: 'netflix', name: 'Netflix', logo: '/sponsors/netflix.svg', perRead: 0.02, perLike: 0.1, active: true },
+  { id: 'starbucks', name: 'Starbucks', logo: '/sponsors/starbucks.svg', perRead: 0.02, perLike: 0.1, active: true },
+  { id: 'mcdonalds', name: "McDonald's", logo: '/sponsors/mcdonalds.svg', perRead: 0.02, perLike: 0.1, active: true },
+  { id: 'spotify', name: 'Spotify', logo: '/sponsors/spotify.svg', perRead: 0.02, perLike: 0.1, active: true },
+  { id: 'cocacola', name: 'Coca-Cola', logo: '/sponsors/cocacola.svg', perRead: 0.02, perLike: 0.1, active: true },
 ]
 
 async function sponsorsCol() {
@@ -78,7 +78,7 @@ export async function creditSponsorRevenue(
   if (!mongoEnabled()) return
   const sponsor = await ensureUserSponsor(authorId)
   if (!sponsor) return
-  const amount = kind === 'read' ? sponsor.perRead : sponsor.perLike
+  const amount = Math.round((kind === 'read' ? sponsor.perRead : sponsor.perLike) * 100) / 100
   if (amount <= 0) return
   const db = await getDb()
   await db.collection('revenue_wallets').updateOne(
@@ -105,12 +105,12 @@ export async function getRevenueWallet(userId: string) {
     db.collection('revenue_ledger').find({ userId }).sort({ createdAt: -1 }).limit(100).toArray(),
     ensureUserSponsor(userId),
   ])
-  return { balance: wallet?.balance ?? 0, items: rows, sponsor }
+  return { balance: Math.round((wallet?.balance ?? 0) * 100) / 100, items: rows, sponsor }
 }
 
 export async function withdrawRevenue(userId: string, amountRaw: number, account: string) {
   if (!mongoEnabled()) throw new Error('当前环境不支持提现')
-  const amount = Math.floor(amountRaw)
+  const amount = Math.round(amountRaw * 100) / 100
   if (amount <= 0) throw new Error('提现金额不正确')
   if (!account.trim()) throw new Error('请填写收款账号')
   const db = await getDb()

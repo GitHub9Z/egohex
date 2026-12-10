@@ -41,7 +41,7 @@ export function RevenueWalletPage() {
       <div className="revenue">
         <section className="revenue__head">
           <span>可提现余额</span>
-          <strong>¥ {(data?.balance ?? 0).toLocaleString('zh-CN')}</strong>
+          <strong>¥ {(data?.balance ?? 0).toFixed(2)}</strong>
           {data?.sponsor ? (
             <p><img src={data.sponsor.logo} alt="" /> 赞助商 · {data.sponsor.name}</p>
           ) : null}
@@ -49,7 +49,7 @@ export function RevenueWalletPage() {
 
         <section className="revenue__form">
           <h2>提现</h2>
-          <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} placeholder="提现金额" inputMode="numeric" />
+          <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} placeholder="提现金额" inputMode="numeric" />
           <input value={account} onChange={(e) => setAccount(e.target.value)} placeholder="收款账号 / 微信 / 支付宝" />
           <button type="button" onClick={() => void withdraw()} disabled={busy || !amount || !account}>提交提现</button>
         </section>
@@ -59,7 +59,7 @@ export function RevenueWalletPage() {
           {data?.items.length ? data.items.map((it) => (
             <div key={it.id} className="revenue__row">
               <span>{label(it.kind)}<small>{new Date(it.createdAt).toLocaleString()}</small></span>
-              <b className={it.amount < 0 ? 'is-out' : ''}>{it.amount > 0 ? '+' : ''}{it.amount}</b>
+              <b className={it.amount < 0 ? 'is-out' : ''}>{it.amount > 0 ? '+' : ''}{it.amount.toFixed(2)}</b>
             </div>
           )) : <p className="revenue__empty">还没有收益记录</p>}
         </section>

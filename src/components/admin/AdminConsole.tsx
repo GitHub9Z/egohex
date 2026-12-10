@@ -384,8 +384,8 @@ export function AdminConsole() {
                     <tr key={sp.id}>
                       <td><img src={sp.logo} alt="" style={{ width: 22, height: 22, objectFit: 'contain' }} /></td>
                       <td><input className="field" value={sp.name} onChange={(e) => setSponsors((rows) => rows?.map((r, j) => j === i ? { ...r, name: e.target.value } : r) ?? null)} /></td>
-                      <td><input className="field" value={sp.perRead} onChange={(e) => setSponsors((rows) => rows?.map((r, j) => j === i ? { ...r, perRead: Number(e.target.value) || 0 } : r) ?? null)} /></td>
-                      <td><input className="field" value={sp.perLike} onChange={(e) => setSponsors((rows) => rows?.map((r, j) => j === i ? { ...r, perLike: Number(e.target.value) || 0 } : r) ?? null)} /></td>
+                      <td><input className="field" type="number" step="0.01" value={sp.perRead} onChange={(e) => setSponsors((rows) => rows?.map((r, j) => j === i ? { ...r, perRead: Number(e.target.value) || 0 } : r) ?? null)} /></td>
+                      <td><input className="field" type="number" step="0.01" value={sp.perLike} onChange={(e) => setSponsors((rows) => rows?.map((r, j) => j === i ? { ...r, perLike: Number(e.target.value) || 0 } : r) ?? null)} /></td>
                       <td><input type="checkbox" checked={sp.active} onChange={(e) => setSponsors((rows) => rows?.map((r, j) => j === i ? { ...r, active: e.target.checked } : r) ?? null)} /></td>
                     </tr>
                   ))}
