@@ -702,3 +702,15 @@
   color: #d33c30;
   font-size: 1rem;
 }
+
+/* 私信列表为空时，空列表不要占据剩余高度 */
+.dm-inbox__list:empty {
+  display: none;
+}
+
+.dm-inbox > .dm-inbox__empty {
+  flex: 1 1 auto;
+  margin: 0;
+  min-height: 0;
+  border-radius: 0;
+}
