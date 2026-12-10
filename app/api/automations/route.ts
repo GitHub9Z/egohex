@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   try {
     requireMongo()
     const user = await requireUser(req)
-    if (!resolveLlmConfig().apiKey) fail(503, '服务端未配置 LLM key，自动化任务暂不可用')
+    if (!resolveLlmConfig().apiKey) fail(503, '服务端未配置 LLM key，AI任务暂不可用')
     const body = await readJson<AutomationDraft & { time: string }>(req)
     const task = await createTask(user.id, normalizeDraft(body))
     return NextResponse.json({ task })

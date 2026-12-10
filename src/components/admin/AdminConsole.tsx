@@ -560,7 +560,7 @@ export function AdminConsole() {
                     </ul>
                   </section>
                   <section>
-                    <h3 className="admin__section-title">自动化任务</h3>
+                    <h3 className="admin__section-title">AI任务</h3>
                     <ul className="admin__table">
                       {detail.automations.map((a) => (
                         <li key={a.id}>

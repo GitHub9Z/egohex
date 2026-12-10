@@ -15,14 +15,14 @@ export function AutomationHub() {
   const [promptSource, setPromptSource] = useState<AgentSource | null>(null)
 
   return (
-    <PageShell title="自动化任务">
+    <PageShell title="AI任务">
       <div className="me-app-home automation-hub">
         <section className="me-app-home__group">
           <Link href="/automations/egohex" className="me-app-home__row">
             <span className="me-app-home__row-icon" aria-hidden>
               <EgohexLogo size={22} />
             </span>
-            <span className="me-app-home__row-label">EgoHex 自动化任务</span>
+            <span className="me-app-home__row-label">EgoHex AI任务</span>
             <ChevronRight className="me-app-home__chevron" size={18} strokeWidth={1.75} aria-hidden />
           </Link>
         </section>
