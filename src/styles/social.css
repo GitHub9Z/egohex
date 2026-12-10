@@ -2136,3 +2136,15 @@ a.s-list__item:hover {
   height: 14px;
   object-fit: contain;
 }
+
+
+.menu-pop--foot {
+  margin-right: 0.15rem;
+}
+
+.menu-pop--foot .menu-pop__list {
+  left: 0;
+  right: auto;
+  top: auto;
+  bottom: calc(100% + 0.35rem);
+}

@@ -183,34 +183,6 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         {post.type !== 'note' ? (
           <span className={`post-card__type post-card__type--${post.type}`}>{s.postTypes[post.type]}</span>
         ) : null}
-        {post.viewer.isAuthor ? (
-          <div className="menu-pop" ref={menuRef}>
-            <button
-              type="button"
-              className="post-card__action"
-              aria-label={s.profile.more}
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((v) => !v)}
-            >
-              <MoreHorizontal size={16} aria-hidden />
-            </button>
-            {menuOpen ? (
-              <div className="menu-pop__list" role="menu">
-                <Link href={`/p/${post.id}/edit`} role="menuitem" className="menu-pop__item">
-                  编辑博客
-                </Link>
-                {post.service ? (
-                  <button type="button" role="menuitem" className="menu-pop__item" disabled={busy} onClick={() => void toggleService()}>
-                    {post.service.status === 'open' ? s.post.closeService : s.post.reopenService}
-                  </button>
-                ) : null}
-                <button type="button" role="menuitem" className="menu-pop__item menu-pop__item--danger" onClick={() => void remove()}>
-                  {s.post.delete}
-                </button>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
       </header>
 
       {claim ? (
@@ -352,6 +324,34 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
       <AgentPromptDialog open={promptSource !== null} source={promptSource ?? 'WORKBUDDY'} onClose={() => setPromptSource(null)} />
 
       <footer className="post-card__actions">
+        {post.viewer.isAuthor ? (
+          <div className="menu-pop menu-pop--foot" ref={menuRef}>
+            <button
+              type="button"
+              className="post-card__action"
+              aria-label={s.profile.more}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              <MoreHorizontal size={16} aria-hidden />
+            </button>
+            {menuOpen ? (
+              <div className="menu-pop__list" role="menu">
+                <Link href={`/p/${post.id}/edit`} role="menuitem" className="menu-pop__item">
+                  编辑博客
+                </Link>
+                {post.service ? (
+                  <button type="button" role="menuitem" className="menu-pop__item" disabled={busy} onClick={() => void toggleService()}>
+                    {post.service.status === 'open' ? s.post.closeService : s.post.reopenService}
+                  </button>
+                ) : null}
+                <button type="button" role="menuitem" className="menu-pop__item menu-pop__item--danger" onClick={() => void remove()}>
+                  {s.post.delete}
+                </button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
         <button
           type="button"
           className={`post-card__action${post.viewer.liked ? ' is-on' : ''}`}
@@ -365,10 +365,12 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           <MessageCircle size={15} aria-hidden />
           {post.commentCount || s.post.comment}
         </Link>
-        <span className="post-card__action" title={s.post.readCount}>
-          <Eye size={15} aria-hidden />
-          {post.viewCount ?? 0}
-        </span>
+        {full ? (
+          <span className="post-card__action" title={s.post.readCount}>
+            <Eye size={15} aria-hidden />
+            {post.viewCount ?? 0}
+          </span>
+        ) : null}
         <span className="post-card__actions-spacer" />
         {!post.automation && post.author.sponsor ? (
           <span className="post-card__sponsor">

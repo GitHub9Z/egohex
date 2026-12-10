@@ -44,3 +44,15 @@
 .compact-settings__danger .me-app-home__row-label {
   color: #b3382e;
 }
+
+
+.compact-settings__select {
+  margin-left: auto;
+  padding: 0.25rem 1.6rem 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: var(--surface-subtle);
+  font-size: 0.76rem;
+  color: var(--text-primary);
+  outline: none;
+}

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Globe2, KeyRound, RefreshCw, Trash2 } from 'lucide-react'
 import { api } from '@/api/http'
-import { LanguagePicker } from '@/components/LanguagePicker'
+import { LOCALE_LABELS, LOCALES } from '@/i18n'
+import { useLocale } from '@/context/LocaleContext'
 import { useAuth } from '@/context/AuthContext'
 import { useToast } from '@/components/Toast'
 import { deactivateAccount } from '@/api/auth'
@@ -12,6 +13,7 @@ import './CompactSettings.css'
 
 export function CompactSettings() {
   const { logout } = useAuth()
+  const { locale, setLocale } = useLocale()
   const { toast } = useToast()
   const [key, setKey] = useState<{ key: string; prefix: string } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -57,34 +59,38 @@ export function CompactSettings() {
   return (
     <div className="me-app-home compact-settings">
       <section className="me-app-home__group">
-        <div className="me-app-home__row">
+        <button
+          type="button"
+          className="me-app-home__row me-app-home__row--btn"
+          onClick={() => {
+            if (!key) return
+            void navigator.clipboard.writeText(key.key).then(() => toast('AccessKey 已复制'))
+          }}
+        >
           <span className="me-app-home__row-icon"><KeyRound size={20} strokeWidth={1.6} /></span>
           <span className="me-app-home__row-label">AccessKey</span>
-          <span className="compact-settings__meta">{key ? key.prefix : '生成中…'}</span>
-        </div>
+          <span className="compact-settings__meta">{key ? '点击复制' : '生成中…'}</span>
+        </button>
         <button type="button" className="me-app-home__row me-app-home__row--btn" disabled={busy} onClick={() => void reset()}>
           <span className="me-app-home__row-icon"><RefreshCw size={20} strokeWidth={1.6} /></span>
           <span className="me-app-home__row-label">重置 AccessKey</span>
         </button>
       </section>
 
-      {key ? (
-        <section className="compact-settings__key">
-          <p>AccessKey</p>
-          <code>{key.key}</code>
-          <button type="button" onClick={() => void navigator.clipboard.writeText(key.key).then(() => toast('已复制'))}>
-            复制
-          </button>
-        </section>
-      ) : null}
 
       <section className="me-app-home__group">
-        <div className="me-app-home__row">
+        <div className="me-app-home__row compact-settings__lang-row">
           <span className="me-app-home__row-icon"><Globe2 size={20} strokeWidth={1.6} /></span>
           <span className="me-app-home__row-label">界面语言</span>
-        </div>
-        <div className="compact-settings__picker">
-          <LanguagePicker variant="panel" />
+          <select
+            className="compact-settings__select"
+            value={locale}
+            onChange={(e) => setLocale(e.target.value as typeof locale)}
+          >
+            {LOCALES.map((code) => (
+              <option key={code} value={code}>{LOCALE_LABELS[code]}</option>
+            ))}
+          </select>
         </div>
       </section>
 
