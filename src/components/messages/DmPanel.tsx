@@ -332,123 +332,101 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
             {error}
           </p>
         ) : null}
-        {socialNotices.length ? (
-          <div className="dm-requests">
-            <p className="dm-requests__title">赞和评论</p>
-            <ul className="dm-inbox__list">
-              <li>
-                <a className="dm-inbox__row" href="/notifications">
+        {loadingInbox && threads.length === 0 ? <DmInboxSkeleton /> : null}
+        <ul className="dm-inbox__list">
+          {socialNotices.length ? (
+            <li>
+              <a className="dm-inbox__row" href="/notifications">
+                <span className="dm-inbox__avatar-wrap">
+                  <span className="dm-inbox__notice-icon">♥</span>
+                  {socialNotices.some((n) => !n.read) ? <span className="dm-inbox__dot" aria-hidden /> : null}
+                </span>
+                <span className="dm-inbox__row-body">
+                  <span className="dm-inbox__row-top">
+                    <span className="dm-inbox__name">赞和评论</span>
+                    <span className="dm-inbox__time">{socialNotices.filter((n) => !n.read).length || ''}</span>
+                  </span>
+                  <span className="dm-inbox__preview">{socialNotices[0]?.text || '有人赞了或评论了你的博客'}</span>
+                </span>
+              </a>
+            </li>
+          ) : null}
+
+          {friendRequests.map((r) => (
+            <li key={r.id}>
+              <div className="dm-inbox__row">
+                <span className="dm-inbox__avatar-wrap">
+                  <AvatarImage src={r.person.image} alt="" className="dm-inbox__avatar" />
+                  <span className="dm-inbox__dot" aria-hidden />
+                </span>
+                <span className="dm-inbox__row-body">
+                  <span className="dm-inbox__row-top"><span className="dm-inbox__name">{r.person.name}</span></span>
+                  <span className="dm-inbox__preview">{r.referral ? '人脉引荐申请' : '请求添加你为好友'}</span>
+                  <span className="dm-inbox__actions">
+                    <button type="button" onClick={() => void respondFriendRequest(r.id, 'accept').then(() => loadInbox(true))}>通过</button>
+                    <button type="button" onClick={() => void respondFriendRequest(r.id, 'reject').then(() => loadInbox(true))}>婉拒</button>
+                  </span>
+                </span>
+              </div>
+            </li>
+          ))}
+
+          {requests.map((r) => (
+            <li key={r.peerId}>
+              <button
+                type="button"
+                className={`dm-inbox__row${r.peerId === activePeerId ? ' is-active' : ''}`}
+                onClick={() => onActivePeerChange(r.peerId)}
+              >
+                <span className="dm-inbox__avatar-wrap">
+                  <AvatarImage src={r.image} alt="" className="dm-inbox__avatar" />
+                  <span className="dm-inbox__dot" aria-hidden />
+                </span>
+                <span className="dm-inbox__row-body">
+                  <span className="dm-inbox__row-top"><span className="dm-inbox__name">{r.name}</span></span>
+                  <span className="dm-inbox__preview">{dmInboxPreview(r.body)}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+
+          {threads.map((t) => {
+            const active = t.peerId === activePeerId
+            return (
+              <li key={t.peerId}>
+                <button
+                  type="button"
+                  className={`dm-inbox__row${active ? ' is-active' : ''}`}
+                  onClick={() => onActivePeerChange(t.peerId)}
+                >
                   <span className="dm-inbox__avatar-wrap">
-                    <span className="dm-inbox__notice-icon">♥</span>
-                    {socialNotices.some((n) => !n.read) ? <span className="dm-inbox__dot" aria-hidden /> : null}
+                    <AvatarImage src={t.image} alt="" className="dm-inbox__avatar" />
+                    {t.unreadCount > 0 ? <span className="dm-inbox__dot" aria-hidden /> : null}
                   </span>
                   <span className="dm-inbox__row-body">
                     <span className="dm-inbox__row-top">
-                      <span className="dm-inbox__name">赞和评论</span>
-                      <span className="dm-inbox__time">{socialNotices.filter((n) => !n.read).length || ''}</span>
+                      <span className="dm-inbox__name">{t.name}</span>
+                      {t.access === 'outgoing_pending' ? <span className="dm-inbox__pending">{sd.pendingTag}</span> : null}
+                      {t.lastAt ? <span className="dm-inbox__time">{formatClock(t.lastAt, locale)}</span> : null}
                     </span>
-                    <span className="dm-inbox__preview">{socialNotices[0]?.text || '有人赞了或评论了你的博客'}</span>
+                    <span className="dm-inbox__preview">
+                      {t.lastBody ? dmInboxPreview(t.lastBody) : dm.noMessagesYet}
+                    </span>
                   </span>
-                </a>
+                </button>
               </li>
-            </ul>
-          </div>
-        ) : null}
-        {friendRequests.length ? (
-          <div className="dm-requests">
-            <p className="dm-requests__title">好友申请 · {friendRequests.length}</p>
-            <ul className="dm-inbox__list">
-              {friendRequests.map((r) => (
-                <li key={r.id}>
-                  <div className="dm-inbox__row">
-                    <span className="dm-inbox__avatar-wrap">
-                      <AvatarImage src={r.person.image} alt="" className="dm-inbox__avatar" />
-                      <span className="dm-inbox__dot" aria-hidden />
-                    </span>
-                    <span className="dm-inbox__row-body">
-                      <span className="dm-inbox__row-top"><span className="dm-inbox__name">{r.person.name}</span></span>
-                      <span className="dm-inbox__preview">{r.referral ? '人脉引荐申请' : '请求添加你为好友'}</span>
-                      <span className="dm-inbox__actions">
-                        <button type="button" onClick={() => void respondFriendRequest(r.id, 'accept').then(() => loadInbox(true))}>通过</button>
-                        <button type="button" onClick={() => void respondFriendRequest(r.id, 'reject').then(() => loadInbox(true))}>婉拒</button>
-                      </span>
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-        {requests.length ? (
-          <div className="dm-requests">
-            <p className="dm-requests__title">{sd.requestsCount(requests.length)}</p>
-            <ul className="dm-inbox__list">
-              {requests.map((r) => (
-                <li key={r.peerId}>
-                  <button
-                    type="button"
-                    className={`dm-inbox__row${r.peerId === activePeerId ? ' is-active' : ''}`}
-                    onClick={() => onActivePeerChange(r.peerId)}
-                  >
-                    <span className="dm-inbox__avatar-wrap">
-                      <AvatarImage src={r.image} alt="" className="dm-inbox__avatar" />
-                      <span className="dm-inbox__dot" aria-hidden />
-                    </span>
-                    <span className="dm-inbox__row-body">
-                      <span className="dm-inbox__row-top">
-                        <span className="dm-inbox__name">{r.name}</span>
-                      </span>
-                      <span className="dm-inbox__preview">{dmInboxPreview(r.body)}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-        {loadingInbox && threads.length === 0 ? <DmInboxSkeleton /> : null}
-        {!loadingInbox && threads.length === 0 && requests.length === 0 ? (
+            )
+          })}
+        </ul>
+
+        {!loadingInbox && threads.length === 0 && requests.length === 0 && friendRequests.length === 0 && socialNotices.length === 0 ? (
           <EmptyState
             compact
             className="dm-inbox__empty"
             title={dm.emptyLead ? dm.emptyTitle : undefined}
             description={dm.emptyLead || dm.emptyTitle}
           />
-        ) : (
-          <ul className="dm-inbox__list">
-            {threads.map((t) => {
-              const active = t.peerId === activePeerId
-              return (
-                <li key={t.peerId}>
-                  <button
-                    type="button"
-                    className={`dm-inbox__row${active ? ' is-active' : ''}`}
-                    onClick={() => onActivePeerChange(t.peerId)}
-                  >
-                    <span className="dm-inbox__avatar-wrap">
-                      <AvatarImage src={t.image} alt="" className="dm-inbox__avatar" />
-                      {t.unreadCount > 0 ? <span className="dm-inbox__dot" aria-hidden /> : null}
-                    </span>
-                    <span className="dm-inbox__row-body">
-                      <span className="dm-inbox__row-top">
-                        <span className="dm-inbox__name">{t.name}</span>
-                        {t.access === 'outgoing_pending' ? (
-                          <span className="dm-inbox__pending">{sd.pendingTag}</span>
-                        ) : null}
-                        {t.lastAt ? (
-                          <span className="dm-inbox__time">{formatClock(t.lastAt, locale)}</span>
-                        ) : null}
-                      </span>
-                      <span className="dm-inbox__preview">
-                        {t.lastBody ? dmInboxPreview(t.lastBody) : dm.noMessagesYet}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
+        ) : null}
       </aside>
 
       <main className={`dm-chat${activePeerId ? ' dm-chat--open' : ''}`}>
