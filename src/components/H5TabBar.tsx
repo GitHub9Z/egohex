@@ -8,8 +8,9 @@ import { startVoiceRecording, type VoiceRecorder } from '@/lib/voiceRecorder'
 import { House, MessageCircle, UserRound, Users } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
 import { useAuth } from '@/context/AuthContext'
-import { fetchUnreadCount } from '@/api/social'
+import { fetchNotifications } from '@/api/social'
 import { fetchFriendRequests } from '@/api/friendRequests'
+import { fetchDmThreads } from '@/api/messages'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import { useH5Stack } from '@/hooks/useH5Stack'
 import { isH5TabRoute } from '@/lib/h5Nav'
@@ -33,14 +34,29 @@ export function H5TabBar() {
     if (!user) { setUnread(0); return }
     let active = true
     const load = () => {
-      void Promise.all([fetchUnreadCount().catch(() => 0), fetchFriendRequests().catch(() => [])])
-        .then(([n, reqs]) => {
-          if (active) setUnread(n + reqs.filter((r) => r.direction === 'incoming' && r.status === 'pending').length)
-        })
+      void Promise.all([
+        fetchDmThreads().catch(() => ({ threads: [], requestCount: 0 })),
+        fetchFriendRequests().catch(() => []),
+        fetchNotifications().catch(() => []),
+      ]).then(([dm, friendReqs, notices]) => {
+        if (!active) return
+        const dmUnread = dm.threads.reduce((n, t) => n + (t.unreadCount > 0 ? t.unreadCount : 0), 0)
+        const friendPending = friendReqs.filter((r) => r.direction === 'incoming' && r.status === 'pending').length
+        const noticeUnread = notices.filter((n) => !n.read && (n.type === 'post_like' || n.type === 'post_comment')).length
+        setUnread(dmUnread + friendPending + noticeUnread)
+      })
     }
     load()
-    const timer = window.setInterval(load, 30_000)
-    return () => { active = false; window.clearInterval(timer) }
+    const timer = window.setInterval(load, 10_000)
+    window.addEventListener('egohex:messages-updated', load)
+    const onVisible = () => { if (document.visibilityState === 'visible') load() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+      window.removeEventListener('egohex:messages-updated', load)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [user, pathname])
 
   const clearHold = () => {

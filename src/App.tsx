@@ -334,11 +334,6 @@ function App() {
                 setDmPeerId(peerId)
                 setProfileHub({ open: true, tab: 'messages' })
               }}
-              onNetworkRefresh={refreshHome}
-              onRequireAuth={() => {
-                setStatusMessage(m.agentInput.signInToSearch)
-                setAuthOpen(true)
-              }}
             />
           )}
         </div>

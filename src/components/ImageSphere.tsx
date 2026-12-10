@@ -3,9 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useAuth } from '@/context/AuthContext'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useH5Stack } from '@/hooks/useH5Stack'
-import { useNetworkPurchase } from '@/hooks/useNetworkPurchase'
 import { h5StackEnterTransition, h5StackExitTransition } from '@/lib/h5StackMotion'
-import { canOfferNetworkPurchase } from '@/lib/networkPurchaseUi'
 import type { Person } from '../types/person'
 import { projectSphereTiles } from '../lib/sphereProjection'
 import { randomSphereLayout } from '../lib/sphereLayout'
@@ -38,8 +36,6 @@ type ImageSphereProps = {
   onOpenDm?: (peerId: string) => void
   /** 点击球上的人：优先交给外部跳转用户主页 */
   onSelectPerson?: (personId: string) => void
-  onNetworkRefresh?: () => void
-  onRequireAuth?: () => void
   /** 纯展示：不可点击打开名片 */
   decorative?: boolean
 }
@@ -64,8 +60,6 @@ export function ImageSphere({
   dmEligibleIds,
   onOpenDm,
   onSelectPerson,
-  onNetworkRefresh,
-  onRequireAuth,
   decorative = false,
 }: ImageSphereProps) {
   const { user } = useAuth()
@@ -90,7 +84,6 @@ export function ImageSphere({
     { slot: number; x: number; y: number; z: number; person: Person }[]
   >([])
 
-  const purchase = useNetworkPurchase(selected, user?.id, onNetworkRefresh)
   const h5Stack = useH5Stack()
 
   useBodyScrollLock(Boolean(selected))
@@ -383,32 +376,13 @@ export function ImageSphere({
               onClose={() => setSelected(null)}
               canRequestDm={Boolean(user && selected.id !== user.id && (selected.source ?? 'local') === 'local')}
               dmAvailable={Boolean(
-                (selected.canDm ||
-                  dmEligibleIds?.has(selected.id) ||
-                  purchase.completed) &&
-                  onOpenDm,
+                (selected.canDm || dmEligibleIds?.has(selected.id)) && onOpenDm,
               )}
               onOpenDm={
                 onOpenDm
                   ? () => {
                       onOpenDm(selected.id)
                       setSelected(null)
-                    }
-                  : undefined
-              }
-              purchase={
-                canOfferNetworkPurchase(selected, user?.id)
-                  ? {
-                      offer: true,
-                      needLogin: !user,
-                      quote: purchase.quote,
-                      loading: purchase.loading,
-                      paying: purchase.paying,
-                      error: purchase.error,
-                      completed: purchase.completed,
-                      pathNames: purchase.pathNames,
-                      onPay: () => void purchase.pay(),
-                      onNeedLogin: onRequireAuth,
                     }
                   : undefined
               }

@@ -8,8 +8,6 @@ import { h5StackEnterTransition, h5StackExitTransition } from '@/lib/h5StackMoti
 import { AnimatePresence, motion } from 'framer-motion'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
-import { useNetworkPurchase } from '@/hooks/useNetworkPurchase'
-import { canOfferNetworkPurchase } from '@/lib/networkPurchaseUi'
 import { bioFirstLine } from '@/lib/bioDisplay'
 import type { FindPeopleResponse, Person } from '@/types/person'
 import { EmptyState } from '@/components/EmptyState'
@@ -22,8 +20,6 @@ import './SearchResultsPage.css'
 type SearchResultsPageProps = {
   result: FindPeopleResponse
   onClose: () => void
-  onRequireAuth?: () => void
-  onNetworkRefresh?: () => void
   dmEligibleIds?: ReadonlySet<string>
   onOpenDm?: (peerId: string) => void
 }
@@ -31,8 +27,6 @@ type SearchResultsPageProps = {
 export function SearchResultsPage({
   result,
   onClose,
-  onRequireAuth,
-  onNetworkRefresh,
   dmEligibleIds,
   onOpenDm,
 }: SearchResultsPageProps) {
@@ -41,7 +35,6 @@ export function SearchResultsPage({
   const [selected, setSelected] = useState<Person | null>(null)
   const [portalReady, setPortalReady] = useState(false)
   const [onlyNetwork, setOnlyNetwork] = useState(false)
-  const purchase = useNetworkPurchase(selected, user?.id, onNetworkRefresh)
   const router = useRouter()
   const h5Stack = useH5Stack()
 
@@ -89,7 +82,7 @@ export function SearchResultsPage({
             onClose={() => setSelected(null)}
             canRequestDm={Boolean(user && selected.id !== user.id && (selected.source ?? 'local') === 'local')}
             dmAvailable={Boolean(
-              (selected.canDm || dmEligibleIds?.has(selected.id) || purchase.completed) &&
+              (selected.canDm || dmEligibleIds?.has(selected.id)) &&
                 onOpenDm,
             )}
             onOpenDm={
@@ -97,22 +90,6 @@ export function SearchResultsPage({
                 ? () => {
                     onOpenDm(selected.id)
                     setSelected(null)
-                  }
-                : undefined
-            }
-            purchase={
-              canOfferNetworkPurchase(selected, user?.id)
-                ? {
-                    offer: true,
-                    needLogin: !user,
-                    quote: purchase.quote,
-                    loading: purchase.loading,
-                    paying: purchase.paying,
-                    error: purchase.error,
-                    completed: purchase.completed,
-                    pathNames: purchase.pathNames,
-                    onPay: () => void purchase.pay(),
-                    onNeedLogin: onRequireAuth,
                   }
                 : undefined
             }

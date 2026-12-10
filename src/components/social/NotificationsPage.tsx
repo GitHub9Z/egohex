@@ -25,7 +25,9 @@ export function NotificationsPage() {
       .then((list) => {
         setItems(list)
         // 打开页面即视为已读；列表里仍高亮本次的未读项，方便用户看清哪些是新的
-        if (list.some((n) => !n.read)) void markNotificationsRead()
+        if (list.some((n) => !n.read)) {
+          void markNotificationsRead().then(() => window.dispatchEvent(new Event('egohex:messages-updated')))
+        }
       })
       .catch((e) => setError(e instanceof Error ? e.message : s.common.loadFailed))
   }, [authLoading, user, s.common.loadFailed])

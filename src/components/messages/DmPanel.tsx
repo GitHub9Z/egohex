@@ -155,6 +155,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
           setPeerImage(peer.image)
           setMessages((prev) => mergeThreadMessages(list, prev))
           loadInbox(true)
+          window.dispatchEvent(new Event('egohex:messages-updated'))
         })
         .catch((e) => {
           if (activePeerRef.current !== peerId) return
@@ -363,8 +364,8 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
                   <span className="dm-inbox__row-top"><span className="dm-inbox__name">{r.person.name}</span></span>
                   <span className="dm-inbox__preview">{r.referral ? '人脉引荐申请' : '请求添加你为好友'}</span>
                   <span className="dm-inbox__actions">
-                    <button type="button" onClick={() => void respondFriendRequest(r.id, 'accept').then(() => loadInbox(true))}>通过</button>
-                    <button type="button" onClick={() => void respondFriendRequest(r.id, 'reject').then(() => loadInbox(true))}>婉拒</button>
+                    <button type="button" onClick={() => void respondFriendRequest(r.id, 'accept').then(() => { window.dispatchEvent(new Event('egohex:messages-updated')); loadInbox(true) })}>通过</button>
+                    <button type="button" onClick={() => void respondFriendRequest(r.id, 'reject').then(() => { window.dispatchEvent(new Event('egohex:messages-updated')); loadInbox(true) })}>婉拒</button>
                   </span>
                 </span>
               </div>

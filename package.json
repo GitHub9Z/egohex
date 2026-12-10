@@ -12,7 +12,8 @@
     "test:platform": "node scripts/platform-smoke.mjs",
     "pwa:icons": "node scripts/generate-pwa-icons.mjs",
     "pwa:vapid": "node scripts/generate-vapid-keys.mjs",
-    "check:lock": "node scripts/check-lockfile.mjs"
+    "check:lock": "node scripts/check-lockfile.mjs",
+    "test:core": "node --test tests/core.test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

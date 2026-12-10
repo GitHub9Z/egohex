@@ -12,7 +12,6 @@ import { sendFriendRequest } from '@/api/friendRequests'
 import { openDmWith } from '@/lib/dmDeepLink'
 import { UserRegionDisplay } from '@/components/UserRegionDisplay'
 import { useAuth } from '@/context/AuthContext'
-import { useNetworkPurchase } from '@/hooks/useNetworkPurchase'
 import { useToast } from '@/components/Toast'
 import { ConfirmPrompt } from '@/components/ConfirmPrompt'
 import { bioFirstLine } from '@/lib/bioDisplay'
@@ -110,10 +109,6 @@ export function ProfilePage({ userId }: { userId: string }) {
   }, [view, loadPosts])
 
   const person = view?.person
-  const purchase = useNetworkPurchase(person ?? null, user?.id, () => {
-    void loadProfile()
-    void loadPosts(true, null)
-  })
 
 
 
@@ -332,26 +327,6 @@ export function ProfilePage({ userId }: { userId: string }) {
         </div>
 
         <h2 className="profile-page__name">{person.name}</h2>
-        {purchase.eligible && !purchase.completed && purchase.quote ? (
-          <div className="profile-page__unlock">
-            <span className="profile-page__unlock-hint">{m.personCard.publicPurchaseHint}</span>
-            <button
-              type="button"
-              className="s-btn s-btn--dark"
-              disabled={purchase.paying || !purchase.quote.canAfford}
-              onClick={() => {
-                if (!requireLogin()) return
-                void purchase.pay()
-              }}
-            >
-              {purchase.paying
-                ? m.personCard.purchasePaying
-                : m.personCard.purchasePay(`${purchase.quote.price} EHC`)}
-            </button>
-            {purchase.error ? <span className="profile-page__unlock-error">{purchase.error}</span> : null}
-          </div>
-        ) : null}
-
         <p className="profile-page__meta">
           <UserRegionDisplay
             country={region.country}
