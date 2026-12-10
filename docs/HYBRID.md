@@ -5,10 +5,10 @@
 ## 前置
 
 - 已备案 HTTPS 域名（当前 `www.egohex.com` 需可访问）
-- Xcode 16+（本机当前 14.3，需要升级）
-- CocoaPods（`brew install cocoapods`）
-- Android Studio + Android SDK（本机当前未安装）
-- Java 17+
+- Xcode 16.2（macOS 14.8.5 可用的最高版本；App Store 当前 Xcode 27.2 要求 macOS 26.6，无法安装）
+- CocoaPods 1.17（已安装到 `~/.local/bin/pod`）
+- Android Studio + Android SDK 34（已安装）
+- Java 17（已安装）
 
 ## 初始化原生工程
 
@@ -54,3 +54,21 @@ CAPACITOR_SERVER_URL=https://www.egohex.com
 - App 内账号注销
 - 国内 Android 商店：App 备案、软著、隐私政策
 - 付费/提现不要在 iOS 内做成虚拟币购买
+
+## 本机环境状态
+
+- Java 17：`~/Library/Java/JavaVirtualMachines/jdk-17.0.13+11`
+- Android SDK：`~/Library/Android/sdk`
+- 模拟器：`EgoHex_API34`（Android 14 / API 34）
+- Android Studio：`/Applications/Android Studio.app`
+- CocoaPods：`~/.local/bin/pod`
+- Xcode：未安装。macOS 14.8.5 只能使用 Xcode 16.2，需要登录 Apple ID 从
+  https://developer.apple.com/download/all/?q=Xcode%2016.2 下载 xip。
+
+Xcode 安装后执行：
+
+```bash
+sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+sudo xcodebuild -runFirstLaunch
+cd ios/App && pod install
+```
