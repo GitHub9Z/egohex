@@ -116,6 +116,18 @@ export async function getOrCreateAgentKey(userId: string, _label: string): Promi
 }
 
 /** 每个用户只保留一个 Key；重置会撤销旧 Key 并返回新 Key */
+/** 注册即生成；已有 Key 则直接返回，保证一个用户一个 Key */
+export async function ensureApiKey(userId: string): Promise<{ key: string; prefix: string }> {
+  const rows = await col()
+  const existing = await rows.findOne({ userId, revokedAt: { $exists: false }, enc: { $exists: true } })
+  if (existing?.enc) {
+    const raw = decrypt(existing.enc)
+    if (raw) return { key: raw, prefix: existing.prefix }
+  }
+  const created = await createApiKey(userId, 'AccessKey')
+  return { key: created.key, prefix: created.prefix }
+}
+
 export async function resetApiKey(userId: string) {
   if (!mongoEnabled()) throw new Error('当前环境不支持 AccessKey')
   const rows = await col()

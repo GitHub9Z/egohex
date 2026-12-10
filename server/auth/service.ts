@@ -12,6 +12,7 @@ import {
 import { consumeLoginTicket, issueLoginTicket } from './tickets'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { ensureUserCard } from '@server/profile/ensureCard'
+import { ensureApiKey } from '@server/apiKeys/store'
 import { issueOtp, verifyOtp } from './otp'
 import { deliverSmsCode } from './smsDeliver'
 import { normalizePhone } from './phone'
@@ -121,6 +122,7 @@ export async function verifySmsCode(
     }
     const user = await createUserForPhone(phone, displayName)
     await ensureUserCard({ id: user.id, displayName: user.displayName }).catch(() => {})
+    await ensureApiKey(user.id).catch(() => {})
     const session = await createSession(user.id)
     return { user: publicUser(user), token: session.token, expiresAt: session.expiresAt, isNewUser: true }
   } catch (err) {
@@ -162,6 +164,7 @@ export async function createAccountFromTicket(ticket: string | null, currentUser
   if (!phone) return { status: 401, error: '请先验证手机号' } as AuthServiceError
   const user = await createUserForPhone(phone, displayName)
   await ensureUserCard({ id: user.id, displayName: user.displayName }).catch(() => {})
+  await ensureApiKey(user.id).catch(() => {})
   const session = await createSession(user.id)
   return { user: publicUser(user), token: session.token, expiresAt: session.expiresAt, isNewUser: true }
 }

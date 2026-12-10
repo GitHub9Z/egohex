@@ -10,18 +10,15 @@ import { deactivateAccount } from '@/api/auth'
 import '@/components/MeAppHome.css'
 import './CompactSettings.css'
 
-type KeyRow = { id: string; prefix: string; createdAt: string; revoked: boolean }
-
 export function CompactSettings() {
   const { logout } = useAuth()
   const { toast } = useToast()
-  const [keys, setKeys] = useState<KeyRow[]>([])
-  const [newKey, setNewKey] = useState<string | null>(null)
+  const [key, setKey] = useState<{ key: string; prefix: string } | null>(null)
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(() => {
-    void api<{ keys: KeyRow[] }>('/api/keys')
-      .then((r) => setKeys(r.keys.filter((k) => !k.revoked)))
+    void api<{ key: string; prefix: string }>('/api/keys/current')
+      .then(setKey)
       .catch(() => {})
   }, [])
 
@@ -34,7 +31,7 @@ export function CompactSettings() {
     setBusy(true)
     try {
       const res = await api<{ key: { key: string; prefix: string } }>('/api/keys/reset', { method: 'POST' })
-      setNewKey(res.key.key)
+      setKey(res.key)
       load()
       toast('AccessKey 已重置')
     } catch (e) {
@@ -57,27 +54,25 @@ export function CompactSettings() {
     }
   }
 
-  const active = keys[0]
-
   return (
     <div className="me-app-home compact-settings">
       <section className="me-app-home__group">
         <div className="me-app-home__row">
           <span className="me-app-home__row-icon"><KeyRound size={20} strokeWidth={1.6} /></span>
           <span className="me-app-home__row-label">AccessKey</span>
-          <span className="compact-settings__meta">{active ? active.prefix : '未生成'}</span>
+          <span className="compact-settings__meta">{key ? key.prefix : '生成中…'}</span>
         </div>
         <button type="button" className="me-app-home__row me-app-home__row--btn" disabled={busy} onClick={() => void reset()}>
           <span className="me-app-home__row-icon"><RefreshCw size={20} strokeWidth={1.6} /></span>
-          <span className="me-app-home__row-label">{active ? '重置 AccessKey' : '生成 AccessKey'}</span>
+          <span className="me-app-home__row-label">重置 AccessKey</span>
         </button>
       </section>
 
-      {newKey ? (
+      {key ? (
         <section className="compact-settings__key">
-          <p>新 Key 只显示一次，请立即保存：</p>
-          <code>{newKey}</code>
-          <button type="button" onClick={() => void navigator.clipboard.writeText(newKey).then(() => toast('已复制'))}>
+          <p>AccessKey</p>
+          <code>{key.key}</code>
+          <button type="button" onClick={() => void navigator.clipboard.writeText(key.key).then(() => toast('已复制'))}>
             复制
           </button>
         </section>
