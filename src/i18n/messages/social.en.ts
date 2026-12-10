@@ -343,7 +343,7 @@ export const socialEn: SocialMessages = {
     previewEmpty: 'Hit Preview to see the output',
     noKey: 'No LLM key configured on the server, AI tasks are unavailable.',
     limitReached: (n: number) => `You can keep up to ${n} tasks — delete one first.`,
-    badge: 'Created by an EgoHex AI task',
+    badge: 'Created by EgoHex',
     cta: 'Create my own AI task',
     manage: 'Manage my tasks',
     failed: 'Run failed',

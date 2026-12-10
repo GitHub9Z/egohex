@@ -306,7 +306,7 @@ export const socialZh = {
   },
   automation: {
     title: 'AI任务',
-    lead: '让 EgoHex 按你的提示词，定时替你在主页发博客。生成的内容会标注「由 EgoHex AI任务生成」。',
+    lead: '让 EgoHex 按你的提示词，定时替你在主页发博客。生成的内容会标注「由 EgoHex 生成」。',
     create: '新建任务',
     cancel: '取消',
     empty: '还没有任务。创建一个，让它替你稳定更新。',
@@ -346,7 +346,7 @@ export const socialZh = {
     previewEmpty: '点「预览」看看生成效果',
     noKey: '服务端未配置 LLM key，AI任务暂不可用。',
     limitReached: (n: number) => `最多同时保留 ${n} 个任务，先删掉一个。`,
-    badge: '内容由 EgoHex AI任务生成',
+    badge: '内容由 EgoHex 生成',
     cta: '创建我的 AI任务',
     manage: '管理我的任务',
     failed: '执行失败',
