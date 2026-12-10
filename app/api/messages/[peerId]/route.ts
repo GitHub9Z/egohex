@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { draftAiMessage, generateAiPersonaReply } from '@server/messages/aiDmReply'
 import { generateBlogAgentReply, isBlogAgentEnabled } from '@server/agent/blogAgent'
-import { isAgentPaused, pauseAgentForPeer } from '@server/agent/config'
+
 import {
   getThreadPeer,
   insertDirectMessage,
@@ -63,8 +63,6 @@ export async function POST(req: Request, ctx: RouteContext) {
         void notifyUserDmPush(user.id, { fromName: aiName, body: text, peerId })
       }
     }
-    // 主人手动回复后暂停该会话的 AI 代聊
-    void pauseAgentForPeer(user.id, peerId).catch(() => {})
 
     let agentReply = null as Awaited<ReturnType<typeof insertDirectMessage>> | null
     if (!peerCard?.isAiPersona && !isNewRequest && !message.ai) {
@@ -72,7 +70,7 @@ export async function POST(req: Request, ctx: RouteContext) {
         isBlogAgentEnabled(peerId),
         isBlogAgentEnabled(user.id),
       ])
-      if (recipientAgent && !senderAgent && !(await isAgentPaused(peerId, user.id))) {
+      if (recipientAgent && !senderAgent) {
         const text = await generateBlogAgentReply(peerId, user.id, message.body)
         if (text) {
           const low = user.id < peerId ? user.id : peerId
