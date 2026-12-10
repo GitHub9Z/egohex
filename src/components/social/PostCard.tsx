@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
 import { ArrowRight, Eye, Heart, MessageCircle, MoreHorizontal } from 'lucide-react'
@@ -80,6 +81,7 @@ function LinkCardList({ cards }: { cards: NonNullable<ClientPost['linkCards']> }
 }
 
 export function PostCard({ post, onChange, onDeleted, full = false, flat = false }: PostCardProps) {
+  const router = useRouter()
   const { user } = useAuth()
   const { locale, m } = useLocale()
   const s = m.social
@@ -91,6 +93,12 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
   const [error, setError] = useState<string | null>(null)
 
   const href = `/p/${post.id}`
+  const openDetail = (e: React.MouseEvent) => {
+    if (full) return
+    const target = e.target as HTMLElement
+    if (target.closest('a,button,input,textarea,img')) return
+    router.push(href)
+  }
   const authorHref = `/u/${post.author.id}`
   const cardUrls = new Set((post.linkCards ?? []).map((c) => c.url))
 
@@ -237,7 +245,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
       ) : null}
 
       {post.body ? (
-        <div className={`post-card__rich${!full ? ' is-folded' : ''}`}>
+        <div className={`post-card__rich${!full ? ' is-folded is-clickable' : ''}`} onClick={openDetail}>
           <RichText className="post-card__body" format={post.format ?? 'text'} text={stripCardUrls(post.body, cardUrls)} />
         </div>
       ) : null}
