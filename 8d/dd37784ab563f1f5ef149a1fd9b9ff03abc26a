@@ -1,0 +1,19 @@
+src/components/AccountMenu.tsx
+  s_d8fcfc25bc7776::t_20497116efdb89 5,253-255
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "8ddd37784ab563f1f5ef149a1fd9b9ff03abc26a",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
