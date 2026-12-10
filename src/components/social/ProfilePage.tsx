@@ -15,6 +15,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useNetworkPurchase } from '@/hooks/useNetworkPurchase'
 import { useToast } from '@/components/Toast'
 import { ConfirmPrompt } from '@/components/ConfirmPrompt'
+import { bioFirstLine } from '@/lib/bioDisplay'
 import { RichText } from '@/components/RichText'
 import { useLocale } from '@/context/LocaleContext'
 import { formatDate } from '@/lib/socialFormat'
@@ -361,7 +362,7 @@ export function ProfilePage({ userId }: { userId: string }) {
           {' · '}
           {s.profile.joined(formatDate(view.joinedAt, locale))}
         </p>
-        {person.bio ? <RichText className="profile-page__bio" text={person.bio} /> : null}
+        {person.bio ? <RichText className="profile-page__bio" text={bioFirstLine(person.bio)} /> : null}
         {actionError ? <p className="s-error" role="alert">{actionError}</p> : null}
       </section>
 

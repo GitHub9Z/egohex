@@ -10,6 +10,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { useNetworkPurchase } from '@/hooks/useNetworkPurchase'
 import { canOfferNetworkPurchase } from '@/lib/networkPurchaseUi'
+import { bioFirstLine } from '@/lib/bioDisplay'
 import type { FindPeopleResponse, Person } from '@/types/person'
 import { EmptyState } from '@/components/EmptyState'
 import { BackButton } from '@/components/BackButton'
@@ -204,7 +205,7 @@ export function SearchResultsPage({
                         </span>
                       ) : null}
                     </span>
-                    <span className="search-results__bio">{person.bio}</span>
+                    <span className="search-results__bio">{bioFirstLine(person.bio)}</span>
                     {person.degree != null ? (
                       <span className="search-results__reason">
                         {m.searchResults.degree(person.degree)}

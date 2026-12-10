@@ -39,6 +39,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { MePageSkeleton, NetworkListSkeleton } from '@/components/skeletons/PageSkeletons'
 import { DmPanel } from '@/components/messages/DmPanel'
 import { RichText } from '@/components/RichText'
+import { bioFirstLine } from '@/lib/bioDisplay'
 import '@/styles/value-figure.css'
 import '@/styles/ecoin.css'
 import '@/styles/value-panel.css'
@@ -588,7 +589,7 @@ export function UserProfileHub({
                       </div>
                     ) : (
                       <div className="profile-hub__body">
-                        <RichText className="profile-hub__bio" text={view.bio} />
+                        <RichText className="profile-hub__bio" text={bioFirstLine(view.bio)} />
                       </div>
                     )}
 

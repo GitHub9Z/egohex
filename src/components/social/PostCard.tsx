@@ -15,6 +15,7 @@ import { formatRelative, formatServicePrice } from '@/lib/socialFormat'
 import type { ClientPost } from '@/types/post'
 import { ImageGrid } from './ImageGrid'
 import { RichText } from '@/components/RichText'
+import { bioFirstLine } from '@/lib/bioDisplay'
 import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
 import { AgentPromptDialog } from '@/components/AgentPromptDialog'
 import { AGENT_BRANDS, isAgentSource, type AgentSource } from '@/lib/agentBrand'
@@ -177,7 +178,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
               {post.visibility === 'friends' ? ` · ${s.visibility.friends}` : ''}
             </span>
           </span>
-          {post.author.bio ? <span className="post-card__author-bio">{post.author.bio}</span> : null}
+          {post.author.bio ? <span className="post-card__author-bio">{bioFirstLine(post.author.bio)}</span> : null}
         </Link>
         {post.type !== 'note' ? (
           <span className={`post-card__type post-card__type--${post.type}`}>{s.postTypes[post.type]}</span>

@@ -18,6 +18,7 @@ import { regionFromPerson } from '@/lib/userRegion'
 import { UserRegionDisplay } from './UserRegionDisplay'
 import { UnlockCelebration } from './UnlockCelebration'
 import { buildPersonShareText } from '@/lib/personShare'
+import { bioFirstLine } from '@/lib/bioDisplay'
 import '@/styles/value-figure.css'
 import '@/styles/value-panel.css'
 import './PersonSpotlightCard.css'
@@ -160,7 +161,7 @@ export function PersonSpotlightCard({
       ) : null}
 
       <section className="person-card__body">
-        <p className="person-card__bio">{enriched.bio}</p>
+        <p className="person-card__bio">{bioFirstLine(enriched.bio)}</p>
       </section>
 
       {showGraph && pathNames ? (

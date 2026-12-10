@@ -20,6 +20,7 @@ import { fetchUnreadCount } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
+import { bioFirstLine } from '@/lib/bioDisplay'
 import type { UserCardView } from '@/types/userCard'
 import './MeAppHome.css'
 
@@ -119,7 +120,7 @@ export function MeAppHome({
         <AvatarImage src={avatarSrc} alt="" className="me-app-home__avatar" />
         <span className="me-app-home__profile-text">
           <span className="me-app-home__name">{view.displayName}</span>
-          {view.bio.trim() ? <span className="me-app-home__role">{view.bio}</span> : null}
+          {view.bio.trim() ? <span className="me-app-home__role">{bioFirstLine(view.bio)}</span> : null}
         </span>
         <ChevronRight className="me-app-home__chevron" size={20} strokeWidth={1.75} aria-hidden />
       </Link>
