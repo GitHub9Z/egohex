@@ -81,4 +81,6 @@ await db.collection('users').createIndex({ phone: 1 })
   await db.collection('friend_requests').createIndex({ toId: 1, status: 1, createdAt: -1 })
   await db.collection('friend_requests').createIndex({ expiresAt: 1 })
   await db.collection('posts').createIndex({ authorId: 1, contentHash: 1, createdAt: -1 })
+  await db.collection('push_devices').createIndex({ token: 1 }, { unique: true })
+  await db.collection('push_devices').createIndex({ userId: 1, updatedAt: -1 })
 }
