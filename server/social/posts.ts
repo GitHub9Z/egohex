@@ -30,6 +30,7 @@ import { notify } from './notifications'
 import { attachLinkImages } from '@server/news/linkImage'
 import { buildAdjacency, loadAllConnections } from '@server/network/connectionGraph'
 import { creditSponsorRevenue, ensureUserSponsor } from '@server/sponsors/store'
+import { assertCanPublish, assertNotDuplicate } from '@server/moderation/store'
 
 type LikeDoc = { postId: string; userId: string; createdAt: string }
 type EndorseDoc = { postId: string; userId: string; createdAt: string }
@@ -140,6 +141,7 @@ export async function createPost(
   opts: { automation?: PostDoc['automation']; linkCards?: PostDoc['linkCards']; allowExternalImages?: boolean } = {},
 ): Promise<ClientPost> {
   if (!(await rateLimit(`post:${authorId}`, 30, DAY))) fail(429, '今天发得太多了，明天再来')
+  await assertCanPublish(authorId).catch((e) => fail(429, e instanceof Error ? e.message : '发布太快了'))
   const type = POST_TYPES.includes(input.type as PostType) ? (input.type as PostType) : null
   if (!type) fail(400, '未知的博客类型')
 
@@ -161,6 +163,8 @@ export async function createPost(
     images = await filterOwnedUploadUrls(authorId, rawImages, ['post'])
   }
   const visibility = input.visibility === 'friends' ? 'friends' : 'public'
+  const contentHash = createHash('sha256').update(`${body}|${[...images].sort().join(',')}`).digest('hex')
+  await assertNotDuplicate(authorId, contentHash).catch((e) => fail(409, e instanceof Error ? e.message : '相似内容已发过'))
   const now = new Date().toISOString()
 
   const doc: PostDoc = {
@@ -172,6 +176,7 @@ export async function createPost(
     body,
     format,
     images,
+    contentHash,
     tags: cleanTagRefs(input.tags),
     ...(opts.automation ? { automation: opts.automation } : {}),
     ...(opts.linkCards?.length ? { linkCards: cleanLinkCards(opts.linkCards) } : {}),
@@ -464,8 +469,21 @@ export async function listFeed(opts: {
     .toArray()
   const page = docs.slice(0, limit)
   const last = page[page.length - 1]
+  const hydrated = await hydratePosts(page, viewerId)
+  let deduped = hydrated
+  if (opts.mode !== 'author') {
+    const out: ClientPost[] = []
+    let lastAuthor = ''
+    let streak = 0
+    for (const p of hydrated) {
+      if (p.author.id === lastAuthor) streak += 1
+      else { lastAuthor = p.author.id; streak = 1 }
+      if (streak <= 2) out.push(p)
+    }
+    deduped = out
+  }
   return {
-    posts: await hydratePosts(page, viewerId),
+    posts: deduped,
     nextCursor: docs.length > limit && last ? `${last.createdAt}|${last.id}` : null,
   }
 }

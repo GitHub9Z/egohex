@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Activity, BadgeDollarSign, BarChart3, Database, LogOut, RefreshCw, Search, Users, Wallet, X } from 'lucide-react'
+import { Activity, BadgeDollarSign, BarChart3, Database, Flag, LogOut, RefreshCw, Search, Users, Wallet, X } from 'lucide-react'
 
 const STORAGE_KEY = 'egohex.admin.opsToken'
 
@@ -68,7 +68,7 @@ type UserDetail = UserSummary & {
   events: EventRow[]
 }
 
-type Tab = 'overview' | 'users' | 'events' | 'sponsors' | 'withdrawals'
+type Tab = 'overview' | 'users' | 'events' | 'sponsors' | 'withdrawals' | 'reports'
 
 const fmt = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'
@@ -79,6 +79,7 @@ const nav: { id: Tab; label: string; icon: typeof BarChart3 }[] = [
   { id: 'events', label: '事件流', icon: Activity },
   { id: 'sponsors', label: '赞助商', icon: BadgeDollarSign },
   { id: 'withdrawals', label: '提现审核', icon: Wallet },
+  { id: 'reports', label: '举报处理', icon: Flag },
 ]
 
 export function AdminConsole() {
@@ -92,6 +93,7 @@ export function AdminConsole() {
   const [events, setEvents] = useState<EventRow[] | null>(null)
   const [sponsors, setSponsors] = useState<{ id: string; name: string; logo: string; perRead: number; perLike: number; active: boolean }[] | null>(null)
   const [withdrawals, setWithdrawals] = useState<{ id: string; userName: string; amount: number; account: string; status: string; createdAt: string }[] | null>(null)
+  const [reports, setReports] = useState<{ id: string; postId: string; reporterId: string; reason: string; status: string; createdAt: string; post: { body: string; authorId: string } | null }[] | null>(null)
   const [eventUser, setEventUser] = useState('')
   const [eventType, setEventType] = useState('')
   const [selectedEvent, setSelectedEvent] = useState<EventRow | null>(null)
@@ -140,6 +142,13 @@ export function AdminConsole() {
     } catch (e) { setError(e instanceof Error ? e.message : '加载失败') }
   }, [request])
 
+  const loadReports = useCallback(async (bearer: string) => {
+    try {
+      const data = await request<{ reports: typeof reports extends null ? never : { id: string; postId: string; reporterId: string; reason: string; status: string; createdAt: string; post: { body: string; authorId: string } | null }[] }>('/api/admin/reports', bearer)
+      setReports(data.reports)
+    } catch (e) { setError(e instanceof Error ? e.message : '加载失败') }
+  }, [request])
+
   const loadEvents = useCallback(async (bearer: string, userId = '', type = '') => {
     setLoading(true); setError(null)
     try {
@@ -154,8 +163,8 @@ export function AdminConsole() {
 
   useEffect(() => {
     if (!token) return
-    void loadOverview(token); void loadUsers(token); void loadEvents(token); void loadSponsors(token); void loadWithdrawals(token)
-  }, [token, loadOverview, loadUsers, loadEvents, loadSponsors, loadWithdrawals])
+    void loadOverview(token); void loadUsers(token); void loadEvents(token); void loadSponsors(token); void loadWithdrawals(token); void loadReports(token)
+  }, [token, loadOverview, loadUsers, loadEvents, loadSponsors, loadWithdrawals, loadReports])
 
   const openUser = async (id: string) => {
     try {
@@ -449,6 +458,33 @@ export function AdminConsole() {
                               <button type="button" className="console-btn" onClick={() => { void fetch('/api/admin/withdrawals', { method: 'PATCH', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: w.id, action: 'reject' }) }).then(() => loadWithdrawals(token)) }}>驳回退款</button>
                             </>
                           ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          </div>
+        ) : null}
+
+        {tab === 'reports' ? (
+          <div className="console-stack">
+            <section className="panel panel--flush">
+              <table>
+                <thead><tr><th>博客</th><th>作者</th><th>举报原因</th><th>时间</th><th>操作</th></tr></thead>
+                <tbody>
+                  {(reports ?? []).map((r) => (
+                    <tr key={r.id}>
+                      <td>{r.post?.body || r.postId}</td>
+                      <td className="muted">{r.post?.authorId?.slice(0, 8) ?? '—'}</td>
+                      <td>{r.reason || '—'}</td>
+                      <td className="muted">{fmt(r.createdAt)}</td>
+                      <td>
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <button type="button" className="console-btn" onClick={() => { void fetch('/api/admin/reports', { method: 'PATCH', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: r.id, action: 'hide' }) }).then(() => loadReports(token)) }}>隐藏博客</button>
+                          <button type="button" className="console-btn" onClick={() => { void fetch('/api/admin/reports', { method: 'PATCH', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: r.id, action: 'mute' }) }).then(() => loadReports(token)) }}>禁言24h</button>
+                          <button type="button" className="console-btn" onClick={() => { void fetch('/api/admin/reports', { method: 'PATCH', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: r.id, action: 'dismiss' }) }).then(() => loadReports(token)) }}>忽略</button>
                         </div>
                       </td>
                     </tr>

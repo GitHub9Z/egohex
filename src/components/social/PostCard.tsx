@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
 import { ArrowRight, Eye, Heart, MessageCircle, MoreHorizontal, Repeat2 } from 'lucide-react'
-import { deletePost, endorsePost, repostPost, setPostLiked, setServiceStatus } from '@/api/social'
+import { deletePost, endorsePost, reportPost, repostPost, setPostLiked, setServiceStatus } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import { TagLevelMark } from '@/components/TagLevelMark'
@@ -399,6 +399,23 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           <Repeat2 size={15} aria-hidden />
           转发
         </button>
+        {!post.viewer.isAuthor ? (
+          <button
+            type="button"
+            className="post-card__action"
+            onClick={async () => {
+              const reason = window.prompt('举报原因（可选）') ?? ''
+              try {
+                await reportPost(post.id, reason)
+                toast('已提交举报')
+              } catch (e) {
+                toast(e instanceof Error ? e.message : '举报失败')
+              }
+            }}
+          >
+            举报
+          </button>
+        ) : null}
         {full ? (
           <span className="post-card__action" title={s.post.readCount}>
             <Eye size={15} aria-hidden />
