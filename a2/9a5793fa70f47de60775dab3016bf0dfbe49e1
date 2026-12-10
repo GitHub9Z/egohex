@@ -1,0 +1,21 @@
+src/components/skeletons/PageSkeletons.css
+  s_d8fcfc25bc7776::t_2d46700b2c9d0c 9-34,54,56-57,61-68,77-78,90
+src/components/skeletons/PageSkeletons.tsx
+  s_d8fcfc25bc7776::t_2d46700b2c9d0c 72-75,77-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "a29a5793fa70f47de60775dab3016bf0dfbe49e1",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
