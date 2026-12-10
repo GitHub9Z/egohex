@@ -1,5 +1,7 @@
 .console {
-  min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
   background: #f4f5f7;
@@ -88,7 +90,7 @@
   cursor: pointer;
 }
 
-.console-main { min-width: 0; padding: 1.4rem 1.8rem 3rem; }
+.console-main { min-width: 0; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; padding: 1.4rem 1.8rem 3rem; }
 
 .console-top {
   display: flex;
