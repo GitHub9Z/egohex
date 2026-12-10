@@ -1,0 +1,17 @@
+.revenue { display: flex; flex-direction: column; gap: 0.8rem; }
+.revenue__head { padding: 1.1rem; border-radius: 0.8rem; background: var(--eh-brand-soft); }
+.revenue__head span { font-size: 0.75rem; color: var(--text-muted); }
+.revenue__head strong { display: block; margin-top: 0.25rem; font-size: 1.8rem; letter-spacing: -0.03em; }
+.revenue__head p { display: flex; align-items: center; gap: 0.35rem; margin: 0.5rem 0 0; font-size: 0.75rem; color: var(--text-secondary); font-family: var(--eh-brand-font); }
+.revenue__head img { width: 16px; height: 16px; object-fit: contain; }
+.revenue__form, .revenue__list { padding: 0.9rem 1rem; border-radius: 0.8rem; background: var(--surface); border: 1px solid var(--border); }
+.revenue h2 { margin: 0 0 0.6rem; font-size: 0.86rem; }
+.revenue__form { display: flex; flex-direction: column; gap: 0.5rem; }
+.revenue__form input { padding: 0.5rem 0; border: 0; border-bottom: 1px solid var(--border); background: transparent; font-size: 0.85rem; outline: none; }
+.revenue__form button { margin-top: 0.2rem; padding: 0.55rem; border: 0; border-radius: 0.55rem; background: var(--text-primary); color: #fff; font-size: 0.82rem; cursor: pointer; }
+.revenue__form button:disabled { opacity: .45; }
+.revenue__row { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border); font-size: 0.8rem; }
+.revenue__row small { display: block; margin-top: 0.15rem; font-size: 0.68rem; color: var(--text-muted); }
+.revenue__row b { font-weight: 600; }
+.revenue__row b.is-out { color: #b3382e; }
+.revenue__empty { margin: 0; font-size: 0.78rem; color: var(--text-muted); }

@@ -5,6 +5,7 @@ import { ArrowUp, ChevronLeft } from 'lucide-react'
 import { fetchDmThread, fetchDmThreads, sendDmMessage } from '@/api/messages'
 import { track } from '@/lib/analytics'
 import { fetchDmRequests, respondDmRequest, setBlocked } from '@/api/social'
+import { fetchFriendRequests, respondFriendRequest, type FriendRequestItem } from '@/api/friendRequests'
 import { consumeDmDraft } from '@/lib/dmDeepLink'
 import { H5StackBack } from '@/components/H5StackBack'
 import { AvatarImage } from '@/components/AvatarImage'
@@ -82,6 +83,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
 
   const [threads, setThreads] = useState<DmThread[]>([])
   const [requests, setRequests] = useState<DmIncomingRequest[]>([])
+  const [friendRequests, setFriendRequests] = useState<FriendRequestItem[]>([])
   const [access, setAccess] = useState<DmAccess>('open')
   const [responding, setResponding] = useState(false)
   const [messages, setMessages] = useState<DmMessage[]>([])
@@ -116,6 +118,9 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
 
   const loadInbox = useCallback((silent = false) => {
     if (!silent) setLoadingInbox(true)
+    void fetchFriendRequests()
+      .then((list) => setFriendRequests(list.filter((r) => r.direction === 'incoming' && r.status === 'pending')))
+      .catch(() => {})
     void fetchDmThreads()
       .then(({ threads: list, requestCount }) => {
         setThreads(list)
@@ -321,6 +326,31 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
           <p className="dm-panel__error" role="alert">
             {error}
           </p>
+        ) : null}
+        {friendRequests.length ? (
+          <div className="dm-requests">
+            <p className="dm-requests__title">好友申请 · {friendRequests.length}</p>
+            <ul className="dm-inbox__list">
+              {friendRequests.map((r) => (
+                <li key={r.id}>
+                  <div className="dm-inbox__row">
+                    <span className="dm-inbox__avatar-wrap">
+                      <AvatarImage src={r.person.image} alt="" className="dm-inbox__avatar" />
+                      <span className="dm-inbox__dot" aria-hidden />
+                    </span>
+                    <span className="dm-inbox__row-body">
+                      <span className="dm-inbox__row-top"><span className="dm-inbox__name">{r.person.name}</span></span>
+                      <span className="dm-inbox__preview">{r.referral ? '人脉引荐申请' : '请求添加你为好友'}</span>
+                      <span className="dm-inbox__actions">
+                        <button type="button" onClick={() => void respondFriendRequest(r.id, 'accept').then(() => loadInbox(true))}>通过</button>
+                        <button type="button" onClick={() => void respondFriendRequest(r.id, 'reject').then(() => loadInbox(true))}>婉拒</button>
+                      </span>
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : null}
         {requests.length ? (
           <div className="dm-requests">

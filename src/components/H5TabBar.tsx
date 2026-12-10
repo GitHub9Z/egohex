@@ -2,11 +2,14 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '@/api/http'
 import { startVoiceRecording, type VoiceRecorder } from '@/lib/voiceRecorder'
 import { House, MessageCircle, UserRound, Users } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
+import { useAuth } from '@/context/AuthContext'
+import { fetchUnreadCount } from '@/api/social'
+import { fetchFriendRequests } from '@/api/friendRequests'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import { useH5Stack } from '@/hooks/useH5Stack'
 import { isH5TabRoute } from '@/lib/h5Nav'
@@ -17,12 +20,28 @@ export function H5TabBar() {
   const pathname = usePathname() ?? '/'
   const router = useRouter()
   const { m } = useLocale()
+  const { user } = useAuth()
+  const [unread, setUnread] = useState(0)
   const holdTimer = useRef<number | null>(null)
   const longPressed = useRef(false)
   const recorderRef = useRef<VoiceRecorder | null>(null)
   const releasedRef = useRef(false)
   const [holding, setHolding] = useState(false)
   const [transcribing, setTranscribing] = useState(false)
+
+  useEffect(() => {
+    if (!user) { setUnread(0); return }
+    let active = true
+    const load = () => {
+      void Promise.all([fetchUnreadCount().catch(() => 0), fetchFriendRequests().catch(() => [])])
+        .then(([n, reqs]) => {
+          if (active) setUnread(n + reqs.filter((r) => r.direction === 'incoming' && r.status === 'pending').length)
+        })
+    }
+    load()
+    const timer = window.setInterval(load, 30_000)
+    return () => { active = false; window.clearInterval(timer) }
+  }, [user, pathname])
 
   const clearHold = () => {
     if (holdTimer.current) {
@@ -135,6 +154,7 @@ export function H5TabBar() {
           <MessageCircle size={22} strokeWidth={1.5} />
         </span>
         <span className="h5-tab-bar__label">{tabs.messages}</span>
+        {unread > 0 ? <span className="h5-tab-bar__badge">{unread > 99 ? '99+' : unread}</span> : null}
       </Link>
       <Link href="/me" prefetch className={`h5-tab-bar__item${meActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>

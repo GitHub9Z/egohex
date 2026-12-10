@@ -28,6 +28,7 @@ import { hiddenUserIds, isBlockedEitherWay } from './blocks'
 import { listFolloweeIds } from './follows'
 import { notify } from './notifications'
 import { attachLinkImages } from '@server/news/linkImage'
+import { creditSponsorRevenue, ensureUserSponsor } from '@server/sponsors/store'
 
 type LikeDoc = { postId: string; userId: string; createdAt: string }
 type EndorseDoc = { postId: string; userId: string; createdAt: string }
@@ -231,7 +232,13 @@ export async function createPost(
 async function authorMap(ids: string[]): Promise<Map<string, PostAuthor>> {
   const people = await resolvePeople(ids)
   const map = new Map<string, PostAuthor>()
-  for (const [id, p] of people) map.set(id, { id, name: p.name, image: p.image, bio: p.bio })
+  for (const [id, p] of people) {
+    const sponsor = await ensureUserSponsor(id).catch(() => null)
+    map.set(id, {
+      id, name: p.name, image: p.image, bio: p.bio,
+      ...(sponsor ? { sponsor: { id: sponsor.id, name: sponsor.name, logo: sponsor.logo } } : {}),
+    })
+  }
   return map
 }
 
@@ -354,6 +361,7 @@ export async function recordPostView(postId: string, viewerId: string | null, ip
     throw e
   }
   await posts.updateOne({ id: postId }, { $inc: { viewCount: 1 } })
+  if (!doc.automation) await creditSponsorRevenue(doc.authorId, postId, 'read').catch(() => {})
 }
 
 export type PostReader = { id: string; name: string; image: string; role: string; readAt: string }
@@ -521,6 +529,7 @@ export async function likePost(postId: string, userId: string): Promise<void> {
     throw e
   }
   await posts.updateOne({ id: postId }, { $inc: { likeCount: 1 } })
+  if (!doc.automation) await creditSponsorRevenue(doc.authorId, postId, 'like').catch(() => {})
   void notify({
     userId: doc.authorId,
     type: 'post_like',

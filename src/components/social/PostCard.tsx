@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
-import { ArrowRight, Eye, Heart, Link2, MessageCircle, MoreHorizontal } from 'lucide-react'
+import { ArrowRight, Eye, Heart, MessageCircle, MoreHorizontal } from 'lucide-react'
 import { deletePost, endorsePost, setPostLiked, setServiceStatus } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
@@ -13,7 +13,6 @@ import { useLocale } from '@/context/LocaleContext'
 import { openDmWith } from '@/lib/dmDeepLink'
 import { formatRelative, formatServicePrice } from '@/lib/socialFormat'
 import type { ClientPost } from '@/types/post'
-import { useToast } from '@/components/Toast'
 import { ImageGrid } from './ImageGrid'
 import { RichText } from '@/components/RichText'
 import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
@@ -90,7 +89,6 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
   useClickOutside(menuRef, () => setMenuOpen(false), menuOpen)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const { toast } = useToast()
 
   const href = `/p/${post.id}`
   const authorHref = `/u/${post.author.id}`
@@ -152,14 +150,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
     }
   }
 
-  const share = async () => {
-    try {
-      await navigator.clipboard.writeText(`${window.location.origin}${href}`)
-      toast(s.post.shareCopied)
-    } catch {
-      toast(m.profile.shareFailed)
-    }
-  }
+
 
   const contact = () => {
     if (!requireLogin()) return
@@ -340,7 +331,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
             <AutomationBadge text={s.automation.badge} />
           )}
           {post.automation.kind === 'api' ? (
-            isAgentSource(post.automation.source) && post.viewer.isAuthor ? (
+            isAgentSource(post.automation.source) ? (
               <button
                 type="button"
                 className="post-card__automation-cta"
@@ -378,11 +369,13 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           <Eye size={15} aria-hidden />
           {post.viewCount ?? 0}
         </span>
-        <button type="button" className="post-card__action" onClick={() => void share()}>
-          <Link2 size={15} aria-hidden />
-          {s.post.share}
-        </button>
         <span className="post-card__actions-spacer" />
+        {!post.automation && post.author.sponsor ? (
+          <span className="post-card__sponsor">
+            <img src={post.author.sponsor.logo} alt="" />
+            <span>{post.author.sponsor.name}</span>
+          </span>
+        ) : null}
         {post.viewer.canContact ? (
           <button type="button" className="s-btn s-btn--sm s-btn--primary" onClick={contact}>
             {post.type === 'service_offer' ? s.post.contactOffer : s.post.contactRequest}

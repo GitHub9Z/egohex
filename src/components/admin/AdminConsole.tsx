@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Activity, BarChart3, Database, LogOut, RefreshCw, Search, Users, X } from 'lucide-react'
+import { Activity, BadgeDollarSign, BarChart3, Database, LogOut, RefreshCw, Search, Users, X } from 'lucide-react'
 
 const STORAGE_KEY = 'egohex.admin.opsToken'
 
@@ -68,7 +68,7 @@ type UserDetail = UserSummary & {
   events: EventRow[]
 }
 
-type Tab = 'overview' | 'users' | 'events'
+type Tab = 'overview' | 'users' | 'events' | 'sponsors'
 
 const fmt = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'
@@ -77,6 +77,7 @@ const nav: { id: Tab; label: string; icon: typeof BarChart3 }[] = [
   { id: 'overview', label: '数据概览', icon: BarChart3 },
   { id: 'users', label: '用户管理', icon: Users },
   { id: 'events', label: '事件流', icon: Activity },
+  { id: 'sponsors', label: '赞助商', icon: BadgeDollarSign },
 ]
 
 export function AdminConsole() {
@@ -88,6 +89,7 @@ export function AdminConsole() {
   const [userQuery, setUserQuery] = useState('')
   const [detail, setDetail] = useState<UserDetail | null>(null)
   const [events, setEvents] = useState<EventRow[] | null>(null)
+  const [sponsors, setSponsors] = useState<{ id: string; name: string; logo: string; perRead: number; perLike: number; active: boolean }[] | null>(null)
   const [eventUser, setEventUser] = useState('')
   const [eventType, setEventType] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -121,6 +123,13 @@ export function AdminConsole() {
     finally { setLoading(false) }
   }, [request])
 
+  const loadSponsors = useCallback(async (bearer: string) => {
+    try {
+      const data = await request<{ sponsors: typeof sponsors extends null ? never : { id: string; name: string; logo: string; perRead: number; perLike: number; active: boolean }[] }>('/api/admin/sponsors', bearer)
+      setSponsors(data.sponsors)
+    } catch (e) { setError(e instanceof Error ? e.message : '加载失败') }
+  }, [request])
+
   const loadEvents = useCallback(async (bearer: string, userId = '', type = '') => {
     setLoading(true); setError(null)
     try {
@@ -135,8 +144,8 @@ export function AdminConsole() {
 
   useEffect(() => {
     if (!token) return
-    void loadOverview(token); void loadUsers(token); void loadEvents(token)
-  }, [token, loadOverview, loadUsers, loadEvents])
+    void loadOverview(token); void loadUsers(token); void loadEvents(token); void loadSponsors(token)
+  }, [token, loadOverview, loadUsers, loadEvents, loadSponsors])
 
   const openUser = async (id: string) => {
     try {
@@ -347,6 +356,37 @@ export function AdminConsole() {
                       <td><span className="tag">{e.type}</span></td>
                       <td className="muted">{e.path}</td>
                       <td className="muted">{JSON.stringify(e.meta)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          </div>
+        ) : null}
+
+        {tab === 'sponsors' ? (
+          <div className="console-stack">
+            <div className="toolbar">
+              <span className="muted">阅读/点赞收益单位：元；修改后保存生效</span>
+              <button type="button" className="console-btn" onClick={() => {
+                void fetch('/api/admin/sponsors', {
+                  method: 'PUT',
+                  headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ sponsors }),
+                }).then(() => loadSponsors(token))
+              }}>保存赞助商</button>
+            </div>
+            <section className="panel panel--flush">
+              <table>
+                <thead><tr><th>Logo</th><th>名称</th><th>每次阅读</th><th>每次点赞</th><th>启用</th></tr></thead>
+                <tbody>
+                  {(sponsors ?? []).map((sp, i) => (
+                    <tr key={sp.id}>
+                      <td><img src={sp.logo} alt="" style={{ width: 22, height: 22, objectFit: 'contain' }} /></td>
+                      <td><input className="field" value={sp.name} onChange={(e) => setSponsors((rows) => rows?.map((r, j) => j === i ? { ...r, name: e.target.value } : r) ?? null)} /></td>
+                      <td><input className="field" value={sp.perRead} onChange={(e) => setSponsors((rows) => rows?.map((r, j) => j === i ? { ...r, perRead: Number(e.target.value) || 0 } : r) ?? null)} /></td>
+                      <td><input className="field" value={sp.perLike} onChange={(e) => setSponsors((rows) => rows?.map((r, j) => j === i ? { ...r, perLike: Number(e.target.value) || 0 } : r) ?? null)} /></td>
+                      <td><input type="checkbox" checked={sp.active} onChange={(e) => setSponsors((rows) => rows?.map((r, j) => j === i ? { ...r, active: e.target.checked } : r) ?? null)} /></td>
                     </tr>
                   ))}
                 </tbody>

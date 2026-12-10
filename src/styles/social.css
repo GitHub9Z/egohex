@@ -2118,3 +2118,21 @@ a.s-list__item:hover {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+
+.post-card__sponsor {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-right: 0.45rem;
+  font-family: var(--eh-brand-font);
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.post-card__sponsor img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}

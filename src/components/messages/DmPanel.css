@@ -673,3 +673,19 @@
   width: 2rem;
   flex-shrink: 0;
 }
+
+
+.dm-inbox__actions {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.3rem;
+}
+
+.dm-inbox__actions button {
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.68rem;
+  cursor: pointer;
+}

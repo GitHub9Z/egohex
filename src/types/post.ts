@@ -63,7 +63,14 @@ export type PostDoc = {
 /** 正文里引用到的链接卡片：标题、站点、摘要都来自当时的搜索结果 */
 export type LinkCard = { url: string; title: string; site: string; description?: string; image?: string }
 
-export type PostAuthor = { id: string; name: string; image: string; bio?: string; role?: string }
+export type PostAuthor = {
+  id: string
+  name: string
+  image: string
+  bio?: string
+  role?: string
+  sponsor?: { id: string; name: string; logo: string }
+}
 
 export type ClientPost = Omit<PostDoc, 'deletedAt'> & {
   author: PostAuthor
