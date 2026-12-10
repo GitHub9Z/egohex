@@ -92,6 +92,7 @@ export function AdminConsole() {
   const [sponsors, setSponsors] = useState<{ id: string; name: string; logo: string; perRead: number; perLike: number; active: boolean }[] | null>(null)
   const [eventUser, setEventUser] = useState('')
   const [eventType, setEventType] = useState('')
+  const [selectedEvent, setSelectedEvent] = useState<EventRow | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -152,6 +153,13 @@ export function AdminConsole() {
       const data = await request<{ user: UserDetail }>(`/api/admin/users/${encodeURIComponent(id)}`, token)
       setDetail(data.user)
     } catch (e) { setError(e instanceof Error ? e.message : '加载失败') }
+  }
+
+  const jumpToUserEvents = (userId: string) => {
+    setTab('events')
+    setEventUser(userId)
+    setSelectedEvent(null)
+    void loadEvents(token, userId, '')
   }
 
   const kpis = useMemo(() => [
@@ -317,7 +325,7 @@ export function AdminConsole() {
                 </thead>
                 <tbody>
                   {(users ?? []).map((u) => (
-                    <tr key={u.id} onClick={() => void openUser(u.id)}>
+                    <tr key={u.id} onClick={() => jumpToUserEvents(u.id)} title="查看该用户事件流">
                       <td>
                         <div className="user-cell">
                           <span className="avatar">{u.displayName.slice(0, 1)}</span>
@@ -350,9 +358,20 @@ export function AdminConsole() {
                 <thead><tr><th>时间</th><th>用户</th><th>事件</th><th>路径</th><th>附加信息</th></tr></thead>
                 <tbody>
                   {(events ?? []).map((e) => (
-                    <tr key={e.id}>
+                    <tr key={e.id} onClick={() => setSelectedEvent(e)}>
                       <td className="muted">{fmt(e.createdAt)}</td>
-                      <td>{e.userName || e.userId?.slice(0, 8) || '游客'}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="console-link"
+                          onClick={(ev) => {
+                            ev.stopPropagation()
+                            if (e.userId) jumpToUserEvents(e.userId)
+                          }}
+                        >
+                          {e.userName || e.userId?.slice(0, 8) || '游客'}
+                        </button>
+                      </td>
                       <td><span className="tag">{e.type}</span></td>
                       <td className="muted">{e.path}</td>
                       <td className="muted">{JSON.stringify(e.meta)}</td>
@@ -395,6 +414,37 @@ export function AdminConsole() {
           </div>
         ) : null}
       </section>
+
+      {selectedEvent ? (
+        <>
+          <button type="button" className="drawer-mask" aria-label="关闭" onClick={() => setSelectedEvent(null)} />
+          <aside className="drawer">
+            <header>
+              <div>
+                <h2>{selectedEvent.type}</h2>
+                <p>{fmt(selectedEvent.createdAt)}</p>
+              </div>
+              <button type="button" onClick={() => setSelectedEvent(null)} aria-label="关闭"><X size={18} /></button>
+            </header>
+            <div className="drawer-body">
+              <div className="detail-stats">
+                <div><p>用户</p><strong>{selectedEvent.userName || selectedEvent.userId?.slice(0, 8) || '游客'}</strong></div>
+                <div><p>事件</p><strong>{selectedEvent.type}</strong></div>
+                <div><p>路径</p><strong>{selectedEvent.path}</strong></div>
+              </div>
+              <h3>用户 ID</h3>
+              <p className="muted">{selectedEvent.userId ?? '—'}</p>
+              <h3>附加信息</h3>
+              <pre className="event-meta">{JSON.stringify(selectedEvent.meta, null, 2)}</pre>
+              {selectedEvent.userId ? (
+                <button type="button" className="console-btn" onClick={() => jumpToUserEvents(selectedEvent.userId!)}>
+                  查看该用户全部事件
+                </button>
+              ) : null}
+            </div>
+          </aside>
+        </>
+      ) : null}
 
       {detail ? (
         <>
