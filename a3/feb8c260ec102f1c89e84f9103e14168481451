@@ -1,0 +1,37 @@
+src/components/AgentPromptDialog.tsx
+  s_d8fcfc25bc7776::t_f23fb45af6ab36 8,97-102,107-112
+src/components/RegionPicker.tsx
+  s_d8fcfc25bc7776::t_f23fb45af6ab36 6,54,56-59,66,71,74-75,77,81,86,89-90,92,95
+src/components/ui/Select.tsx
+  s_d8fcfc25bc7776::t_56441dd08a221b 1-80
+src/components/UserProfileHub.tsx
+  s_d8fcfc25bc7776::t_1263436ac09c9b 24,560,562-565
+src/components/ui/Select.css
+  s_d8fcfc25bc7776::t_56441dd08a221b 1-86
+src/components/settings/CompactSettings.tsx
+  s_d8fcfc25bc7776::t_f23fb45af6ab36 7,86-89,91-94
+src/components/social/ProfileExtrasEditor.tsx
+  s_d8fcfc25bc7776::t_1263436ac09c9b 7,105-111,182-187
+src/components/social/AutomationsPage.tsx
+  s_d8fcfc25bc7776::t_1263436ac09c9b 17,245,247-253,258-263
+src/components/social/CustomTagInput.tsx
+  s_d8fcfc25bc7776::t_1263436ac09c9b 5,41-46
+src/components/settings/CompactSettings.css
+  s_d8fcfc25bc7776::t_fa97dd0de82d4b 59-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "a3feb8c260ec102f1c89e84f9103e14168481451",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
