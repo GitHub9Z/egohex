@@ -157,9 +157,17 @@ export function ImageSphere({
     for (const pt of projected) {
       const el = tileRefs.current.get(pt.slot)
       if (!el) continue
-      el.style.transform = `translate3d(${pt.x}px, ${pt.y}px, ${pt.z}px) scale(${pt.scale})`
-      el.style.opacity = String(pt.opacity)
-      el.style.zIndex = String(pt.drawZ)
+      el.style.transform = `translate3d(${pt.x.toFixed(2)}px, ${pt.y.toFixed(2)}px, ${pt.z.toFixed(2)}px) scale(${pt.scale.toFixed(3)})`
+      const opacity = String(Math.round(pt.opacity * 100) / 100)
+      if (el.dataset.opacity !== opacity) {
+        el.dataset.opacity = opacity
+        el.style.opacity = opacity
+      }
+      const z = String(pt.drawZ)
+      if (el.dataset.z !== z) {
+        el.dataset.z = z
+        el.style.zIndex = z
+      }
     }
   }, [radius])
 
@@ -174,6 +182,7 @@ export function ImageSphere({
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const searching = dimmed
     let last = performance.now()
+    let lastPaint = 0
 
     const loop = (now: number) => {
       if (document.visibilityState === 'hidden') {
@@ -188,8 +197,8 @@ export function ImageSphere({
         if (!reduceMotion.matches) {
           if (searching) {
             // 检索中：稳定高速绕 Y 轴旋转，略带俯仰抖动，传达「扫描」感
-            velY.current = 0.038
-            velX.current = Math.sin(now / 900) * 0.004
+            velY.current = 0.022
+            velX.current = Math.sin(now / 1100) * 0.0025
           } else if (
             autoRotate &&
             !hovering.current &&
@@ -215,7 +224,11 @@ export function ImageSphere({
         (autoRotate && !reduceMotion.matches)
 
       if (motion) {
-        paintTiles()
+        const minGap = dragging.current ? 0 : searching ? 34 : 20
+        if (now - lastPaint >= minGap) {
+          paintTiles()
+          lastPaint = now
+        }
         raf.current = requestAnimationFrame(loop)
       }
     }

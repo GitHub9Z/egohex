@@ -175,8 +175,11 @@
   pointer-events: auto;
   cursor: pointer;
   box-shadow: none;
-  transition: opacity 0.22s ease-out, box-shadow 0.15s ease;
+  transition: none;
   transform-style: preserve-3d;
+  backface-visibility: hidden;
+  contain: layout paint style;
+  will-change: transform;
 }
 
 .sphere-stage:not(.sphere-stage--dragging) .sphere-tile:hover {
@@ -185,7 +188,7 @@
 
 .sphere-stage--dragging .sphere-tile {
   cursor: grabbing;
-  will-change: transform, opacity;
+  will-change: transform;
 }
 
 .sphere-tile--match {
