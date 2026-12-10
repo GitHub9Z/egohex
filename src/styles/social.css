@@ -2164,10 +2164,11 @@ a.s-list__item:hover {
 
 .post-card__sponsor img {
   display: block;
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   object-fit: contain;
   align-self: center;
+  opacity: 0.7;
 }
 
 
@@ -2196,4 +2197,48 @@ a.s-list__item:hover {
   .page-shell--feed .post-list > .post-card:first-child {
     border-top: 1px solid var(--border);
   }
+}
+
+
+.post-repost {
+  display: block;
+  margin-top: 0.65rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.55rem;
+  background: var(--surface-subtle);
+  text-decoration: none;
+  color: inherit;
+}
+
+.post-repost__head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.76rem;
+  font-weight: 550;
+}
+
+.post-repost__avatar {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.post-repost__head em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 0.66rem;
+  color: var(--text-muted);
+}
+
+.post-repost p {
+  margin: 0.4rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }

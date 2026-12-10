@@ -47,6 +47,8 @@ export type PostDoc = {
   tags: PostTagRef[]
   tagClaim?: TagClaim
   service?: ServiceInfo
+  /** 转发原帖 id */
+  repostOf?: string
   /** 由自动化任务生成时标记来源，前端据此显示「由 EgoHex 自动化任务生成」 */
   automation?: { kind: 'persona_digest' | 'user_task' | 'api'; taskId?: string; source?: string }
   /** 正文引用的来源卡片；渲染时用卡片替代正文里的裸链接 */
@@ -74,6 +76,8 @@ export type PostAuthor = {
 
 export type ClientPost = Omit<PostDoc, 'deletedAt'> & {
   author: PostAuthor
+  /** 转发原帖信息 */
+  repost?: { id: string; body: string; format?: PostFormat; author: PostAuthor; relationDegree?: 1 | 2 | 3 }
   /** 认证博客：需要多少位好友背书 */
   requiredEndorsements?: number
   endorsers?: PostAuthor[]

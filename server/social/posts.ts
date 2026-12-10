@@ -28,6 +28,7 @@ import { hiddenUserIds, isBlockedEitherWay } from './blocks'
 import { listFolloweeIds } from './follows'
 import { notify } from './notifications'
 import { attachLinkImages } from '@server/news/linkImage'
+import { buildAdjacency, loadAllConnections } from '@server/network/connectionGraph'
 import { creditSponsorRevenue, ensureUserSponsor } from '@server/sponsors/store'
 
 type LikeDoc = { postId: string; userId: string; createdAt: string }
@@ -309,6 +310,28 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
       },
     })
   }
+  const repostIds = [...new Set(visible.map((d) => d.repostOf).filter((x): x is string => Boolean(x)))]
+  if (repostIds.length) {
+    const originals = await posts.find({ id: { $in: repostIds }, deletedAt: { $exists: false } }).toArray()
+    const originalAuthors = await authorMap([...new Set(originals.map((d) => d.authorId))])
+    const byId = new Map(originals.map((d) => [d.id, d]))
+    const byPost = new Map(out.map((p) => [p.id, p]))
+    for (const d of visible) {
+      if (!d.repostOf) continue
+      const original = byId.get(d.repostOf)
+      if (!original) continue
+      const item = byPost.get(d.id)
+      const author = originalAuthors.get(original.authorId)
+      if (!item || !author) continue
+      item.repost = {
+        id: original.id,
+        body: original.body,
+        format: original.format,
+        author,
+        relationDegree: await relationDegree(d.authorId, original.authorId),
+      }
+    }
+  }
   scheduleLinkImageBackfill(out)
   return out
 }
@@ -467,6 +490,57 @@ export async function getPost(postId: string, viewerId: string | null): Promise<
   const [hydrated] = await hydratePosts([doc], viewerId)
   if (!hydrated) fail(404, '内容不存在或已删除')
   return hydrated
+}
+
+/** 转发：生成一条引用原帖的新博客 */
+export async function createRepost(postId: string, userId: string): Promise<ClientPost> {
+  const { posts } = await collections()
+  const source = await posts.findOne({ id: postId, deletedAt: { $exists: false } })
+  if (!source) fail(404, '原博客不存在或已删除')
+  const rootId = source.repostOf ?? source.id
+  const root = rootId === source.id ? source : await posts.findOne({ id: rootId, deletedAt: { $exists: false } })
+  if (!root) fail(404, '原博客不存在或已删除')
+  if (root.authorId === userId) fail(400, '不能转发自己的博客')
+  const now = new Date().toISOString()
+  const doc: PostDoc = {
+    id: randomUUID(),
+    authorId: userId,
+    type: 'note',
+    visibility: 'public',
+    body: '',
+    format: 'text',
+    images: [],
+    tags: [],
+    repostOf: rootId,
+    likeCount: 0,
+    commentCount: 0,
+    createdAt: now,
+    updatedAt: now,
+  }
+  await posts.insertOne(doc)
+  const [hydrated] = await hydratePosts([doc], userId)
+  if (!hydrated) fail(500, '转发失败')
+  return hydrated
+}
+
+async function relationDegree(a: string, b: string): Promise<1 | 2 | 3 | undefined> {
+  if (a === b) return undefined
+  const adj = buildAdjacency(await loadAllConnections())
+  const dist = new Map<string, number>([[a, 0]])
+  let frontier = [a]
+  for (let d = 1; d <= 3; d++) {
+    const next: string[] = []
+    for (const id of frontier) {
+      for (const edge of adj.get(id) ?? []) {
+        if (dist.has(edge.peer)) continue
+        if (edge.peer === b) return d as 1 | 2 | 3
+        dist.set(edge.peer, d)
+        next.push(edge.peer)
+      }
+    }
+    frontier = next
+  }
+  return undefined
 }
 
 export async function deletePost(postId: string, userId: string): Promise<void> {

@@ -4,8 +4,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
-import { ArrowRight, Eye, Heart, MessageCircle, MoreHorizontal } from 'lucide-react'
-import { deletePost, endorsePost, setPostLiked, setServiceStatus } from '@/api/social'
+import { ArrowRight, Eye, Heart, MessageCircle, MoreHorizontal, Repeat2 } from 'lucide-react'
+import { deletePost, endorsePost, repostPost, setPostLiked, setServiceStatus } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import { TagLevelMark } from '@/components/TagLevelMark'
@@ -17,6 +17,7 @@ import type { ClientPost } from '@/types/post'
 import { ImageGrid } from './ImageGrid'
 import { RichText } from '@/components/RichText'
 import { bioFirstLine } from '@/lib/bioDisplay'
+import { useToast } from '@/components/Toast'
 import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
 import { AgentPromptDialog } from '@/components/AgentPromptDialog'
 import { AGENT_BRANDS, isAgentSource, type AgentSource } from '@/lib/agentBrand'
@@ -83,6 +84,7 @@ function LinkCardList({ cards }: { cards: NonNullable<ClientPost['linkCards']> }
 export function PostCard({ post, onChange, onDeleted, full = false, flat = false }: PostCardProps) {
   const router = useRouter()
   const { user } = useAuth()
+  const { toast } = useToast()
   const { locale, m } = useLocale()
   const s = m.social
   const [menuOpen, setMenuOpen] = useState(false)
@@ -160,6 +162,17 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
 
 
 
+  const repost = async () => {
+    if (!requireLogin()) return
+    try {
+      const res = await repostPost(post.id)
+      toast('已转发')
+      router.push(`/p/${res.post.id}`)
+    } catch (e) {
+      toast(e instanceof Error ? e.message : '转发失败')
+    }
+  }
+
   const contact = () => {
     if (!requireLogin()) return
     const title = post.title ?? ''
@@ -192,6 +205,17 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           <span className={`post-card__type post-card__type--${post.type}`}>{s.postTypes[post.type]}</span>
         ) : null}
       </header>
+
+      {post.repost ? (
+        <Link href={`/p/${post.repost.id}`} className="post-repost">
+          <div className="post-repost__head">
+            <AvatarImage src={post.repost.author.image} alt="" className="post-repost__avatar" />
+            <span>{post.repost.author.name}</span>
+            {post.repost.relationDegree ? <em>转发者与原作者 · {post.repost.relationDegree} 度人脉</em> : null}
+          </div>
+          <p>{post.repost.body.replace(/<[^>]+>/g, '').slice(0, 180)}</p>
+        </Link>
+      ) : null}
 
       {claim ? (
         <div className="claim-box">
@@ -371,6 +395,10 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           <MessageCircle size={15} aria-hidden />
           {post.commentCount || s.post.comment}
         </Link>
+        <button type="button" className="post-card__action" onClick={() => void repost()}>
+          <Repeat2 size={15} aria-hidden />
+          转发
+        </button>
         {full ? (
           <span className="post-card__action" title={s.post.readCount}>
             <Eye size={15} aria-hidden />
