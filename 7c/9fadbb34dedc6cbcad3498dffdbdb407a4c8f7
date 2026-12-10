@@ -1,0 +1,26 @@
+src/components/social/AutomationHub.tsx
+  s_d8fcfc25bc7776::t_0c15c2a5a10bb6 4
+  s_d8fcfc25bc7776::t_a0107d7791667a 1-3,5-70
+src/components/social/AutomationHub.css
+  s_d8fcfc25bc7776::t_a0107d7791667a 1-22
+app/automations/page.tsx
+  s_d8fcfc25bc7776::t_a0107d7791667a 1,6
+app/automations/egohex/page.tsx
+  s_d8fcfc25bc7776::t_a0107d7791667a 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "7c9fadbb34dedc6cbcad3498dffdbdb407a4c8f7",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
