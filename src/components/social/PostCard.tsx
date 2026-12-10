@@ -180,10 +180,12 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           <AvatarImage src={post.author.image} alt="" className="post-card__avatar" />
         </Link>
         <Link href={authorHref} className="post-card__who">
-          <span className="post-card__name">{post.author.name}</span>
-          <span className="post-card__meta">
-            {formatRelative(post.createdAt, locale, m)}
-            {post.visibility === 'friends' ? ` · ${s.visibility.friends}` : ''}
+          <span className="post-card__name-row">
+            <span className="post-card__name">{post.author.name}</span>
+            <span className="post-card__meta">
+              {formatRelative(post.createdAt, locale, m)}
+              {post.visibility === 'friends' ? ` · ${s.visibility.friends}` : ''}
+            </span>
           </span>
           {post.author.bio ? <span className="post-card__author-bio">{post.author.bio}</span> : null}
         </Link>
@@ -317,7 +319,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         <p className="post-card__automation">
           {post.automation.kind === 'api' && isAgentSource(post.automation.source) ? (
             <span className="post-card__automation-badge">
-              内容由
+              <span className="post-card__automation-from">内容由</span>
               {post.automation.source === 'WORKBUDDY' ? (
                 <WorkBuddyLogo size={14} className="post-card__automation-logo" />
               ) : (

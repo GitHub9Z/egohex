@@ -432,9 +432,20 @@
 }
 
 .post-card__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--eh-text-sm);
   font-weight: 600;
   color: var(--text-primary);
+}
+
+.post-card__name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-width: 0;
 }
 
 .post-card__meta {
@@ -1615,13 +1626,20 @@ a.s-list__item:hover {
 }
 
 .post-card__automation-badge {
-  display: inline;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+}
+
+.post-card__automation-from,
+.post-card__automation-brand,
+.post-card__automation-suffix {
+  flex-shrink: 0;
 }
 
 .post-card__automation-logo {
   display: inline-block;
-  vertical-align: -0.18em;
-  margin: 0 0.18rem 0 0.12rem;
+  margin: 0;
 }
 
 .post-card__automation-brand {
@@ -2051,9 +2069,7 @@ a.s-list__item:hover {
   object-fit: contain;
 }
 
-.post-card__automation-suffix {
-  margin-left: 0.2rem;
-}
+
 
 
 .feed-pull {
@@ -2079,9 +2095,7 @@ a.s-list__item:hover {
   border-top: 0;
 }
 
-.post-card__automation-brand {
-  margin-left: 0.2rem;
-}
+
 
 
 .post-card__author-bio {
