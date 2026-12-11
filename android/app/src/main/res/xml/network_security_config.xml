@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- 仅内测 IP 允许明文 HTTP；正式域名仍强制 HTTPS -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">1.15.78.241</domain>
+    </domain-config>
+</network-security-config>
