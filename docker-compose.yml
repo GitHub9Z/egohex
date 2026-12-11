@@ -16,6 +16,8 @@ services:
         NEXT_PUBLIC_MONGODB_ENABLED: ${NEXT_PUBLIC_MONGODB_ENABLED:-true}
     image: egohex:web
     container_name: egohex-web
+    labels:
+      egohex.build: "2026-12-11-search-agent"
     restart: unless-stopped
     expose:
       - "3000"
