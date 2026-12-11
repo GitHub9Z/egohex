@@ -23,3 +23,26 @@ export const revealGame = (postId: string) =>
     `/api/games/${encodeURIComponent(postId)}/reveal`,
     { method: 'POST' },
   )
+
+export type GameContestView = {
+  entryFee: number
+  status: 'open' | 'settled' | 'refunded'
+  startsAt: string
+  endsAt: string
+  pot: number
+  players: number
+  isOrganizer: boolean
+  myEntry: { attempts: number; solved: boolean; rank?: number } | null
+  rankings: { userId: string; name: string; attempts: number; solvedAt: string; rank: number }[]
+  winner: { userId: string; name: string; attempts: number; amount: number } | null
+}
+
+export const fetchGameContest = (postId: string) =>
+  api<{ contest: GameContestView | null }>(`/api/games/${encodeURIComponent(postId)}/contest`).then(
+    (d) => d.contest,
+  )
+
+export const joinGameContest = (postId: string) =>
+  api<{ contest: GameContestView | null }>(`/api/games/${encodeURIComponent(postId)}/join`, {
+    method: 'POST',
+  }).then((d) => d.contest)

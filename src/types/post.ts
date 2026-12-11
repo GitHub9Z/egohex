@@ -45,6 +45,8 @@ export type GamePublic = {
   prompt: string
   hint?: string
   category?: string
+  /** 门票（EHC）；0 表示免费赛 */
+  entryFee?: number
 }
 
 /** 服务端字段；hydratePosts 必须剔除 answer */
@@ -128,7 +130,7 @@ export type CreatePostInput = {
   type: PostType
   kind?: PostKind
   /** 小游戏配置：内容由服务端生成，答案不会回传客户端 */
-  game?: { type: GameType; topic?: string }
+  game?: { type: GameType; topic?: string; entryFee?: number }
   visibility?: PostVisibility
   title?: string
   body?: string

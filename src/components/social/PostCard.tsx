@@ -262,7 +262,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
       ) : null}
 
       {post.game && !post.repost && !full ? (
-        <div className="game-teaser">
+        <div className={`game-teaser game-teaser--${post.game.type}`}>
           <span className="game-teaser__eyebrow">
             <Gamepad2 size={14} aria-hidden />
             小游戏 · {post.game.type === 'turtle_soup' ? '海龟汤' : post.game.type === 'semantic_word' ? '语义猜词' : '二十问'}
@@ -271,7 +271,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           <p>{post.game.prompt}</p>
           <div className="game-teaser__foot">
             <span className="game-teaser__meta">
-              {post.game.category ? `${post.game.category} · ` : ''}等你来挑战
+              {post.game.entryFee ? `门票 ${post.game.entryFee} EHC · ` : '免费赛 · '}24h 奖池
             </span>
             <Link href={href} className="game-teaser__play">
               开始玩 <ArrowUpRight size={14} aria-hidden />

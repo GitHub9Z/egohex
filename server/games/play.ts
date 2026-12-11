@@ -3,6 +3,7 @@ import { fail } from '@server/http'
 import { chatJsonCompletion } from '@server/llm/chatJson'
 import { embedTexts } from '@server/search/embedding'
 import { getPost } from '@server/social/posts'
+import { getContestDoc, markSolved, recordAttempt } from './contest'
 import { guessHint, scoreGuess } from './score'
 import type { ClientPost, GameDoc, PostDoc } from '@/types/post'
 
@@ -61,12 +62,17 @@ export async function askGame(
         .filter((x): x is GameTurn => Boolean(x) && typeof (x as GameTurn).text === 'string')
         .map((x) => ({ role: x.role === 'host' ? 'host' : 'user', text: String(x.text).slice(0, 200) }))
     : []
+  await recordAttempt(postId, viewerId)
   const llm = await answerWithLlm(game, question, history, post.title ?? game.title)
-  if (llm) return { ...llm, ...(game.hint ? { hint: game.hint } : {}) }
+  if (llm) {
+    if (llm.solved) await markSolved(postId, viewerId)
+    return { ...llm, ...(game.hint ? { hint: game.hint } : {}) }
+  }
 
   const target = game.answer.replace(/\s/g, '')
   const q = question.replace(/\s/g, '')
   const solved = Boolean(target && q.includes(target))
+  if (solved) await markSolved(postId, viewerId)
   return {
     verdict: solved ? '正确' : '无关',
     reply: solved ? '猜中了！' : 'AI 主持人暂时离线，先看看提示，稍后再试。',
@@ -82,9 +88,11 @@ export async function guessWord(postId: string, viewerId: string | null, guessRa
   if (!guess) fail(400, '先输入一个词')
   const { game } = await loadGame(postId, viewerId)
   if (game.type !== 'semantic_word') fail(400, '这个游戏不支持猜词')
+  await recordAttempt(postId, viewerId)
   const vectors = await embedTexts([game.answer, guess])
   const pair = vectors?.[0] && vectors[1] ? ([vectors[0], vectors[1]] as [number[], number[]]) : undefined
   const score = scoreGuess(game.answer, guess, pair)
+  if (score >= 95) await markSolved(postId, viewerId)
   return {
     score,
     matched: score >= 95,
@@ -95,6 +103,8 @@ export async function guessWord(postId: string, viewerId: string | null, guessRa
 }
 
 export async function revealGame(postId: string, viewerId: string | null) {
+  const contest = await getContestDoc(postId)
+  if (contest?.status === 'open') fail(403, '比赛进行中不能看答案')
   const { game } = await loadGame(postId, viewerId)
   return { answer: game.answer, hint: game.hint, title: game.title }
 }

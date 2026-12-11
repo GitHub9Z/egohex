@@ -83,4 +83,8 @@ await db.collection('users').createIndex({ phone: 1 })
   await db.collection('posts').createIndex({ authorId: 1, contentHash: 1, createdAt: -1 })
   await db.collection('push_devices').createIndex({ token: 1 }, { unique: true })
   await db.collection('push_devices').createIndex({ userId: 1, updatedAt: -1 })
+  await db.collection('game_contests').createIndex({ postId: 1 }, { unique: true })
+  await db.collection('game_contests').createIndex({ status: 1, endsAt: 1 })
+  await db.collection('game_entries').createIndex({ contestId: 1, userId: 1 }, { unique: true })
+  await db.collection('game_entries').createIndex({ contestId: 1, attempts: 1, solvedAt: 1 })
 }

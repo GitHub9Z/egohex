@@ -114,14 +114,14 @@ export async function applyWalletDelta(userId: string, delta: number): Promise<n
   return next
 }
 
-export type LedgerKind = 'network_unlock' | 'public_account' | 'task_reward'
+export type LedgerKind = 'network_unlock' | 'public_account' | 'task_reward' | 'game_entry' | 'game_prize' | 'game_service_fee' | 'game_refund'
 
 export type PurchaseLedgerEntry = {
   id: string
   purchaseId: string
   userId: string
   amount: number
-  role: 'buyer' | 'inviter' | 'path' | 'target' | 'platform'
+  role: 'buyer' | 'inviter' | 'path' | 'target' | 'platform' | 'game_player' | 'game_winner' | 'game_organizer'
   kind?: LedgerKind
   createdAt: string
 }

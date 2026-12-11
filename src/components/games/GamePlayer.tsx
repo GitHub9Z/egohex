@@ -1,8 +1,18 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { Lightbulb, Loader2, RotateCcw, Send, Sparkles, Trophy } from 'lucide-react'
-import { askGame, guessGame, revealGame, type GameGuessResult, type GameTurn } from '@/api/games'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Coins, Crown, Lightbulb, Loader2, RotateCcw, Send, Sparkles, Trophy, Users } from 'lucide-react'
+import {
+  askGame,
+  fetchGameContest,
+  guessGame,
+  joinGameContest,
+  revealGame,
+  type GameContestView,
+  type GameGuessResult,
+  type GameTurn,
+} from '@/api/games'
+import { useAuth } from '@/context/AuthContext'
 import type { GamePublic } from '@/types/post'
 import './GamePlayer.css'
 
@@ -16,21 +26,52 @@ const MAX_TURNS = 12
 
 type Props = { postId: string; game: GamePublic }
 
+function money(n: number) {
+  return `${n.toLocaleString('zh-CN')} EHC`
+}
+
+function countdown(endsAt: string) {
+  const ms = Math.max(0, Date.parse(endsAt) - Date.now())
+  const h = Math.floor(ms / 3_600_000)
+  const m = Math.floor((ms % 3_600_000) / 60_000)
+  return h > 0 ? `${h} 小时 ${m} 分` : `${m} 分钟`
+}
+
 export function GamePlayer({ postId, game }: Props) {
+  const { user } = useAuth()
   const [history, setHistory] = useState<GameTurn[]>([])
   const [question, setQuestion] = useState('')
   const [guess, setGuess] = useState('')
   const [attempts, setAttempts] = useState<(GameGuessResult & { guess: string })[]>([])
   const [busy, setBusy] = useState(false)
+  const [joining, setJoining] = useState(false)
   const [solved, setSolved] = useState(false)
   const [hintOpen, setHintOpen] = useState(false)
   const [answer, setAnswer] = useState<string | null>(null)
   const [revealing, setRevealing] = useState(false)
+  const [contest, setContest] = useState<GameContestView | null | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
   const chatEnd = useRef<HTMLDivElement>(null)
 
   const isWord = game.type === 'semantic_word'
   const turns = history.filter((t) => t.role === 'user').length
+  const active = contest?.status === 'open'
+  const closed = Boolean(contest && !active)
+  const needsEntry = Boolean(active && contest && !contest.myEntry && !contest.isOrganizer)
+  const locked = contest === undefined || Boolean(needsEntry) || Boolean(contest?.isOrganizer)
+  const canReveal = !contest || !active
+
+  const loadContest = useCallback(async () => {
+    try {
+      setContest(await fetchGameContest(postId))
+    } catch {
+      setContest(null)
+    }
+  }, [postId])
+
+  useEffect(() => {
+    void loadContest()
+  }, [loadContest])
 
   useEffect(() => {
     chatEnd.current?.scrollIntoView({ block: 'nearest' })
@@ -47,6 +88,7 @@ export function GamePlayer({ postId, game }: Props) {
   }
 
   const showAnswer = async () => {
+    if (!canReveal) return
     setRevealing(true)
     setError(null)
     try {
@@ -59,9 +101,31 @@ export function GamePlayer({ postId, game }: Props) {
     }
   }
 
+  const join = async () => {
+    if (!user) {
+      window.location.assign('/?auth=1')
+      return
+    }
+    setJoining(true)
+    setError(null)
+    try {
+      setContest(await joinGameContest(postId))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '参赛失败')
+    } finally {
+      setJoining(false)
+    }
+  }
+
+  const afterSolve = async () => {
+    setSolved(true)
+    await loadContest()
+    if (!active) void showAnswer()
+  }
+
   const ask = async () => {
     const q = question.trim()
-    if (!q || busy || solved) return
+    if (!q || busy || solved || locked || closed) return
     if (turns >= MAX_TURNS) return
     setBusy(true)
     setError(null)
@@ -72,10 +136,8 @@ export function GamePlayer({ postId, game }: Props) {
       const res = await askGame(postId, q, history)
       setHistory([...next, { role: 'host', text: res.reply }])
       if (res.hint) setHintOpen(true)
-      if (res.solved) {
-        setSolved(true)
-        void showAnswer()
-      }
+      if (res.solved) await afterSolve()
+      else await loadContest()
     } catch (e) {
       setError(e instanceof Error ? e.message : '主持人走神了，再试一次')
     } finally {
@@ -85,17 +147,15 @@ export function GamePlayer({ postId, game }: Props) {
 
   const doGuess = async () => {
     const value = guess.trim()
-    if (!value || busy || solved) return
+    if (!value || busy || solved || locked || closed) return
     setBusy(true)
     setError(null)
     try {
       const res = await guessGame(postId, value)
-      setAttempts((list) => [{ ...res, guess: value }, ...list].slice(0, 12))
+      setAttempts((list) => [{ ...res, guess: value }, ...list].slice(0, 50))
       setGuess('')
-      if (res.matched) {
-        setSolved(true)
-        void showAnswer()
-      }
+      if (res.matched) await afterSolve()
+      else await loadContest()
     } catch (e) {
       setError(e instanceof Error ? e.message : '猜词失败，再试一次')
     } finally {
@@ -104,7 +164,7 @@ export function GamePlayer({ postId, game }: Props) {
   }
 
   return (
-    <section className="game-player" aria-label={`${LABELS[game.type]}小游戏`}>
+    <section className={`game-player game-player--${game.type}`} aria-label={`${LABELS[game.type]}小游戏`}>
       <header className="game-player__head">
         <div>
           <span className="game-player__eyebrow">
@@ -112,15 +172,64 @@ export function GamePlayer({ postId, game }: Props) {
           </span>
           <h2>{game.title}</h2>
         </div>
-        <button type="button" className="game-player__reset" onClick={reset} disabled={busy}>
-          <RotateCcw size={14} aria-hidden /> 重开
-        </button>
+        {!active ? (
+          <button type="button" className="game-player__reset" onClick={reset} disabled={busy}>
+            <RotateCcw size={14} aria-hidden /> 重开
+          </button>
+        ) : null}
       </header>
 
-      <p className="game-player__prompt">{game.prompt}</p>
-      {game.category ? <p className="game-player__category">范围：{game.category}</p> : null}
+      {contest ? (
+        <div className="game-contest">
+          <div className="game-contest__main">
+            <span className="game-contest__pot">
+              <Coins size={16} aria-hidden /> 奖池 {money(contest.pot)}
+            </span>
+            <span><Users size={14} aria-hidden /> {contest.players} 人参赛</span>
+            {active ? <span>门票 {contest.entryFee ? money(contest.entryFee) : '免费'} · 剩 {countdown(contest.endsAt)}</span> : null}
+          </div>
+          {active && needsEntry ? (
+            <button type="button" className="game-contest__join" onClick={() => void join()} disabled={joining}>
+              {joining ? <Loader2 size={15} className="feed-pull__spin" /> : <Coins size={15} />}
+              {contest.entryFee ? `支付 ${money(contest.entryFee)} 参赛` : '免费参赛'}
+            </button>
+          ) : null}
+          {contest.isOrganizer ? <span className="game-contest__mine">你是组织者，不能参加自己的奖池；结算后获得 10% 服务费。</span> : null}
+          {contest.myEntry ? (
+            <span className="game-contest__mine">
+              已参赛 · 已猜/问 {contest.myEntry.attempts} 次
+              {contest.myEntry.rank ? ` · 第 ${contest.myEntry.rank} 名` : ''}
+              {contest.myEntry.solved ? ' · 已解出' : ''}
+            </span>
+          ) : null}
+          {closed ? (
+            <p className="game-contest__closed">
+              {contest.status === 'settled' && contest.winner
+                ? `冠军：${contest.winner.name} · ${contest.winner.attempts} 次 · 获得 ${money(contest.winner.amount)}`
+                : '本局无人解出，门票已退回。'}
+            </p>
+          ) : null}
+          {active && contest.rankings.length ? (
+            <ol className="game-contest__rank">
+              {contest.rankings.slice(0, 5).map((r) => (
+                <li key={r.userId} className={r.userId === user?.id ? 'is-me' : ''}>
+                  <span>{r.rank === 1 ? <Crown size={13} aria-hidden /> : `#${r.rank}`}</span>
+                  <b>{r.name}</b>
+                  <em>{r.attempts} 次</em>
+                </li>
+              ))}
+            </ol>
+          ) : active ? (
+            <p className="game-contest__empty">还没有人解出，榜首虚位以待。</p>
+          ) : null}
+          {active ? <p className="game-contest__rule">24 小时结算：冠军 90%，组织者 10% 服务费。</p> : null}
+        </div>
+      ) : null}
 
-      {hintOpen && game.hint ? (
+      <p className="game-player__prompt">{game.prompt}</p>
+      {!isWord && game.category ? <p className="game-player__category">范围：{game.category}</p> : null}
+
+      {!isWord && hintOpen && game.hint ? (
         <p className="game-player__hint">
           <Lightbulb size={14} aria-hidden /> {game.hint}
         </p>
@@ -130,7 +239,7 @@ export function GamePlayer({ postId, game }: Props) {
         <div className="game-player__win">
           <Trophy size={20} aria-hidden />
           <strong>答对了</strong>
-          <span>{isWord ? '这个词就是答案。' : '你解开了这道题。'}</span>
+          <span>{active ? '等待 24 小时结算，排名按解出所用次数计算。' : isWord ? '这个词就是答案。' : '你解开了这道题。'}</span>
         </div>
       ) : null}
 
@@ -138,7 +247,9 @@ export function GamePlayer({ postId, game }: Props) {
         <>
           <div className="game-player__attempts">
             {attempts.length === 0 ? (
-              <p className="game-player__empty">输入一个词，看看它离答案有多近。</p>
+              <p className="game-player__empty">
+                {locked ? '购买门票后开始挑战。没有提示，不限次数。' : '纯猜模式：输入一个词，只告诉你语义接近程度。'}
+              </p>
             ) : (
               attempts.map((a, i) => (
                 <div key={`${a.guess}-${i}`} className="game-player__attempt">
@@ -163,10 +274,10 @@ export function GamePlayer({ postId, game }: Props) {
               value={guess}
               onChange={(e) => setGuess(e.target.value)}
               maxLength={20}
-              placeholder="输入你猜的词…"
-              disabled={busy || solved}
+              placeholder={locked ? '先参赛再猜' : '输入你猜的词…'}
+              disabled={busy || solved || locked || closed}
             />
-            <button type="submit" className="s-btn s-btn--primary" disabled={busy || solved || !guess.trim()}>
+            <button type="submit" className="s-btn s-btn--primary" disabled={busy || solved || locked || closed || !guess.trim()}>
               {busy ? <Loader2 size={16} className="feed-pull__spin" /> : '猜'}
             </button>
           </form>
@@ -198,12 +309,12 @@ export function GamePlayer({ postId, game }: Props) {
               onChange={(e) => setQuestion(e.target.value)}
               maxLength={200}
               placeholder={turns >= MAX_TURNS ? '问题用完了，可以看提示或答案' : '问一个“是/否”问题…'}
-              disabled={busy || solved || turns >= MAX_TURNS}
+              disabled={busy || solved || locked || closed || turns >= MAX_TURNS}
             />
             <button
               type="submit"
               className="s-btn s-btn--primary"
-              disabled={busy || solved || turns >= MAX_TURNS || !question.trim()}
+              disabled={busy || solved || locked || closed || turns >= MAX_TURNS || !question.trim()}
               aria-label="发送问题"
             >
               {busy ? <Loader2 size={16} className="feed-pull__spin" /> : <Send size={16} />}
@@ -216,9 +327,9 @@ export function GamePlayer({ postId, game }: Props) {
 
       {answer ? (
         <p className="game-player__answer"><strong>答案：</strong>{answer}</p>
-      ) : (
+      ) : canReveal && !solved ? (
         <div className="game-player__actions">
-          {game.hint && !hintOpen ? (
+          {!isWord && game.hint && !hintOpen ? (
             <button type="button" className="game-player__link" onClick={() => setHintOpen(true)}>
               <Lightbulb size={14} aria-hidden /> 看提示
             </button>
@@ -227,7 +338,7 @@ export function GamePlayer({ postId, game }: Props) {
             {revealing ? '读取中…' : '放弃并看答案'}
           </button>
         </div>
-      )}
+      ) : null}
     </section>
   )
 }

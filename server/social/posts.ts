@@ -35,6 +35,7 @@ import { buildAdjacency, loadAllConnections } from '@server/network/connectionGr
 import { creditSponsorRevenue, sponsorMapForUsers } from '@server/sponsors/store'
 import { assertCanPublish, assertNotDuplicate } from '@server/moderation/store'
 import { generateGame } from '@server/games/generate'
+import { createGameContest } from '@server/games/contest'
 
 type LikeDoc = { postId: string; userId: string; createdAt: string }
 type EndorseDoc = { postId: string; userId: string; createdAt: string }
@@ -159,6 +160,14 @@ export async function createPost(
     const gameType = input.game?.type
     if (!GAME_TYPES.includes(gameType as GameType)) fail(400, '请选择小游戏类型')
     game = await generateGame(gameType as GameType, input.game?.topic)
+    if (game.type === 'semantic_word') {
+      game.title = '纯猜词挑战'
+      game.prompt = '输入一个词，系统只按语义接近程度计分。没有提示，也不限次数。'
+      delete game.hint
+      delete game.category
+    }
+    const fee = Number(input.game?.entryFee)
+    game.entryFee = Number.isFinite(fee) && fee > 0 ? Math.min(1000, Math.max(1, Math.round(fee))) : 0
   }
   const body = game ? game.prompt : String(input.body ?? '').trim().slice(0, 5000)
   const format = game ? 'text' : input.format === 'markdown' || input.format === 'html' ? input.format : 'text'
@@ -240,6 +249,11 @@ export async function createPost(
   }
 
   await posts.insertOne(doc)
+  if (game) {
+    await createGameContest(doc.id, authorId, game.type, game.entryFee, now).catch((e) =>
+      console.error('[game] create contest failed', e),
+    )
+  }
 
   if (upgradedMeta) {
     await cards.updateOne({ userId: authorId }, { $set: { tagMeta: upgradedMeta, updatedAt: now } })
@@ -296,6 +310,12 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
     if (gameDoc) {
       const { answer: _secret, ...publicGame } = gameDoc
       game = publicGame
+      if (game.type === 'semantic_word') {
+        game.title = '纯猜词挑战'
+        game.prompt = '输入一个词，系统只按语义接近程度计分。没有提示，也不限次数。'
+        delete game.hint
+        delete game.category
+      }
     }
     let tagClaim = d.tagClaim
     if (tagClaim && claimExpired(d)) {
