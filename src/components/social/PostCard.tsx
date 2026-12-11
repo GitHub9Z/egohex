@@ -104,6 +104,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
   }
   const authorHref = `/u/${post.author.id}`
   const cardUrls = new Set((post.linkCards ?? []).map((c) => c.url))
+  const folded = !full && post.body.length > 320
 
   const requireLogin = () => {
     if (user) return true
@@ -285,11 +286,11 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
       ) : null}
 
       {post.body && !post.repost && !post.game ? (
-        <div className={`post-card__rich${!full ? ' is-folded is-clickable' : ''}`} onClick={openDetail}>
+        <div className={`post-card__rich${folded ? ' is-folded' : ''}${!full ? ' is-clickable' : ''}`} onClick={openDetail}>
           <RichText className="post-card__body" format={post.format ?? 'text'} text={stripCardUrls(post.body, cardUrls)} />
         </div>
       ) : null}
-      {!full && !post.game && post.body.length > 320 ? (
+      {folded && !post.game ? (
         <Link href={href} className="post-card__more">查看全文</Link>
       ) : null}
       {post.linkCards?.length ? <LinkCardList cards={post.linkCards} /> : null}
