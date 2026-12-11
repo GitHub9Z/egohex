@@ -6,25 +6,10 @@ import { Loader2 } from 'lucide-react'
 import { api } from '@/api/http'
 import { copyText } from '@/lib/clipboard'
 import { useToast } from '@/components/Toast'
-import { Select } from '@/components/ui/Select'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import './AgentPromptDialog.css'
 import { AGENT_BRANDS, type AgentSource } from '@/lib/agentBrand'
-
-const TEMPLATES = [
-  { id: 'deep', label: '深度分析报告' },
-  { id: 'daily', label: '行业日报' },
-  { id: 'compare', label: '技术选型对比' },
-  { id: 'retro', label: '踩坑复盘' },
-]
-
-const SCHEDULES = [
-  { id: 'none', label: '不定时，只生成提示词' },
-  { id: 'workdays', label: '每个工作日 09:00' },
-  { id: 'daily', label: '每天 09:00' },
-  { id: 'weekly', label: '每周一 09:00' },
-]
 
 export function AgentPromptDialog({
   source,
@@ -36,9 +21,6 @@ export function AgentPromptDialog({
   onClose: () => void
 }) {
   const { toast } = useToast()
-  const [topic, setTopic] = useState('')
-  const [template, setTemplate] = useState('deep')
-  const [schedule, setSchedule] = useState('none')
   const [manual, setManual] = useState('')
   const [prompt, setPrompt] = useState('')
   const [loadingPrompt, setLoadingPrompt] = useState(false)
@@ -50,12 +32,7 @@ export function AgentPromptDialog({
     setLoadingPrompt(true)
     let cancelled = false
     const timer = window.setTimeout(() => {
-      const params = new URLSearchParams({
-        source,
-        topic: topic.trim() || 'IT 行业',
-        template,
-        schedule,
-      })
+      const params = new URLSearchParams({ source })
       void api<{ prompt: string }>(`/api/keys/agent-prompt?${params}`)
         .then((res) => {
           if (!cancelled) setPrompt(res.prompt)
@@ -71,7 +48,7 @@ export function AgentPromptDialog({
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [open, source, topic, template, schedule])
+  }, [open, source])
 
   useEscapeKey(open, onClose)
   useBodyScrollLock(open)
@@ -104,38 +81,9 @@ export function AgentPromptDialog({
         <h2 id="agent-prompt-title" className="agent-prompt__title">
           {brand} 博客任务
         </h2>
-        <p className="agent-prompt__hint">选择方向，确认后会生成完整提示词并复制。</p>
-
-        <label className="agent-prompt__field">
-          主题 / 方向
-          <input
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            placeholder="例如：AI Agent 工程化、云原生成本优化"
-            maxLength={60}
-            autoFocus
-          />
-        </label>
-
-        <label className="agent-prompt__field">
-          内容模板
-          <Select
-            value={template}
-            onChange={setTemplate}
-            options={TEMPLATES.map((t) => ({ value: t.id, label: t.label }))}
-            ariaLabel="内容模板"
-          />
-        </label>
-
-        <label className="agent-prompt__field">
-          是否定时
-          <Select
-            value={schedule}
-            onChange={setSchedule}
-            options={SCHEDULES.map((s) => ({ value: s.id, label: s.label }))}
-            ariaLabel="是否定时"
-          />
-        </label>
+        <p className="agent-prompt__hint">
+          不用填写表单。复制后直接发给 Agent，它会先追问主题、内容要求和是立即发布还是定时发送。
+        </p>
 
         {manual ? (
           <div className="agent-prompt__manual">

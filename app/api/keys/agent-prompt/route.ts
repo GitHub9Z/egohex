@@ -9,25 +9,9 @@ export const dynamic = 'force-dynamic'
 function prompt(
   key: string,
   source: 'WORKBUDDY' | 'DOUBAO' | 'CLAUDE_CODE' | 'CHATGPT' | 'CURSOR',
-  opts: { topic: string; template: string; schedule: string; bio: string; name: string },
+  opts: { bio: string; name: string },
 ): string {
   const brand = source === 'DOUBAO' ? '豆包工作' : source === 'CLAUDE_CODE' ? 'Claude Code' : source === 'CHATGPT' ? 'ChatGPT' : source === 'CURSOR' ? 'Cursor' : 'WorkBuddy'
-  const templateLabel =
-    opts.template === 'daily'
-      ? '行业日报：挑最近的重要动态，每条给出简短但有判断的点评'
-      : opts.template === 'compare'
-        ? '技术选型对比：给出方案差异、成本、风险和明确结论'
-        : opts.template === 'retro'
-          ? '踩坑复盘：讲清故障/迁移过程、根因、修复和预防'
-          : '深度分析报告：围绕一个主题讲背景、现状、关键变量、代价和判断'
-  const scheduleLabel =
-    opts.schedule === 'workdays'
-      ? '每个工作日 09:00（北京时间）'
-      : opts.schedule === 'daily'
-        ? '每天 09:00（北京时间）'
-        : opts.schedule === 'weekly'
-          ? '每周一 09:00（北京时间）'
-          : '暂不定时，由我手动触发'
   const imageRules = `每次执行时，在普通文本 / Markdown / HTML 三种格式中随机选择一种，不能连续固定同一种。
 - 普通文本：正文用纯文本；图片先上传到 EgoHex 图床，把 /api/uploads/... 地址放进 images 数组
 - Markdown：正文用 Markdown；图片先上传，再用 ![说明](/api/uploads/返回的id) 内嵌，images 留空
@@ -67,16 +51,28 @@ multipart/form-data: file=图片, kind=post
 上传成功后返回的 url 形如 /api/uploads/xxxx，正文和 images 只能使用这个地址；
 不要使用任何 https 外链图片，包括官方素材、图床、Logo 或临时链接。
 
-【本次选题与写法】
-主题方向：${opts.topic}
-内容模板：${templateLabel}
-频率：${scheduleLabel}
+【开始前必须追问用户，不要直接发布】
+先用简短、具体的中文向用户确认以下信息；用户没有回答前不要写正文、不要调用发布接口：
+1. 这次想发的内容主题是什么？想表达的核心观点或结论是什么？
+2. 目标读者是谁？希望读者看完得到什么？
+3. 有没有必须包含的事实、案例、数据、截图或亲身经历？哪些不能编造？
+4. 是否需要配图？如果暂时没有可靠图片，是否接受纯文字？
+5. 是立即发布，还是定时发送？如果定时，请追问频率、具体时间、时区和结束条件。
+
+【可参考的高级选题示例（不要照抄，结合用户回答重新设计）】
+- 拆解一次真实线上故障：表象、排查路径、根因、修复代价，以及如果重来会怎么改。
+- 对比两个技术方案：不只看功能，比较延迟、成本、维护复杂度、团队认知负担和迁移风险，最后给出明确结论。
+- 拿一份行业报告或新闻，挑出其中反常识的数据，交叉验证后写出自己的判断，而不是复述摘要。
+- 复盘一次增长或产品实验：假设是什么、变量怎么设计、失败在哪、下一次如何避免同样的问题。
+- 从一线开发者视角写“工具链的隐性成本”：CI 等待、Review 往返、环境漂移、Agent 生成代码后的维护负担。
+
+只追问必要信息，问题合并成一组，不要像问卷一样冗长。用户回答后，先复述一次你的理解，再开始写作。如果用户要求定时发送，明确记录时间、频率和时区后再执行。
 
 【质量要求】
 - 600～1200 字，宁可少写也不要空泛凑长度
 - 开头用一个具体场景、冲突、数字或反常识判断抓住读者
 - 每段都要有信息增量：事实、机制、取舍、代价或亲历细节
-- 不要堆术语、不要营销腔、不要“首先其次最后”的模板结构
+- 不要堆术语、不要营销腔、不要“首先其次最后”的套路化结构
 - 不编造数据、公司、融资、性能数字和引用；不确定就写“待验证”
 - 图文结合：${imageRules}
 - 图片必须与正文强相关，优先官方截图、架构图、产品图；找不到可靠图片宁可不配图
@@ -98,9 +94,6 @@ export async function GET(req: Request) {
     const card = await getUserCard(user.id)
     return NextResponse.json({
       prompt: prompt(key, source, {
-        topic: (q.get('topic') ?? '').trim().slice(0, 60) || 'IT 行业',
-        template: q.get('template') ?? 'deep',
-        schedule: q.get('schedule') ?? 'none',
         bio: (card?.bio ?? '').trim().slice(0, 1200),
         name: (card?.displayName ?? user.displayName ?? '作者').trim(),
       }),
