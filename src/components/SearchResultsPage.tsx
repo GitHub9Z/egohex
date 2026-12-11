@@ -17,7 +17,6 @@ import { useLocale } from '@/context/LocaleContext'
 import { bioFirstLine } from '@/lib/bioDisplay'
 import type { ClientPost } from '@/types/post'
 import type { FindPeopleResponse, Person, SearchTurn } from '@/types/person'
-import { EmptyState } from '@/components/EmptyState'
 import { BackButton } from '@/components/BackButton'
 import { H5StackBack } from '@/components/H5StackBack'
 import { AvatarImage } from './AvatarImage'
@@ -32,6 +31,13 @@ type SearchResultsPageProps = {
 }
 
 type ChatMessage = { role: 'user' | 'assistant'; text: string }
+
+function answerText(users: number, posts: number): string {
+  if (users > 0 && posts > 0) return `为您找到了以下 ${users} 位用户，相关博客 ${posts} 篇。`
+  if (users > 0) return `为您找到了以下 ${users} 位用户。`
+  if (posts > 0) return `未找到相关用户，但为您找到相关博客 ${posts} 篇。`
+  return '未找到相关用户或博客。'
+}
 
 export function SearchResultsPage({ result, onClose, dmEligibleIds, onOpenDm }: SearchResultsPageProps) {
   const { m } = useLocale()
@@ -52,11 +58,19 @@ export function SearchResultsPage({ result, onClose, dmEligibleIds, onOpenDm }: 
 
   useEffect(() => {
     setLiveResult(result)
+    const userCount = result.matchedIds.length
     setMessages([
       ...(result.query ? [{ role: 'user' as const, text: result.query }] : []),
-      { role: 'assistant' as const, text: result.summary || result.intent || '已按你的描述检索。' },
+      { role: 'assistant' as const, text: answerText(userCount, 0) },
     ])
-    if (result.query) void searchPostsClient(result.query).then(setPostHits).catch(() => setPostHits([]))
+    if (result.query) {
+      void searchPostsClient(result.query)
+        .then((posts) => {
+          setPostHits(posts)
+          setMessages((prev) => [...prev.filter((m) => m.role === 'user'), { role: 'assistant', text: answerText(userCount, posts.length) }])
+        })
+        .catch(() => setPostHits([]))
+    }
   }, [result])
 
   const handleEscape = useCallback(() => {
@@ -86,7 +100,7 @@ export function SearchResultsPage({ result, onClose, dmEligibleIds, onOpenDm }: 
       ])
       setLiveResult(next)
       setPostHits(posts)
-      setMessages([...nextMessages, { role: 'assistant', text: next.summary || next.intent || '已重新检索。' }])
+      setMessages([...nextMessages, { role: 'assistant', text: answerText(next.matchedIds.length, posts.length) }])
     } catch (e) {
       setMessages([...nextMessages, { role: 'assistant', text: e instanceof Error ? e.message : '检索失败' }])
     } finally {
@@ -166,38 +180,23 @@ export function SearchResultsPage({ result, onClose, dmEligibleIds, onOpenDm }: 
             </button>
           </div>
 
-          {visibleMatches.length === 0 ? (
-            <EmptyState description={m.searchResults.empty} />
-          ) : (
-            <ul className="search-results__list" aria-label={m.searchResults.matches(matches.length)}>
+          {visibleMatches.length ? (
+            <div className="search-results__people" aria-label={m.searchResults.matches(matches.length)}>
               {visibleMatches.map((person) => (
-                <li key={person.id}>
-                  <button type="button" className="search-results__card" onClick={() => router.push(`/u/${person.id}`)}>
-                    <AvatarImage src={person.image} alt={person.name} className="search-results__avatar" />
-                    <span className="search-results__body">
-                      <span className="search-results__row">
-                        <span className="search-results__name">{person.name}</span>
-                        {person.matchScore != null ? (
-                          <span className="search-results__score">{m.searchResults.score} {Math.round(person.matchScore)}</span>
-                        ) : null}
-                      </span>
-                      <span className="search-results__bio">{bioFirstLine(person.bio)}</span>
-                      {person.degree != null ? (
-                        <span className="search-results__reason">
-                          {m.searchResults.degree(person.degree)}{person.matchReason ? ` · ${person.matchReason}` : ''}
-                        </span>
-                      ) : person.matchReason ? <span className="search-results__reason">{person.matchReason}</span> : null}
-                    </span>
-                  </button>
-                </li>
+                <button key={person.id} type="button" className="search-results__person" onClick={() => router.push(`/u/${person.id}`)}>
+                  <AvatarImage src={person.image} alt={person.name} className="search-results__avatar" />
+                  <span className="search-results__person-name">{person.name}</span>
+                  <span className="search-results__person-bio">{bioFirstLine(person.bio)}</span>
+                  {person.degree != null ? <span className="search-results__person-meta">{m.searchResults.degree(person.degree)}</span> : null}
+                </button>
               ))}
-            </ul>
-          )}
+            </div>
+          ) : null}
 
           {postHits.length ? (
-            <section className="search-results__posts" aria-label="相关帖子">
-              <h2>相关帖子</h2>
-              <div className="search-results__post-list">
+            <section className="search-results__posts" aria-label="相关博客">
+              <h2>相关博客</h2>
+              <div className="search-results__post-strip">
                 {postHits.slice(0, 8).map((post) => (
                   <Link key={post.id} href={`/p/${post.id}`} className="search-results__post">
                     <span className="search-results__post-type">{post.kind === 'find_people' ? '找人帖' : '博客'}</span>

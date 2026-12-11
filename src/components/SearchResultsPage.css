@@ -290,3 +290,76 @@
   color: var(--text-muted);
   font-size: var(--eh-text-xs);
 }
+
+/* 紧凑横向结果：用户一排、帖子一排 */
+.search-results__people {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.1rem 0 0.8rem;
+  scrollbar-width: thin;
+}
+
+.search-results__person {
+  flex: 0 0 9.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-results__person:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.search-results__person .search-results__avatar {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+.search-results__person-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--eh-text-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-results__person-bio {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--eh-text-xs);
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.search-results__person-meta {
+  color: var(--text-secondary);
+  font-size: var(--eh-text-xs);
+}
+
+.search-results__post-strip {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.4rem;
+  scrollbar-width: thin;
+}
+
+.search-results__post {
+  flex: 0 0 14rem;
+}
+
+.search-results__chat {
+  margin-bottom: 0.45rem;
+}
