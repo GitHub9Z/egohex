@@ -30,7 +30,7 @@ export type TagClaim = PostTagRef & {
 export type ServiceInfo = {
   priceMin?: number
   priceMax?: number
-  /** 例如「元/小时」「元/次」；空表示面议 */
+  /** 例如「EHC/小时」「EHC/次」；空表示面议 */
   unit?: string
   mode: ServiceMode
   city?: string

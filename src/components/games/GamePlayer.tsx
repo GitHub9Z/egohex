@@ -12,6 +12,7 @@ import {
   type GameGuessResult,
   type GameTurn,
 } from '@/api/games'
+import { EhcAmount } from '@/components/EhcAmount'
 import { useAuth } from '@/context/AuthContext'
 import type { GamePublic } from '@/types/post'
 import './GamePlayer.css'
@@ -25,10 +26,6 @@ const LABELS: Record<GamePublic['type'], string> = {
 const MAX_TURNS = 12
 
 type Props = { postId: string; game: GamePublic }
-
-function money(n: number) {
-  return `${n.toLocaleString('zh-CN')} EHC`
-}
 
 function countdown(endsAt: string) {
   const ms = Math.max(0, Date.parse(endsAt) - Date.now())
@@ -183,15 +180,15 @@ export function GamePlayer({ postId, game }: Props) {
         <div className="game-contest">
           <div className="game-contest__main">
             <span className="game-contest__pot">
-              <Coins size={16} aria-hidden /> 奖池 {money(contest.pot)}
+              <Coins size={16} aria-hidden /> 奖池 <EhcAmount value={contest.pot} />
             </span>
             <span><Users size={14} aria-hidden /> {contest.players} 人参赛</span>
-            {active ? <span>门票 {contest.entryFee ? money(contest.entryFee) : '免费'} · 剩 {countdown(contest.endsAt)}</span> : null}
+            {active ? <span>门票 {contest.entryFee ? <EhcAmount value={contest.entryFee} /> : '免费'} · 剩 {countdown(contest.endsAt)}</span> : null}
           </div>
           {active && needsEntry ? (
             <button type="button" className="game-contest__join" onClick={() => void join()} disabled={joining}>
               {joining ? <Loader2 size={15} className="feed-pull__spin" /> : <Coins size={15} />}
-              {contest.entryFee ? `支付 ${money(contest.entryFee)} 参赛` : '免费参赛'}
+              {contest.entryFee ? <>支付 <EhcAmount value={contest.entryFee} /> 参赛</> : '免费参赛'}
             </button>
           ) : null}
           {contest.isOrganizer ? <span className="game-contest__mine">你是组织者，不能参加自己的奖池；结算后获得 10% 服务费。</span> : null}
@@ -205,7 +202,7 @@ export function GamePlayer({ postId, game }: Props) {
           {closed ? (
             <p className="game-contest__closed">
               {contest.status === 'settled' && contest.winner
-                ? `冠军：${contest.winner.name} · ${contest.winner.attempts} 次 · 获得 ${money(contest.winner.amount)}`
+                ? <>冠军：{contest.winner.name} · {contest.winner.attempts} 次 · 获得 <EhcAmount value={contest.winner.amount} /></>
                 : '本局无人解出，门票已退回。'}
             </p>
           ) : null}

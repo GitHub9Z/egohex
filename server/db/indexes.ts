@@ -74,8 +74,6 @@ await db.collection('users').createIndex({ phone: 1 })
     { postId: 1, kind: 1, actorId: 1 },
     { unique: true, partialFilterExpression: { actorId: { $exists: true } } },
   )
-  await db.collection('withdrawals').createIndex({ userId: 1, createdAt: -1 })
-  await db.collection('withdrawals').createIndex({ status: 1, createdAt: -1 })
   await db.collection('reports').createIndex({ status: 1, createdAt: -1 })
   await db.collection('friend_requests').createIndex({ fromId: 1, toId: 1, status: 1 })
   await db.collection('friend_requests').createIndex({ toId: 1, status: 1, createdAt: -1 })

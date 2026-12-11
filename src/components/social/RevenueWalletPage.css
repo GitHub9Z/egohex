@@ -22,3 +22,6 @@
   font-size: 0.68rem;
   color: var(--text-muted);
 }
+
+.revenue__head .ehc-unit { font-size: 0.44em; letter-spacing: 0; }
+.revenue__head .ehc-amount { font-size: inherit; }

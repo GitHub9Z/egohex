@@ -260,7 +260,7 @@ export const zhMessages = {
       loadFailed: '无法加载公开账户信息',
       enableFailed: '解锁失败',
       disableFailed: '关闭失败',
-      insufficientBalance: 'EHC 余额不足，无法解锁公开账户。请先充值或赚取 EHC。',
+      insufficientBalance: 'EHC 余额不足，无法解锁公开账户。请先做任务赚取 EHC。',
     },
     inviteFriend: '邀请好友',
     inviteCopied: '邀请链接已复制，发给朋友即可填写资料',

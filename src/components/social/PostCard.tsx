@@ -20,6 +20,7 @@ import { bioFirstLine } from '@/lib/bioDisplay'
 import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
 import { AgentPromptDialog } from '@/components/AgentPromptDialog'
 import { AGENT_BRANDS, isAgentSource, type AgentSource } from '@/lib/agentBrand'
+import { EhcAmount } from '@/components/EhcAmount'
 import './GameCard.css'
 
 type PostCardProps = {
@@ -271,7 +272,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           <p>{post.game.prompt}</p>
           <div className="game-teaser__foot">
             <span className="game-teaser__meta">
-              {post.game.entryFee ? `门票 ${post.game.entryFee} EHC · ` : '免费赛 · '}24h 奖池
+              {post.game.entryFee ? <>门票 <EhcAmount value={post.game.entryFee} /> · </> : '免费赛 · '}24h 奖池
             </span>
             <Link href={href} className="game-teaser__play">
               开始玩 <ArrowUpRight size={14} aria-hidden />

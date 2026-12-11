@@ -79,7 +79,7 @@ export const socialEn: SocialMessages = {
     priceMin: 'From',
     priceMax: 'To',
     priceUnit: 'Unit',
-    priceUnitPlaceholder: 'e.g. CNY/hour; leave empty for negotiable',
+    priceUnitPlaceholder: 'e.g. EHC/hour; leave empty for negotiable',
     mode: 'Mode',
     modes: { online: 'Online', offline: 'In person', both: 'Either' },
     city: 'City',

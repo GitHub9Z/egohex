@@ -1,0 +1,19 @@
+.ehc-amount {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.28em;
+  white-space: nowrap;
+  font-family: var(--eh-brand-font);
+}
+.ehc-amount__num {
+  font-family: var(--eh-brand-font);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.ehc-unit {
+  font-family: var(--eh-brand-font);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  font-style: normal;
+}

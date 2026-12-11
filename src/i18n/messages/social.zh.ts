@@ -82,7 +82,7 @@ export const socialZh = {
     priceMin: '最低价',
     priceMax: '最高价',
     priceUnit: '计价单位',
-    priceUnitPlaceholder: '例如 元/小时，不填为面议',
+    priceUnitPlaceholder: '例如 EHC/小时，不填为面议',
     mode: '服务方式',
     modes: { online: '线上', offline: '线下', both: '均可' },
     city: '城市',

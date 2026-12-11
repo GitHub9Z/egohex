@@ -15,6 +15,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { AvatarImage } from '@/components/AvatarImage'
+import { EhcUnit } from '@/components/EhcAmount'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { bioFirstLine } from '@/lib/bioDisplay'
@@ -33,7 +34,7 @@ type MeAppHomeProps = {
 type RowProps = {
   href: string
   icon: ReactNode
-  label: string
+  label: ReactNode
   badge?: string
 }
 
@@ -120,7 +121,7 @@ export function MeAppHome({
       </section>
 
       <section className="me-app-home__group">
-        <MeRow href="/wallet" icon={<Wallet size={22} strokeWidth={1.5} />} label="收益钱包" />
+        <MeRow href="/wallet" icon={<Wallet size={22} strokeWidth={1.5} />} label={<><EhcUnit /> 钱包</>} />
         <MeRow href="/automations" icon={<Zap size={22} strokeWidth={1.5} />} label={m.social.automation.title} />
       </section>
 
