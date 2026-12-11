@@ -19,10 +19,11 @@ export function NativeBootstrap() {
         const { Capacitor } = await import('@capacitor/core')
         if (!Capacitor.isNativePlatform()) return
 
-        const [{ StatusBar, Style }, { SplashScreen }, { App: CapApp }] = await Promise.all([
+        const [{ StatusBar, Style }, { SplashScreen }, { App: CapApp }, { Keyboard }] = await Promise.all([
           import('@capacitor/status-bar'),
           import('@capacitor/splash-screen'),
           import('@capacitor/app'),
+          import('@capacitor/keyboard'),
         ])
         await StatusBar.setStyle({ style: Style.Dark }).catch(() => {})
         await SplashScreen.hide().catch(() => {})
@@ -37,6 +38,29 @@ export function NativeBootstrap() {
           }
         })
         cleanups.push(() => void urlHandle.remove())
+
+        // iOS 原生键盘不会稳定触发 visualViewport 变化，直接把键盘高度同步给 WebView
+        const applyKeyboard = (height: number) => {
+          const root = document.documentElement
+          const inset = Math.max(0, Math.round(height))
+          const available = Math.max(320, Math.round(window.innerHeight - inset))
+          root.setAttribute('data-native-keyboard', '')
+          root.style.setProperty('--eh-keyboard-inset', `${inset}px`)
+          root.style.setProperty('--eh-vv-height', `${available}px`)
+          root.style.setProperty('--eh-vv-offset-top', '0px')
+          root.toggleAttribute('data-keyboard-open', inset > 48)
+        }
+        const clearKeyboard = () => {
+          const root = document.documentElement
+          root.removeAttribute('data-native-keyboard')
+          root.removeAttribute('data-keyboard-open')
+          root.style.setProperty('--eh-keyboard-inset', '0px')
+          root.style.setProperty('--eh-vv-height', `${Math.round(window.innerHeight)}px`)
+          root.style.setProperty('--eh-vv-offset-top', '0px')
+        }
+        const show = await Keyboard.addListener('keyboardWillShow', (info) => applyKeyboard(info.keyboardHeight))
+        const hide = await Keyboard.addListener('keyboardWillHide', clearKeyboard)
+        cleanups.push(() => void show.remove(), () => void hide.remove(), clearKeyboard)
 
         if (!user) return
         const { PushNotifications } = await import('@capacitor/push-notifications')

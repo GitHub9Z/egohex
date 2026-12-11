@@ -10,6 +10,7 @@ import { fetchFriendRequests, respondFriendRequest, type FriendRequestItem } fro
 import { consumeDmDraft } from '@/lib/dmDeepLink'
 import { H5StackBack } from '@/components/H5StackBack'
 import { AvatarImage } from '@/components/AvatarImage'
+import { AppBrand } from '@/components/AppBrand'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { useH5Stack } from '@/hooks/useH5Stack'
@@ -441,10 +442,16 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
           </div>
         ) : (
           <>
-            <header className={`dm-chat__head${h5Stack ? ' dm-chat__head--h5' : ''}`}>
-              {h5Stack ? (
-                <H5StackBack onClick={() => onActivePeerChange(null)} label={m.nav.back} />
-              ) : (
+            {h5Stack ? (
+              <header className="page-shell__bar page-shell__bar--h5 dm-chat__app-nav">
+                <span className="page-shell__h5-edge">
+                  <H5StackBack onClick={() => onActivePeerChange(null)} label={m.nav.back} />
+                </span>
+                <AppBrand />
+                <span className="page-shell__h5-edge" />
+              </header>
+            ) : (
+              <header className="dm-chat__head">
                 <button
                   type="button"
                   className="dm-chat__back"
@@ -453,23 +460,18 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
                 >
                   <ChevronLeft size={20} strokeWidth={2} aria-hidden />
                 </button>
-              )}
-              {loadingThread && messages.length === 0 ? (
-                <DmChatHeadSkeleton compact={h5Stack} />
-              ) : h5Stack ? (
-                <>
-                  <h2 className="h5-stack-nav-title dm-chat__head-title">{peerName}</h2>
-                  <span className="dm-chat__head-spacer" aria-hidden />
-                </>
-              ) : (
-                <>
-                  <AvatarImage src={peerImage} alt="" className="dm-chat__head-avatar" />
-                  <span className="dm-chat__head-text">
-                    <span className="dm-chat__head-name">{peerName}</span>
-                  </span>
-                </>
-              )}
-            </header>
+                {loadingThread && messages.length === 0 ? (
+                  <DmChatHeadSkeleton compact={false} />
+                ) : (
+                  <>
+                    <AvatarImage src={peerImage} alt="" className="dm-chat__head-avatar" />
+                    <span className="dm-chat__head-text">
+                      <span className="dm-chat__head-name">{peerName}</span>
+                    </span>
+                  </>
+                )}
+              </header>
+            )}
 
             <div className="dm-chat__feed" ref={feedRef} aria-live="polite">
               {loadingThread && messages.length === 0 ? <DmThreadSkeleton /> : null}

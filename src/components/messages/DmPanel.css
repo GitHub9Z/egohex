@@ -714,3 +714,9 @@
   min-height: 0;
   border-radius: 0;
 }
+
+/* 会话详情使用与独立页面一致的 H5 导航栏 */
+.dm-chat__app-nav {
+  flex-shrink: 0;
+  align-self: stretch;
+}

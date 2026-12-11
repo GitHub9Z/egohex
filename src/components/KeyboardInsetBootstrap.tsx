@@ -14,6 +14,7 @@ export function KeyboardInsetBootstrap() {
     let raf = 0
 
     const apply = () => {
+      if (document.documentElement.hasAttribute('data-native-keyboard')) return
       cancelAnimationFrame(raf)
       raf = requestAnimationFrame(() => {
         if (!mq.matches) {
