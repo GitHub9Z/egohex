@@ -11,6 +11,7 @@ const config: CapacitorConfig = {
   appId: 'com.egohex.app',
   appName: 'EgoHex',
   webDir: 'capacitor-shell',
+  appendUserAgent: 'EgoHexNative/1.0',
   server: {
     url: serverUrl,
     cleartext: isCleartext,
