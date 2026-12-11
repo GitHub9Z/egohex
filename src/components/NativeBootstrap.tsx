@@ -59,8 +59,16 @@ export function NativeBootstrap() {
           root.style.setProperty('--eh-vv-offset-top', '0px')
         }
         const show = await Keyboard.addListener('keyboardWillShow', (info) => applyKeyboard(info.keyboardHeight))
+        const showDid = await Keyboard.addListener('keyboardDidShow', (info) => applyKeyboard(info.keyboardHeight))
         const hide = await Keyboard.addListener('keyboardWillHide', clearKeyboard)
-        cleanups.push(() => void show.remove(), () => void hide.remove(), clearKeyboard)
+        const hideDid = await Keyboard.addListener('keyboardDidHide', clearKeyboard)
+        cleanups.push(
+          () => void show.remove(),
+          () => void showDid.remove(),
+          () => void hide.remove(),
+          () => void hideDid.remove(),
+          clearKeyboard,
+        )
 
         if (!user) return
         const { PushNotifications } = await import('@capacitor/push-notifications')

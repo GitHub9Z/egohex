@@ -10,7 +10,6 @@ import { fetchFriendRequests, respondFriendRequest, type FriendRequestItem } fro
 import { consumeDmDraft } from '@/lib/dmDeepLink'
 import { H5StackBack } from '@/components/H5StackBack'
 import { AvatarImage } from '@/components/AvatarImage'
-import { AppBrand } from '@/components/AppBrand'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { useH5Stack } from '@/hooks/useH5Stack'
@@ -447,7 +446,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
                 <span className="page-shell__h5-edge">
                   <H5StackBack onClick={() => onActivePeerChange(null)} label={m.nav.back} />
                 </span>
-                <AppBrand />
+                <h2 className="page-shell__h5-title">{peerName}</h2>
                 <span className="page-shell__h5-edge" />
               </header>
             ) : (
