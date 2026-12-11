@@ -17,7 +17,7 @@ services:
     image: egohex:web
     container_name: egohex-web
     labels:
-      egohex.build: "2026-12-12-minimal-game"
+      egohex.build: "2026-12-12-prompt-copy"
     restart: unless-stopped
     expose:
       - "3000"
