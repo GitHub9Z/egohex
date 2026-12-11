@@ -1,0 +1,30 @@
+/* 小游戏统一视觉：卡通涂鸦 + 莫兰迪纸面，全程无阴影 */
+.game-teaser,
+.game-player {
+  --g-paper: #f4f1e8;
+  --g-ink: #34372f;
+  --g-accent: #8c9c84;
+  --g-line: #43483d;
+  --g-soft: #e3e7dc;
+}
+
+.game-teaser--turtle_soup,
+.game-player--turtle_soup {
+  --g-paper: #f1f3ea;
+  --g-accent: #899b80;
+  --g-soft: #dde5d6;
+}
+
+.game-teaser--semantic_word,
+.game-player--semantic_word {
+  --g-paper: #f7efe7;
+  --g-accent: #b28f79;
+  --g-soft: #ecdccf;
+}
+
+.game-teaser--twenty_questions,
+.game-player--twenty_questions {
+  --g-paper: #eef2f4;
+  --g-accent: #8b9ba7;
+  --g-soft: #dce5ea;
+}
