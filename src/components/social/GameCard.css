@@ -1,75 +1,37 @@
-@import '../../styles/game-doodle.css';
-
 .game-teaser {
-  position: relative;
-  margin-top: 0.8rem;
-  padding: 1rem 1.05rem 0.95rem;
-  border: 2px solid var(--g-line);
-  border-radius: 18px 26px 16px 24px / 24px 16px 26px 18px;
-  background: var(--g-paper);
+  margin-top: 0.85rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--eh-radius-lg);
+  background: var(--surface);
+  color: var(--text-primary);
   box-shadow: none;
-  color: var(--g-ink);
-}
-
-.game-teaser::before,
-.game-teaser::after {
-  position: absolute;
-  width: 2.4rem;
-  height: 0.6rem;
-  border-top: 2px solid var(--g-accent);
-  border-radius: 50%;
-  content: '';
-  pointer-events: none;
-  opacity: 0.8;
-}
-
-.game-teaser::before {
-  top: 2.2rem;
-  right: 1rem;
-  transform: rotate(-9deg);
-}
-
-.game-teaser::after {
-  right: 1.4rem;
-  bottom: 3.2rem;
-  width: 1.7rem;
-  transform: rotate(7deg);
-  opacity: 0.45;
 }
 
 .game-teaser__eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.2rem 0.55rem;
-  border: 1.5px dashed var(--g-accent);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--g-accent);
-  font-family: 'Chalkboard SE', 'Comic Sans MS', var(--eh-brand-font), sans-serif;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  gap: 0.3rem;
+  color: #f64e54;
+  font-size: var(--eh-text-xs);
+  font-weight: 600;
 }
 
 .game-teaser h3 {
-  margin: 0.5rem 0 0;
-  font-family: 'Chalkboard SE', 'Comic Sans MS', 'PingFang SC', var(--eh-brand-font), sans-serif;
-  font-size: 1.12rem;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  line-height: 1.3;
-  color: var(--g-ink);
+  margin: 0.45rem 0 0;
+  font-size: var(--eh-text-md);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-primary);
 }
 
 .game-teaser p {
   display: -webkit-box;
-  margin: 0.4rem 0 0;
+  margin: 0.3rem 0 0;
   overflow: hidden;
-  color: color-mix(in srgb, var(--g-ink) 70%, transparent);
-  font-size: 0.84rem;
-  font-weight: 400;
-  line-height: 1.6;
+  color: var(--text-secondary);
+  font-size: var(--eh-text-sm);
+  line-height: 1.55;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -79,37 +41,24 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
-  margin-top: 0.75rem;
+  margin-top: 0.65rem;
 }
 
 .game-teaser__meta {
-  color: color-mix(in srgb, var(--g-ink) 58%, transparent);
-  font-size: 0.7rem;
-  font-weight: 500;
+  color: var(--text-muted);
+  font-size: var(--eh-text-xs);
 }
 
 .game-teaser__play {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.38rem 0.8rem;
-  border: 1.5px solid var(--g-line);
-  border-radius: 12px 16px 10px 14px / 14px 10px 16px 12px;
-  background: var(--g-soft);
-  color: var(--g-ink);
-  font-size: 0.74rem;
-  font-weight: 700;
+  gap: 0.2rem;
+  color: var(--text-primary);
+  font-size: var(--eh-text-xs);
+  font-weight: 600;
   text-decoration: none;
-  box-shadow: none;
 }
 
 .game-teaser__play:hover {
-  background: var(--g-accent);
-  color: #fff;
-}
-
-@media (max-width: 640px) {
-  .game-teaser {
-    border-radius: 16px 22px 14px 20px / 20px 14px 22px 16px;
-  }
+  color: var(--eh-brand);
 }

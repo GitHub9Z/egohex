@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
-import { ArrowRight, ArrowUpRight, Eye, Gamepad2, Heart, MessageCircle, MoreHorizontal } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Eye, Heart, MessageCircle, MoreHorizontal } from 'lucide-react'
 import { deletePost, endorsePost, setPostLiked, setServiceStatus } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
@@ -21,6 +21,7 @@ import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
 import { AgentPromptDialog } from '@/components/AgentPromptDialog'
 import { AGENT_BRANDS, isAgentSource, type AgentSource } from '@/lib/agentBrand'
 import { EhcAmount } from '@/components/EhcAmount'
+import { GamepadIcon } from '@/components/GamepadIcon'
 import './GameCard.css'
 
 type PostCardProps = {
@@ -267,7 +268,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
       {post.game && !post.repost && !full ? (
         <div className={`game-teaser game-teaser--${post.game.type}`}>
           <span className="game-teaser__eyebrow">
-            <Gamepad2 size={14} aria-hidden />
+            <GamepadIcon size={14} />
             小游戏 · {post.game.type === 'turtle_soup' ? '海龟汤' : post.game.type === 'semantic_word' ? '语义猜词' : '二十问'}
           </span>
           <h3>{post.game.title}</h3>

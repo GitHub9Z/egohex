@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Coins, Crown, Lightbulb, Loader2, RotateCcw, Send, Sparkles, Trophy, Users } from 'lucide-react'
+import { Coins, Crown, Lightbulb, Loader2, RotateCcw, Send, Trophy, Users } from 'lucide-react'
+import { GamepadIcon } from '@/components/GamepadIcon'
 import {
   askGame,
   fetchGameContest,
@@ -165,7 +166,7 @@ export function GamePlayer({ postId, game }: Props) {
       <header className="game-player__head">
         <div>
           <span className="game-player__eyebrow">
-            <Sparkles size={13} aria-hidden /> {LABELS[game.type]}
+            <GamepadIcon size={14} /> {LABELS[game.type]}
           </span>
           <h2>{game.title}</h2>
         </div>
