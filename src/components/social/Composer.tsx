@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { Gamepad2, ImagePlus, Sparkles, X } from 'lucide-react'
+import { Gamepad2, ImagePlus, Search, Sparkles, X } from 'lucide-react'
 import { createPost, uploadImage } from '@/api/social'
 import { useLocale } from '@/context/LocaleContext'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
@@ -23,7 +23,7 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
   const s = m.social
   const c = s.composer
   const fileRef = useRef<HTMLInputElement>(null)
-  const [kind, setKind] = useState<'blog' | 'game'>('blog')
+  const [kind, setKind] = useState<'blog' | 'game' | 'find_people'>('blog')
   const [body, setBody] = useState('')
   const [gameType, setGameType] = useState<GameType>('turtle_soup')
   const [gameTopic, setGameTopic] = useState('')
@@ -67,6 +67,8 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
       const post = await createPost(
         kind === 'game'
           ? { type: 'note', kind: 'game', visibility, game: { type: gameType, topic: gameTopic, entryFee: Number(entryFee) || 0 } }
+          : kind === 'find_people'
+            ? { type: 'note', kind: 'find_people', visibility, body, format: 'text' as const }
           : {
               type: 'note',
               kind: 'blog',
@@ -127,10 +129,37 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
               >
                 <Gamepad2 size={14} aria-hidden /> {c.kindGame}
               </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={kind === 'find_people'}
+                className={`s-chip${kind === 'find_people' ? ' is-active' : ''}`}
+                onClick={() => setKind('find_people')}
+              >
+                <Search size={14} aria-hidden /> {c.kindFind}
+              </button>
             </div>
           </div>
 
-          {kind === 'game' ? (
+          {kind === 'find_people' ? (
+            <>
+              <label className="s-field">
+                {c.findBody}
+                <textarea
+                  className="s-input"
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  maxLength={2000}
+                  rows={6}
+                  placeholder={c.findPlaceholder}
+                  autoFocus
+                />
+              </label>
+              <p className="composer__game-hint">
+                <Search size={14} aria-hidden /> {c.findHint}
+              </p>
+            </>
+          ) : kind === 'game' ? (
             <>
               <div className="s-field">
                 {c.gameType}
@@ -279,7 +308,7 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
           <button
             type="button"
             className="s-btn s-btn--primary"
-            disabled={submitting || (kind === 'blog' && (anyUploading || !body.trim()))}
+            disabled={submitting || (kind !== 'game' && (anyUploading || !body.trim()))}
             onClick={() => void submit()}
           >
             {submitting ? (kind === 'game' ? c.gameGenerating : c.submitting) : kind === 'game' ? c.gameSubmit : c.submit}

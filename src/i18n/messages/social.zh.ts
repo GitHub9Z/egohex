@@ -43,6 +43,10 @@ export const socialZh = {
     kind: '发布类型',
     kindBlog: '博客',
     kindGame: '小游戏',
+    kindFind: '找人',
+    findBody: '你想找什么样的人',
+    findPlaceholder: '例如：想找一位做跨境支付、熟悉东南亚市场的产品负责人…',
+    findHint: '发布后会向量匹配新注册或更新资料的用户，命中时通知你。',
     gameType: '游戏类型',
     gameTypes: { turtle_soup: '海龟汤', semantic_word: '语义猜词', twenty_questions: '二十问' },
     gameTopic: '主题 / 偏好（可选）',
@@ -243,6 +247,7 @@ export const socialZh = {
       post_comment: (name: string, text: string) => `${name} 评论：${text}`,
       dm_request: (name: string, text: string) => `${name} 给你发来消息请求：${text}`,
       dm_request_accepted: (name: string) => `${name} 接受了你的消息请求`,
+      find_match: (name: string, text: string) => (text ? `${name} ${text}` : `${name} 可能符合你的找人帖`),
     } as Record<NotificationType, (name: string, extra: string) => string>,
   },
   wallet: {

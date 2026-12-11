@@ -1,6 +1,7 @@
 import { parseFindIntentLocal, type FindIntent } from '@/lib/findIntent'
 import { chatJsonCompletion } from '@server/llm/chatJson'
 import { mergeFindIntent, type LlmFindIntentPayload } from './mergeIntent'
+import type { SearchTurn } from '@/types/person'
 
 const SYSTEM_ZH = `你是 EgoHex 人脉检索助手。用户用自然语言描述想找什么样的人。
 只输出一个 JSON 对象，键必须是：
@@ -16,6 +17,7 @@ const SYSTEM_ZH = `你是 EgoHex 人脉检索助手。用户用自然语言描�
 export async function resolveFindIntent(
   query: string,
   attachmentNames: string[] = [],
+  history: SearchTurn[] = [],
 ): Promise<{ intent: FindIntent; llmUsed: boolean }> {
   const local = parseFindIntentLocal(query)
   const attach =
@@ -25,7 +27,11 @@ export async function resolveFindIntent(
 
   const parsed = await chatJsonCompletion<LlmFindIntentPayload>(
     SYSTEM_ZH,
-    JSON.stringify({ query: query.trim(), localSummary: local.summary }) + attach,
+    JSON.stringify({
+      query: query.trim(),
+      localSummary: local.summary,
+      conversation: history.slice(-8).map((t) => ({ role: t.role, text: t.text.slice(0, 300) })),
+    }) + attach,
     { temperature: 0.3, maxTokens: 600 },
   )
 

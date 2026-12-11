@@ -1,9 +1,10 @@
 import { loadStoredToken } from '@/lib/authStorage'
-import type { FindPeopleResponse, SearchContext } from '../types/person'
+import type { FindPeopleResponse, SearchContext, SearchTurn } from '../types/person'
 
 export async function findPeopleClient(
   query: string,
   context: SearchContext = {},
+  history: SearchTurn[] = [],
 ): Promise<FindPeopleResponse> {
   const token = loadStoredToken()
   const headers: HeadersInit = { 'Content-Type': 'application/json' }
@@ -15,6 +16,7 @@ export async function findPeopleClient(
     body: JSON.stringify({
       query,
       attachmentNames: context.attachmentNames ?? [],
+      history,
     }),
   })
   if (!res.ok) {

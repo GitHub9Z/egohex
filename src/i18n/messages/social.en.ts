@@ -40,6 +40,10 @@ export const socialEn: SocialMessages = {
     kind: 'Publish as',
     kindBlog: 'Blog',
     kindGame: 'Mini game',
+    kindFind: 'Find people',
+    findBody: 'Who are you looking for?',
+    findPlaceholder: 'e.g. a product lead with cross-border payments and Southeast Asia experience…',
+    findHint: 'New or updated profiles are matched by vector similarity and you will be notified.',
     gameType: 'Game type',
     gameTypes: { turtle_soup: 'Turtle soup', semantic_word: 'Semantic word', twenty_questions: '20 questions' },
     gameTopic: 'Theme / preference (optional)',
@@ -240,6 +244,7 @@ export const socialEn: SocialMessages = {
       post_comment: (name: string, text: string) => `${name} commented: ${text}`,
       dm_request: (name: string, text: string) => `${name} sent you a message request: ${text}`,
       dm_request_accepted: (name: string) => `${name} accepted your message request`,
+      find_match: (name: string, text: string) => (text ? `${name} ${text}` : `${name} may match your people-search post`),
     },
   },
   wallet: {

@@ -7,7 +7,7 @@ import { hiddenUserIds } from '@server/social/blocks'
 import { searchOpenServicePosts } from '@server/social/posts'
 import type { FindIntent } from '@/lib/findIntent'
 import { rankPeopleInPool } from '@/lib/rankPeople'
-import type { FindPeopleResponse, Person } from '@/types/person'
+import type { FindPeopleResponse, Person, SearchTurn } from '@/types/person'
 import { resolveFindIntent } from './findPeople/llmIntent'
 import { rerankFindCandidates } from './findPeople/llmRerank'
 import { semanticMatches } from './search/personEmbeddings'
@@ -130,6 +130,7 @@ export async function findPeople(
   query: string,
   attachmentNames: string[] = [],
   userId: string | null = null,
+  history: SearchTurn[] = [],
 ): Promise<FindPeopleResponse> {
   const trimmed = query.trim()
   const network = userId ? await listNetworkPeople(userId) : []
@@ -162,7 +163,7 @@ export async function findPeople(
     }
   }
 
-  const { intent, llmUsed } = await resolveFindIntent(trimmed, attachmentNames)
+  const { intent, llmUsed } = await resolveFindIntent(trimmed, attachmentNames, history)
   const ranked = rankPeopleInPool(pool, trimmed, attachmentNames, intent)
   let result: FindPeopleResponse = {
     ...ranked,

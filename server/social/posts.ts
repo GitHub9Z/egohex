@@ -36,6 +36,7 @@ import { creditSponsorRevenue, sponsorMapForUsers } from '@server/sponsors/store
 import { assertCanPublish, assertNotDuplicate } from '@server/moderation/store'
 import { generateGame } from '@server/games/generate'
 import { createGameContest } from '@server/games/contest'
+import { schedulePostEmbedding, searchPostVectors } from '@server/search/postEmbeddings'
 
 type LikeDoc = { postId: string; userId: string; createdAt: string }
 type EndorseDoc = { postId: string; userId: string; createdAt: string }
@@ -147,8 +148,8 @@ export async function createPost(
 ): Promise<ClientPost> {
   if (!(await rateLimit(`post:${authorId}`, 30, DAY))) fail(429, '今天发得太多了，明天再来')
   await assertCanPublish(authorId).catch((e) => fail(429, e instanceof Error ? e.message : '发布太快了'))
-  const kind = input.kind === 'game' ? 'game' : 'blog'
-  const type = kind === 'game' ? 'note' : POST_TYPES.includes(input.type as PostType) ? (input.type as PostType) : null
+  const kind = input.kind === 'game' ? 'game' : input.kind === 'find_people' ? 'find_people' : 'blog'
+  const type = kind === 'game' || kind === 'find_people' ? 'note' : POST_TYPES.includes(input.type as PostType) ? (input.type as PostType) : null
   if (!type) fail(400, '未知的博客类型')
 
   const card = await getUserCard(authorId)
@@ -193,7 +194,8 @@ export async function createPost(
     id: randomUUID(),
     authorId,
     type,
-    ...(game ? { kind: 'game' as const, game } : {}),
+    ...(kind !== 'blog' ? { kind } : {}),
+    ...(game ? { game } : {}),
     visibility,
     ...(title ? { title } : {}),
     body,
@@ -212,6 +214,7 @@ export async function createPost(
   if (type === 'note') {
     if (!body && !images.length) fail(400, '写点内容或加张图片')
   }
+  if (kind === 'find_people' && body.length < 8) fail(400, '请描述你想找的人，至少 8 个字')
 
   if (type === 'tag_verify') {
     const claim = input.claim
@@ -249,6 +252,7 @@ export async function createPost(
   }
 
   await posts.insertOne(doc)
+  schedulePostEmbedding(doc)
   if (game) {
     await createGameContest(doc.id, authorId, game.type, game.entryFee, now).catch((e) =>
       console.error('[game] create contest failed', e),
@@ -577,6 +581,7 @@ export async function createRepost(postId: string, userId: string, comment = '')
     updatedAt: now,
   }
   await posts.insertOne(doc)
+  schedulePostEmbedding(doc)
   const [hydrated] = await hydratePosts([doc], userId)
   if (!hydrated) fail(500, '转发失败')
   return hydrated
@@ -636,10 +641,12 @@ export async function updatePost(
     ? doc.images
     : await filterOwnedUploadUrls(userId, [...new Set(input.images.map(String))].slice(0, 9), ['post'])
   const visibility = input.visibility === 'friends' ? 'friends' : 'public'
+  const updatedAt = new Date().toISOString()
   await posts.updateOne(
     { id: postId },
-    { $set: { body, format, images, visibility, updatedAt: new Date().toISOString() } },
+    { $set: { body, format, images, visibility, updatedAt } },
   )
+  schedulePostEmbedding({ ...doc, body, format, images, visibility, updatedAt })
   return getPost(postId, userId)
 }
 
@@ -904,4 +911,33 @@ export async function searchOpenServicePosts(
     if (!prev || prev.score < score) best.set(d.authorId, { authorId: d.authorId, post: d, score })
   }
   return [...best.values()].sort((a, b) => b.score - a.score)
+}
+
+
+/** 搜索页的帖子语义召回；没有向量配置时退化为关键词 */
+export async function searchPostsForSearch(query: string, viewerId: string | null): Promise<ClientPost[]> {
+  const q = query.trim().slice(0, 200)
+  if (!q) return []
+  const { posts } = await collections()
+  const hits = await searchPostVectors(q)
+  let docs: PostDoc[] = []
+  if (hits.length) {
+    const rows = (await posts.find({ id: { $in: hits.map((h) => h.postId) }, deletedAt: { $exists: false } }).toArray()) as PostDoc[]
+    const byId = new Map(rows.map((r) => [r.id, r]))
+    docs = hits.map((h) => byId.get(h.postId)).filter((x): x is PostDoc => Boolean(x))
+  } else {
+    const safe = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    docs = await posts
+      .find({
+        deletedAt: { $exists: false },
+        visibility: 'public',
+        $or: [{ title: { $regex: safe, $options: 'i' } }, { body: { $regex: safe, $options: 'i' } }],
+      })
+      .sort({ createdAt: -1 })
+      .limit(12)
+      .toArray()
+  }
+  const hydrated = await hydratePosts(docs, viewerId)
+  const order = new Map(docs.map((d, i) => [d.id, i]))
+  return hydrated.sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99))
 }

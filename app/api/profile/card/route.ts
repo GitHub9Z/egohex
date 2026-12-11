@@ -11,6 +11,7 @@ import type { ProfileExtras } from '@/types/profileExtras'
 import { resolveValuePanelStyle } from '@/types/valuePanelStyle'
 import { normalizeRegion } from '@/lib/userRegion'
 import { toClientUserCard } from '@server/sanitize/clientFacing'
+import { matchProfileToFindPosts } from '@server/search/postEmbeddings'
 
 export const runtime = 'nodejs'
 
@@ -105,6 +106,7 @@ export async function PUT(req: Request) {
   if (card.displayName && card.displayName !== user.displayName) {
     await syncUserDisplayName(user.id, card.displayName)
   }
+  void matchProfileToFindPosts(user.id).catch(() => {})
 
   return NextResponse.json({ card: toClientUserCard(card) })
 }

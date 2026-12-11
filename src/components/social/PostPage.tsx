@@ -168,7 +168,7 @@ export function PostPage({ postId }: { postId: string }) {
   return (
     <PageShell
       paper
-      title={post ? (post.kind === 'game' ? '小游戏' : s.postTypes[post.type]) : undefined}
+      title={post ? (post.kind === 'game' ? '小游戏' : post.kind === 'find_people' ? '找人' : s.postTypes[post.type]) : undefined}
       actions={post && !post.viewer.isAuthor ? (
         <button type="button" className="page-shell__icon-btn" aria-label="转发" onClick={() => setRepostOpen(true)}>
           <Forward size={19} strokeWidth={1.8} aria-hidden />

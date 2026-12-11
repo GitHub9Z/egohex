@@ -192,6 +192,8 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         </Link>
         {post.kind === 'game' ? (
           <span className="post-card__type post-card__type--game">小游戏</span>
+        ) : post.kind === 'find_people' ? (
+          <span className="post-card__type post-card__type--find">找人</span>
         ) : post.type !== 'note' ? (
           <span className={`post-card__type post-card__type--${post.type}`}>{s.postTypes[post.type]}</span>
         ) : null}

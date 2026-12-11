@@ -41,6 +41,8 @@ export type SearchContext = {
   attachmentNames?: string[]
 }
 
+export type SearchTurn = { role: 'user' | 'assistant'; text: string }
+
 export type FindPeopleResponse = {
   people: Person[]
   matchedIds: string[]

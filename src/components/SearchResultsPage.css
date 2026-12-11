@@ -183,3 +183,110 @@
   padding-left: 0.9rem;
   padding-right: 0.9rem;
 }
+
+.search-results__chat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0.4rem 0 0.8rem;
+}
+
+.search-results__bubble {
+  max-width: 88%;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.9rem;
+  font-size: var(--eh-text-sm);
+  line-height: 1.5;
+}
+
+.search-results__bubble--user {
+  align-self: flex-end;
+  border-bottom-right-radius: 0.25rem;
+  background: var(--text-primary);
+  color: #fff;
+}
+
+.search-results__bubble--assistant {
+  align-self: flex-start;
+  border-bottom-left-radius: 0.25rem;
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+}
+
+.search-results__posts {
+  padding: 0.2rem 0 1.4rem;
+}
+.search-results__posts h2 {
+  margin: 0 0 0.55rem;
+  font-size: var(--eh-text-sm);
+  font-weight: 600;
+}
+.search-results__post-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.search-results__post {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.search-results__post:hover { background: var(--surface-hover); }
+.search-results__post strong { font-size: var(--eh-text-sm); }
+.search-results__post > span:last-child {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--eh-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.search-results__post-type {
+  color: var(--eh-brand);
+  font-size: var(--eh-text-xs);
+  font-weight: 600;
+}
+
+.search-results__composer {
+  flex-shrink: 0;
+  display: flex;
+  gap: 0.45rem;
+  width: 100%;
+  max-width: 42rem;
+  margin: 0.35rem auto 0;
+  padding: 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.search-results__composer input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.45rem 0.6rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  outline: none;
+}
+.search-results__composer button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text-primary);
+  color: #fff;
+  cursor: pointer;
+}
+.search-results__composer button:disabled { opacity: 0.35; cursor: default; }
+.search-results__intent-note {
+  margin: 0 0 1rem;
+  color: var(--text-muted);
+  font-size: var(--eh-text-xs);
+}

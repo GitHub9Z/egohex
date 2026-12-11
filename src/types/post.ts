@@ -4,7 +4,7 @@ import type { TagItemLevel } from '@/types/tagMeta'
 /** 四种博客共用一张 posts 表，只是展示和附加字段不同 */
 export type PostType = 'note' | 'tag_verify' | 'service_offer' | 'service_request'
 /** 博客与小游戏共用 posts 表；小游戏的答案只在服务端保存 */
-export type PostKind = 'blog' | 'game'
+export type PostKind = 'blog' | 'game' | 'find_people'
 export type GameType = 'turtle_soup' | 'semantic_word' | 'twenty_questions'
 
 export const GAME_TYPES: GameType[] = ['turtle_soup', 'semantic_word', 'twenty_questions']

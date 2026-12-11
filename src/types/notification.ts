@@ -11,6 +11,7 @@ export type NotificationType =
   | 'dm_request_accepted'
   | 'friend_request'
   | 'friend_accepted'
+  | 'find_match'
 
 export type ClientNotification = {
   id: string

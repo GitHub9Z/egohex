@@ -2,6 +2,7 @@ import { getUserCard, upsertUserCard, type UserCardDoc } from './cardRepository'
 import type { AccountUser } from '@server/auth/types'
 import { defaultAvatar } from '@server/defaultAvatar'
 import { EMPTY_PROFILE_EXTRAS } from '@/types/profileExtras'
+import { matchProfileToFindPosts } from '@server/search/postEmbeddings'
 
 /** 新账号首次登录/首次访问主页时补一张最小名片，避免主页 404 */
 export async function ensureUserCard(user: Pick<AccountUser, 'id' | 'displayName'>): Promise<UserCardDoc> {
@@ -24,5 +25,7 @@ export async function ensureUserCard(user: Pick<AccountUser, 'id' | 'displayName
     ...EMPTY_PROFILE_EXTRAS,
     updatedAt: now,
   }
-  return upsertUserCard(card)
+  const saved = await upsertUserCard(card)
+  void matchProfileToFindPosts(user.id).catch(() => {})
+  return saved
 }
