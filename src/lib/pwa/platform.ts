@@ -27,3 +27,9 @@ export function isStandaloneDisplay(): boolean {
 export function canShowChromiumInstallPrompt(): boolean {
   return typeof window !== 'undefined' && !isIosDevice()
 }
+/** Capacitor 原生壳内不展示 PWA 安装引导 */
+export function isNativeApp(): boolean {
+  if (typeof window === 'undefined') return false
+  const cap = (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
+  return cap?.isNativePlatform?.() === true
+}

@@ -7,6 +7,7 @@ import {
   isIosDevice,
   isIosInAppBrowser,
   isIosSafari,
+  isNativeApp,
   isStandaloneDisplay,
 } from '@/lib/pwa/platform'
 import './PwaInstallHint.css'
@@ -26,7 +27,7 @@ export function PwaInstallHint() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return
-    if (isStandaloneDisplay()) return
+    if (isStandaloneDisplay() || isNativeApp()) return
     if (localStorage.getItem(DISMISS_KEY) === '1') return
 
     if (isIosDevice()) {
