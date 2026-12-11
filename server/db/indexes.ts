@@ -85,4 +85,5 @@ await db.collection('users').createIndex({ phone: 1 })
   await db.collection('game_contests').createIndex({ status: 1, endsAt: 1 })
   await db.collection('game_entries').createIndex({ contestId: 1, userId: 1 }, { unique: true })
   await db.collection('game_entries').createIndex({ contestId: 1, attempts: 1, solvedAt: 1 })
+  await db.collection('daily_task_claims').createIndex({ userId: 1, dateKey: 1, taskId: 1 }, { unique: true })
 }

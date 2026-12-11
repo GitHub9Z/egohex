@@ -25,3 +25,85 @@
 
 .revenue__head .ehc-unit { font-size: 0.44em; letter-spacing: 0; }
 .revenue__head .ehc-amount { font-size: inherit; }
+
+.revenue__daily {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  background: var(--surface);
+}
+
+.revenue__daily-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.revenue__daily-head h2 { margin: 0; }
+.revenue__daily-head span { color: var(--text-muted); font-size: 0.68rem; }
+
+.revenue__task {
+  display: grid;
+  grid-template-columns: 1.8rem 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.revenue__task-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  background: var(--eh-brand-soft);
+  color: var(--eh-brand);
+}
+
+.revenue__task-main { min-width: 0; }
+.revenue__task-main strong { display: block; font-size: 0.8rem; }
+.revenue__task-main small { display: block; margin-top: 0.1rem; color: var(--text-muted); font-size: 0.68rem; }
+
+.revenue__task-progress {
+  display: block;
+  height: 0.22rem;
+  margin-top: 0.35rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+}
+.revenue__task-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--eh-brand);
+}
+
+.revenue__task-reward {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.revenue__task-reward > span { color: var(--eh-brand); font-size: 0.72rem; font-weight: 600; }
+.revenue__task-reward button {
+  min-width: 3.2rem;
+  padding: 0.32rem 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--text-primary);
+  color: #fff;
+  font-size: 0.68rem;
+  cursor: pointer;
+}
+.revenue__task-reward button:disabled {
+  border-color: var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  cursor: default;
+}
+.revenue__task.is-done .revenue__task-icon { background: var(--surface-subtle); color: var(--text-muted); }
