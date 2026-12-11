@@ -2327,3 +2327,33 @@ a.s-list__item:hover {
     margin-bottom: 1rem;
   }
 }
+
+/* 发布小游戏 */
+.post-card__type--game {
+  color: #1f5c45;
+  background: rgba(31, 92, 69, 0.1);
+}
+
+.composer__game-hint {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.1rem 0 0.35rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--eh-radius-md);
+  background: rgba(31, 92, 69, 0.06);
+  color: var(--text-secondary);
+  font-size: var(--eh-text-sm);
+  line-height: 1.55;
+}
+
+.s-segment .s-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+.composer__game-hint {
+  margin-bottom: 0.5rem;
+}

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
-import { ArrowRight, Eye, Heart, MessageCircle, MoreHorizontal } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Eye, Gamepad2, Heart, MessageCircle, MoreHorizontal } from 'lucide-react'
 import { deletePost, endorsePost, setPostLiked, setServiceStatus } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
@@ -20,6 +20,7 @@ import { bioFirstLine } from '@/lib/bioDisplay'
 import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
 import { AgentPromptDialog } from '@/components/AgentPromptDialog'
 import { AGENT_BRANDS, isAgentSource, type AgentSource } from '@/lib/agentBrand'
+import './GameCard.css'
 
 type PostCardProps = {
   post: ClientPost
@@ -188,7 +189,9 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           </span>
           {post.author.bio ? <span className="post-card__author-bio">{bioFirstLine(post.author.bio)}</span> : null}
         </Link>
-        {post.type !== 'note' ? (
+        {post.kind === 'game' ? (
+          <span className="post-card__type post-card__type--game">小游戏</span>
+        ) : post.type !== 'note' ? (
           <span className={`post-card__type post-card__type--${post.type}`}>{s.postTypes[post.type]}</span>
         ) : null}
       </header>
@@ -258,12 +261,31 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         </div>
       ) : null}
 
-      {post.body && !post.repost ? (
+      {post.game && !post.repost && !full ? (
+        <div className="game-teaser">
+          <span className="game-teaser__eyebrow">
+            <Gamepad2 size={14} aria-hidden />
+            小游戏 · {post.game.type === 'turtle_soup' ? '海龟汤' : post.game.type === 'semantic_word' ? '语义猜词' : '二十问'}
+          </span>
+          <h3>{post.game.title}</h3>
+          <p>{post.game.prompt}</p>
+          <div className="game-teaser__foot">
+            <span className="game-teaser__meta">
+              {post.game.category ? `${post.game.category} · ` : ''}等你来挑战
+            </span>
+            <Link href={href} className="game-teaser__play">
+              开始玩 <ArrowUpRight size={14} aria-hidden />
+            </Link>
+          </div>
+        </div>
+      ) : null}
+
+      {post.body && !post.repost && !post.game ? (
         <div className={`post-card__rich${!full ? ' is-folded is-clickable' : ''}`} onClick={openDetail}>
           <RichText className="post-card__body" format={post.format ?? 'text'} text={stripCardUrls(post.body, cardUrls)} />
         </div>
       ) : null}
-      {!full && post.body.length > 320 ? (
+      {!full && !post.game && post.body.length > 320 ? (
         <Link href={href} className="post-card__more">查看全文</Link>
       ) : null}
       {post.linkCards?.length ? <LinkCardList cards={post.linkCards} /> : null}
@@ -357,9 +379,11 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
             </button>
             {menuOpen ? (
               <div className="menu-pop__list" role="menu">
-                <Link href={`/p/${post.id}/edit`} role="menuitem" className="menu-pop__item">
-                  编辑博客
-                </Link>
+                {post.kind !== 'game' ? (
+                  <Link href={`/p/${post.id}/edit`} role="menuitem" className="menu-pop__item">
+                    编辑博客
+                  </Link>
+                ) : null}
                 {post.service ? (
                   <button type="button" role="menuitem" className="menu-pop__item" disabled={busy} onClick={() => void toggleService()}>
                     {post.service.status === 'open' ? s.post.closeService : s.post.reopenService}

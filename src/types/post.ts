@@ -3,6 +3,11 @@ import type { TagItemLevel } from '@/types/tagMeta'
 
 /** 四种博客共用一张 posts 表，只是展示和附加字段不同 */
 export type PostType = 'note' | 'tag_verify' | 'service_offer' | 'service_request'
+/** 博客与小游戏共用 posts 表；小游戏的答案只在服务端保存 */
+export type PostKind = 'blog' | 'game'
+export type GameType = 'turtle_soup' | 'semantic_word' | 'twenty_questions'
+
+export const GAME_TYPES: GameType[] = ['turtle_soup', 'semantic_word', 'twenty_questions']
 export type PostVisibility = 'public' | 'friends'
 export type PostFormat = 'text' | 'markdown' | 'html'
 export type ClaimStatus = 'pending' | 'approved' | 'expired'
@@ -34,10 +39,23 @@ export type ServiceInfo = {
   status: ServiceStatus
 }
 
+export type GamePublic = {
+  type: GameType
+  title: string
+  prompt: string
+  hint?: string
+  category?: string
+}
+
+/** 服务端字段；hydratePosts 必须剔除 answer */
+export type GameDoc = GamePublic & { answer: string }
+
 export type PostDoc = {
   id: string
   authorId: string
   type: PostType
+  kind?: PostKind
+  game?: GameDoc
   visibility: PostVisibility
   title?: string
   body: string
@@ -76,7 +94,9 @@ export type PostAuthor = {
   sponsor?: { id: string; name: string; logo: string }
 }
 
-export type ClientPost = Omit<PostDoc, 'deletedAt'> & {
+export type ClientPost = Omit<PostDoc, 'deletedAt' | 'game'> & {
+  kind?: PostKind
+  game?: GamePublic
   author: PostAuthor
   /** 转发原帖信息 */
   repost?: { id: string; body: string; format?: PostFormat; author: PostAuthor; relationDegree?: 1 | 2 | 3 }
@@ -106,9 +126,12 @@ export type ClientComment = {
 
 export type CreatePostInput = {
   type: PostType
+  kind?: PostKind
+  /** 小游戏配置：内容由服务端生成，答案不会回传客户端 */
+  game?: { type: GameType; topic?: string }
   visibility?: PostVisibility
   title?: string
-  body: string
+  body?: string
   format?: PostFormat
   images?: string[]
   tags?: PostTagRef[]

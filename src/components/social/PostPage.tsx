@@ -15,6 +15,7 @@ import { PostDetailSkeleton } from '@/components/skeletons/PageSkeletons'
 import { PageShell } from './PageShell'
 import { RepostDialog } from './RepostDialog'
 import { PostCard } from './PostCard'
+import { GamePlayer } from '@/components/games/GamePlayer'
 import { useToast } from '@/components/Toast'
 import { api } from '@/api/http'
 import { startVoiceRecording, type VoiceRecorder } from '@/lib/voiceRecorder'
@@ -167,7 +168,7 @@ export function PostPage({ postId }: { postId: string }) {
   return (
     <PageShell
       paper
-      title={post ? s.postTypes[post.type] : undefined}
+      title={post ? (post.kind === 'game' ? '小游戏' : s.postTypes[post.type]) : undefined}
       actions={post && !post.viewer.isAuthor ? (
         <button type="button" className="page-shell__icon-btn" aria-label="转发" onClick={() => setRepostOpen(true)}>
           <Forward size={19} strokeWidth={1.8} aria-hidden />
@@ -179,6 +180,7 @@ export function PostPage({ postId }: { postId: string }) {
       {post ? (
         <>
           <PostCard post={post} full flat onChange={setPost} onDeleted={() => router.push('/feed')} />
+          {post.game ? <GamePlayer postId={post.id} game={post.game} /> : null}
           {post.viewer.isAuthor ? (
             <section className="comments" aria-label={s.post.readersTitle}>
               <h3>

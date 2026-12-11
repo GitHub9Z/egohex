@@ -12,12 +12,15 @@ import { syncTagMeta, tagValueGain, verifiedTagLevel } from '@/lib/tagMeta'
 import { TAG_LEVEL_MAX, tagMetaKey, type TagItemLevel } from '@/types/tagMeta'
 import {
   CLAIM_TTL_DAYS,
+  GAME_TYPES,
   POST_TYPES,
   requiredEndorsementsFor,
   type ClientComment,
   type ClientPost,
   type CreatePostInput,
   type FeedMode,
+  type GameDoc,
+  type GameType,
   type PostAuthor,
   type PostDoc,
   type PostTagRef,
@@ -31,6 +34,7 @@ import { attachLinkImages } from '@server/news/linkImage'
 import { buildAdjacency, loadAllConnections } from '@server/network/connectionGraph'
 import { creditSponsorRevenue, sponsorMapForUsers } from '@server/sponsors/store'
 import { assertCanPublish, assertNotDuplicate } from '@server/moderation/store'
+import { generateGame } from '@server/games/generate'
 
 type LikeDoc = { postId: string; userId: string; createdAt: string }
 type EndorseDoc = { postId: string; userId: string; createdAt: string }
@@ -142,17 +146,24 @@ export async function createPost(
 ): Promise<ClientPost> {
   if (!(await rateLimit(`post:${authorId}`, 30, DAY))) fail(429, '今天发得太多了，明天再来')
   await assertCanPublish(authorId).catch((e) => fail(429, e instanceof Error ? e.message : '发布太快了'))
-  const type = POST_TYPES.includes(input.type as PostType) ? (input.type as PostType) : null
+  const kind = input.kind === 'game' ? 'game' : 'blog'
+  const type = kind === 'game' ? 'note' : POST_TYPES.includes(input.type as PostType) ? (input.type as PostType) : null
   if (!type) fail(400, '未知的博客类型')
 
   const card = await getUserCard(authorId)
   if (!card) fail(400, '请先完善名片再发布')
 
   const { posts, cards } = await collections()
-  const body = String(input.body ?? '').trim().slice(0, 5000)
-  const format = input.format === 'markdown' || input.format === 'html' ? input.format : 'text'
-  const title = String(input.title ?? '').trim().slice(0, 80)
-  const rawImages = [...new Set((input.images ?? []).map(String))].slice(0, 9)
+  let game = null
+  if (kind === 'game') {
+    const gameType = input.game?.type
+    if (!GAME_TYPES.includes(gameType as GameType)) fail(400, '请选择小游戏类型')
+    game = await generateGame(gameType as GameType, input.game?.topic)
+  }
+  const body = game ? game.prompt : String(input.body ?? '').trim().slice(0, 5000)
+  const format = game ? 'text' : input.format === 'markdown' || input.format === 'html' ? input.format : 'text'
+  const title = game ? game.title : String(input.title ?? '').trim().slice(0, 80)
+  const rawImages = game ? [] : [...new Set((input.images ?? []).map(String))].slice(0, 9)
   let images: string[]
   if (opts.allowExternalImages) {
     const localUrls = rawImages.filter((u) => u.startsWith('/api/uploads/'))
@@ -164,13 +175,16 @@ export async function createPost(
   }
   const visibility = input.visibility === 'friends' ? 'friends' : 'public'
   const contentHash = createHash('sha256').update(`${body}|${[...images].sort().join(',')}`).digest('hex')
-  await assertNotDuplicate(authorId, contentHash).catch((e) => fail(409, e instanceof Error ? e.message : '相似内容已发过'))
+  if (kind === 'blog') {
+    await assertNotDuplicate(authorId, contentHash).catch((e) => fail(409, e instanceof Error ? e.message : '相似内容已发过'))
+  }
   const now = new Date().toISOString()
 
   const doc: PostDoc = {
     id: randomUUID(),
     authorId,
     type,
+    ...(game ? { kind: 'game' as const, game } : {}),
     visibility,
     ...(title ? { title } : {}),
     body,
@@ -277,7 +291,12 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
   for (const d of visible) {
     const author = authors.get(d.authorId)
     if (!author) continue
-    const { deletedAt: _omit, ...rest } = d
+    const { deletedAt: _omit, game: gameDoc, ...rest } = d
+    let game: Omit<GameDoc, 'answer'> | undefined
+    if (gameDoc) {
+      const { answer: _secret, ...publicGame } = gameDoc
+      game = publicGame
+    }
     let tagClaim = d.tagClaim
     if (tagClaim && claimExpired(d)) {
       tagClaim = { ...tagClaim, status: 'expired' }
@@ -286,6 +305,7 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
     const isAuthor = viewerId === d.authorId
     out.push({
       ...rest,
+      ...(game ? { game } : {}),
       ...(tagClaim ? { tagClaim } : {}),
       author,
       ...(tagClaim

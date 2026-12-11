@@ -1,12 +1,12 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { ImagePlus, X } from 'lucide-react'
+import { Gamepad2, ImagePlus, Sparkles, X } from 'lucide-react'
 import { createPost, uploadImage } from '@/api/social'
 import { useLocale } from '@/context/LocaleContext'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { track } from '@/lib/analytics'
-import type { ClientPost, PostFormat, PostVisibility } from '@/types/post'
+import { GAME_TYPES, type ClientPost, type GameType, type PostFormat, type PostVisibility } from '@/types/post'
 
 type ComposerProps = {
   open: boolean
@@ -23,7 +23,10 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
   const s = m.social
   const c = s.composer
   const fileRef = useRef<HTMLInputElement>(null)
+  const [kind, setKind] = useState<'blog' | 'game'>('blog')
   const [body, setBody] = useState('')
+  const [gameType, setGameType] = useState<GameType>('turtle_soup')
+  const [gameTopic, setGameTopic] = useState('')
   const [format, setFormat] = useState<PostFormat>('text')
   const [visibility, setVisibility] = useState<PostVisibility>('public')
   const [uploads, setUploads] = useState<Upload[]>([])
@@ -57,18 +60,24 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
 
   const submit = async () => {
     setError(null)
-    if (!body.trim()) return setError(c.bodyEmpty)
+    if (kind === 'blog' && !body.trim()) return setError(c.bodyEmpty)
     setSubmitting(true)
     try {
-      const post = await createPost({
-        type: 'note',
-        visibility,
-        body,
-        format,
-        images: uploads.map((u) => u.url).filter((x): x is string => Boolean(x)),
-      })
-      track('post.create', { postId: post.id })
+      const post = await createPost(
+        kind === 'game'
+          ? { type: 'note', kind: 'game', visibility, game: { type: gameType, topic: gameTopic } }
+          : {
+              type: 'note',
+              kind: 'blog',
+              visibility,
+              body,
+              format,
+              images: uploads.map((u) => u.url).filter((x): x is string => Boolean(x)),
+            },
+      )
+      track('post.create', { postId: post.id, kind })
       setBody('')
+      setGameTopic('')
       setUploads([])
       onCreated(post)
       onClose()
@@ -96,6 +105,65 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
         </header>
 
         <div className="composer__body">
+          <div className="s-field">
+            {c.kind}
+            <div className="s-segment" role="radiogroup">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={kind === 'blog'}
+                className={`s-chip${kind === 'blog' ? ' is-active' : ''}`}
+                onClick={() => setKind('blog')}
+              >
+                {c.kindBlog}
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={kind === 'game'}
+                className={`s-chip${kind === 'game' ? ' is-active' : ''}`}
+                onClick={() => setKind('game')}
+              >
+                <Gamepad2 size={14} aria-hidden /> {c.kindGame}
+              </button>
+            </div>
+          </div>
+
+          {kind === 'game' ? (
+            <>
+              <div className="s-field">
+                {c.gameType}
+                <div className="s-segment" role="radiogroup">
+                  {GAME_TYPES.map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      role="radio"
+                      aria-checked={gameType === g}
+                      className={`s-chip${gameType === g ? ' is-active' : ''}`}
+                      onClick={() => setGameType(g)}
+                    >
+                      {c.gameTypes[g]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="s-field">
+                {c.gameTopic}
+                <input
+                  className="s-input"
+                  value={gameTopic}
+                  onChange={(e) => setGameTopic(e.target.value)}
+                  maxLength={80}
+                  placeholder={c.gameTopicPlaceholder}
+                />
+              </label>
+              <p className="composer__game-hint">
+                <Sparkles size={14} aria-hidden /> {c.gameHint}
+              </p>
+            </>
+          ) : (
+            <>
           <label className="s-field">
             {c.body}
             <textarea
@@ -165,6 +233,9 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
             </div>
           </div>
 
+            </>
+          )}
+
           <div className="s-field">
             {c.visibility}
             <div className="s-segment" role="radiogroup">
@@ -193,10 +264,10 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
           <button
             type="button"
             className="s-btn s-btn--primary"
-            disabled={submitting || anyUploading || !body.trim()}
+            disabled={submitting || (kind === 'blog' && (anyUploading || !body.trim()))}
             onClick={() => void submit()}
           >
-            {submitting ? c.submitting : c.submit}
+            {submitting ? (kind === 'game' ? c.gameGenerating : c.submitting) : kind === 'game' ? c.gameSubmit : c.submit}
           </button>
         </footer>
       </div>

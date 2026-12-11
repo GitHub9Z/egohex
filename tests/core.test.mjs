@@ -33,3 +33,14 @@ test('银行类查询会做同义词扩展', () => {
   assert.match(all, /农行|农业银行|对公|银行/)
   assert.equal(intent.maxDegree, 3)
 })
+
+test('猜词相似度与提示分档', async () => {
+  const { scoreGuess, guessHint, cosine } = await import('../server/games/score.ts')
+  assert.equal(scoreGuess('火锅', '火锅'), 100)
+  assert.equal(scoreGuess('火锅', '火'), 50)
+  assert.equal(scoreGuess('火锅', '火车'), 50)
+  assert.ok(scoreGuess('火锅', '月亮', [[1, 0], [0, 1]]) <= 50)
+  assert.ok(cosine([1, 0], [1, 0]) === 1)
+  assert.equal(guessHint(100), '就是它了')
+  assert.equal(guessHint(10), '差得比较远')
+})

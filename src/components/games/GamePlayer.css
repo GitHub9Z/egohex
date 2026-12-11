@@ -1,0 +1,240 @@
+.game-player {
+  margin: 0.9rem 0 1.2rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--eh-radius-lg);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(31, 92, 69, 0.09), transparent 42%),
+    var(--surface);
+}
+
+.game-player__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.game-player__head h2 {
+  margin: 0.2rem 0 0;
+  font-size: 1.08rem;
+  line-height: 1.35;
+}
+
+.game-player__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #1f5c45;
+  font-size: var(--eh-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.game-player__reset,
+.game-player__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font-size: var(--eh-text-xs);
+  cursor: pointer;
+}
+
+.game-player__reset {
+  flex-shrink: 0;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--eh-radius-pill);
+}
+
+.game-player__reset:hover,
+.game-player__link:hover {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+
+.game-player__prompt {
+  margin: 0.75rem 0 0;
+  color: var(--text-primary);
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.game-player__category {
+  margin: 0.35rem 0 0;
+  color: var(--text-secondary);
+  font-size: var(--eh-text-xs);
+}
+
+.game-player__hint {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.7rem 0 0;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--eh-radius-md);
+  background: rgba(183, 164, 122, 0.14);
+  color: #6b5c36;
+  font-size: var(--eh-text-sm);
+  line-height: 1.5;
+}
+
+.game-player__win {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.8rem 0 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--eh-radius-md);
+  background: rgba(31, 92, 69, 0.08);
+  color: #1f5c45;
+  font-size: var(--eh-text-sm);
+}
+
+.game-player__win span {
+  color: var(--text-secondary);
+}
+
+.game-player__chat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 22rem;
+  margin-top: 0.8rem;
+  overflow-y: auto;
+}
+
+.game-player__empty {
+  margin: 0;
+  padding: 1rem 0.4rem;
+  color: var(--text-secondary);
+  font-size: var(--eh-text-sm);
+  text-align: center;
+}
+
+.game-player__bubble {
+  max-width: 88%;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.9rem;
+  font-size: var(--eh-text-sm);
+  line-height: 1.5;
+}
+
+.game-player__bubble--host {
+  align-self: flex-start;
+  border-bottom-left-radius: 0.25rem;
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+}
+
+.game-player__bubble--user {
+  align-self: flex-end;
+  border-bottom-right-radius: 0.25rem;
+  background: #1f5c45;
+  color: #fff;
+}
+
+.game-player__turns {
+  margin-top: 0.35rem;
+  color: var(--text-secondary);
+  font-size: var(--eh-text-xs);
+  text-align: right;
+}
+
+.game-player__attempts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 0.8rem;
+}
+
+.game-player__attempt {
+  display: grid;
+  grid-template-columns: 4.8rem 1fr 2rem;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.game-player__attempt-word {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-player__attempt small {
+  grid-column: 2 / -1;
+  color: var(--text-secondary);
+  font-size: var(--eh-text-xs);
+}
+
+.game-player__bar {
+  height: 0.38rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+}
+
+.game-player__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #9ab6a7, #1f5c45);
+  transition: width 240ms ease;
+}
+
+.game-player__score {
+  color: #1f5c45;
+  font-size: var(--eh-text-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.game-player__input-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+
+.game-player__input-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--eh-radius-md);
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.game-player__input-row input:focus {
+  outline: none;
+  border-color: #1f5c45;
+}
+
+.game-player__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 0.7rem;
+}
+
+.game-player__answer {
+  margin: 0.85rem 0 0;
+  padding: 0.7rem 0.8rem;
+  border-radius: var(--eh-radius-md);
+  background: var(--surface-subtle);
+  font-size: var(--eh-text-sm);
+  line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+  .game-player {
+    margin: 0.7rem 0 1rem;
+    padding: 0.85rem;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+}
