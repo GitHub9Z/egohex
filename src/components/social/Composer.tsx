@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { Film, Gamepad2, ImagePlus, Search, Sparkles, X } from 'lucide-react'
+import { Gamepad2, ImagePlus, Search, Sparkles, X } from 'lucide-react'
 import { createPost, uploadImage, uploadVideo } from '@/api/social'
 import { useLocale } from '@/context/LocaleContext'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
@@ -14,7 +14,7 @@ type ComposerProps = {
   onCreated: (post: ClientPost) => void
 }
 
-type Upload = { key: string; url?: string; preview: string }
+type Upload = { key: string; url?: string; preview: string; progress: number }
 
 const MAX_IMAGES = 9
 
@@ -23,7 +23,6 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
   const s = m.social
   const c = s.composer
   const fileRef = useRef<HTMLInputElement>(null)
-  const videoRef = useRef<HTMLInputElement>(null)
   const [kind, setKind] = useState<'blog' | 'game' | 'find_people'>('blog')
   const [body, setBody] = useState('')
   const [gameType, setGameType] = useState<GameType>('turtle_soup')
@@ -44,41 +43,51 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
 
   const onFiles = async (files: FileList | null) => {
     if (!files) return
-    const picked = Array.from(files).slice(0, MAX_IMAGES - uploads.length)
     if (fileRef.current) fileRef.current.value = ''
+    const picked = Array.from(files)
     for (const file of picked) {
+      const isVideo = file.type.startsWith('video/') || /\.(mp4|m4v|mov|webm)$/i.test(file.name)
+      if (isVideo) {
+        if (video) {
+          setError('只能上传一个视频')
+          continue
+        }
+        if (file.size > 120 * 1024 * 1024) {
+          setError('视频不能超过 120MB')
+          continue
+        }
+        const key = crypto.randomUUID()
+        const preview = URL.createObjectURL(file)
+        setVideo({ key, preview, progress: 0 })
+        try {
+          const res = await uploadVideo(file, (progress) =>
+            setVideo((cur) => (cur?.key === key ? { ...cur, progress } : cur)),
+          )
+          setVideo((cur) => (cur?.key === key ? { ...cur, url: res.url, progress: 100 } : cur))
+        } catch (e) {
+          URL.revokeObjectURL(preview)
+          setVideo(null)
+          setError(e instanceof Error ? e.message : c.failed)
+        }
+        continue
+      }
+      if (uploads.length >= MAX_IMAGES) {
+        setError('最多上传 9 张图片')
+        break
+      }
       const key = crypto.randomUUID()
       const preview = URL.createObjectURL(file)
-      setUploads((list) => [...list, { key, preview }])
+      setUploads((list) => [...list, { key, preview, progress: 0 }])
       try {
-        const res = await uploadImage(file, 'post')
-        setUploads((list) => list.map((u) => (u.key === key ? { ...u, url: res.url } : u)))
+        const res = await uploadImage(file, 'post', (progress) =>
+          setUploads((list) => list.map((u) => (u.key === key ? { ...u, progress } : u))),
+        )
+        setUploads((list) => list.map((u) => (u.key === key ? { ...u, url: res.url, progress: 100 } : u)))
       } catch (e) {
         setUploads((list) => list.filter((u) => u.key !== key))
         URL.revokeObjectURL(preview)
         setError(e instanceof Error ? e.message : c.failed)
       }
-    }
-  }
-
-  const onVideoFile = async (files: FileList | null) => {
-    const file = files?.[0]
-    if (!file) return
-    if (videoRef.current) videoRef.current.value = ''
-    if (file.size > 120 * 1024 * 1024) {
-      setError('视频不能超过 120MB')
-      return
-    }
-    const preview = URL.createObjectURL(file)
-    const item: Upload = { key: crypto.randomUUID(), preview }
-    setVideo(item)
-    try {
-      const res = await uploadVideo(file)
-      setVideo((cur) => (cur?.key === item.key ? { ...cur, url: res.url } : cur))
-    } catch (e) {
-      URL.revokeObjectURL(preview)
-      setVideo(null)
-      setError(e instanceof Error ? e.message : c.failed)
     }
   }
 
@@ -247,72 +256,56 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
           </label>
 
           <div className="s-field">
-            {c.images}
+            {c.mediaLabel}
             <div className="composer__uploads">
+              {video ? (
+                <div className="composer__thumb composer__thumb--video">
+                  <video src={video.url ?? video.preview} playsInline preload="metadata" />
+                  {!video.url ? <span className="composer__upload-progress">{video.progress}%</span> : null}
+                  <button
+                    type="button"
+                    className="composer__thumb-remove"
+                    aria-label={c.removeMedia}
+                    onClick={() => {
+                      URL.revokeObjectURL(video.preview)
+                      setVideo(null)
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+              ) : null}
               {uploads.map((u) => (
                 <div key={u.key} className="composer__thumb">
-                  <img src={u.preview} alt="" style={{ opacity: u.url ? 1 : 0.45 }} />
-                  {u.url ? (
-                    <button
-                      type="button"
-                      className="composer__thumb-remove"
-                      aria-label={c.removeImage}
-                      onClick={() => {
-                        URL.revokeObjectURL(u.preview)
-                        setUploads((list) => list.filter((x) => x.key !== u.key))
-                      }}
-                    >
-                      ×
-                    </button>
-                  ) : null}
+                  <img src={u.preview} alt="" style={{ opacity: u.url ? 1 : 0.5 }} />
+                  {!u.url ? <span className="composer__upload-progress">{u.progress}%</span> : null}
+                  <button
+                    type="button"
+                    className="composer__thumb-remove"
+                    aria-label={c.removeMedia}
+                    onClick={() => {
+                      URL.revokeObjectURL(u.preview)
+                      setUploads((list) => list.filter((x) => x.key !== u.key))
+                    }}
+                  >
+                    ×
+                  </button>
                 </div>
               ))}
-              {uploads.length < MAX_IMAGES ? (
+              {uploads.length < MAX_IMAGES || !video ? (
                 <button type="button" className="composer__add" onClick={() => fileRef.current?.click()}>
                   <ImagePlus size={18} aria-hidden />
-                  {anyUploading ? c.uploading : c.addImage}
+                  {anyUploading ? c.uploading : c.addMedia}
                 </button>
               ) : null}
             </div>
             <input
               ref={fileRef}
               type="file"
-              accept="image/*"
+              accept="image/*,video/mp4,video/quicktime,video/webm"
               multiple
               className="sr-only"
               onChange={(e) => void onFiles(e.target.files)}
-            />
-          </div>
-
-          <div className="s-field">
-            {c.videoLabel}
-            {video ? (
-              <div className="composer__video">
-                <video src={video.url ?? video.preview} controls playsInline preload="metadata" />
-                <button
-                  type="button"
-                  className="composer__thumb-remove"
-                  aria-label={c.removeVideo}
-                  onClick={() => {
-                    URL.revokeObjectURL(video.preview)
-                    setVideo(null)
-                  }}
-                >
-                  ×
-                </button>
-                {!video.url ? <span>{c.uploading}</span> : null}
-              </div>
-            ) : (
-              <button type="button" className="composer__add" onClick={() => videoRef.current?.click()}>
-                <Film size={18} aria-hidden /> {c.addVideo}
-              </button>
-            )}
-            <input
-              ref={videoRef}
-              type="file"
-              accept="video/mp4,video/webm"
-              className="sr-only"
-              onChange={(e) => void onVideoFile(e.target.files)}
             />
           </div>
 

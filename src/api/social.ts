@@ -4,21 +4,50 @@ import type { Person } from '@/types/person'
 import type { ClientComment, ClientPost, CreatePostInput, FeedMode, PostType } from '@/types/post'
 import type { LedgerItem, ProfileView } from '@/types/profileView'
 import { api } from './http'
+import { loadStoredToken } from '@/lib/authStorage'
 
 export type UploadKind = 'avatar' | 'cover' | 'post' | 'video'
 
-export function uploadImage(file: File, kind: UploadKind) {
-  const form = new FormData()
-  form.append('file', file)
-  form.append('kind', kind)
-  return api<{ id: string; url: string; width: number; height: number }>('/api/uploads', { form })
+export type UploadProgress = (percent: number) => void
+
+function xhrUpload(file: File, kind: UploadKind, onProgress?: UploadProgress) {
+  return new Promise<{ id: string; url: string; width?: number; height?: number }>((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', '/api/uploads')
+    const token = loadStoredToken()
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) onProgress?.(Math.round((event.loaded / event.total) * 100))
+    }
+    xhr.onload = () => {
+      let data: { id?: string; url?: string; width?: number; height?: number; error?: string } = {}
+      try {
+        data = JSON.parse(xhr.responseText) as typeof data
+      } catch {
+        /* ignore */
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && data.url) {
+        onProgress?.(100)
+        resolve({ id: data.id ?? '', url: data.url, width: data.width, height: data.height })
+      } else {
+        reject(new Error(data.error || `上传失败 (${xhr.status})`))
+      }
+    }
+    xhr.onerror = () => reject(new Error('网络中断，上传失败'))
+    xhr.ontimeout = () => reject(new Error('上传超时'))
+    const form = new FormData()
+    form.append('file', file)
+    form.append('kind', kind)
+    xhr.send(form)
+  })
 }
 
-export function uploadVideo(file: File) {
-  const form = new FormData()
-  form.append('file', file)
-  form.append('kind', 'video')
-  return api<{ id: string; url: string }>('/api/uploads', { form })
+export function uploadImage(file: File, kind: UploadKind, onProgress?: UploadProgress) {
+  return xhrUpload(file, kind, onProgress)
+}
+
+export function uploadVideo(file: File, onProgress?: UploadProgress) {
+  return xhrUpload(file, 'video', onProgress)
 }
 
 export const fetchProfile = (id: string) => api<ProfileView>(`/api/users/${encodeURIComponent(id)}`)
