@@ -27,6 +27,7 @@ function isOptimisticId(id: string) {
 }
 
 const DM_TYPING_DELAY_MS = 450
+const DM_POLL_MS = 3_000
 
 function mergeThreadMessages(server: DmMessage[], prev: DmMessage[]) {
   const pending = prev.filter((m) => isOptimisticId(m.id))
@@ -100,6 +101,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
   const [error, setError] = useState<string | null>(null)
   const feedRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const threadPollingRef = useRef(false)
   const aiReplyPendingRef = useRef(0)
   const activePeerRef = useRef<string | null>(activePeerId)
   const [sending, setSending] = useState(false)
@@ -147,6 +149,8 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
 
   const loadThread = useCallback(
     (peerId: string, silent = false) => {
+      if (silent && threadPollingRef.current) return
+      threadPollingRef.current = true
       if (!silent) setLoadingThread(true)
       if (!silent) setError(null)
       void fetchDmThread(peerId)
@@ -175,7 +179,12 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
   useEffect(() => {
     if (!user) return
     loadInbox()
-  }, [user, loadInbox])
+    if (activePeerId) return
+    const poll = window.setInterval(() => {
+      if (document.visibilityState === 'visible') loadInbox(true)
+    }, 4_000)
+    return () => window.clearInterval(poll)
+  }, [user, loadInbox, activePeerId])
 
   useEffect(() => {
     if (!activePeerId) {
@@ -188,8 +197,19 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
     // 从博客「咨询/应征」跳来时带了预填文字
     const draft = consumeDmDraft(activePeerId)
     if (draft) setInput((cur) => cur || draft)
-    const poll = window.setInterval(() => loadThread(activePeerId, true), 12_000)
-    return () => window.clearInterval(poll)
+    const poll = window.setInterval(() => {
+      if (document.visibilityState === 'visible') loadThread(activePeerId, true)
+    }, DM_POLL_MS)
+    const refresh = () => {
+      if (document.visibilityState === 'visible') loadThread(activePeerId, true)
+    }
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.clearInterval(poll)
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
   }, [activePeerId, loadThread])
 
   useEffect(() => {
