@@ -293,6 +293,11 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
       {folded && !post.game ? (
         <Link href={href} className="post-card__more">查看全文</Link>
       ) : null}
+      {post.video?.url ? (
+        <div className="post-video">
+          <video src={post.video.url} controls playsInline preload="metadata" />
+        </div>
+      ) : null}
       {post.linkCards?.length ? <LinkCardList cards={post.linkCards} /> : null}
 
       {post.service ? (

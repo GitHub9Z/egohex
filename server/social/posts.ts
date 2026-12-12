@@ -26,6 +26,7 @@ import {
   type PostTagRef,
   type PostType,
   type ServiceInfo,
+  type VideoInfo,
 } from '@/types/post'
 import { hiddenUserIds, isBlockedEitherWay } from './blocks'
 import { listFolloweeIds } from './follows'
@@ -174,6 +175,11 @@ export async function createPost(
   const format = game ? 'text' : input.format === 'markdown' || input.format === 'html' ? input.format : 'text'
   const title = game ? game.title : String(input.title ?? '').trim().slice(0, 80)
   const rawImages = game ? [] : [...new Set((input.images ?? []).map(String))].slice(0, 9)
+  let video: VideoInfo | undefined
+  if (!game && input.video?.url) {
+    const [owned] = await filterOwnedUploadUrls(authorId, [String(input.video.url)], ['video'])
+    if (owned) video = { ...input.video, url: owned }
+  }
   let images: string[]
   if (opts.allowExternalImages) {
     const localUrls = rawImages.filter((u) => u.startsWith('/api/uploads/'))
@@ -184,7 +190,7 @@ export async function createPost(
     images = await filterOwnedUploadUrls(authorId, rawImages, ['post'])
   }
   const visibility = input.visibility === 'friends' ? 'friends' : 'public'
-  const contentHash = createHash('sha256').update(`${body}|${[...images].sort().join(',')}`).digest('hex')
+  const contentHash = createHash('sha256').update(`${body}|${[...images].sort().join(',')}|${video?.url ?? ''}`).digest('hex')
   if (kind === 'blog') {
     await assertNotDuplicate(authorId, contentHash).catch((e) => fail(409, e instanceof Error ? e.message : '相似内容已发过'))
   }
@@ -201,6 +207,7 @@ export async function createPost(
     body,
     format,
     images,
+    ...(video ? { video } : {}),
     contentHash,
     tags: cleanTagRefs(input.tags),
     ...(opts.automation ? { automation: opts.automation } : {}),
@@ -212,7 +219,7 @@ export async function createPost(
   }
 
   if (type === 'note') {
-    if (!body && !images.length) fail(400, '写点内容或加张图片')
+    if (!body && !images.length && !video) fail(400, '写点内容、加张图片或上传视频')
   }
   if (kind === 'find_people' && body.length < 8) fail(400, '请描述你想找的人，至少 8 个字')
 

@@ -1,8 +1,8 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { Gamepad2, ImagePlus, Search, Sparkles, X } from 'lucide-react'
-import { createPost, uploadImage } from '@/api/social'
+import { Film, Gamepad2, ImagePlus, Search, Sparkles, X } from 'lucide-react'
+import { createPost, uploadImage, uploadVideo } from '@/api/social'
 import { useLocale } from '@/context/LocaleContext'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { track } from '@/lib/analytics'
@@ -23,6 +23,7 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
   const s = m.social
   const c = s.composer
   const fileRef = useRef<HTMLInputElement>(null)
+  const videoRef = useRef<HTMLInputElement>(null)
   const [kind, setKind] = useState<'blog' | 'game' | 'find_people'>('blog')
   const [body, setBody] = useState('')
   const [gameType, setGameType] = useState<GameType>('turtle_soup')
@@ -31,6 +32,7 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
   const [format, setFormat] = useState<PostFormat>('text')
   const [visibility, setVisibility] = useState<PostVisibility>('public')
   const [uploads, setUploads] = useState<Upload[]>([])
+  const [video, setVideo] = useState<Upload | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -38,7 +40,7 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
 
   if (!open) return null
 
-  const anyUploading = uploads.some((u) => !u.url)
+  const anyUploading = uploads.some((u) => !u.url) || Boolean(video && !video.url)
 
   const onFiles = async (files: FileList | null) => {
     if (!files) return
@@ -59,9 +61,30 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
     }
   }
 
+  const onVideoFile = async (files: FileList | null) => {
+    const file = files?.[0]
+    if (!file) return
+    if (videoRef.current) videoRef.current.value = ''
+    if (file.size > 120 * 1024 * 1024) {
+      setError('视频不能超过 120MB')
+      return
+    }
+    const preview = URL.createObjectURL(file)
+    const item: Upload = { key: crypto.randomUUID(), preview }
+    setVideo(item)
+    try {
+      const res = await uploadVideo(file)
+      setVideo((cur) => (cur?.key === item.key ? { ...cur, url: res.url } : cur))
+    } catch (e) {
+      URL.revokeObjectURL(preview)
+      setVideo(null)
+      setError(e instanceof Error ? e.message : c.failed)
+    }
+  }
+
   const submit = async () => {
     setError(null)
-    if (kind === 'blog' && !body.trim()) return setError(c.bodyEmpty)
+    if (kind === 'blog' && !body.trim() && !uploads.some((u) => u.url) && !video?.url) return setError(c.bodyEmpty)
     setSubmitting(true)
     try {
       const post = await createPost(
@@ -76,12 +99,14 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
               body,
               format,
               images: uploads.map((u) => u.url).filter((x): x is string => Boolean(x)),
+              ...(video?.url ? { video: { url: video.url } } : {}),
             },
       )
       track('post.create', { postId: post.id, kind })
       setBody('')
       setGameTopic('')
       setUploads([])
+      setVideo(null)
       onCreated(post)
       onClose()
     } catch (e) {
@@ -256,6 +281,38 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
               multiple
               className="sr-only"
               onChange={(e) => void onFiles(e.target.files)}
+            />
+          </div>
+
+          <div className="s-field">
+            {c.videoLabel}
+            {video ? (
+              <div className="composer__video">
+                <video src={video.url ?? video.preview} controls playsInline preload="metadata" />
+                <button
+                  type="button"
+                  className="composer__thumb-remove"
+                  aria-label={c.removeVideo}
+                  onClick={() => {
+                    URL.revokeObjectURL(video.preview)
+                    setVideo(null)
+                  }}
+                >
+                  ×
+                </button>
+                {!video.url ? <span>{c.uploading}</span> : null}
+              </div>
+            ) : (
+              <button type="button" className="composer__add" onClick={() => videoRef.current?.click()}>
+                <Film size={18} aria-hidden /> {c.addVideo}
+              </button>
+            )}
+            <input
+              ref={videoRef}
+              type="file"
+              accept="video/mp4,video/webm"
+              className="sr-only"
+              onChange={(e) => void onVideoFile(e.target.files)}
             />
           </div>
 

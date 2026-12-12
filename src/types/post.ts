@@ -7,6 +7,13 @@ export type PostType = 'note' | 'tag_verify' | 'service_offer' | 'service_reques
 export type PostKind = 'blog' | 'game' | 'find_people'
 export type GameType = 'turtle_soup' | 'semantic_word' | 'twenty_questions'
 
+export type VideoInfo = {
+  url: string
+  width?: number
+  height?: number
+  duration?: number
+}
+
 export const GAME_TYPES: GameType[] = ['turtle_soup', 'semantic_word', 'twenty_questions']
 export type PostVisibility = 'public' | 'friends'
 export type PostFormat = 'text' | 'markdown' | 'html'
@@ -64,6 +71,7 @@ export type PostDoc = {
   /** 正文格式：普通文本 / Markdown / HTML */
   format?: PostFormat
   images: string[]
+  video?: VideoInfo
   tags: PostTagRef[]
   tagClaim?: TagClaim
   service?: ServiceInfo
@@ -136,6 +144,7 @@ export type CreatePostInput = {
   body?: string
   format?: PostFormat
   images?: string[]
+  video?: VideoInfo
   tags?: PostTagRef[]
   claim?: PostTagRef
   service?: Partial<ServiceInfo>

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { DAY, rateLimit } from '@server/rateLimit'
-import { isUploadKind, saveUpload, UPLOAD_MAX_BYTES } from '@server/uploads/store'
+import { isUploadKind, saveUpload, saveVideoUpload, UPLOAD_MAX_BYTES } from '@server/uploads/store'
 import { errorResponse, fail, optionalUser, requireMongo } from '@server/http'
 import { userByApiKey } from '@server/apiKeys/store'
 
@@ -20,9 +20,12 @@ export async function POST(req: Request) {
     const file = form?.get('file')
     const kind = form?.get('kind')
     if (!isUploadKind(kind)) fail(400, '未知的图片用途')
-    if (!(file instanceof Blob)) fail(400, '请选择图片')
-    if (file.size > UPLOAD_MAX_BYTES) fail(413, '图片不能超过 6MB')
-    const saved = await saveUpload(user.id, kind, Buffer.from(await file.arrayBuffer()))
+    if (!(file instanceof Blob)) fail(400, '请选择文件')
+    const video = kind === 'video'
+    if (!video && file.size > UPLOAD_MAX_BYTES) fail(413, '图片不能超过 6MB')
+    const saved = video
+      ? await saveVideoUpload(user.id, Buffer.from(await file.arrayBuffer()))
+      : await saveUpload(user.id, kind, Buffer.from(await file.arrayBuffer()))
     return NextResponse.json(saved)
   } catch (e) {
     return errorResponse(e)

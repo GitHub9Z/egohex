@@ -7,7 +7,7 @@ import { getDb } from '@server/db/mongo'
 import { fail } from '@server/http'
 import { ossConfigured, ossSignedUrl, putOssObject } from './oss'
 
-export type UploadKind = 'avatar' | 'cover' | 'post'
+export type UploadKind = 'avatar' | 'cover' | 'post' | 'video'
 
 type UploadDoc = {
   id: string
@@ -26,6 +26,7 @@ type UploadDoc = {
 const UPLOAD_ROOT = path.resolve(process.env.UPLOAD_DIR?.trim() || path.join(process.cwd(), 'server/data/uploads'))
 
 export const UPLOAD_MAX_BYTES = 6 * 1024 * 1024
+export const VIDEO_MAX_BYTES = 120 * 1024 * 1024
 const ACCEPTED_FORMATS = new Set(['jpeg', 'png', 'webp', 'gif', 'heif', 'avif'])
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -33,10 +34,11 @@ const RESIZE: Record<UploadKind, ResizeOptions> = {
   avatar: { width: 512, height: 512, fit: 'cover' },
   cover: { width: 1500, height: 500, fit: 'cover' },
   post: { width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true },
+  video: { width: 1, height: 1, fit: 'inside' },
 }
 
 export function isUploadKind(v: unknown): v is UploadKind {
-  return v === 'avatar' || v === 'cover' || v === 'post'
+  return v === 'avatar' || v === 'cover' || v === 'post' || v === 'video'
 }
 
 export function uploadUrl(id: string) {
@@ -108,6 +110,50 @@ export async function saveUpload(ownerId: string, kind: UploadKind, input: Buffe
     createdAt: new Date().toISOString(),
   })
   return { id, url: uploadUrl(id), width: info.width, height: info.height }
+}
+
+/** 视频原样存 OSS/本地，不做转码；发布时只允许引用本人上传的 video */
+export async function saveVideoUpload(ownerId: string, input: Buffer) {
+  if (input.byteLength > VIDEO_MAX_BYTES) fail(413, '视频不能超过 120MB')
+  const head = input.subarray(0, 16)
+  const isMp4 = head.subarray(4, 8).toString('ascii') === 'ftyp'
+  const isWebm = head.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
+  if (!isMp4 && !isWebm) fail(400, '仅支持 MP4 或 WebM 视频')
+  const ext = isMp4 ? 'mp4' : 'webm'
+  const contentType = isMp4 ? 'video/mp4' : 'video/webm'
+  const id = randomUUID()
+  const day = new Date().toISOString().slice(0, 10)
+  const useOss = ossConfigured()
+  const rel = useOss ? `uploads/${day}/${id}.${ext}` : path.join(day, `${id}.${ext}`)
+  if (useOss) {
+    try {
+      await putOssObject(rel, input, contentType)
+    } catch (e) {
+      console.error('[upload] oss video put failed', rel, e)
+      fail(502, '视频上传到对象存储失败，请稍后重试')
+    }
+  } else {
+    const abs = path.join(UPLOAD_ROOT, rel)
+    try {
+      await mkdir(path.dirname(abs), { recursive: true })
+      await writeFile(abs, input)
+    } catch (e) {
+      console.error('[upload] video write failed', abs, e)
+      fail(500, '视频保存失败，请联系运维检查上传目录权限')
+    }
+  }
+  await (await col()).insertOne({
+    id,
+    ownerId,
+    kind: 'video',
+    path: rel,
+    storage: useOss ? 'oss' : 'local',
+    width: 0,
+    height: 0,
+    bytes: input.byteLength,
+    createdAt: new Date().toISOString(),
+  })
+  return { id, url: uploadUrl(id) }
 }
 
 export async function readUpload(id: string): Promise<{ redirect?: string; data?: Buffer } | null> {

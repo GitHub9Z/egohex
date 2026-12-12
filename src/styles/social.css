@@ -2362,3 +2362,45 @@ a.s-list__item:hover {
   color: #4f6272;
   background: rgba(79, 98, 114, 0.1);
 }
+
+.post-video {
+  margin-top: 0.75rem;
+  overflow: hidden;
+  border-radius: var(--eh-radius-lg);
+  background: #0f0f0f;
+}
+.post-video video {
+  display: block;
+  width: 100%;
+  max-height: 32rem;
+  background: #0f0f0f;
+}
+
+.composer__video {
+  position: relative;
+  margin-top: 0.45rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--eh-radius-md);
+  background: #0f0f0f;
+}
+.composer__video video {
+  display: block;
+  width: 100%;
+  max-height: 16rem;
+}
+.composer__video .composer__thumb-remove {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+}
+.composer__video > span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: var(--eh-text-xs);
+}

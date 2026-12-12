@@ -5,13 +5,20 @@ import type { ClientComment, ClientPost, CreatePostInput, FeedMode, PostType } f
 import type { LedgerItem, ProfileView } from '@/types/profileView'
 import { api } from './http'
 
-export type UploadKind = 'avatar' | 'cover' | 'post'
+export type UploadKind = 'avatar' | 'cover' | 'post' | 'video'
 
 export function uploadImage(file: File, kind: UploadKind) {
   const form = new FormData()
   form.append('file', file)
   form.append('kind', kind)
   return api<{ id: string; url: string; width: number; height: number }>('/api/uploads', { form })
+}
+
+export function uploadVideo(file: File) {
+  const form = new FormData()
+  form.append('file', file)
+  form.append('kind', 'video')
+  return api<{ id: string; url: string }>('/api/uploads', { form })
 }
 
 export const fetchProfile = (id: string) => api<ProfileView>(`/api/users/${encodeURIComponent(id)}`)
