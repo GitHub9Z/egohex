@@ -1,6 +1,6 @@
 import { api } from './http'
 
-export type GameAskResult = { verdict: string; reply: string; solved: boolean; hint?: string }
+export type GameAskResult = { verdict: string; reply: string; solved: boolean; closeness: number; hint?: string }
 export type GameGuessResult = {
   score: number
   matched: boolean

@@ -35,16 +35,17 @@ async function answerWithLlm(game: GameDoc, question: string, history: GameTurn[
   const system =
     game.type === 'turtle_soup'
       ? `你是海龟汤主持人。汤底是：${game.answer}。玩家只能问是非题；你要判断问题并给出简短回应，绝不能直接说出汤底。只输出 JSON：{"verdict":"是|否|无关|接近|正确","reply":"一句简短回应","solved":false}。`
-      : `你是“二十问”主持人。你心里想的是：${game.answer}。玩家最多问 12 个是非题；只回答与这个答案相关的是非判断，不能直接说出答案。只输出 JSON：{"verdict":"是|否|无关|接近|正确","reply":"一句简短回应","solved":false}。`
-  const data = await chatJsonCompletion<{ verdict?: string; reply?: string; solved?: boolean }>(
+       : `你是“二十问”主持人。你心里想的是：${game.answer}。玩家最多问 12 个是非题；只回答与这个答案相关的是非判断，不能直接说出答案。只输出 JSON：{"verdict":"是|否|无关|接近|正确","reply":"一句简短回应","solved":false,"closeness":0}。closeness 是玩家当前问题距离答案的接近度 0-100。`
+  const data = await chatJsonCompletion<{ verdict?: string; reply?: string; solved?: boolean; closeness?: number }>(
     system,
     `游戏标题：${postTitle}\n${recent ? `之前的对话：\n${recent}\n` : ''}玩家新问题：${question}`,
-    { temperature: 0.2, maxTokens: 260 },
+    { temperature: 0.2, maxTokens: 280 },
   )
   if (!data?.reply) return null
   const verdict = ['是', '否', '无关', '接近', '正确'].includes(String(data.verdict)) ? String(data.verdict) : '无关'
   const solved = Boolean(data.solved) || verdict === '正确'
-  return { verdict, reply: scrub(String(data.reply), game.answer), solved }
+  const closeness = Math.max(0, Math.min(100, Math.round(Number(data.closeness ?? 0))))
+  return { verdict, reply: scrub(String(data.reply), game.answer), solved, closeness }
 }
 
 export async function askGame(
@@ -52,7 +53,7 @@ export async function askGame(
   viewerId: string | null,
   questionRaw: unknown,
   historyRaw: unknown,
-): Promise<{ verdict: string; reply: string; solved: boolean; hint?: string }> {
+): Promise<{ verdict: string; reply: string; solved: boolean; closeness: number; hint?: string }> {
   const question = cleanQuestion(questionRaw)
   if (!question) fail(400, '先写一个问题')
   const { post, game } = await loadGame(postId, viewerId)
@@ -77,6 +78,7 @@ export async function askGame(
     verdict: solved ? '正确' : '无关',
     reply: solved ? '猜中了！' : 'AI 主持人暂时离线，先看看提示，稍后再试。',
     solved,
+    closeness: solved ? 100 : 0,
     ...(game.hint ? { hint: game.hint } : {}),
   }
 }

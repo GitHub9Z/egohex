@@ -341,3 +341,64 @@
     padding: 0.9rem;
   }
 }
+
+.game-player__guide {
+  margin: 0.55rem 0 0;
+  color: var(--text-muted);
+  font-size: var(--eh-text-xs);
+  line-height: 1.5;
+}
+
+.game-player__heat {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+  color: var(--text-muted);
+  font-size: var(--eh-text-xs);
+}
+
+.game-player__heat i {
+  flex: 1;
+  height: 0.3rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+}
+
+.game-player__heat b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #d8c9b8, #f64e54);
+  transition: width 300ms ease;
+}
+
+.game-player__heat em {
+  min-width: 2.2rem;
+  color: var(--text-secondary);
+  font-style: normal;
+  text-align: right;
+}
+
+.game-player__quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+}
+
+.game-player__quick button {
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: var(--eh-text-xs);
+  cursor: pointer;
+}
+
+.game-player__quick button:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}

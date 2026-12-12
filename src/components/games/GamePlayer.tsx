@@ -26,6 +26,12 @@ const LABELS: Record<GamePublic['type'], string> = {
 
 const MAX_TURNS = 12
 
+const QUICK_QUESTIONS: Record<GamePublic['type'], string[]> = {
+  turtle_soup: ['和地点有关吗？', '和某个人有关吗？', '事情发生在夜里吗？', '他是主动离开的吗？'],
+  semantic_word: [],
+  twenty_questions: ['是人吗？', '还活着吗？', '在中国吗？', '和科技有关吗？'],
+}
+
 type Props = { postId: string; game: GamePublic }
 
 function countdown(endsAt: string) {
@@ -45,6 +51,7 @@ export function GamePlayer({ postId, game }: Props) {
   const [joining, setJoining] = useState(false)
   const [solved, setSolved] = useState(false)
   const [hintOpen, setHintOpen] = useState(false)
+  const [heat, setHeat] = useState(0)
   const [answer, setAnswer] = useState<string | null>(null)
   const [revealing, setRevealing] = useState(false)
   const [contest, setContest] = useState<GameContestView | null | undefined>(undefined)
@@ -82,6 +89,7 @@ export function GamePlayer({ postId, game }: Props) {
     setQuestion('')
     setGuess('')
     setAnswer(null)
+    setHeat(0)
     setError(null)
   }
 
@@ -121,8 +129,8 @@ export function GamePlayer({ postId, game }: Props) {
     if (!active) void showAnswer()
   }
 
-  const ask = async () => {
-    const q = question.trim()
+  const ask = async (raw?: string) => {
+    const q = (raw ?? question).trim()
     if (!q || busy || solved || locked || closed) return
     if (turns >= MAX_TURNS) return
     setBusy(true)
@@ -132,7 +140,8 @@ export function GamePlayer({ postId, game }: Props) {
     setQuestion('')
     try {
       const res = await askGame(postId, q, history)
-      setHistory([...next, { role: 'host', text: res.reply }])
+      setHeat(res.closeness ?? 0)
+      setHistory([...next, { role: 'host', text: `${res.verdict} · ${res.reply}` }])
       if (res.hint) setHintOpen(true)
       if (res.solved) await afterSolve()
       else await loadContest()
@@ -151,6 +160,7 @@ export function GamePlayer({ postId, game }: Props) {
     try {
       const res = await guessGame(postId, value)
       setAttempts((list) => [{ ...res, guess: value }, ...list].slice(0, 50))
+      setHeat(res.score)
       setGuess('')
       if (res.matched) await afterSolve()
       else await loadContest()
@@ -226,6 +236,18 @@ export function GamePlayer({ postId, game }: Props) {
 
       <p className="game-player__prompt">{game.prompt}</p>
       {!isWord && game.category ? <p className="game-player__category">范围：{game.category}</p> : null}
+      <p className="game-player__guide">
+        {isWord
+          ? '纯猜模式：没有提示、不限次数。每次输入都会给出语义接近度，次数越少排名越高。'
+          : game.type === 'turtle_soup'
+            ? '只能问“是 / 否”问题。线索温度越高，越接近汤底；先问人、地点、时间，再问动机。'
+            : '你最多可以问 12 个是非题。先确认类别，再逐步收窄范围。'}
+      </p>
+      <div className="game-player__heat" aria-label={`线索温度 ${heat}%`}>
+        <span>线索温度</span>
+        <i aria-hidden><b style={{ width: `${Math.max(0, Math.min(100, heat))}%` }} /></i>
+        <em>{Math.round(heat)}%</em>
+      </div>
 
       {!isWord && hintOpen && game.hint ? (
         <p className="game-player__hint">
@@ -320,6 +342,16 @@ export function GamePlayer({ postId, game }: Props) {
           </form>
         </>
       )}
+
+      {!isWord && !solved && !locked && !closed ? (
+        <div className="game-player__quick" aria-label="快捷问题">
+          {QUICK_QUESTIONS[game.type].map((q) => (
+            <button key={q} type="button" onClick={() => void ask(q)} disabled={busy || turns >= MAX_TURNS}>
+              {q}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       {error ? <p className="s-error" role="alert">{error}</p> : null}
 
