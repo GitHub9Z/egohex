@@ -17,7 +17,7 @@ services:
     image: egohex:web
     container_name: egohex-web
     labels:
-      egohex.build: "2026-12-13-media-submit"
+      egohex.build: "2026-12-13-media-error"
     restart: unless-stopped
     expose:
       - "3000"
