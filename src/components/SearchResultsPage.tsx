@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowUp, Loader2 } from 'lucide-react'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useH5Stack } from '@/hooks/useH5Stack'
@@ -17,6 +16,7 @@ import { useLocale } from '@/context/LocaleContext'
 import { bioFirstLine } from '@/lib/bioDisplay'
 import type { ClientPost } from '@/types/post'
 import type { FindPeopleResponse, Person, SearchTurn } from '@/types/person'
+import { AgentInput } from '@/components/AgentInput'
 import { BackButton } from '@/components/BackButton'
 import { H5StackBack } from '@/components/H5StackBack'
 import { AvatarImage } from './AvatarImage'
@@ -47,7 +47,6 @@ export function SearchResultsPage({ result, onClose, dmEligibleIds, onOpenDm }: 
   const [onlyNetwork, setOnlyNetwork] = useState(false)
   const [liveResult, setLiveResult] = useState(result)
   const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [postHits, setPostHits] = useState<ClientPost[]>([])
   const router = useRouter()
@@ -85,10 +84,9 @@ export function SearchResultsPage({ result, onClose, dmEligibleIds, onOpenDm }: 
   }, [liveResult])
   const visibleMatches = onlyNetwork ? matches.filter((p) => p.degree != null) : matches
 
-  const refine = async () => {
-    const query = draft.trim()
+  const refine = async (queryArg?: string) => {
+    const query = (queryArg ?? '').trim()
     if (!query || busy) return
-    setDraft('')
     setBusy(true)
     const nextMessages: ChatMessage[] = [...messages, { role: 'user', text: query }]
     setMessages(nextMessages)
@@ -210,23 +208,11 @@ export function SearchResultsPage({ result, onClose, dmEligibleIds, onOpenDm }: 
           {liveResult.intent ? <p className="search-results__intent-note">理解：{liveResult.intent}</p> : null}
         </div>
 
-        <form
-          className="search-results__composer"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void refine()
-          }}
-        >
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder="补充或纠正：例如「不是销售，我要找技术负责人」"
-            disabled={busy}
-          />
-          <button type="submit" aria-label="继续检索" disabled={busy || !draft.trim()}>
-            {busy ? <Loader2 size={16} className="feed-pull__spin" /> : <ArrowUp size={17} />}
-          </button>
-        </form>
+        <AgentInput
+          onSubmit={(query: string) => void refine(query)}
+          busy={busy}
+        />
+
       </motion.div>
       {spotlightLayer}
     </>
