@@ -99,7 +99,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
   const openDetail = (e: React.MouseEvent) => {
     if (full) return
     const target = e.target as HTMLElement
-    if (target.closest('a,button,input,textarea,img')) return
+    if (target.closest('a,button,input,textarea,img,video')) return
     router.push(href)
   }
   const authorHref = `/u/${post.author.id}`

@@ -302,7 +302,7 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
             <input
               ref={fileRef}
               type="file"
-              accept="image/*,video/mp4,video/quicktime,video/webm"
+              accept="image/*,video/*"
               multiple
               className="sr-only"
               onChange={(e) => void onFiles(e.target.files)}
