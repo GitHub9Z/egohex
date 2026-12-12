@@ -142,7 +142,7 @@ export function GamePlayer({ postId, game }: Props) {
       const res = await askGame(postId, q, history)
       setHeat(res.closeness ?? 0)
       setHistory([...next, { role: 'host', text: `${res.verdict} · ${res.reply}` }])
-      if (res.hint) setHintOpen(true)
+      if (res.hint && turns >= 3) setHintOpen(true)
       if (res.solved) await afterSolve()
       else await loadContest()
     } catch (e) {
