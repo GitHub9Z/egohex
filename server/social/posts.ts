@@ -178,7 +178,8 @@ export async function createPost(
   let video: VideoInfo | undefined
   if (!game && input.video?.url) {
     const [owned] = await filterOwnedUploadUrls(authorId, [String(input.video.url)], ['video'])
-    if (owned) video = { ...input.video, url: owned }
+    if (!owned) fail(400, '视频上传记录无效，请重新上传')
+    video = { ...input.video, url: owned }
   }
   let images: string[]
   if (opts.allowExternalImages) {

@@ -2428,3 +2428,17 @@ a.s-list__item:hover {
   font-size: 0.65rem;
   line-height: 1.2;
 }
+
+.composer__thumb--video.is-error {
+  outline: 2px solid #f64e54;
+}
+.composer__upload-error {
+  position: absolute;
+  inset: auto 0.3rem 0.3rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: 0.35rem;
+  background: rgba(180, 35, 24, 0.88);
+  color: #fff;
+  font-size: 0.65rem;
+  line-height: 1.35;
+}

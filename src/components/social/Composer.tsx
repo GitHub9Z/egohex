@@ -14,7 +14,7 @@ type ComposerProps = {
   onCreated: (post: ClientPost) => void
 }
 
-type Upload = { key: string; url?: string; preview: string; progress: number }
+type Upload = { key: string; url?: string; preview: string; progress: number; error?: string }
 
 const MAX_IMAGES = 9
 
@@ -70,9 +70,9 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
           )
           setVideo((cur) => (cur?.key === key ? { ...cur, url: res.url, progress: 100 } : cur))
         } catch (e) {
-          URL.revokeObjectURL(preview)
-          setVideo(null)
-          setError(e instanceof Error ? e.message : c.failed)
+          const message = e instanceof Error ? e.message : c.failed
+          setVideo((cur) => (cur?.key === key ? { ...cur, error: message } : cur))
+          setError(message)
         }
         continue
       }
@@ -264,9 +264,10 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
             {c.mediaLabel}
             <div className="composer__uploads">
               {video ? (
-                <div className="composer__thumb composer__thumb--video">
+                <div className={`composer__thumb composer__thumb--video${video.error ? ' is-error' : ''}`}>
                   <video src={video.url ?? video.preview} playsInline preload="metadata" />
-                  {!video.url ? <span className="composer__upload-progress">{video.progress}%</span> : null}
+                  {!video.url && !video.error ? <span className="composer__upload-progress">{video.progress}%</span> : null}
+                  {video.error ? <span className="composer__upload-error">{video.error}</span> : null}
                   <button
                     type="button"
                     className="composer__thumb-remove"
