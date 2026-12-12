@@ -1,6 +1,7 @@
 import * as webpush from 'web-push'
 import { getVapidPrivateKey, getVapidPublicKey, getVapidSubject, pushConfigured } from '@server/push/config'
 import { listPushSubscriptionsForUser, removePushSubscription } from '@server/push/repository'
+import { sendFcmToUser } from './fcm'
 
 let vapidReady = false
 
@@ -21,11 +22,10 @@ export type PushMessage = {
   tag: string
 }
 
-export async function sendPushToUser(recipientUserId: string, msg: PushMessage): Promise<void> {
-  if (!recipientUserId || !ensureVapid()) return
+async function sendWebPush(recipientUserId: string, msg: PushMessage): Promise<void> {
+  if (!ensureVapid()) return
   const subs = await listPushSubscriptionsForUser(recipientUserId)
   if (!subs.length) return
-
   const body = JSON.stringify({ ...msg, body: msg.body.trim().slice(0, 120) })
   await Promise.all(
     subs.map(async (row) => {
@@ -40,6 +40,14 @@ export async function sendPushToUser(recipientUserId: string, msg: PushMessage):
       }
     }),
   )
+}
+
+export async function sendPushToUser(recipientUserId: string, msg: PushMessage): Promise<void> {
+  if (!recipientUserId) return
+  await Promise.all([
+    sendWebPush(recipientUserId, msg).catch((e) => console.warn('[push] web failed', e)),
+    sendFcmToUser(recipientUserId, msg).catch((e) => console.warn('[push] fcm failed', e)),
+  ])
 }
 
 export type DmPushPayload = {
