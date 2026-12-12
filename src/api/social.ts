@@ -42,12 +42,28 @@ function xhrUpload(file: File, kind: UploadKind, onProgress?: UploadProgress) {
   })
 }
 
-export function uploadImage(file: File, kind: UploadKind, onProgress?: UploadProgress) {
-  return xhrUpload(file, kind, onProgress)
+function fallbackUpload(file: File, kind: UploadKind) {
+  const form = new FormData()
+  form.append('file', file)
+  form.append('kind', kind)
+  return api<{ id: string; url: string; width?: number; height?: number }>('/api/uploads', { form })
 }
 
-export function uploadVideo(file: File, onProgress?: UploadProgress) {
-  return xhrUpload(file, 'video', onProgress)
+export async function uploadImage(file: File, kind: UploadKind, onProgress?: UploadProgress) {
+  try {
+    return await xhrUpload(file, kind, onProgress)
+  } catch {
+    // 某些 WKWebView/代理对 XHR 的 multipart 上传不兼容，回退到 fetch
+    return fallbackUpload(file, kind)
+  }
+}
+
+export async function uploadVideo(file: File, onProgress?: UploadProgress) {
+  try {
+    return await xhrUpload(file, 'video', onProgress)
+  } catch {
+    return fallbackUpload(file, 'video')
+  }
 }
 
 export const fetchProfile = (id: string) => api<ProfileView>(`/api/users/${encodeURIComponent(id)}`)
