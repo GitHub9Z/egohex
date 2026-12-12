@@ -40,6 +40,11 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
   if (!open) return null
 
   const anyUploading = uploads.some((u) => !u.url) || Boolean(video && !video.url)
+  const hasMedia = uploads.some((u) => Boolean(u.url)) || Boolean(video?.url)
+  const canSubmit =
+    kind === 'game' ||
+    (kind === 'find_people' && Boolean(body.trim())) ||
+    (kind === 'blog' && (Boolean(body.trim()) || hasMedia))
 
   const onFiles = async (files: FileList | null) => {
     if (!files) return
@@ -358,7 +363,7 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
           <button
             type="button"
             className="s-btn s-btn--primary"
-            disabled={submitting || (kind !== 'game' && (anyUploading || !body.trim()))}
+            disabled={submitting || anyUploading || !canSubmit}
             onClick={() => void submit()}
           >
             {submitting ? (kind === 'game' ? c.gameGenerating : c.submitting) : kind === 'game' ? c.gameSubmit : c.submit}
