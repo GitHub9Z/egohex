@@ -35,7 +35,7 @@ services:
     image: nginx:1.27-alpine
     container_name: egohex-nginx
     labels:
-      egohex.config: "2026-12-11-ip-http"
+      egohex.config: "2026-12-12-video"
     restart: unless-stopped
     ports:
       - "80:80"
