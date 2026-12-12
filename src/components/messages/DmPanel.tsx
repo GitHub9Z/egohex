@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { ArrowUp, ChevronLeft } from 'lucide-react'
+import { ArrowUp, ChevronLeft, Loader2, Mic } from 'lucide-react'
+import { api } from '@/api/http'
 import { fetchDmThread, fetchDmThreads, sendDmMessage } from '@/api/messages'
 import { track } from '@/lib/analytics'
 import { fetchDmRequests, respondDmRequest, setBlocked, fetchNotifications } from '@/api/social'
@@ -14,6 +15,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { useH5Stack } from '@/hooks/useH5Stack'
 import { focusInputSmooth } from '@/lib/focusInputSmooth'
+import { startVoiceRecording, type VoiceRecorder } from '@/lib/voiceRecorder'
 import { EmptyState } from '@/components/EmptyState'
 import { DmChatHeadSkeleton, DmInboxSkeleton, DmThreadSkeleton } from '@/components/messages/DmSkeletons'
 import { dmInboxPreview } from '@/lib/dmInboxPreview'
@@ -616,6 +618,44 @@ function ComposerBar({
   onInputFocus?: () => void
 }) {
   const { m } = useLocale()
+  const [voice, setVoice] = useState<'idle' | 'recording' | 'transcribing'>('idle')
+  const recorderRef = useRef<VoiceRecorder | null>(null)
+
+  useEffect(() => () => {
+    recorderRef.current?.cancel()
+    recorderRef.current = null
+  }, [])
+
+  const toggleVoice = async () => {
+    if (voice === 'transcribing') return
+    if (voice === 'recording') {
+      const recorder = recorderRef.current
+      recorderRef.current = null
+      if (!recorder) return
+      setVoice('transcribing')
+      try {
+        const blob = await recorder.stop()
+        const form = new FormData()
+        form.append('file', blob, 'voice.wav')
+        const res = await api<{ text: string }>('/api/asr/transcribe', { form })
+        const text = res.text.trim()
+        if (text) setInput(input ? `${input} ${text}` : text)
+        window.setTimeout(() => inputRef.current?.focus(), 80)
+      } catch {
+        /* 没听清或录音取消时静默 */
+      } finally {
+        setVoice('idle')
+      }
+      return
+    }
+    try {
+      recorderRef.current = await startVoiceRecording()
+      setVoice('recording')
+    } catch {
+      setVoice('idle')
+    }
+  }
+
   return (
     <div className="dm-composer">
       <ComposerInput
@@ -627,6 +667,16 @@ function ComposerBar({
         h5Stack={h5Stack}
         onInputFocus={onInputFocus}
       />
+      <button
+        type="button"
+        className={`dm-composer__voice${voice === 'recording' ? ' is-recording' : ''}`}
+        disabled={sendDisabled || voice === 'transcribing'}
+        aria-label={voice === 'recording' ? '结束语音输入' : '语音输入'}
+        title={voice === 'recording' ? '结束语音输入' : '语音输入'}
+        onClick={() => void toggleVoice()}
+      >
+        {voice === 'transcribing' ? <Loader2 size={16} className="feed-pull__spin" /> : <Mic size={17} />}
+      </button>
       <button
         type="button"
         className="dm-composer__send"

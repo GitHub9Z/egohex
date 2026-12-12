@@ -720,3 +720,38 @@
   flex-shrink: 0;
   align-self: stretch;
 }
+
+.dm-composer__voice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.15rem;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.dm-composer__voice:hover {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+
+.dm-composer__voice.is-recording {
+  border-color: #f64e54;
+  background: rgba(246, 78, 84, 0.1);
+  color: #f64e54;
+  animation: dm-voice-pulse 1.2s ease-in-out infinite;
+}
+
+.dm-composer__voice:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@keyframes dm-voice-pulse {
+  50% { transform: scale(1.06); }
+}
