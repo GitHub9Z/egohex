@@ -22,6 +22,7 @@ type LlmIndustryPayload = {
 type EmbeddingDoc = { industryId: string; hash: string; vector: number[]; updatedAt: string }
 
 const SYSTEM = `你是 EgoHex 的行业分类器。根据用户资料或文章内容，从给定行业列表中选择一个最具体、最贴近的行业。
+判断职业资料时，优先看用户的岗位/职能，不要因为公司是旅游、金融或电商公司就把工程师归到该公司的行业；例如 Frontend Engineer / 前端开发优先归到 web-frontend，算法/后端/移动端同理。
 只输出 JSON：{"industryId":"候选列表里的 id","confidence":0到1,"reason":"一句中文理由，引用资料中的具体事实"}
 禁止编造候选列表之外的 id；不确定时选择语义最接近的行业，不要选择 other，除非确实无法归类。`
 

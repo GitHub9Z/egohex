@@ -16,9 +16,15 @@ const n = (
   keywords: string[],
 ): IndustryNode => ({ id, name, parentId, replacementPct, keywords })
 
+export const INDUSTRY_MODEL_VERSION = 2
+
 export const INDUSTRIES: IndustryNode[] = [
   n('tech', '科技与互联网', null, 48, ['科技', '互联网', 'IT', '软件', '程序员', '产品经理', '技术']),
-  n('software', '软件与 SaaS', 'tech', 52, ['SaaS', '软件', '企业服务', 'ERP', 'CRM', '低代码', '研发']),
+  n('software', '软件与 SaaS', 'tech', 52, ['SaaS', '软件', '企业服务', 'ERP', 'CRM', '低代码', '研发', '工程师', 'engineer', '开发']),
+  n('web-frontend', '前端开发', 'software', 58, ['前端', 'frontend', 'front-end', 'web', 'react', 'vue', 'javascript', 'typescript', '小程序', '浏览器']),
+  n('web-backend', '后端开发', 'software', 46, ['后端', 'backend', 'back-end', '服务端', 'java', 'go', 'python', 'node.js', '数据库']),
+  n('mobile-dev', '移动端开发', 'software', 51, ['移动端', '客户端', 'ios', 'android', 'flutter', 'react native']),
+  n('fullstack', '全栈开发', 'software', 49, ['全栈', 'fullstack', 'full-stack']),
   n('internet-platform', '互联网平台', 'tech', 46, ['平台', '社区', '社交', '本地生活', 'O2O']),
   n('ai', '人工智能', 'tech', 56, ['AI', '人工智能', '机器学习', '深度学习', '大模型', 'AIGC']),
   n('ai-infra', '算力与 AI 基础设施', 'ai', 42, ['算力', '芯片', 'GPU', '云', '向量数据库', '数据标注', '推理']),

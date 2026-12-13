@@ -9,7 +9,7 @@ import { resolveValuePanelStyle } from '@/types/valuePanelStyle'
 import { normalizeRegion } from '@/lib/userRegion'
 import { toClientUserCard } from '@server/sanitize/clientFacing'
 import { matchProfileToFindPosts } from '@server/search/postEmbeddings'
-import { inferIndustry, isIndustryId } from '@/data/industryTaxonomy'
+import { INDUSTRY_MODEL_VERSION, inferIndustry, isIndustryId } from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
 
 export type ProfileCardUpdate = {
@@ -93,7 +93,7 @@ export async function updateProfileCard(userId: string, body: ProfileCardUpdate)
     industryConfidence,
     industrySource,
     industryReason,
-    industryVersion: 1,
+    industryVersion: INDUSTRY_MODEL_VERSION,
     valuePanelStyle: resolveValuePanelStyle(body.valuePanelStyle ?? existing?.valuePanelStyle),
     ...extras,
     isPublicAccount: existing?.isPublicAccount ?? true,

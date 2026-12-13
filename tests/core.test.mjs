@@ -66,4 +66,5 @@ test('细分行业识别与 AI 替代比例', () => {
   assert.deepEqual(industryPath(ai.id).slice(-2), ['大模型应用', 'AI Agent'])
   assert.ok(replacementForIndustry(ai.id, '产品经理') > 40)
   assert.equal(inferIndustry({ role: '幼儿园老师', bio: '儿童教育' }).id, 'education')
+  assert.equal(inferIndustry({ role: 'Trip Frontend Engineer', bio: 'React / TypeScript / Web' }).id, 'web-frontend')
 })

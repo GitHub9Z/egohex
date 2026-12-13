@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { getUserCard, type UserCardDoc } from '@server/profile/cardRepository'
-import { INDUSTRIES, inferIndustry, industryPath, isIndustryId, replacementForIndustry } from '@/data/industryTaxonomy'
+import { INDUSTRIES, INDUSTRY_MODEL_VERSION, inferIndustry, industryPath, isIndustryId, replacementForIndustry } from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
 import type { CareerActivity, CareerView } from '@/types/career'
 
@@ -126,7 +126,7 @@ async function resolveIndustry(card: UserCardDoc): Promise<{ id: string; confide
   if (isIndustryId(card.industryId) && card.industrySource === 'manual') {
     return { id: card.industryId, confidence: card.industryConfidence ?? 1 }
   }
-  if (isIndustryId(card.industryId) && card.industryReason && card.industryVersion === 1) {
+  if (isIndustryId(card.industryId) && card.industryReason && card.industryVersion === INDUSTRY_MODEL_VERSION) {
     return { id: card.industryId, confidence: card.industryConfidence ?? 0.8 }
   }
   const classified = await classifyIndustry({
@@ -147,7 +147,7 @@ async function resolveIndustry(card: UserCardDoc): Promise<{ id: string; confide
               industryConfidence: classified.confidence,
               industrySource: 'auto',
               industryReason: 'reason' in classified ? classified.reason : '语义匹配',
-              industryVersion: 1,
+              industryVersion: INDUSTRY_MODEL_VERSION,
               updatedAt: new Date().toISOString(),
             },
           },
