@@ -320,7 +320,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           </div>
           {post.findMatches?.length ? (
             <div className="find-match-box__list">
-              {post.findMatches.slice(0, 8).map((person) => (
+              {post.findMatches.map((person) => (
                 <Link key={person.id} href={`/u/${person.id}`} className="find-match-box__person" title={person.role || person.name}>
                   <AvatarImage src={person.image} alt="" className="find-match-box__avatar" />
                   <span className="find-match-box__name">{person.name}</span>
