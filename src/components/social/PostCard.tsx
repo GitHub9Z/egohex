@@ -220,9 +220,9 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           </span>
           {post.author.bio || post.author.industryName ? (
             <span className="post-card__author-bio">
-              {post.author.bio ? bioFirstLine(post.author.bio) : null}
-              {post.author.bio && post.author.industryName ? ' | ' : null}
               {post.author.industryName ? <span className="post-card__author-industry">{post.author.industryName}</span> : null}
+              {post.author.bio && post.author.industryName ? ' | ' : null}
+              {post.author.bio ? bioFirstLine(post.author.bio) : null}
             </span>
           ) : null}
         </Link>
