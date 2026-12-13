@@ -50,6 +50,7 @@
     "dompurify": "^3.5.1",
     "dotenv": "^17.4.2",
     "framer-motion": "^14.14.0",
+    "heic-convert": "^2.1.0",
     "lucide-react": "^1.77.0",
     "marked": "^18.4.1",
     "mongodb": "^7.9.1",

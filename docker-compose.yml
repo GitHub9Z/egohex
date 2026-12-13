@@ -17,7 +17,7 @@ services:
     image: egohex:web
     container_name: egohex-web
     labels:
-      egohex.build: "2026-12-13-find-matches-2"
+      egohex.build: "2026-12-13-heic-upload"
     restart: unless-stopped
     expose:
       - "3000"

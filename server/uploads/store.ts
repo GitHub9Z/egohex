@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import sharp from 'sharp'
+import heicConvert from 'heic-convert'
 import type { Metadata, ResizeOptions } from 'sharp'
 import { getDb } from '@server/db/mongo'
 import { fail } from '@server/http'
@@ -70,11 +71,33 @@ export async function saveUpload(ownerId: string, kind: UploadKind, input: Buffe
   }
   if (!meta.format || !ACCEPTED_FORMATS.has(meta.format)) fail(400, '仅支持 JPG、PNG、WebP、GIF、HEIC 图片')
 
-  const { data, info } = await sharp(input, { limitInputPixels: 40_000_000, animated: false })
-    .rotate()
-    .resize(RESIZE[kind])
-    .webp({ quality: 82 })
-    .toBuffer({ resolveWithObject: true })
+  let working = input
+  // sharp 的预编译包没有 HEVC 解码器，iPhone 的 HEIC 会在这里失败；先转成 JPEG 再处理
+  const brand = input.subarray(8, 12).toString('ascii').toLowerCase()
+  if (meta.format === 'heif' && ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'hevm', 'hevs'].includes(brand)) {
+    try {
+      const jpeg = await heicConvert({ buffer: input, format: 'JPEG', quality: 0.92 })
+      working = Buffer.from(jpeg)
+      meta = await sharp(working, { limitInputPixels: 40_000_000 }).metadata()
+    } catch (e) {
+      console.error('[upload] heic decode failed', e)
+      fail(400, '这张 HEIC 图片解码失败，请换成 JPG/PNG 再试')
+    }
+  }
+  let data: Buffer
+  let info: { width: number; height: number }
+  try {
+    const converted = await sharp(working, { limitInputPixels: 40_000_000, animated: false })
+      .rotate()
+      .resize(RESIZE[kind])
+      .webp({ quality: 82 })
+      .toBuffer({ resolveWithObject: true })
+    data = converted.data
+    info = converted.info
+  } catch (e) {
+    console.error('[upload] image convert failed', e)
+    fail(400, '图片处理失败，请换一张图片再试')
+  }
 
   const id = randomUUID()
   const day = new Date().toISOString().slice(0, 10)
