@@ -4,7 +4,7 @@ import { getDb } from '@server/db/mongo'
 import { fail } from '@server/http'
 import { listPeerIds } from '@server/network/repository'
 import { resolvePeople } from '@server/network/people'
-import { getUserCard, type UserCardDoc } from '@server/profile/cardRepository'
+import { getUserCard, getUserCardsByIds, type UserCardDoc } from '@server/profile/cardRepository'
 import { DAY, HOUR, MINUTE, rateLimit } from '@server/rateLimit'
 import { filterOwnedUploadUrls } from '@server/uploads/store'
 import { TAG_CATEGORIES, cleanCustomTag, type TagCategory } from '@/data/presetTags'
@@ -39,8 +39,8 @@ import { generateGame } from '@server/games/generate'
 import { createGameContest } from '@server/games/contest'
 import { schedulePostEmbedding, searchPostVectors } from '@server/search/postEmbeddings'
 import { ensureFindPostMatches, matchFindPost } from '@server/search/findPostMatches'
-import { recordCareerEvent } from '@server/career'
-import { inferIndustry } from '@/data/industryTaxonomy'
+import { estimateCareerMonths, recordCareerEvent } from '@server/career'
+import { inferIndustry, industryNode } from '@/data/industryTaxonomy'
 
 type LikeDoc = { postId: string; userId: string; createdAt: string }
 type EndorseDoc = { postId: string; userId: string; createdAt: string }
@@ -306,13 +306,30 @@ export async function createPost(
 }
 
 async function authorMap(ids: string[]): Promise<Map<string, PostAuthor>> {
-  const people = await resolvePeople(ids)
-  const sponsors = await sponsorMapForUsers(ids)
+  const unique = [...new Set(ids.filter(Boolean))]
+  const [people, sponsors, cards, scoreRows] = await Promise.all([
+    resolvePeople(unique),
+    sponsorMapForUsers(unique),
+    getUserCardsByIds(unique),
+    getDb()
+      .then((db) => db.collection<{ userId: string; months: number }>('career_scores').find({ userId: { $in: unique } }).toArray())
+      .catch(() => []),
+  ])
+  const scores = new Map(scoreRows.map((row) => [row.userId, row.months]))
   const map = new Map<string, PostAuthor>()
   for (const [id, p] of people) {
     const sponsor = sponsors.get(id)
+    const card = cards.get(id)
+    const industryId = card
+      ? card.industryId ??
+        inferIndustry({ role: card.role, bio: card.bio, scene: card.scene, tags: Object.values(card.tagGroups ?? {}).flat() }).id
+      : 'other'
+    const industryName = industryNode(industryId)?.name
+    const countdownMonths = card ? scores.get(id) ?? estimateCareerMonths(card) : undefined
     map.set(id, {
       id, name: p.name, image: p.image, bio: p.bio, role: p.role,
+      ...(industryName ? { industryName } : {}),
+      ...(countdownMonths ? { countdownMonths } : {}),
       ...(sponsor ? { sponsor: { id: sponsor.id, name: sponsor.name, logo: sponsor.logo } } : {}),
     })
   }

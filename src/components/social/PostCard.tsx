@@ -14,7 +14,6 @@ import { useLocale } from '@/context/LocaleContext'
 import { openDmWith } from '@/lib/dmDeepLink'
 import { formatRelative, formatServicePrice } from '@/lib/socialFormat'
 import type { ClientPost } from '@/types/post'
-import { industryNode } from '@/data/industryTaxonomy'
 import { ImageGrid } from './ImageGrid'
 import { RichText } from '@/components/RichText'
 import { bioFirstLine } from '@/lib/bioDisplay'
@@ -23,6 +22,13 @@ import { AgentPromptDialog } from '@/components/AgentPromptDialog'
 import { AGENT_BRANDS, isAgentSource, type AgentSource } from '@/lib/agentBrand'
 import { GamepadIcon } from '@/components/GamepadIcon'
 import './GameCard.css'
+
+function shortMonths(months: number): string {
+  const years = Math.floor(months / 12)
+  const rest = months % 12
+  if (years <= 0) return `${Math.max(1, rest)}月`
+  return rest ? `${years}年${rest}月` : `${years}年`
+}
 
 type PostCardProps = {
   post: ClientPost
@@ -202,6 +208,12 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         <Link href={authorHref} className="post-card__who">
           <span className="post-card__name-row">
             <span className="post-card__name">{post.author.name}</span>
+            <span className="post-card__inline-tags">
+              {post.author.industryName ? <span className="post-card__tag">{post.author.industryName}</span> : null}
+              {post.author.countdownMonths ? (
+                <span className="post-card__tag post-card__tag--countdown">倒计时 {shortMonths(post.author.countdownMonths)}</span>
+              ) : null}
+            </span>
             <span className="post-card__meta">
               {formatRelative(post.createdAt, locale, m)}
               {post.visibility === 'friends' ? ` · ${s.visibility.friends}` : ''}
@@ -217,12 +229,6 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           <span className={`post-card__type post-card__type--${post.type}`}>{s.postTypes[post.type]}</span>
         ) : null}
       </header>
-
-      {post.kind !== 'game' && post.industryIds?.[0] ? (
-        <span className="post-card__industry">
-          {industryNode(post.industryIds[0])?.name ?? '行业内容'}
-        </span>
-      ) : null}
 
       {post.repost ? (
         <div className="post-repost-wrap">

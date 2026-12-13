@@ -2625,3 +2625,123 @@ a.s-list__item:hover {
   justify-content: flex-end;
   gap: 0.4rem;
 }
+
+.post-card__inline-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.post-card__tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 6.5rem;
+  padding: 0.1rem 0.4rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 999px;
+  color: var(--eh-brand);
+  background: var(--eh-brand-soft);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.post-card__tag--countdown {
+  color: var(--text-secondary);
+  background: var(--surface-subtle);
+  font-weight: 500;
+}
+
+.profile-page__name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+}
+
+.profile-page__name-row .profile-page__name {
+  margin: 0;
+}
+
+.profile-page__name-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.profile-page__tag {
+  max-width: 9rem;
+  padding: 0.15rem 0.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 999px;
+  color: var(--eh-brand);
+  background: var(--eh-brand-soft);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.profile-page__tag--time {
+  color: var(--text-secondary);
+  background: var(--surface-subtle);
+  font-weight: 500;
+}
+
+.profile-career {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--border);
+}
+
+.profile-career__primary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  flex-shrink: 0;
+}
+
+.profile-career__primary span {
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.profile-career__primary strong {
+  font-size: var(--eh-text-md);
+  letter-spacing: -0.02em;
+}
+
+.profile-career__side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  flex: 1;
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.profile-career__side b {
+  color: var(--text-primary);
+}
+
+.profile-career__side span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-career__link {
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--eh-brand);
+  text-decoration: none;
+}

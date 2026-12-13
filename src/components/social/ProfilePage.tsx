@@ -333,7 +333,15 @@ export function ProfilePage({ userId }: { userId: string }) {
           </div>
         </div>
 
-        <h2 className="profile-page__name">{person.name}</h2>
+        <div className="profile-page__name-row">
+          <h2 className="profile-page__name">{person.name}</h2>
+          {career ? (
+            <span className="profile-page__name-tags">
+              <span className="profile-page__tag">{career.industryPath[career.industryPath.length - 1]}</span>
+              <span className="profile-page__tag profile-page__tag--time">倒计时 {careerDuration(career.months)}</span>
+            </span>
+          ) : null}
+        </div>
         <p className="profile-page__meta">
           <UserRegionDisplay
             country={region.country}
@@ -345,28 +353,25 @@ export function ProfilePage({ userId }: { userId: string }) {
           {s.profile.joined(formatDate(view.joinedAt, locale))}
         </p>
         {person.bio ? <RichText className="profile-page__bio" text={bioFirstLine(person.bio)} /> : null}
+        {career ? (
+          <div className="profile-career">
+            <div className="profile-career__primary">
+              <span>失业倒计时</span>
+              <strong>{careerDuration(career.months)}</strong>
+            </div>
+            <div className="profile-career__side">
+              <span>AI 可替代任务 <b>{career.replacementPct}%</b></span>
+              <span>{career.industryPath.join(' / ')}</span>
+            </div>
+            {v.isSelf ? (
+              <Link href="/career" className="profile-career__link">
+                查看完整分析
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
         {actionError ? <p className="s-error" role="alert">{actionError}</p> : null}
       </section>
-
-      {career ? (
-        <section className="profile-career s-card">
-          <div className="profile-career__head">
-            <span>失业倒计时</span>
-            <span className="profile-career__badge">AI 模拟</span>
-          </div>
-          <strong className="profile-career__time">{careerDuration(career.months)}</strong>
-          <p className="profile-career__industry">{career.industryPath.join(' / ')}</p>
-          <div className="profile-career__stats">
-            <span>AI 可替代任务 <b>{career.replacementPct}%</b></span>
-            <span>同行 <b>{career.sampleSize >= 5 ? `前 ${Math.max(1, 101 - career.percentile)}%` : '样本积累中'}</b></span>
-          </div>
-          {v.isSelf ? (
-            <Link href="/career" className="profile-career__link">
-              查看完整续航分析
-            </Link>
-          ) : null}
-        </section>
-      ) : null}
 
       {v.blockedByMe ? (
         <EmptyState inCard className="eh-empty--spaced" description={s.profile.blockedNotice} />

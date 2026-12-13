@@ -102,6 +102,15 @@ function completeness(card: UserCardDoc): number {
   return Math.min(1, score)
 }
 
+/** 信息流作者 tag 用：不查活动、不写排名，快速估算月数 */
+export function estimateCareerMonths(card: UserCardDoc): number {
+  const industry = resolveIndustry(card)
+  const replacementPct = replacementForIndustry(industry.id, card.role)
+  const base = (100 - replacementPct) * 6.2
+  const score = Math.round(clamp(300 + base + completeness(card) * 100, 100, 980))
+  return Math.round(clamp(6 + Math.pow(score / 1000, 1.55) * 96, 3, 120))
+}
+
 function resolveIndustry(card: UserCardDoc): { id: string; confidence: number } {
   if (isIndustryId(card.industryId)) {
     return { id: card.industryId, confidence: card.industryConfidence ?? 0.9 }

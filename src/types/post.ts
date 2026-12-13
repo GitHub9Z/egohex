@@ -109,6 +109,10 @@ export type PostAuthor = {
   image: string
   bio?: string
   role?: string
+  /** 作者细分行业名，用于名字右侧 tag */
+  industryName?: string
+  /** 作者预计续航月数，用于名字右侧倒计时 tag */
+  countdownMonths?: number
   sponsor?: { id: string; name: string; logo: string }
 }
 
