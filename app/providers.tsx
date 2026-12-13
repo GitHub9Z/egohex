@@ -13,6 +13,7 @@ import { H5AppShell } from '@/components/H5AppShell'
 import { H5TabBar } from '@/components/H5TabBar'
 import { ToastProvider } from '@/components/Toast'
 import { AnalyticsBootstrap } from '@/components/AnalyticsBootstrap'
+import { ScrollTopOnHeaderClick } from '@/components/ScrollTopOnHeaderClick'
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
@@ -20,6 +21,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <AuthProvider>
         <ToastProvider>
         <AnalyticsBootstrap />
+        <ScrollTopOnHeaderClick />
         <PwaBootstrap />
         <KeyboardInsetBootstrap />
         <UrlDeepLinkBootstrap />
