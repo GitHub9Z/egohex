@@ -1,0 +1,21 @@
+server/career/index.ts
+  s_d8fcfc25bc7776::t_f6e4bd81d3ccf6 326-328
+docker-compose.yml
+  s_d8fcfc25bc7776::t_1123f6502a699a 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "43c1b6ef9ed9b18878623555edf3c725bf2cb4e6",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
