@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight, Clock3, Compass, Loader2, RefreshCw, Sparkles } from 'lucide-react'
 import { api } from '@/api/http'
 import { PageShell } from '@/components/social/PageShell'
+import { AvatarImage } from '@/components/AvatarImage'
 import { industryOptions } from '@/data/industryTaxonomy'
 import type { CareerView } from '@/types/career'
 type IndustryRankingItem = {
@@ -86,7 +87,7 @@ export function CareerPage() {
   }
 
   return (
-    <PageShell title="职业续航体检">
+    <PageShell title="职业体检">
       <div className="career-page">
         {loading ? (
           <div className="career-page__loading">
@@ -103,19 +104,31 @@ export function CareerPage() {
         ) : career ? (
           <>
             <section className="career-hero">
+              <div className="career-hero__brand">
+                <span className="career-hero__logo">EgoHex</span>
+                <span>职业体检报告</span>
+                <span className="career-hero__badge">AI 模拟</span>
+              </div>
+              <div className="career-hero__identity">
+                <AvatarImage src={career.image} alt="" className="career-hero__avatar" />
+                <div>
+                  <strong>{career.displayName}</strong>
+                  <span>{career.role || career.industryPath.join(' / ')}</span>
+                </div>
+              </div>
               <div className="career-hero__eyebrow">
                 <Clock3 size={14} aria-hidden />
-                职业续航体检
-                <span className="career-hero__badge">AI 模拟</span>
+                预计职业续航
               </div>
               <div className="career-hero__duration">
                 {duration(career.monthsMin)} – {duration(career.monthsMax)}
               </div>
-              <p className="career-hero__range">
-                基准中位 {duration(career.months)} · AI 可替代任务 {career.replacementPct}%
-              </p>
+              <div className="career-hero__chips">
+                <span>AI 可替代任务 {career.replacementPct}%</span>
+                <span>{career.industryPath[career.industryPath.length - 1]}</span>
+              </div>
               <p className="career-hero__hint">
-                这是基于你的行业、岗位任务和平台学习行为的模型估算，不是企业裁员决定；完整结果仅你自己可见。
+                这是基于行业、岗位任务和平台学习行为的模型估算，不是企业裁员决定；完整结果仅你自己可见。
               </p>
             </section>
 

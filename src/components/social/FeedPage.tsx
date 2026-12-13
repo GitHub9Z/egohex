@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Loader2, Plus } from 'lucide-react'
 import { fetchFeed } from '@/api/social'
+import { api } from '@/api/http'
+import { IndustryPulseCard } from '@/components/career/IndustryPulseCard'
+import type { IndustryOverview } from '@/types/career'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import type { ClientPost, FeedMode } from '@/types/post'
@@ -25,6 +28,7 @@ export function FeedPage() {
   const [error, setError] = useState<string | null>(null)
   const [composerOpen, setComposerOpen] = useState(false)
   const [sharedDraft, setSharedDraft] = useState<string | null>(null)
+  const [industryPulse, setIndustryPulse] = useState<IndustryOverview | null>(null)
   const [pull, setPull] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
   const pullStart = useRef<number | null>(null)
@@ -73,6 +77,24 @@ export function FeedPage() {
     // 登录用户默认先看本行业；没有行业内容时服务端会回退到公开内容
     setMode('industry')
   }, [user])
+
+  useEffect(() => {
+    if (mode !== 'industry' || !user) {
+      setIndustryPulse(null)
+      return
+    }
+    let cancelled = false
+    void api<{ overview: IndustryOverview | null }>('/api/career/industry-overview')
+      .then((data) => {
+        if (!cancelled) setIndustryPulse(data.overview)
+      })
+      .catch(() => {
+        if (!cancelled) setIndustryPulse(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [mode, user])
 
   useEffect(() => {
     const scroller = document.querySelector('.page-shell__scroll')
@@ -206,6 +228,7 @@ export function FeedPage() {
           </button>
         ))}
       </div>
+      {mode === 'industry' && industryPulse ? <IndustryPulseCard overview={industryPulse} /> : null}
       {(mode === 'following' || mode === 'industry') && !user && !authLoading ? (
         <EmptyState inCard description={mode === 'industry' ? '登录后查看本行业内容' : s.feed.signInForFollowing}>
           <a className="s-btn s-btn--primary" href="/?auth=1">

@@ -355,7 +355,7 @@ export function ProfilePage({ userId }: { userId: string }) {
         {career ? (
           <div className="profile-career">
             <div className="profile-career__primary">
-              <span>职业续航体检</span>
+              <span>职业体检</span>
               <strong>{careerDuration(career.monthsMin)} – {careerDuration(career.monthsMax)}</strong>
             </div>
             <div className="profile-career__side">

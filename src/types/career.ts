@@ -7,6 +7,9 @@ export type CareerActivity = {
 }
 
 export type CareerView = {
+  displayName: string
+  image: string
+  role: string
   industryId: string
   industryPath: string[]
   /** 行业本身的任务可替代比例 */
@@ -23,4 +26,25 @@ export type CareerView = {
   confidence: number
   activity: CareerActivity
   updatedAt: string
+}
+
+
+export type IndustryOverviewUser = {
+  id: string
+  name: string
+  image: string
+  score: number
+  rank: number
+}
+
+export type IndustryOverview = {
+  industryId: string
+  industryName: string
+  industryPath: string[]
+  replacementPct: number
+  months: number
+  userCount: number
+  topUsers: IndustryOverviewUser[]
+  viewerRank: number | null
+  viewerScore: number | null
 }

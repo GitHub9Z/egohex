@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
+import { resolvePeople } from '@server/network/people'
 import { getUserCard, type UserCardDoc } from '@server/profile/cardRepository'
 import { INDUSTRIES, INDUSTRY_MODEL_VERSION, inferIndustry, industryPath, isIndustryId, replacementForIndustry } from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
-import type { CareerActivity, CareerView } from '@/types/career'
+import type { CareerActivity, CareerView, IndustryOverview, IndustryOverviewUser } from '@/types/career'
 
 export type CareerEventType = 'read' | 'like' | 'post' | 'similar_post' | 'medium_post'
 type CareerEventDoc = {
@@ -158,6 +159,11 @@ async function resolveIndustry(card: UserCardDoc): Promise<{ id: string; confide
   return { id: classified.id, confidence: classified.confidence }
 }
 
+function baselineMonths(replacementPct: number): number {
+  const score = 300 + (100 - replacementPct) * 6.2
+  return Math.round(clamp(6 + Math.pow(score / 1000, 1.55) * 96, 3, 120))
+}
+
 export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
   const industry = await resolveIndustry(card)
   const replacementPct = replacementForIndustry(industry.id, card.role)
@@ -172,6 +178,9 @@ export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
   const months = Math.round(clamp(6 + Math.pow(score / 1000, 1.55) * 96, 3, 120))
   const spread = Math.max(2, Math.round(months * 0.12))
   const viewBase: CareerView = {
+    displayName: card.displayName,
+    image: card.image,
+    role: card.role,
     industryId: industry.id,
     industryPath: industryPath(industry.id),
     replacementPct,
@@ -269,4 +278,66 @@ export async function industryRanking(viewerId: string | null): Promise<Industry
   })
   rows.sort((a, b) => b.months - a.months || a.name.localeCompare(b.name, 'zh'))
   return rows.map((row, index) => ({ ...row, rank: index + 1 }))
+}
+
+
+/** 本行业 feed 置顶卡：行业健康度 + 已测算用户排名 */
+export async function industryOverview(
+  viewerId: string | null,
+  requestedIndustryId?: string | null,
+): Promise<IndustryOverview | null> {
+  if (!mongoEnabled()) return null
+  const card = viewerId ? await getUserCard(viewerId) : null
+  const viewerIndustry = card
+    ? card.industryId && isIndustryId(card.industryId)
+      ? card.industryId
+      : inferIndustry({
+          role: card.role,
+          bio: card.bio,
+          scene: card.scene,
+          tags: Object.values(card.tagGroups ?? {}).flat(),
+        }).id
+    : null
+  let industryId = isIndustryId(requestedIndustryId) ? requestedIndustryId : viewerIndustry
+  if (
+    !isIndustryId(requestedIndustryId) &&
+    card &&
+    card.industrySource !== 'manual' &&
+    card.industryVersion !== INDUSTRY_MODEL_VERSION
+  ) {
+    industryId = (await careerForCard(card)).industryId
+  }
+  if (!industryId) return null
+  const node = INDUSTRIES.find((item) => item.id === industryId)
+  if (!node) return null
+  const replacementPct = replacementForIndustry(industryId)
+  const months = baselineMonths(replacementPct)
+  const { scores } = await careerCollections()
+  const rows = await scores.find({ industryId }).sort({ score: -1, updatedAt: -1 }).limit(8).toArray()
+  const people = await resolvePeople(rows.map((row) => row.userId))
+  const topUsers: IndustryOverviewUser[] = rows
+    .map((row, index) => {
+      const person = people.get(row.userId)
+      if (!person) return null
+      return { id: row.userId, name: person.name, image: person.image, score: row.score, rank: index + 1 }
+    })
+    .filter((item): item is IndustryOverviewUser => Boolean(item))
+    .slice(0, 5)
+  const viewerRow = viewerId ? rows.find((row) => row.userId === viewerId) : undefined
+  let viewerRank: number | null = null
+  if (viewerId && viewerRow) {
+    const higher = await scores.countDocuments({ industryId, score: { $gt: viewerRow.score } })
+    viewerRank = higher + 1
+  }
+  return {
+    industryId,
+    industryName: node.name,
+    industryPath: industryPath(industryId),
+    replacementPct,
+    months,
+    userCount: await scores.countDocuments({ industryId }),
+    topUsers,
+    viewerRank,
+    viewerScore: viewerRow?.score ?? null,
+  }
 }
