@@ -1,0 +1,19 @@
+docs/AI_NATIVE.md
+  s_d8fcfc25bc7776::t_12ec6836ed7007 37,220,222,293,295
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "cc1671c5596d6fc96e567e4313c70a21825d8f4f",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
