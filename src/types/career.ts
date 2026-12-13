@@ -54,6 +54,8 @@ export type IndustryOverview = {
   viewerRank: number | null
   viewerScore: number | null
   viewerAuthority: number | null
+  /** 当前用户自己的续航月数；未完成体检时为 null */
+  viewerMonths: number | null
 }
 
 export type IndustryTaskId = 'checkin' | 'read' | 'like' | 'post'

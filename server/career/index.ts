@@ -364,5 +364,6 @@ export async function industryOverview(
     viewerRank,
     viewerScore: viewerRow?.score ?? null,
     viewerAuthority: viewerRow?.authority ?? null,
+    viewerMonths: viewerRow?.months ?? null,
   }
 }

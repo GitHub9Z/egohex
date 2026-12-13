@@ -1,12 +1,10 @@
 .industry-pulse,
 .industry-pulse.s-card {
-  position: sticky;
-  top: 0;
-  z-index: 12;
-  margin: 0 0 0.7rem;
-  padding: 0.85rem 0.95rem 0.8rem;
+  position: relative;
+  margin: 0.65rem 0 0.9rem;
+  padding: 0.9rem 0.95rem 0.8rem;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--eh-radius-lg);
   box-shadow: none;
   color: #fff;
   background:
@@ -105,6 +103,32 @@
   color: rgba(255, 255, 255, 0.94);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+}
+
+.industry-pulse__hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-top: 0.6rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.industry-pulse__hero > span {
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 10px;
+}
+
+.industry-pulse__hero > strong {
+  color: #fff;
+  font-size: clamp(1.55rem, 7vw, 2rem);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.industry-pulse__hero > small {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 9px;
 }
 
 .industry-pulse__people-head {
