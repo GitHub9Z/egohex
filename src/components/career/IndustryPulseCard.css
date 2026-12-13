@@ -32,7 +32,7 @@
 
 .industry-pulse__level {
   padding: 0.08rem 0.35rem;
-  border-radius: 999px;
+  border-radius: 0;
   color: #047857;
   background: rgba(16, 185, 129, 0.1);
   font-size: 9px;
@@ -83,7 +83,7 @@
   flex-direction: column;
   gap: 0.12rem;
   padding: 0.4rem 0.45rem;
-  border-radius: var(--eh-radius-sm);
+  border-radius: 0;
   background: var(--surface-subtle);
 }
 
@@ -131,7 +131,7 @@
   max-width: 8.5rem;
   padding: 0.2rem 0.35rem 0.2rem 0.25rem;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 0;
   color: var(--text-primary);
   text-decoration: none;
 }
@@ -168,4 +168,9 @@
   margin: 0.4rem 0 0;
   color: var(--text-secondary);
   font-size: 10px;
+}
+
+.industry-pulse.s-card {
+  border-radius: 0;
+  box-shadow: none;
 }

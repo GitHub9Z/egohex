@@ -321,7 +321,7 @@
   margin: 0 -0.25rem;
   padding-left: 0.5rem;
   padding-right: 0.5rem;
-  border-radius: var(--eh-radius-sm);
+  border-radius: 0;
   background: var(--eh-brand-soft);
 }
 
@@ -490,4 +490,9 @@
   .career-stats {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+.career-ranking.s-card {
+  border-radius: 0;
+  box-shadow: none;
 }

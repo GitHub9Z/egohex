@@ -39,8 +39,8 @@ import { generateGame } from '@server/games/generate'
 import { createGameContest } from '@server/games/contest'
 import { schedulePostEmbedding, searchPostVectors } from '@server/search/postEmbeddings'
 import { ensureFindPostMatches, matchFindPost } from '@server/search/findPostMatches'
-import { recordCareerEvent } from '@server/career'
-import { inferIndustry, industryNode } from '@/data/industryTaxonomy'
+import { careerForCard, recordCareerEvent } from '@server/career'
+import { INDUSTRY_MODEL_VERSION, inferIndustry, industryNode } from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
 
 type LikeDoc = { postId: string; userId: string; createdAt: string }
@@ -614,7 +614,7 @@ export async function listFeed(opts: {
   } else if (opts.mode === 'industry') {
     if (!viewerId) fail(401, '登录后查看本行业内容')
     const card = await getUserCard(viewerId)
-    const industryId = card?.industryId || (card
+    let industryId = card?.industryId || (card
       ? inferIndustry({
           role: card.role,
           bio: card.bio,
@@ -622,6 +622,11 @@ export async function listFeed(opts: {
           tags: Object.values(card.tagGroups ?? {}).flat(),
         }).id
       : '')
+    // 行业模型升级后，信息流也先触发一次重新判断，避免继续用旧行业过滤
+    if (card && card.industrySource !== 'manual' && card.industryVersion !== INDUSTRY_MODEL_VERSION) {
+      const refreshed = await careerForCard(card).catch(() => null)
+      if (refreshed?.industryId) industryId = refreshed.industryId
+    }
     if (industryId) industryFilter = industryId
     and.push({ visibility: 'public' })
   } else {
