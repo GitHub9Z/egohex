@@ -58,23 +58,23 @@ async function industryVectors(): Promise<Map<string, number[]> | null> {
   const rows = await col.find({ industryId: { $in: entries.map((e) => e.id) } }).toArray()
   const byId = new Map<string, EmbeddingDoc>(rows.map((r) => [r.industryId, r]))
   const missing = entries.filter((e) => byId.get(e.id)?.hash !== e.hash)
-  if (missing.length) {
-    const vectors = await embedTexts(missing.map((e) => e.text))
-    if (vectors) {
-      const now = new Date().toISOString()
-      await Promise.all(
-        missing.map(async (entry, index) => {
-          const vector = vectors[index]
-          if (!vector) return
-          byId.set(entry.id, { industryId: entry.id, hash: entry.hash, vector, updatedAt: now })
-          await col.updateOne(
-            { industryId: entry.id },
-            { $set: { industryId: entry.id, hash: entry.hash, vector, updatedAt: now } },
-            { upsert: true },
-          )
-        }),
-      )
-    }
+  for (let offset = 0; offset < missing.length; offset += 10) {
+    const batch = missing.slice(offset, offset + 10)
+    const vectors = await embedTexts(batch.map((e) => e.text))
+    if (!vectors) continue
+    const now = new Date().toISOString()
+    await Promise.all(
+      batch.map(async (entry, index) => {
+        const vector = vectors[index]
+        if (!vector) return
+        byId.set(entry.id, { industryId: entry.id, hash: entry.hash, vector, updatedAt: now })
+        await col.updateOne(
+          { industryId: entry.id },
+          { $set: { industryId: entry.id, hash: entry.hash, vector, updatedAt: now } },
+          { upsert: true },
+        )
+      }),
+    )
   }
   const out = new Map<string, number[]>()
   for (const entry of entries) {
