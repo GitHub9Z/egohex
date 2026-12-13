@@ -1,0 +1,32 @@
+app/api/ai/v1/me/route.ts
+  s_d8fcfc25bc7776::t_d14145a8b63bbc 21-22
+app/api/profile/card/route.ts
+  s_d8fcfc25bc7776::t_5d26771006ea08 3,7,32,34
+  s_d8fcfc25bc7776::t_de231c1b2c1d90 4,33
+app/api/ai/v1/profile/route.ts
+  s_d8fcfc25bc7776::t_d14145a8b63bbc 1-5,7-26,30-49
+  s_d8fcfc25bc7776::t_3b56f5bf5467b2 6,27-29
+app/api/keys/agent-prompt/route.ts
+  s_d8fcfc25bc7776::t_d14145a8b63bbc 81-87
+server/profile/updateCard.ts
+  s_d8fcfc25bc7776::t_de231c1b2c1d90 1-80
+app/api/ai/v1/accounts/route.ts
+  s_d8fcfc25bc7776::t_3b56f5bf5467b2 4,24-26
+  s_d8fcfc25bc7776::t_d14145a8b63bbc 1-3,5-23,27-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "55d827b26d67ffc9eff1321fda70d6b34fcabe9c",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
