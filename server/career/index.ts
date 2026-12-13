@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { getUserCard, type UserCardDoc } from '@server/profile/cardRepository'
 import { INDUSTRIES, inferIndustry, industryPath, isIndustryId, replacementForIndustry } from '@/data/industryTaxonomy'
+import { classifyIndustry } from '@server/industry/classify'
 import type { CareerActivity, CareerView } from '@/types/career'
 
 export type CareerEventType = 'read' | 'like' | 'post' | 'similar_post' | 'medium_post'
@@ -104,28 +105,60 @@ function completeness(card: UserCardDoc): number {
 
 /** 信息流作者 tag 用：不查活动、不写排名，快速估算月数 */
 export function estimateCareerMonths(card: UserCardDoc): number {
-  const industry = resolveIndustry(card)
+  const industry = keywordIndustry(card)
   const replacementPct = replacementForIndustry(industry.id, card.role)
   const base = (100 - replacementPct) * 6.2
   const score = Math.round(clamp(300 + base + completeness(card) * 100, 100, 980))
   return Math.round(clamp(6 + Math.pow(score / 1000, 1.55) * 96, 3, 120))
 }
 
-function resolveIndustry(card: UserCardDoc): { id: string; confidence: number } {
-  if (isIndustryId(card.industryId)) {
-    return { id: card.industryId, confidence: card.industryConfidence ?? 0.9 }
-  }
+function keywordIndustry(card: UserCardDoc): { id: string; confidence: number; reason: string } {
   const inferred = inferIndustry({
     role: card.role,
     bio: card.bio,
     scene: card.scene,
     tags: Object.values(card.tagGroups ?? {}).flat(),
   })
-  return { id: inferred.id, confidence: inferred.confidence }
+  return { id: inferred.id, confidence: inferred.confidence, reason: '关键词匹配' }
+}
+
+async function resolveIndustry(card: UserCardDoc): Promise<{ id: string; confidence: number }> {
+  if (isIndustryId(card.industryId) && card.industrySource === 'manual') {
+    return { id: card.industryId, confidence: card.industryConfidence ?? 1 }
+  }
+  if (isIndustryId(card.industryId) && card.industryReason) {
+    return { id: card.industryId, confidence: card.industryConfidence ?? 0.8 }
+  }
+  const classified = await classifyIndustry({
+    role: card.role,
+    bio: card.bio,
+    scene: card.scene,
+    tags: Object.values(card.tagGroups ?? {}).flat(),
+  }).catch(() => keywordIndustry(card))
+  // 首次访问时把模型判断写回名片，后续不再重复调用
+  if (mongoEnabled()) {
+    await getDb()
+      .then((db) =>
+        db.collection('user_cards').updateOne(
+          { userId: card.userId },
+          {
+            $set: {
+              industryId: classified.id,
+              industryConfidence: classified.confidence,
+              industrySource: 'auto',
+              industryReason: 'reason' in classified ? classified.reason : '语义匹配',
+              updatedAt: new Date().toISOString(),
+            },
+          },
+        ),
+      )
+      .catch(() => {})
+  }
+  return { id: classified.id, confidence: classified.confidence }
 }
 
 export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
-  const industry = resolveIndustry(card)
+  const industry = await resolveIndustry(card)
   const replacementPct = replacementForIndustry(industry.id, card.role)
   const activity = await activityFor(card.userId)
   const activityBoost = Math.min(

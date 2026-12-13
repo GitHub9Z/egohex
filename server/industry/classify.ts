@@ -1,0 +1,151 @@
+import { createHash } from 'node:crypto'
+import { getDb, mongoEnabled } from '@server/db/mongo'
+import { chatJsonCompletion } from '@server/llm/chatJson'
+import { embedTexts } from '@server/search/embedding'
+import { INDUSTRIES, industryPath, inferIndustry, isIndustryId, type IndustryNode } from '@/data/industryTaxonomy'
+
+export type IndustrySource = 'llm+vector' | 'vector' | 'keyword'
+
+export type IndustryClassification = {
+  id: string
+  confidence: number
+  source: IndustrySource
+  reason: string
+}
+
+type LlmIndustryPayload = {
+  industryId?: string
+  confidence?: number
+  reason?: string
+}
+
+type EmbeddingDoc = { industryId: string; hash: string; vector: number[]; updatedAt: string }
+
+const SYSTEM = `你是 EgoHex 的行业分类器。根据用户资料或文章内容，从给定行业列表中选择一个最具体、最贴近的行业。
+只输出 JSON：{"industryId":"候选列表里的 id","confidence":0到1,"reason":"一句中文理由，引用资料中的具体事实"}
+禁止编造候选列表之外的 id；不确定时选择语义最接近的行业，不要选择 other，除非确实无法归类。`
+
+function industryText(node: IndustryNode): string {
+  return [industryPath(node.id).join(' / '), node.keywords.join('、')].filter(Boolean).join(' · ').slice(0, 500)
+}
+
+function cosine(a: number[], b: number[]): number {
+  let dot = 0
+  let na = 0
+  let nb = 0
+  const n = Math.min(a.length, b.length)
+  for (let i = 0; i < n; i++) {
+    dot += a[i]! * b[i]!
+    na += a[i]! * a[i]!
+    nb += b[i]! * b[i]!
+  }
+  return na && nb ? dot / Math.sqrt(na * nb) : 0
+}
+
+function hashText(text: string): string {
+  return createHash('sha1').update(text).digest('hex').slice(0, 16)
+}
+
+async function industryVectors(): Promise<Map<string, number[]> | null> {
+  if (!mongoEnabled()) return null
+  const db = await getDb()
+  const col = db.collection<EmbeddingDoc>('industry_embeddings')
+  const entries = INDUSTRIES.map((node) => ({
+    id: node.id,
+    text: industryText(node),
+    hash: hashText(industryText(node)),
+  }))
+  const rows = await col.find({ industryId: { $in: entries.map((e) => e.id) } }).toArray()
+  const byId = new Map<string, EmbeddingDoc>(rows.map((r) => [r.industryId, r]))
+  const missing = entries.filter((e) => byId.get(e.id)?.hash !== e.hash)
+  if (missing.length) {
+    const vectors = await embedTexts(missing.map((e) => e.text))
+    if (vectors) {
+      const now = new Date().toISOString()
+      await Promise.all(
+        missing.map(async (entry, index) => {
+          const vector = vectors[index]
+          if (!vector) return
+          byId.set(entry.id, { industryId: entry.id, hash: entry.hash, vector, updatedAt: now })
+          await col.updateOne(
+            { industryId: entry.id },
+            { $set: { industryId: entry.id, hash: entry.hash, vector, updatedAt: now } },
+            { upsert: true },
+          )
+        }),
+      )
+    }
+  }
+  const out = new Map<string, number[]>()
+  for (const entry of entries) {
+    const row = byId.get(entry.id)
+    if (row?.vector?.length) out.set(entry.id, row.vector)
+  }
+  return out
+}
+
+function candidateText(): string {
+  return INDUSTRIES.map((node) => `${node.id} | ${industryPath(node.id).join(' / ')} | ${node.keywords.join('、')}`).join('\n')
+}
+
+function clampConfidence(value: number): number {
+  return Math.max(0.15, Math.min(0.97, Number.isFinite(value) ? value : 0.5))
+}
+
+/** LLM 给候选，向量负责校验；任何一步不可用都自动回退，不阻塞编辑/发布 */
+export async function classifyIndustry(input: {
+  role?: string
+  bio?: string
+  scene?: string
+  tags?: string[]
+  title?: string
+}): Promise<IndustryClassification> {
+  const text = [input.title, input.role, input.bio, input.scene, ...(input.tags ?? [])]
+    .filter(Boolean)
+    .join(' \n')
+    .slice(0, 2000)
+  const keyword = inferIndustry(input)
+  if (!text.trim()) return { id: keyword.id, confidence: keyword.confidence, source: 'keyword', reason: '资料内容不足' }
+
+  let llm: LlmIndustryPayload | null = null
+  try {
+    llm = await chatJsonCompletion<LlmIndustryPayload>(
+      SYSTEM,
+      `资料：\n${text}\n\n候选行业：\n${candidateText()}`,
+      { temperature: 0.1, maxTokens: 500 },
+    )
+  } catch {
+    llm = null
+  }
+
+  let queryVec: number[] | null = null
+  let vectors: Map<string, number[]> | null = null
+  try {
+    const [v] = (await embedTexts([text])) ?? []
+    queryVec = v ?? null
+    vectors = await industryVectors()
+  } catch {
+    queryVec = null
+  }
+
+  const ranked = queryVec && vectors
+    ? [...vectors.entries()]
+        .map(([id, vec]) => ({ id, similarity: cosine(queryVec!, vec) }))
+        .sort((a, b) => b.similarity - a.similarity)
+    : []
+  const vectorTop = ranked[0]
+  const llmId = isIndustryId(llm?.industryId) ? llm!.industryId! : null
+  const chosen = llmId ?? (vectorTop && vectorTop.similarity >= 0.46 ? vectorTop.id : null)
+  if (!chosen) {
+    return { id: keyword.id, confidence: keyword.confidence, source: 'keyword', reason: '语义判断不可用，使用关键词回退' }
+  }
+
+  const chosenSim = ranked.find((row) => row.id === chosen)?.similarity
+  const llmConfidence = clampConfidence(Number(llm?.confidence ?? 0.7))
+  const confidence = chosenSim == null
+    ? llmConfidence
+    : clampConfidence(llmConfidence * (0.62 + 0.38 * Math.max(0, chosenSim)))
+  const source: IndustrySource = llmId ? 'llm+vector' : 'vector'
+  const reason = String(llm?.reason ?? (vectorTop ? '行业描述与资料语义接近' : '')).trim().slice(0, 160) || '行业描述与资料语义接近'
+  return { id: chosen, confidence, source, reason }
+}

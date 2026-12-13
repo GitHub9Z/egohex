@@ -20,6 +20,7 @@ export type UserCardDoc = Partial<ProfileExtras> & {
   /** 行业识别置信度；手动修正为 1 */
   industryConfidence?: number
   industrySource?: 'auto' | 'manual'
+  industryReason?: string
   valuePanelStyle?: string
   isPublicAccount?: boolean
   /** 是否允许被全站自然语言搜索，默认 true */

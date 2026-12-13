@@ -92,5 +92,6 @@ await db.collection('users').createIndex({ phone: 1 })
   await db.collection('career_events').createIndex({ userId: 1, createdAt: -1 })
   await db.collection('career_scores').createIndex({ userId: 1 }, { unique: true })
   await db.collection('career_scores').createIndex({ industryId: 1, score: -1 })
+  await db.collection('industry_embeddings').createIndex({ industryId: 1 }, { unique: true })
   await db.collection('posts').createIndex({ kind: 1, visibility: 1, createdAt: -1 })
 }

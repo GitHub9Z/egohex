@@ -41,6 +41,7 @@ import { schedulePostEmbedding, searchPostVectors } from '@server/search/postEmb
 import { ensureFindPostMatches, matchFindPost } from '@server/search/findPostMatches'
 import { estimateCareerMonths, recordCareerEvent } from '@server/career'
 import { inferIndustry, industryNode } from '@/data/industryTaxonomy'
+import { classifyIndustry } from '@server/industry/classify'
 
 type LikeDoc = { postId: string; userId: string; createdAt: string }
 type EndorseDoc = { postId: string; userId: string; createdAt: string }
@@ -202,10 +203,11 @@ export async function createPost(
   const autoCards = await buildLinkCards(body).catch(() => [])
   const linkCards = cleanLinkCards([...(opts.linkCards ?? []), ...autoCards])
   const now = new Date().toISOString()
-  const inferredIndustry = inferIndustry({
+  const postTags = cleanTagRefs(input.tags).map((t) => t.tag)
+  const inferredIndustry = await classifyIndustry({
     bio: body.slice(0, 1500),
-    tags: cleanTagRefs(input.tags).map((t) => t.tag),
-  })
+    tags: postTags,
+  }).catch(() => inferIndustry({ bio: body.slice(0, 1500), tags: postTags }))
   const similar = kind === 'blog' && body
     ? await searchPostVectors(body, 3).catch(() => [])
     : []

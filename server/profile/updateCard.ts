@@ -10,6 +10,7 @@ import { normalizeRegion } from '@/lib/userRegion'
 import { toClientUserCard } from '@server/sanitize/clientFacing'
 import { matchProfileToFindPosts } from '@server/search/postEmbeddings'
 import { inferIndustry, isIndustryId } from '@/data/industryTaxonomy'
+import { classifyIndustry } from '@server/industry/classify'
 
 export type ProfileCardUpdate = {
   displayName?: string
@@ -56,17 +57,25 @@ export async function updateProfileCard(userId: string, body: ProfileCardUpdate)
     location: body.location ?? existing?.location ?? '',
   })
   const role = (body.role ?? existing?.role ?? '').slice(0, 80)
-  const inferred = inferIndustry({
-    role,
-    bio: body.bio ?? existing?.bio ?? '',
-    scene: body.scene ?? existing?.scene ?? '',
-    tags: Object.values(groups).flat(),
-  })
   const manualIndustry = isIndustryId(body.industryId) ? body.industryId : null
   const keepManual = !manualIndustry && existing?.industrySource === 'manual' && isIndustryId(existing?.industryId)
-  const industryId = manualIndustry ?? (keepManual ? existing!.industryId! : inferred.id)
+  const inferred = manualIndustry || keepManual
+    ? null
+    : await classifyIndustry({
+        role,
+        bio: body.bio ?? existing?.bio ?? '',
+        scene: body.scene ?? existing?.scene ?? '',
+        tags: Object.values(groups).flat(),
+      }).catch(() => inferIndustry({
+        role,
+        bio: body.bio ?? existing?.bio ?? '',
+        scene: body.scene ?? existing?.scene ?? '',
+        tags: Object.values(groups).flat(),
+      }))
+  const industryId = manualIndustry ?? (keepManual ? existing!.industryId! : inferred!.id)
   const industrySource = manualIndustry || keepManual ? 'manual' : 'auto'
-  const industryConfidence = industrySource === 'manual' ? 1 : inferred.confidence
+  const industryConfidence = industrySource === 'manual' ? 1 : inferred!.confidence
+  const industryReason = manualIndustry || keepManual ? existing?.industryReason : 'reason' in inferred! ? inferred.reason : '关键词匹配'
 
   const card: UserCardDoc = await upsertUserCard({
     userId,
@@ -83,6 +92,7 @@ export async function updateProfileCard(userId: string, body: ProfileCardUpdate)
     industryId,
     industryConfidence,
     industrySource,
+    industryReason,
     valuePanelStyle: resolveValuePanelStyle(body.valuePanelStyle ?? existing?.valuePanelStyle),
     ...extras,
     isPublicAccount: existing?.isPublicAccount ?? true,
