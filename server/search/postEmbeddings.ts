@@ -137,6 +137,13 @@ export async function matchProfileToFindPosts(userId: string): Promise<void> {
       if ((e as { code?: number }).code === 11000) continue
       throw e
     }
+    await db.collection<PostDoc>('posts').updateOne(
+      { id: post.id },
+      {
+        $addToSet: { findMatchIds: userId },
+        $set: { findMatchesAt: new Date().toISOString() },
+      },
+    )
     await notify({
       userId: post.authorId,
       type: 'find_match',

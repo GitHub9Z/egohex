@@ -38,6 +38,7 @@ import { assertCanPublish, assertNotDuplicate } from '@server/moderation/store'
 import { generateGame } from '@server/games/generate'
 import { createGameContest } from '@server/games/contest'
 import { schedulePostEmbedding, searchPostVectors } from '@server/search/postEmbeddings'
+import { ensureFindPostMatches, matchFindPost } from '@server/search/findPostMatches'
 
 type LikeDoc = { postId: string; userId: string; createdAt: string }
 type EndorseDoc = { postId: string; userId: string; createdAt: string }
@@ -199,6 +200,10 @@ export async function createPost(
   const autoCards = await buildLinkCards(body).catch(() => [])
   const linkCards = cleanLinkCards([...(opts.linkCards ?? []), ...autoCards])
   const now = new Date().toISOString()
+  let findMatchIds: string[] | undefined
+  if (kind === 'find_people') {
+    findMatchIds = await matchFindPost(authorId, body).catch(() => [])
+  }
 
   const doc: PostDoc = {
     id: randomUUID(),
@@ -216,6 +221,7 @@ export async function createPost(
     tags: cleanTagRefs(input.tags),
     ...(opts.automation ? { automation: opts.automation } : {}),
     ...(linkCards.length ? { linkCards } : {}),
+    ...(kind === 'find_people' ? { findMatchIds, findMatchesAt: now } : {}),
     likeCount: 0,
     commentCount: 0,
     createdAt: now,
@@ -285,7 +291,7 @@ async function authorMap(ids: string[]): Promise<Map<string, PostAuthor>> {
   for (const [id, p] of people) {
     const sponsor = sponsors.get(id)
     map.set(id, {
-      id, name: p.name, image: p.image, bio: p.bio,
+      id, name: p.name, image: p.image, bio: p.bio, role: p.role,
       ...(sponsor ? { sponsor: { id: sponsor.id, name: sponsor.name, logo: sponsor.logo } } : {}),
     })
   }
@@ -321,8 +327,29 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
   const ids = visible.map((d) => d.id)
   const verifyIds = visible.filter((d) => d.type === 'tag_verify').map((d) => d.id)
 
+  const findDocs = visible.filter((d) => d.kind === 'find_people')
+  await ensureFindPostMatches(findDocs)
+  const findMatchIds = new Map<string, Set<string>>()
+  for (const doc of findDocs) {
+    if (doc.findMatchIds?.length) findMatchIds.set(doc.id, new Set(doc.findMatchIds))
+  }
+  if (findDocs.length) {
+    const db = await getDb()
+    const events = await db
+      .collection<{ postId: string; userId: string }>('find_match_events')
+      .find({ postId: { $in: findDocs.map((d) => d.id) } })
+      .toArray()
+    for (const event of events) {
+      const set = findMatchIds.get(event.postId) ?? new Set<string>()
+      set.add(event.userId)
+      findMatchIds.set(event.postId, set)
+    }
+  }
+  const matchedAuthorIds = [...new Set([...findMatchIds.values()].flatMap((set) => [...set]))]
+    .filter((id) => !hidden.has(id))
+
   const [authors, myLikes, myEndorse, endorseRows, friends] = await Promise.all([
-    authorMap([...new Set(visible.map((d) => d.authorId))]),
+    authorMap([...new Set([...visible.map((d) => d.authorId), ...matchedAuthorIds])]),
     viewerId ? likes.find({ userId: viewerId, postId: { $in: ids } }).toArray() : Promise.resolve([]),
     viewerId && verifyIds.length
       ? endorsements.find({ userId: viewerId, postId: { $in: verifyIds } }).toArray()
@@ -363,6 +390,14 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
       ...rest,
       ...(game ? { game } : {}),
       ...(tagClaim ? { tagClaim } : {}),
+      ...(d.kind === 'find_people'
+        ? {
+            findMatches: [...(findMatchIds.get(d.id) ?? [])]
+              .map((id) => authors.get(id))
+              .filter((a): a is PostAuthor => Boolean(a))
+              .slice(0, 10),
+          }
+        : {}),
       author,
       ...(tagClaim
         ? {

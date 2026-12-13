@@ -83,6 +83,10 @@ export type PostDoc = {
   automation?: { kind: 'persona_digest' | 'user_task' | 'api'; taskId?: string; source?: string }
   /** 正文引用的来源卡片；渲染时用卡片替代正文里的裸链接 */
   linkCards?: LinkCard[]
+  /** 找人帖匹配到的用户 id（发布时算一次，资料变更时追加） */
+  findMatchIds?: string[]
+  /** 匹配快照时间，用于历史找人帖懒补齐 */
+  findMatchesAt?: string
   likeCount: number
   commentCount: number
   /** 去重后的阅读人数 */
@@ -110,6 +114,8 @@ export type ClientPost = Omit<PostDoc, 'deletedAt' | 'game'> & {
   author: PostAuthor
   /** 转发原帖信息 */
   repost?: { id: string; body: string; format?: PostFormat; author: PostAuthor; relationDegree?: 1 | 2 | 3 }
+  /** 找人帖匹配到的人，按匹配度排序 */
+  findMatches?: PostAuthor[]
   /** 认证博客：需要多少位好友背书 */
   requiredEndorsements?: number
   endorsers?: PostAuthor[]

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
-import { ArrowRight, ArrowUpRight, Eye, Heart, MessageCircle, MoreHorizontal } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Eye, Heart, MessageCircle, MoreHorizontal, Users } from 'lucide-react'
 import { deletePost, endorsePost, setPostLiked, setServiceStatus } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
@@ -309,6 +309,26 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
       ) : null}
       {folded && !post.game ? (
         <Link href={href} className="post-card__more">查看全文</Link>
+      ) : null}
+      {post.kind === 'find_people' ? (
+        <div className="find-match-box">
+          <div className="find-match-box__head">
+            <Users size={15} strokeWidth={1.75} aria-hidden />
+            {post.findMatches?.length
+              ? `找到 ${post.findMatches.length} 位可能合适的人`
+              : '暂未匹配到合适的人'}
+          </div>
+          {post.findMatches?.length ? (
+            <div className="find-match-box__list">
+              {post.findMatches.slice(0, 8).map((person) => (
+                <Link key={person.id} href={`/u/${person.id}`} className="find-match-box__person" title={person.role || person.name}>
+                  <AvatarImage src={person.image} alt="" className="find-match-box__avatar" />
+                  <span className="find-match-box__name">{person.name}</span>
+                </Link>
+              ))}
+            </div>
+          ) : null}
+        </div>
       ) : null}
       {post.video?.url ? (
         <div className="post-video">

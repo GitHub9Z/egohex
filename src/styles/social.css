@@ -395,6 +395,65 @@
   cursor: pointer;
 }
 
+.find-match-box {
+  margin-top: 0.7rem;
+  padding: 0.7rem 0.8rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--eh-radius-md);
+  background: var(--surface-subtle);
+}
+
+.find-match-box__head {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--eh-text-xs);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.find-match-box__list {
+  display: flex;
+  gap: 0.55rem;
+  margin-top: 0.6rem;
+  padding-bottom: 0.1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.find-match-box__list::-webkit-scrollbar {
+  display: none;
+}
+
+.find-match-box__person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 0 0 3.4rem;
+  width: 3.4rem;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.find-match-box__avatar {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.find-match-box__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--eh-text-xs);
+  line-height: 1.35;
+}
+
 /* ---------- 博客卡片 ---------- */
 
 .post-list {
