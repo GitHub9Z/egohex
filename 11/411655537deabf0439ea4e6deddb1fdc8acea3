@@ -1,0 +1,95 @@
+app/wallet/page.tsx
+  s_d8fcfc25bc7776::t_b1d6c5aec3b7b8 1,3,6
+src/data/industryTaxonomy.ts
+  s_d8fcfc25bc7776::t_1e76d85245c801 1-124,126-189
+  s_d8fcfc25bc7776::t_7dd9501f08cdd0 125
+server/profile/updateCard.ts
+  s_d8fcfc25bc7776::t_f863074dbe957d 66-69
+  s_d8fcfc25bc7776::t_73362fee599789 12,24,58-65,74,83-85
+src/components/career/CareerPage.css
+  s_d8fcfc25bc7776::t_419cbdfbce2046 1,4,7-8,10-15,18-20,22-32,34-47,50-91,95-97,100,103-107,109-161,164,166-167,171-184,187-213,216-218,220-224,226-260
+app/feed/page.tsx
+  s_d8fcfc25bc7776::t_719752623c3374 13-15
+src/types/profileView.ts
+  s_d8fcfc25bc7776::t_73362fee599789 4,12-13
+app/api/posts/precheck/route.ts
+  s_d8fcfc25bc7776::t_cc181f74a3f018 1-27
+app/page.tsx
+  s_d8fcfc25bc7776::t_719752623c3374 5-7
+src/i18n/messages/zh.ts
+  s_d8fcfc25bc7776::t_13ab696d286f0f 141,263
+server/career/index.ts
+  s_d8fcfc25bc7776::t_6e19911949443d 1-99,101-187
+  s_d8fcfc25bc7776::t_3042a59090dda6 100
+app/api/career/industry/route.ts
+  s_d8fcfc25bc7776::t_b1d6c5aec3b7b8 1-24
+server/profile/cardRepository.ts
+  s_d8fcfc25bc7776::t_73362fee599789 18-22
+server/social/profile.ts
+  s_d8fcfc25bc7776::t_73362fee599789 14,53,59,72
+src/components/career/CareerPage.tsx
+  s_d8fcfc25bc7776::t_e5c5c042da3fe6 3,5,7-10,12,14-19,21-38,40-42,44-47,49-53,55,57,62-74,76-102,104-126,128-156,158-179,181-183
+src/components/social/ProfilePage.tsx
+  s_d8fcfc25bc7776::t_455ff8916a6c6a 154-160,351-369
+server/db/indexes.ts
+  s_d8fcfc25bc7776::t_58248395cc495f 91-94
+app/api/feed/route.ts
+  s_d8fcfc25bc7776::t_b7b4b4573b50a9 14
+src/components/MeAppHome.tsx
+  s_d8fcfc25bc7776::t_0d0a4d8c1e2b92 6,123
+src/types/career.ts
+  s_d8fcfc25bc7776::t_cef1d2e4786858 1-25
+app/career/page.tsx
+  s_d8fcfc25bc7776::t_b1d6c5aec3b7b8 1-8
+src/components/social/FeedPage.tsx
+  s_d8fcfc25bc7776::t_b7b4b4573b50a9 32,66-76,193,200-203,205,209-210,221
+  s_d8fcfc25bc7776::t_4f40fdf2b4207b 132-133
+src/api/social.ts
+  s_d8fcfc25bc7776::t_cc181f74a3f018 103-111
+src/components/social/RequestsPage.tsx
+  s_d8fcfc25bc7776::t_6bad1fcedd5bf3 101
+src/components/social/PostCard.tsx
+  s_d8fcfc25bc7776::t_a87209d08e2d79 17,221-225
+  s_d8fcfc25bc7776::t_7dd9501f08cdd0 302
+tests/core.test.mjs
+  s_d8fcfc25bc7776::t_12233f337b2bed 8,60-68
+src/types/post.ts
+  s_d8fcfc25bc7776::t_93ef84e59e9aad 86-89,163
+src/components/games/GamePlayer.tsx
+  s_d8fcfc25bc7776::t_a180b0c377fb83 193,196,201,215
+src/components/social/Composer.tsx
+  s_d8fcfc25bc7776::t_cc181f74a3f018 5,39,121,124-134,381-403
+  s_d8fcfc25bc7776::t_7dd9501f08cdd0 4,45
+src/styles/social.css
+  s_d8fcfc25bc7776::t_455ff8916a6c6a 2537-2593
+  s_d8fcfc25bc7776::t_a87209d08e2d79 2594-2627
+src/i18n/messages/en.ts
+  s_d8fcfc25bc7776::t_13ab696d286f0f 141,263
+docker-compose.yml
+  s_d8fcfc25bc7776::t_d21a1e780dda3a 20
+app/api/career/me/route.ts
+  s_d8fcfc25bc7776::t_b1d6c5aec3b7b8 1-19
+server/social/posts.ts
+  s_d8fcfc25bc7776::t_9c95938081b90b 707
+  s_d8fcfc25bc7776::t_13ab696d286f0f 796
+  s_d8fcfc25bc7776::t_6bad1fcedd5bf3 287-293
+  s_d8fcfc25bc7776::t_93ef84e59e9aad 42-43,205-212,234-237,601-611,672-674
+  s_d8fcfc25bc7776::t_1157617387ea9c 393-401,421,579,612-613,625,629,631,633-636,651
+  s_d8fcfc25bc7776::t_7dd9501f08cdd0 581-582
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "11411655537deabf0439ea4e6deddb1fdc8acea3",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
