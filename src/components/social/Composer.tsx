@@ -61,9 +61,10 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
     (kind === 'blog' && (Boolean(body.trim()) || hasMedia))
 
   const onFiles = async (files: FileList | null) => {
-    if (!files) return
-    if (fileRef.current) fileRef.current.value = ''
+    if (!files?.length) return
+    // iOS WKWebView 清空 input.value 会同步清掉 FileList，必须先复制文件引用
     const picked = Array.from(files)
+    if (fileRef.current) fileRef.current.value = ''
     for (const file of picked) {
       const isVideo = file.type.startsWith('video/') || /\.(mp4|m4v|mov|webm)$/i.test(file.name)
       if (isVideo) {
