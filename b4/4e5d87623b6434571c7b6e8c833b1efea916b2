@@ -1,0 +1,23 @@
+tests/core.test.mjs
+  s_d8fcfc25bc7776::t_fdd14ee6de333b 7,48-57
+docker-compose.yml
+  s_d8fcfc25bc7776::t_939f8b2a44f988 20
+src/components/NativeBootstrap.tsx
+  s_d8fcfc25bc7776::t_939f8b2a44f988 90-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "b44e5d87623b6434571c7b6e8c833b1efea916b2",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
