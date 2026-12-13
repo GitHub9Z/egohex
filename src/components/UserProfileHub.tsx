@@ -21,7 +21,6 @@ import {
   saveUserCardAsync,
 } from '@/lib/userCard'
 import { AvatarImage } from '@/components/AvatarImage'
-import { AppBrand } from '@/components/AppBrand'
 import { CompactSettings } from '@/components/settings/CompactSettings'
 import { Select } from '@/components/ui/Select'
 import { ProfileAgentGuide } from '@/components/profile/ProfileAgentGuide'
@@ -348,12 +347,16 @@ export function UserProfileHub({
               <SettingsPanel onClose={handleClose} h5Stack={h5Stack} />
             ) : (
               <>
-                {isPage && h5Stack && tab === 'messages' && activeDmPeerId ? null : isPage && h5Stack && tab === 'messages' ? (
+                {isPage && tab === 'messages' && activeDmPeerId ? null : isPage && tab === 'messages' ? (
                   <header className="page-shell__bar page-shell__bar--h5">
                     <span className="page-shell__h5-edge">
-                      <H5StackBack onClick={handleClose} label={m.nav.back} />
+                      {h5Stack ? (
+                        <H5StackBack onClick={handleClose} label={m.nav.back} />
+                      ) : (
+                        <BackButton onClick={handleClose} label={m.nav.back} />
+                      )}
                     </span>
-                    <AppBrand />
+                    <h2 className="page-shell__h5-title">{hubTitle}</h2>
                     <span className="page-shell__h5-edge" />
                   </header>
                 ) : (
