@@ -26,6 +26,7 @@ services:
     environment:
       NODE_ENV: production
       MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/egohex}
+      EGOHEX_AI_NATIVE: "1" 
     depends_on:
       - mongo
     volumes:
