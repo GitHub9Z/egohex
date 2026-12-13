@@ -1,0 +1,22 @@
+server/uploads/store.ts
+  s_d8fcfc25bc7776::t_0decaf4555a36a 58-68,117-118,123-126,129,137,158-159,164-167,170,177
+  s_d8fcfc25bc7776::t_2c3d3cfbbf0bc7 89-90
+docker-compose.yml
+  s_d8fcfc25bc7776::t_2c3d3cfbbf0bc7 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "c7370209502fefa8433a501e8f1f79255cfb63b3",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
