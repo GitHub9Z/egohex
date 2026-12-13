@@ -323,7 +323,9 @@ export async function industryOverview(
     })
     .filter((item): item is IndustryOverviewUser => Boolean(item))
     .slice(0, 5)
-  const viewerRow = viewerId ? rows.find((row) => row.userId === viewerId) : undefined
+  const viewerRow = viewerId
+    ? await scores.findOne({ userId: viewerId, industryId })
+    : null
   let viewerRank: number | null = null
   if (viewerId && viewerRow) {
     const higher = await scores.countDocuments({ industryId, score: { $gt: viewerRow.score } })
