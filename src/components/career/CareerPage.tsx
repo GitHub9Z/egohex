@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, Clock3, Loader2, Pencil, RefreshCw } from 'lucide-react'
+import { Check, Clock3, Loader2, Pencil, RefreshCw } from 'lucide-react'
 import { api } from '@/api/http'
 import { PageShell } from '@/components/social/PageShell'
 import { AvatarImage } from '@/components/AvatarImage'
@@ -109,7 +109,21 @@ export function CareerPage() {
   }
 
   return (
-    <PageShell title="职业体检">
+    <PageShell
+      title="职业体检"
+      actions={
+        <button
+          type="button"
+          className="page-shell__icon-btn"
+          aria-label="重新生成职业体检"
+          title="重新生成体检"
+          disabled={loading}
+          onClick={() => void load()}
+        >
+          {loading ? <Loader2 size={18} className="feed-pull__spin" aria-hidden /> : <RefreshCw size={18} strokeWidth={1.6} aria-hidden />}
+        </button>
+      }
+    >
       <div className="career-page">
         {loading ? (
           <div className="career-page__loading">
@@ -203,7 +217,6 @@ export function CareerPage() {
                   <p className="career-section-label">AI 可替代任务比例</p>
                   <strong>{career.replacementPct}%</strong>
                 </div>
-                <span className="career-replacement__note">不是裁员比例</span>
               </div>
               <div className="career-replacement__bar" aria-hidden>
                 <span style={{ width: `${career.replacementPct}%` }} />
@@ -285,7 +298,6 @@ export function CareerPage() {
                       <div className="career-task__progress">
                         <i style={{ width: `${pct}%` }} />
                       </div>
-                      <span className="career-task__count">{task.progress}/{task.target}</span>
                     </div>
                     {task.claimed ? (
                       <span className="career-task__done"><Check size={12} aria-hidden /> 已完成</span>
@@ -294,7 +306,7 @@ export function CareerPage() {
                         {claiming === task.id ? '领取中' : '领取'}
                       </button>
                     ) : action ? (
-                      <Link href={action} className="s-btn s-btn--ghost s-btn--sm career-task__go">去做 <ArrowRight size={12} aria-hidden /></Link>
+                      <Link href={action} className="s-btn s-btn--ghost s-btn--sm career-task__go">去做</Link>
                     ) : null}
                   </div>
                 )
