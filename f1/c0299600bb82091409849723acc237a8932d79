@@ -1,0 +1,34 @@
+server/career/tasks.ts
+  s_d8fcfc25bc7776::t_13daa13f84ac98 1-141
+app/api/career/tasks/claim/route.ts
+  s_d8fcfc25bc7776::t_0a33ac7788926d 1-22
+src/components/career/CareerPage.tsx
+  s_d8fcfc25bc7776::t_0012a049d1ae37 9,11,29-31,33,39,42,46-49,90-108,257,259-287
+  s_d8fcfc25bc7776::t_eac592d5f348e2 5
+server/db/indexes.ts
+  s_d8fcfc25bc7776::t_13daa13f84ac98 96-97
+app/api/career/tasks/route.ts
+  s_d8fcfc25bc7776::t_0a33ac7788926d 1-21
+server/career/index.ts
+  s_d8fcfc25bc7776::t_13daa13f84ac98 8,118,122,179,187
+src/components/career/CareerPage.css
+  s_d8fcfc25bc7776::t_eac592d5f348e2 499-632
+src/types/career.ts
+  s_d8fcfc25bc7776::t_0012a049d1ae37 58-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "f1c0299600bb82091409849723acc237a8932d79",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
