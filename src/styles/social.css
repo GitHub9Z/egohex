@@ -502,7 +502,7 @@
 
 .post-card__name-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.45rem;
   width: 100%;
   min-width: 0;
@@ -2744,4 +2744,12 @@ a.s-list__item:hover {
   font-size: 10px;
   color: var(--eh-brand);
   text-decoration: none;
+}
+
+.post-card__author-industry {
+  color: var(--text-secondary);
+}
+
+.post-card__name-row > .post-card__inline-tags {
+  margin-top: 0;
 }

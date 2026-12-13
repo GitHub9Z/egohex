@@ -208,18 +208,23 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         <Link href={authorHref} className="post-card__who">
           <span className="post-card__name-row">
             <span className="post-card__name">{post.author.name}</span>
-            <span className="post-card__inline-tags">
-              {post.author.industryName ? <span className="post-card__tag">{post.author.industryName}</span> : null}
-              {post.author.countdownMonths ? (
+            {post.author.countdownMonths ? (
+              <span className="post-card__inline-tags">
                 <span className="post-card__tag post-card__tag--countdown">倒计时 {shortMonths(post.author.countdownMonths)}</span>
-              ) : null}
-            </span>
+              </span>
+            ) : null}
             <span className="post-card__meta">
               {formatRelative(post.createdAt, locale, m)}
               {post.visibility === 'friends' ? ` · ${s.visibility.friends}` : ''}
             </span>
           </span>
-          {post.author.bio ? <span className="post-card__author-bio">{bioFirstLine(post.author.bio)}</span> : null}
+          {post.author.bio || post.author.industryName ? (
+            <span className="post-card__author-bio">
+              {post.author.bio ? bioFirstLine(post.author.bio) : null}
+              {post.author.bio && post.author.industryName ? ' | ' : null}
+              {post.author.industryName ? <span className="post-card__author-industry">{post.author.industryName}</span> : null}
+            </span>
+          ) : null}
         </Link>
         {post.kind === 'game' ? (
           <span className="post-card__type post-card__type--game">小游戏</span>
