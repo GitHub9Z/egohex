@@ -55,3 +55,22 @@ export type IndustryOverview = {
   viewerScore: number | null
   viewerAuthority: number | null
 }
+
+export type IndustryTaskId = 'checkin' | 'read' | 'like' | 'post'
+export type IndustryTask = {
+  id: IndustryTaskId
+  title: string
+  description: string
+  reward: number
+  target: number
+  progress: number
+  completed: boolean
+  claimed: boolean
+}
+export type IndustryTasksResponse = {
+  dateKey: string
+  streak: number
+  bonus: number
+  tasks: IndustryTask[]
+  career?: CareerView | null
+}

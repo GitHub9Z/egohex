@@ -2,12 +2,13 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Clock3, Compass, Loader2, RefreshCw, Sparkles } from 'lucide-react'
+import { ArrowRight, Check, Clock3, Compass, Loader2, RefreshCw } from 'lucide-react'
 import { api } from '@/api/http'
 import { PageShell } from '@/components/social/PageShell'
 import { AvatarImage } from '@/components/AvatarImage'
+import { useToast } from '@/components/Toast'
 import { industryOptions } from '@/data/industryTaxonomy'
-import type { CareerView, IndustryOverview } from '@/types/career'
+import type { CareerView, IndustryOverview, IndustryTask, IndustryTasksResponse } from '@/types/career'
 import './CareerPage.css'
 
 const OPTIONS = industryOptions()
@@ -25,18 +26,27 @@ export function CareerPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [overview, setOverview] = useState<IndustryOverview | null>(null)
+  const [tasks, setTasks] = useState<IndustryTask[]>([])
+  const [streak, setStreak] = useState(0)
+  const [claiming, setClaiming] = useState<string | null>(null)
   const rankingRef = useRef<HTMLDivElement>(null)
+  const { toast } = useToast()
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const [data, industryData] = await Promise.all([
+      const [data, industryData, taskData] = await Promise.all([
         api<{ career: CareerView }>('/api/career/me'),
         api<{ overview: IndustryOverview | null }>('/api/career/industry-overview').catch(() => ({ overview: null })),
+        api<IndustryTasksResponse>('/api/career/tasks').catch(() => null),
       ])
       setCareer(data.career)
       setOverview(industryData.overview)
+      if (taskData) {
+        setTasks(taskData.tasks)
+        setStreak(taskData.streak)
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : '读取失败')
     } finally {
@@ -74,6 +84,25 @@ export function CareerPage() {
       setError(e instanceof Error ? e.message : '保存失败')
     } finally {
       setSaving(false)
+    }
+  }
+
+  const claimTask = async (task: IndustryTask) => {
+    if (claiming) return
+    setClaiming(task.id)
+    try {
+      const next = await api<IndustryTasksResponse>('/api/career/tasks/claim', {
+        method: 'POST',
+        body: { taskId: task.id },
+      })
+      setTasks(next.tasks)
+      setStreak(next.streak)
+      if (next.career) setCareer(next.career)
+      toast(`已领取 +${task.reward} 行业影响力 · 连续 ${next.streak} 天`)
+    } catch (e) {
+      toast(e instanceof Error ? e.message : '领取失败')
+    } finally {
+      setClaiming(null)
     }
   }
 
@@ -225,32 +254,37 @@ export function CareerPage() {
                   <p className="career-section-label">提升行业影响力</p>
                   <h2>今日任务</h2>
                 </div>
-                <Sparkles size={15} aria-hidden />
+                <span className="career-streak">连续 {streak} 天</span>
               </div>
-              <Link href="/feed?mode=industry" className="career-action-row">
-                <span className="career-action-row__num">01</span>
-                <span>
-                  <strong>读本行业 AI 资讯</strong>
-                  <small>有效阅读、点赞，留下你的判断</small>
-                </span>
-                <ArrowRight size={15} aria-hidden />
-              </Link>
-              <Link href="/feed?compose=note" className="career-action-row">
-                <span className="career-action-row__num">02</span>
-                <span>
-                  <strong>发布一条行业见解</strong>
-                  <small>原创观点比转发更有价值</small>
-                </span>
-                <ArrowRight size={15} aria-hidden />
-              </Link>
-              <Link href="/me/edit" className="career-action-row">
-                <span className="career-action-row__num">03</span>
-                <span>
-                  <strong>补全经历与技能</strong>
-                  <small>让行业判断和影响力更准确</small>
-                </span>
-                <ArrowRight size={15} aria-hidden />
-              </Link>
+              {tasks.map((task) => {
+                const pct = Math.min(100, Math.round((task.progress / task.target) * 100))
+                const action = task.id === 'read' || task.id === 'like' ? '/feed?mode=industry' : task.id === 'post' ? '/feed?compose=note' : null
+                return (
+                  <div key={task.id} className={`career-task${task.claimed ? ' is-claimed' : ''}`}>
+                    <div className="career-task__main">
+                      <div className="career-task__title-row">
+                        <strong>{task.title}</strong>
+                        <span>+{task.reward} 影响力</span>
+                      </div>
+                      <small>{task.description}</small>
+                      <div className="career-task__progress">
+                        <i style={{ width: `${pct}%` }} />
+                      </div>
+                      <span className="career-task__count">{task.progress}/{task.target}</span>
+                    </div>
+                    {task.claimed ? (
+                      <span className="career-task__done"><Check size={12} aria-hidden /> 已完成</span>
+                    ) : task.completed ? (
+                      <button type="button" className="career-task__claim" disabled={claiming !== null} onClick={() => void claimTask(task)}>
+                        {claiming === task.id ? '领取中' : '领取'}
+                      </button>
+                    ) : action ? (
+                      <Link href={action} className="career-task__go">去做 <ArrowRight size={12} aria-hidden /></Link>
+                    ) : null}
+                  </div>
+                )
+              })}
+              <p className="career-actions__foot">每天 0 点刷新 · 影响力只增不减，产生长期复利</p>
             </section>
 
             {error ? <p className="s-error">{error}</p> : null}

@@ -5,6 +5,7 @@ import { getUserCard, type UserCardDoc } from '@server/profile/cardRepository'
 import { INDUSTRIES, INDUSTRY_MODEL_VERSION, inferIndustry, industryPath, isIndustryId, replacementForIndustry } from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
 import type { CareerActivity, CareerView, IndustryOverview, IndustryOverviewUser } from '@/types/career'
+import { taskBonusFor } from './tasks'
 
 export type CareerEventType = 'read' | 'like' | 'post' | 'similar_post' | 'medium_post'
 type CareerEventDoc = {
@@ -114,11 +115,11 @@ export function estimateCareerMonths(card: UserCardDoc): number {
   return Math.round(clamp(6 + Math.pow(score / 1000, 1.55) * 96, 3, 120))
 }
 
-function authorityFor(card: UserCardDoc, activity: CareerActivity): number {
+function authorityFor(card: UserCardDoc, activity: CareerActivity, taskBonus = 0): number {
   const levels = Object.values(card.tagMeta ?? {}).map((meta) => Number(meta?.level) || 1)
   const avgLevel = levels.length ? levels.reduce((sum, n) => sum + n, 0) / levels.length : 1
   const activityBoost = Math.min(28, activity.posts * 3 + activity.likes * 0.5 + activity.reads * 0.2)
-  return Math.round(clamp(18 + completeness(card) * 28 + (avgLevel - 1) * 8 + activityBoost, 0, 100))
+  return Math.round(clamp(18 + completeness(card) * 28 + (avgLevel - 1) * 8 + activityBoost + Math.min(20, taskBonus), 0, 100))
 }
 
 function keywordIndustry(card: UserCardDoc): { id: string; confidence: number; reason: string } {
@@ -175,7 +176,7 @@ function baselineMonths(replacementPct: number): number {
 export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
   const industry = await resolveIndustry(card)
   const replacementPct = replacementForIndustry(industry.id, card.role)
-  const activity = await activityFor(card.userId)
+  const [activity, taskBonus] = await Promise.all([activityFor(card.userId), taskBonusFor(card.userId)])
   const activityBoost = Math.min(
     160,
     activity.posts * 10 + activity.mediumPosts * 5 + activity.likes * 1.5 + activity.reads * 0.5 + activity.similarPosts * 1.5,
@@ -183,7 +184,7 @@ export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
   const base = (100 - replacementPct) * 6.2
   const profileBoost = completeness(card) * 100
   const score = Math.round(clamp(300 + base + activityBoost + profileBoost, 100, 980))
-  const authority = authorityFor(card, activity)
+  const authority = authorityFor(card, activity, taskBonus)
   const months = Math.round(clamp(6 + Math.pow(score / 1000, 1.55) * 96, 3, 120))
   const spread = Math.max(2, Math.round(months * 0.12))
   const viewBase: CareerView = {

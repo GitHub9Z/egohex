@@ -496,3 +496,137 @@
   border-radius: 0;
   box-shadow: none;
 }
+
+.career-streak {
+  flex-shrink: 0;
+  color: var(--eh-brand);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.career-task {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.career-task:first-of-type {
+  border-top: 0;
+}
+
+.career-task.is-claimed {
+  opacity: 0.62;
+}
+
+.career-task__main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.career-task__title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.career-task__title-row strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--eh-text-sm);
+}
+
+.career-task__title-row > span {
+  flex-shrink: 0;
+  color: var(--eh-brand);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.career-task__main small {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.career-task__progress {
+  height: 3px;
+  margin-top: 0.25rem;
+  overflow: hidden;
+  background: var(--surface-subtle);
+}
+
+.career-task__progress i {
+  display: block;
+  height: 100%;
+  background: var(--eh-brand);
+  transition: width 0.3s ease;
+}
+
+.career-task__count {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  color: var(--text-secondary);
+  font-size: 9px;
+}
+
+.career-task__claim,
+.career-task__go,
+.career-task__done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 2.9rem;
+  min-height: 1.8rem;
+  padding: 0 0.45rem;
+  border: 1px solid var(--eh-brand);
+  border-radius: 0;
+  color: var(--eh-brand);
+  background: transparent;
+  font-size: 10px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.career-task__claim {
+  color: #fff;
+  background: var(--eh-brand);
+}
+
+.career-task__claim:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.career-task__go,
+.career-task__done {
+  border-color: var(--border);
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.career-task__done {
+  border-color: transparent;
+  gap: 0.15rem;
+  padding: 0;
+}
+
+.career-actions__foot {
+  margin: 0.55rem 0 0;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 9px;
+}
