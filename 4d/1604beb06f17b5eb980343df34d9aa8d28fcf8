@@ -1,0 +1,28 @@
+server/career/index.ts
+  s_d8fcfc25bc7776::t_8a2beac784934f 4,198-237
+app/api/career/industries/route.ts
+  s_d8fcfc25bc7776::t_8a2beac784934f 1-17
+src/components/career/CareerPage.tsx
+  s_d8fcfc25bc7776::t_2426427cf8c6e0 4,10-18,35-36,42-45,47,59-70,180-205
+docker-compose.yml
+  s_d8fcfc25bc7776::t_aa283d35f7fecf 20
+src/components/career/CareerPage.css
+  s_d8fcfc25bc7776::t_2426427cf8c6e0 262-331,333-348
+  s_d8fcfc25bc7776::t_c2cef7d006672f 332
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "4d1604beb06f17b5eb980343df34d9aa8d28fcf8",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
