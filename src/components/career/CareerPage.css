@@ -259,3 +259,90 @@
     font-size: 2rem;
   }
 }
+
+.career-ranking {
+  padding: 0.85rem 0.9rem 0.7rem;
+}
+
+.career-ranking__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.career-ranking__head h2 {
+  margin: 0;
+  font-size: var(--eh-text-sm);
+}
+
+.career-ranking__head > span {
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.career-ranking__viewport {
+  max-height: 11.5rem;
+  margin-top: 0.55rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--border);
+  scrollbar-width: thin;
+}
+
+.career-ranking__row {
+  display: grid;
+  grid-template-columns: 1.35rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  padding: 0.3rem 0.25rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+}
+
+.career-ranking__row.is-mine {
+  margin: 0 -0.25rem;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  border-radius: var(--eh-radius-sm);
+  background: var(--eh-brand-soft);
+}
+
+.career-ranking__rank {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.career-ranking__row.is-mine .career-ranking__rank,
+.career-ranking__row.is-mine .career-ranking__name {
+  color: var(--eh-brand);
+  font-weight: 700;
+}
+
+.career-ranking__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.career-ranking__months {
+  white-space: nowrap;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.career-ranking__pct {
+  color: var(--text-secondary);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.career-ranking__hint {
+  margin: 0.45rem 0 0;
+  font-size: 10px;
+  color: var(--text-secondary);
+  text-align: center;
+}

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { getUserCard, type UserCardDoc } from '@server/profile/cardRepository'
-import { inferIndustry, industryPath, isIndustryId, replacementForIndustry } from '@/data/industryTaxonomy'
+import { INDUSTRIES, inferIndustry, industryPath, isIndustryId, replacementForIndustry } from '@/data/industryTaxonomy'
 import type { CareerActivity, CareerView } from '@/types/career'
 
 export type CareerEventType = 'read' | 'like' | 'post' | 'similar_post' | 'medium_post'
@@ -194,4 +194,45 @@ export async function careerForIndustry(userId: string, industryId: string): Pro
   if (!card) return null
   const next = { ...card, industryId, industryConfidence: 1 }
   return careerForCard(next)
+}
+
+
+export type IndustryRankingItem = {
+  industryId: string
+  name: string
+  path: string[]
+  replacementPct: number
+  /** 行业基准续航，不含个人活动 */
+  months: number
+  rank: number
+  isMine: boolean
+}
+
+/** 全行业基准续航榜；只用于横向比较，不代表个人结果 */
+export async function industryRanking(viewerId: string | null): Promise<IndustryRankingItem[]> {
+  const card = viewerId && mongoEnabled() ? await getUserCard(viewerId) : null
+  const mine = card
+    ? card.industryId && isIndustryId(card.industryId)
+      ? card.industryId
+      : inferIndustry({
+          role: card.role,
+          bio: card.bio,
+          scene: card.scene,
+          tags: Object.values(card.tagGroups ?? {}).flat(),
+        }).id
+    : ''
+  const rows = INDUSTRIES.map((node) => {
+    const replacementPct = replacementForIndustry(node.id)
+    const score = 300 + (100 - replacementPct) * 6.2
+    return {
+      industryId: node.id,
+      name: node.name,
+      path: industryPath(node.id),
+      replacementPct,
+      months: Math.round(clamp(6 + Math.pow(score / 1000, 1.55) * 96, 3, 120)),
+      isMine: node.id === mine,
+    }
+  })
+  rows.sort((a, b) => b.months - a.months || a.name.localeCompare(b.name, 'zh'))
+  return rows.map((row, index) => ({ ...row, rank: index + 1 }))
 }

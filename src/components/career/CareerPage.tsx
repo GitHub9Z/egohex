@@ -1,12 +1,21 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight, Clock3, Compass, Loader2, RefreshCw, Sparkles } from 'lucide-react'
 import { api } from '@/api/http'
 import { PageShell } from '@/components/social/PageShell'
 import { industryOptions } from '@/data/industryTaxonomy'
 import type { CareerView } from '@/types/career'
+type IndustryRankingItem = {
+  industryId: string
+  name: string
+  path: string[]
+  replacementPct: number
+  months: number
+  rank: number
+  isMine: boolean
+}
 import './CareerPage.css'
 
 const OPTIONS = industryOptions()
@@ -23,13 +32,19 @@ export function CareerPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [industries, setIndustries] = useState<IndustryRankingItem[]>([])
+  const rankingRef = useRef<HTMLDivElement>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const data = await api<{ career: CareerView }>('/api/career/me')
+      const [data, ranking] = await Promise.all([
+        api<{ career: CareerView }>('/api/career/me'),
+        api<{ industries: IndustryRankingItem[] }>('/api/career/industries').catch(() => ({ industries: [] })),
+      ])
       setCareer(data.career)
+      setIndustries(ranking.industries)
     } catch (e) {
       setError(e instanceof Error ? e.message : '读取失败')
     } finally {
@@ -40,6 +55,18 @@ export function CareerPage() {
   useEffect(() => {
     void load()
   }, [load])
+
+  // 默认把榜单滚到自己的行业，页面位置不变
+  useEffect(() => {
+    if (!industries.length || !rankingRef.current) return
+    const viewport = rankingRef.current
+    const mine = viewport.querySelector<HTMLElement>('.career-ranking__row.is-mine')
+    if (!mine) return
+    const frame = window.requestAnimationFrame(() => {
+      viewport.scrollTop = Math.max(0, mine.offsetTop - viewport.clientHeight / 2 + mine.offsetHeight / 2)
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [industries])
 
   const changeIndustry = async (industryId: string) => {
     if (!career || industryId === career.industryId || saving) return
@@ -148,6 +175,34 @@ export function CareerPage() {
                 <span>最近 90 天输出</span>
                 <strong>{career.activity.posts} 篇</strong>
               </div>
+            </section>
+
+            <section className="career-ranking s-card">
+              <div className="career-ranking__head">
+                <div>
+                  <p className="career-section-label">全部行业基准续航</p>
+                  <h2>行业续航榜</h2>
+                </div>
+                <span>{industries.length} 个行业</span>
+              </div>
+              <div className="career-ranking__viewport" ref={rankingRef}>
+                {industries.map((item) => (
+                  <div
+                    key={item.industryId}
+                    className={`career-ranking__row${item.isMine ? ' is-mine' : ''}`}
+                    aria-current={item.isMine ? 'true' : undefined}
+                    title={item.path.join(' / ')}
+                  >
+                    <span className="career-ranking__rank">{item.rank}</span>
+                    <span className="career-ranking__name">{item.name}</span>
+                    <span className="career-ranking__months">{duration(item.months)}</span>
+                    <span className="career-ranking__pct">替代 {item.replacementPct}%</span>
+                  </div>
+                ))}
+              </div>
+              {industries.some((item) => item.isMine) ? (
+                <p className="career-ranking__hint">已定位到你的行业 · 可上下滚动查看</p>
+              ) : null}
             </section>
 
             <section className="career-actions s-card">
