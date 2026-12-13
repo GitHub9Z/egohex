@@ -3,6 +3,7 @@ export type CareerActivity = {
   likes: number
   posts: number
   similarPosts: number
+  mediumPosts: number
 }
 
 export type CareerView = {

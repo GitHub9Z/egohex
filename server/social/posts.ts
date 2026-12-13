@@ -287,7 +287,7 @@ export async function createPost(
   if (inferredIndustry.id !== 'other') {
     void recordCareerEvent(
       authorId,
-      closest && closest.similarity >= 0.92 ? 'similar_post' : 'post',
+      closest && closest.similarity >= 0.92 ? 'similar_post' : closest && closest.similarity >= 0.84 ? 'medium_post' : 'post',
       doc.id,
     ).catch(() => {})
   }

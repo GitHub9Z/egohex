@@ -4,7 +4,7 @@ import { getUserCard, type UserCardDoc } from '@server/profile/cardRepository'
 import { inferIndustry, industryPath, isIndustryId, replacementForIndustry } from '@/data/industryTaxonomy'
 import type { CareerActivity, CareerView } from '@/types/career'
 
-export type CareerEventType = 'read' | 'like' | 'post' | 'similar_post'
+export type CareerEventType = 'read' | 'like' | 'post' | 'similar_post' | 'medium_post'
 type CareerEventDoc = {
   id: string
   userId: string
@@ -54,7 +54,7 @@ export async function recordCareerEvent(
   postId: string,
 ): Promise<void> {
   if (!mongoEnabled() || !userId || !postId) return
-  const weight = type === 'post' ? 4 : type === 'similar_post' ? 2 : type === 'like' ? 2 : 1
+  const weight = type === 'post' ? 4 : type === 'medium_post' ? 2 : type === 'similar_post' ? 2 : type === 'like' ? 2 : 1
   const { events } = await careerCollections()
   try {
     await events.insertOne({
@@ -73,18 +73,19 @@ export async function recordCareerEvent(
 }
 
 async function activityFor(userId: string): Promise<CareerActivity> {
-  if (!mongoEnabled()) return { reads: 0, likes: 0, posts: 0, similarPosts: 0 }
+  if (!mongoEnabled()) return { reads: 0, likes: 0, posts: 0, similarPosts: 0, mediumPosts: 0 }
   const { events } = await careerCollections()
   const since = new Date(Date.now() - 90 * DAY_MS).toISOString()
   const rows = await events
     .find({ userId, createdAt: { $gte: since } })
     .project<{ type: CareerEventType }>({ type: 1 })
     .toArray()
-  const activity: CareerActivity = { reads: 0, likes: 0, posts: 0, similarPosts: 0 }
+  const activity: CareerActivity = { reads: 0, likes: 0, posts: 0, similarPosts: 0, mediumPosts: 0 }
   for (const row of rows) {
     if (row.type === 'read') activity.reads += 1
     else if (row.type === 'like') activity.likes += 1
     else if (row.type === 'post') activity.posts += 1
+    else if (row.type === 'medium_post') activity.mediumPosts += 1
     else activity.similarPosts += 1
   }
   return activity
@@ -120,7 +121,7 @@ export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
   const activity = await activityFor(card.userId)
   const activityBoost = Math.min(
     160,
-    activity.posts * 10 + activity.likes * 1.5 + activity.reads * 0.5 + activity.similarPosts * 1.5,
+    activity.posts * 10 + activity.mediumPosts * 5 + activity.likes * 1.5 + activity.reads * 0.5 + activity.similarPosts * 1.5,
   )
   const base = (100 - replacementPct) * 6.2
   const profileBoost = completeness(card) * 100
