@@ -126,7 +126,7 @@ async function resolveIndustry(card: UserCardDoc): Promise<{ id: string; confide
   if (isIndustryId(card.industryId) && card.industrySource === 'manual') {
     return { id: card.industryId, confidence: card.industryConfidence ?? 1 }
   }
-  if (isIndustryId(card.industryId) && card.industryReason) {
+  if (isIndustryId(card.industryId) && card.industryReason && card.industryVersion === 1) {
     return { id: card.industryId, confidence: card.industryConfidence ?? 0.8 }
   }
   const classified = await classifyIndustry({
@@ -147,6 +147,7 @@ async function resolveIndustry(card: UserCardDoc): Promise<{ id: string; confide
               industryConfidence: classified.confidence,
               industrySource: 'auto',
               industryReason: 'reason' in classified ? classified.reason : '语义匹配',
+              industryVersion: 1,
               updatedAt: new Date().toISOString(),
             },
           },

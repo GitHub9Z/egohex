@@ -21,6 +21,7 @@ export type UserCardDoc = Partial<ProfileExtras> & {
   industryConfidence?: number
   industrySource?: 'auto' | 'manual'
   industryReason?: string
+  industryVersion?: number
   valuePanelStyle?: string
   isPublicAccount?: boolean
   /** 是否允许被全站自然语言搜索，默认 true */

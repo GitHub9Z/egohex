@@ -93,6 +93,7 @@ export async function updateProfileCard(userId: string, body: ProfileCardUpdate)
     industryConfidence,
     industrySource,
     industryReason,
+    industryVersion: 1,
     valuePanelStyle: resolveValuePanelStyle(body.valuePanelStyle ?? existing?.valuePanelStyle),
     ...extras,
     isPublicAccount: existing?.isPublicAccount ?? true,
