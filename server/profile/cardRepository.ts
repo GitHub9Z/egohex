@@ -15,6 +15,11 @@ export type UserCardDoc = Partial<ProfileExtras> & {
   location: string
   scene: string
   image: string
+  /** 细分行业 id（industryTaxonomy） */
+  industryId?: string
+  /** 行业识别置信度；手动修正为 1 */
+  industryConfidence?: number
+  industrySource?: 'auto' | 'manual'
   valuePanelStyle?: string
   isPublicAccount?: boolean
   /** 是否允许被全站自然语言搜索，默认 true */

@@ -11,6 +11,7 @@ import type { ProfileView } from '@/types/profileView'
 import { blockState } from './blocks'
 import { followStats, isFollowing } from './follows'
 import { countUserPosts } from './posts'
+import { careerForCard } from '@server/career'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -49,12 +50,13 @@ export async function getProfileView(targetId: string, viewerId: string | null):
     if (d && d <= 3) degree = d as 1 | 2 | 3
   }
 
-  const [stats, posts, following, friend, access] = await Promise.all([
+  const [stats, posts, following, friend, access, career] = await Promise.all([
     followStats(targetId),
     countUserPosts(targetId, viewerId),
     viewerId && !isSelf ? isFollowing(viewerId, targetId) : Promise.resolve(false),
     viewerId && !isSelf ? areDirectFriends(viewerId, targetId) : Promise.resolve(false),
     viewerId && !isSelf ? dmAccess(viewerId, targetId) : Promise.resolve('none' as const),
+    careerForCard(card).catch(() => null),
   ])
 
   return {
@@ -67,6 +69,7 @@ export async function getProfileView(targetId: string, viewerId: string | null):
     isPublicAccount: Boolean(card.isPublicAccount),
     joinedAt: user.createdAt,
     stats: { ...stats, posts },
+    career,
     viewer: {
       isSelf,
       signedIn: Boolean(viewerId),

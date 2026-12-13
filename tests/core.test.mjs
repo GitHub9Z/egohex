@@ -5,6 +5,7 @@ import { bioFirstLine } from '../src/lib/bioDisplay.ts'
 import { AGENT_BRANDS, isAgentSource } from '../src/lib/agentBrand.ts'
 import { parseFindIntentLocal } from '../src/lib/findIntent.ts'
 import { extractSharedUrl, sharedPlatform } from '../src/lib/sharedLink.ts'
+import { inferIndustry, industryPath, replacementForIndustry } from '../src/data/industryTaxonomy.ts'
 
 test('手机号归一化与脱敏', () => {
   assert.equal(normalizePhone('+86 135-6666-6981'), '13566666981')
@@ -55,4 +56,14 @@ test('第三方分享链接识别', () => {
   assert.equal(sharedPlatform('https://b23.tv/xyz'), 'B站')
   assert.equal(sharedPlatform('https://example.com/a'), null)
   assert.equal(extractSharedUrl('没有链接'), null)
+})
+
+
+test('细分行业识别与 AI 替代比例', () => {
+  const ai = inferIndustry({ role: 'AI Agent 产品经理', bio: '做 RAG 和企业知识库', tags: ['Agent', '企业服务'] })
+  assert.equal(ai.id, 'ai-agent')
+  assert.ok(ai.confidence > 0.7)
+  assert.deepEqual(industryPath(ai.id).slice(-2), ['大模型应用', 'AI Agent'])
+  assert.ok(replacementForIndustry(ai.id, '产品经理') > 40)
+  assert.equal(inferIndustry({ role: '幼儿园老师', bio: '儿童教育' }).id, 'education')
 })

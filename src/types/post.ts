@@ -83,6 +83,10 @@ export type PostDoc = {
   automation?: { kind: 'persona_digest' | 'user_task' | 'api'; taskId?: string; source?: string }
   /** 正文引用的来源卡片；渲染时用卡片替代正文里的裸链接 */
   linkCards?: LinkCard[]
+  /** 自动识别的细分行业 id，用于本行业信息流 */
+  industryIds?: string[]
+  /** 发布时与已有内容的相似度；仅服务端计算 */
+  similarity?: { postId: string; score: number }
   /** 找人帖匹配到的用户 id（发布时算一次，资料变更时追加） */
   findMatchIds?: string[]
   /** 匹配快照时间，用于历史找人帖懒补齐 */
@@ -156,7 +160,7 @@ export type CreatePostInput = {
   service?: Partial<ServiceInfo>
 }
 
-export type FeedMode = 'following' | 'discover' | 'author'
+export type FeedMode = 'following' | 'discover' | 'author' | 'industry'
 
 /** 升到第 N 级需要多少位直接好友背书：等级越高门槛越高 */
 export function requiredEndorsementsFor(toLevel: number): number {

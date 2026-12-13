@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Gamepad2, ImagePlus, Search, Sparkles, X } from 'lucide-react'
-import { createPost, uploadImage, uploadVideo } from '@/api/social'
+import { ImagePlus, Search, Sparkles, X } from 'lucide-react'
+import { createPost, precheckPost, uploadImage, uploadVideo } from '@/api/social'
 import { useLocale } from '@/context/LocaleContext'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { track } from '@/lib/analytics'
@@ -36,11 +36,13 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
   const [video, setVideo] = useState<Upload | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [similarityWarning, setSimilarityWarning] = useState<{ score: number; postId?: string } | null>(null)
   const appliedInitialBody = useRef<string | null>(null)
 
   useEffect(() => {
     if (!open) {
       appliedInitialBody.current = null
+      setSimilarityWarning(null)
       return
     }
     if (!initialBody || appliedInitialBody.current === initialBody) return
@@ -116,9 +118,20 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
     }
   }
 
-  const submit = async () => {
+  const submit = async (force = false) => {
     setError(null)
     if (kind === 'blog' && !body.trim() && !uploads.some((u) => u.url) && !video?.url) return setError(c.bodyEmpty)
+    if (!force && kind === 'blog' && body.trim()) {
+      try {
+        const check = await precheckPost(body)
+        if (check.level === 'high') {
+          setSimilarityWarning({ score: check.similarity })
+          return
+        }
+      } catch {
+        // 预检失败不阻断发布，服务端会再校验一次
+      }
+    }
     setSubmitting(true)
     try {
       const post = await createPost(
@@ -178,15 +191,6 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
                 onClick={() => setKind('blog')}
               >
                 {c.kindBlog}
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={kind === 'game'}
-                className={`s-chip${kind === 'game' ? ' is-active' : ''}`}
-                onClick={() => setKind('game')}
-              >
-                <Gamepad2 size={14} aria-hidden /> {c.kindGame}
               </button>
               <button
                 type="button"
@@ -374,6 +378,29 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
             </div>
           </div>
 
+          {similarityWarning ? (
+            <div className="composer__similarity" role="alert">
+              <strong>检测到高度相似的已发布内容</strong>
+              <p>
+                相似度 {Math.round(similarityWarning.score * 100)}%。仍然可以发布，但本次倒计时增量只按一次点赞计算。
+              </p>
+              <div className="composer__similarity-actions">
+                <button type="button" className="s-btn s-btn--ghost s-btn--sm" onClick={() => setSimilarityWarning(null)}>
+                  返回修改
+                </button>
+                <button
+                  type="button"
+                  className="s-btn s-btn--dark s-btn--sm"
+                  onClick={() => {
+                    setSimilarityWarning(null)
+                    void submit(true)
+                  }}
+                >
+                  仍然发布
+                </button>
+              </div>
+            </div>
+          ) : null}
           {error ? <p className="s-error" role="alert">{error}</p> : null}
         </div>
 

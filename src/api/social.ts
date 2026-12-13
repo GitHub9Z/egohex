@@ -100,6 +100,15 @@ export function fetchFeed(params: {
 export const createPost = (input: CreatePostInput) =>
   api<{ post: ClientPost }>('/api/posts', { body: input }).then((d) => d.post)
 
+export type PrecheckResult = {
+  level: 'none' | 'low' | 'medium' | 'high'
+  similarity: number
+  postId?: string
+}
+
+export const precheckPost = (body: string) =>
+  api<PrecheckResult>('/api/posts/precheck', { body: { body } })
+
 export const fetchPost = (id: string) =>
   api<{ post: ClientPost }>(`/api/posts/${encodeURIComponent(id)}`).then((d) => d.post)
 

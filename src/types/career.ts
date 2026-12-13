@@ -1,0 +1,25 @@
+export type CareerActivity = {
+  reads: number
+  likes: number
+  posts: number
+  similarPosts: number
+}
+
+export type CareerView = {
+  industryId: string
+  industryPath: string[]
+  /** 行业本身的任务可替代比例 */
+  replacementPct: number
+  /** 内部续航分，不展示 EHC 缩写 */
+  score: number
+  /** 预计还能工作的月份中位数与区间 */
+  months: number
+  monthsMin: number
+  monthsMax: number
+  rank: number
+  percentile: number
+  sampleSize: number
+  confidence: number
+  activity: CareerActivity
+  updatedAt: string
+}

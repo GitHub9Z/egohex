@@ -1,0 +1,187 @@
+import { randomUUID } from 'node:crypto'
+import { getDb, mongoEnabled } from '@server/db/mongo'
+import { getUserCard, type UserCardDoc } from '@server/profile/cardRepository'
+import { inferIndustry, industryPath, isIndustryId, replacementForIndustry } from '@/data/industryTaxonomy'
+import type { CareerActivity, CareerView } from '@/types/career'
+
+export type CareerEventType = 'read' | 'like' | 'post' | 'similar_post'
+type CareerEventDoc = {
+  id: string
+  userId: string
+  type: CareerEventType
+  postId: string
+  dayKey: string
+  weight: number
+  createdAt: string
+}
+type CareerScoreDoc = {
+  userId: string
+  industryId: string
+  score: number
+  replacementPct: number
+  months: number
+  updatedAt: string
+}
+
+const DAY_MS = 86_400_000
+
+function dayKey(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now)
+}
+
+function clamp(n: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, n))
+}
+
+async function careerCollections() {
+  const db = await getDb()
+  return {
+    db,
+    events: db.collection<CareerEventDoc>('career_events'),
+    scores: db.collection<CareerScoreDoc>('career_scores'),
+  }
+}
+
+/** 点赞/发文/阅读只记录一次，避免刷新和取消点赞反复刷分 */
+export async function recordCareerEvent(
+  userId: string,
+  type: CareerEventType,
+  postId: string,
+): Promise<void> {
+  if (!mongoEnabled() || !userId || !postId) return
+  const weight = type === 'post' ? 4 : type === 'similar_post' ? 2 : type === 'like' ? 2 : 1
+  const { events } = await careerCollections()
+  try {
+    await events.insertOne({
+      id: randomUUID(),
+      userId,
+      type,
+      postId,
+      dayKey: dayKey(),
+      weight,
+      createdAt: new Date().toISOString(),
+    })
+  } catch (e) {
+    if ((e as { code?: number }).code === 11000) return
+    throw e
+  }
+}
+
+async function activityFor(userId: string): Promise<CareerActivity> {
+  if (!mongoEnabled()) return { reads: 0, likes: 0, posts: 0, similarPosts: 0 }
+  const { events } = await careerCollections()
+  const since = new Date(Date.now() - 90 * DAY_MS).toISOString()
+  const rows = await events
+    .find({ userId, createdAt: { $gte: since } })
+    .project<{ type: CareerEventType }>({ type: 1 })
+    .toArray()
+  const activity: CareerActivity = { reads: 0, likes: 0, posts: 0, similarPosts: 0 }
+  for (const row of rows) {
+    if (row.type === 'read') activity.reads += 1
+    else if (row.type === 'like') activity.likes += 1
+    else if (row.type === 'post') activity.posts += 1
+    else activity.similarPosts += 1
+  }
+  return activity
+}
+
+function completeness(card: UserCardDoc): number {
+  let score = 0
+  if (card.role) score += 0.15
+  if (card.bio) score += 0.2
+  if (card.tagGroups && Object.values(card.tagGroups).some((list) => list?.length)) score += 0.25
+  if (card.scene) score += 0.1
+  if (card.location) score += 0.1
+  if (card.experiences?.length) score += 0.2
+  return Math.min(1, score)
+}
+
+function resolveIndustry(card: UserCardDoc): { id: string; confidence: number } {
+  if (isIndustryId(card.industryId)) {
+    return { id: card.industryId, confidence: card.industryConfidence ?? 0.9 }
+  }
+  const inferred = inferIndustry({
+    role: card.role,
+    bio: card.bio,
+    scene: card.scene,
+    tags: Object.values(card.tagGroups ?? {}).flat(),
+  })
+  return { id: inferred.id, confidence: inferred.confidence }
+}
+
+export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
+  const industry = resolveIndustry(card)
+  const replacementPct = replacementForIndustry(industry.id, card.role)
+  const activity = await activityFor(card.userId)
+  const activityBoost = Math.min(
+    160,
+    activity.posts * 10 + activity.likes * 1.5 + activity.reads * 0.5 + activity.similarPosts * 2,
+  )
+  const base = (100 - replacementPct) * 6.2
+  const profileBoost = completeness(card) * 100
+  const score = Math.round(clamp(300 + base + activityBoost + profileBoost, 100, 980))
+  const months = Math.round(clamp(6 + Math.pow(score / 1000, 1.55) * 96, 3, 120))
+  const spread = Math.max(2, Math.round(months * 0.12))
+  const viewBase: CareerView = {
+    industryId: industry.id,
+    industryPath: industryPath(industry.id),
+    replacementPct,
+    score,
+    months,
+    monthsMin: Math.max(1, months - spread),
+    monthsMax: Math.min(120, months + spread),
+    rank: 1,
+    percentile: 100,
+    sampleSize: 1,
+    confidence: industry.confidence,
+    activity,
+    updatedAt: new Date().toISOString(),
+  }
+
+  if (!mongoEnabled()) return viewBase
+  const { scores } = await careerCollections()
+  await scores.updateOne(
+    { userId: card.userId },
+    {
+      $set: {
+        userId: card.userId,
+        industryId: industry.id,
+        score,
+        replacementPct,
+        months,
+        updatedAt: viewBase.updatedAt,
+      },
+    },
+    { upsert: true },
+  )
+  const sameIndustry = await scores.find({ industryId: industry.id }).project<{ score: number }>({ score: 1 }).toArray()
+  const higher = sameIndustry.filter((row) => row.score > score).length
+  const total = Math.max(1, sameIndustry.length)
+  return {
+    ...viewBase,
+    rank: higher + 1,
+    percentile: Math.max(1, Math.round(((total - higher) / total) * 100)),
+    sampleSize: total,
+  }
+}
+
+export async function careerForUser(userId: string): Promise<CareerView | null> {
+  if (!mongoEnabled()) return null
+  const card = await getUserCard(userId)
+  if (!card) return null
+  return careerForCard(card)
+}
+
+/** 用户主动修正行业时使用 */
+export async function careerForIndustry(userId: string, industryId: string): Promise<CareerView | null> {
+  if (!mongoEnabled() || !isIndustryId(industryId)) return null
+  const card = await getUserCard(userId)
+  if (!card) return null
+  const next = { ...card, industryId, industryConfidence: 1 }
+  return careerForCard(next)
+}

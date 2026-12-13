@@ -14,13 +14,13 @@ import { useLocale } from '@/context/LocaleContext'
 import { openDmWith } from '@/lib/dmDeepLink'
 import { formatRelative, formatServicePrice } from '@/lib/socialFormat'
 import type { ClientPost } from '@/types/post'
+import { industryNode } from '@/data/industryTaxonomy'
 import { ImageGrid } from './ImageGrid'
 import { RichText } from '@/components/RichText'
 import { bioFirstLine } from '@/lib/bioDisplay'
 import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
 import { AgentPromptDialog } from '@/components/AgentPromptDialog'
 import { AGENT_BRANDS, isAgentSource, type AgentSource } from '@/lib/agentBrand'
-import { EhcAmount } from '@/components/EhcAmount'
 import { GamepadIcon } from '@/components/GamepadIcon'
 import './GameCard.css'
 
@@ -218,6 +218,12 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         ) : null}
       </header>
 
+      {post.kind !== 'game' && post.industryIds?.[0] ? (
+        <span className="post-card__industry">
+          {industryNode(post.industryIds[0])?.name ?? '行业内容'}
+        </span>
+      ) : null}
+
       {post.repost ? (
         <div className="post-repost-wrap">
           {post.body ? <p className="post-repost__text">{post.body}</p> : null}
@@ -293,7 +299,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           <p>{post.game.prompt}</p>
           <div className="game-teaser__foot">
             <span className="game-teaser__meta">
-              {post.game.entryFee ? <>门票 <EhcAmount value={post.game.entryFee} /> · </> : '免费赛 · '}24h 奖池
+              免费参与 · 24h 互动
             </span>
             <Link href={href} className="game-teaser__play">
               开始玩 <ArrowUpRight size={14} aria-hidden />

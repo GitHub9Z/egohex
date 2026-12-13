@@ -11,7 +11,7 @@ export async function GET(req: Request) {
     const viewer = await optionalUser(req)
     const url = new URL(req.url)
     const modeRaw = url.searchParams.get('mode')
-    const mode: FeedMode = modeRaw === 'following' || modeRaw === 'author' ? modeRaw : 'discover'
+    const mode: FeedMode = modeRaw === 'following' || modeRaw === 'author' || modeRaw === 'industry' ? modeRaw : 'discover'
     const result = await listFeed({
       viewerId: viewer?.id ?? null,
       mode,

@@ -151,6 +151,13 @@ export function ProfilePage({ userId }: { userId: string }) {
 
   const v = view.viewer
   const region = regionFromPerson(person)
+  const career = view.career
+  const careerDuration = (months: number) => {
+    const years = Math.floor(months / 12)
+    const rest = months % 12
+    if (years <= 0) return `${Math.max(1, rest)} 个月`
+    return rest ? `${years} 年 ${rest} 个月` : `${years} 年`
+  }
 
   const run = async (fn: () => Promise<unknown>, confirmText?: string) => {
     setMenuOpen(false)
@@ -340,6 +347,26 @@ export function ProfilePage({ userId }: { userId: string }) {
         {person.bio ? <RichText className="profile-page__bio" text={bioFirstLine(person.bio)} /> : null}
         {actionError ? <p className="s-error" role="alert">{actionError}</p> : null}
       </section>
+
+      {career ? (
+        <section className="profile-career s-card">
+          <div className="profile-career__head">
+            <span>失业倒计时</span>
+            <span className="profile-career__badge">AI 模拟</span>
+          </div>
+          <strong className="profile-career__time">{careerDuration(career.months)}</strong>
+          <p className="profile-career__industry">{career.industryPath.join(' / ')}</p>
+          <div className="profile-career__stats">
+            <span>AI 可替代任务 <b>{career.replacementPct}%</b></span>
+            <span>同行前 <b>{Math.max(1, 101 - career.percentile)}%</b></span>
+          </div>
+          {v.isSelf ? (
+            <Link href="/career" className="profile-career__link">
+              查看完整续航分析
+            </Link>
+          ) : null}
+        </section>
+      ) : null}
 
       {v.blockedByMe ? (
         <EmptyState inCard className="eh-empty--spaced" description={s.profile.blockedNotice} />

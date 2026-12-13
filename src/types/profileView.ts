@@ -1,6 +1,7 @@
 import type { DmAccess } from '@/types/messages'
 import type { Person } from '@/types/person'
 import type { ProfileExtras } from '@/types/profileExtras'
+import type { CareerView } from '@/types/career'
 
 export type ProfileView = {
   person: Person
@@ -8,6 +9,8 @@ export type ProfileView = {
   isPublicAccount: boolean
   joinedAt: string
   stats: { followers: number; following: number; posts: number }
+  /** 公开的职业续航信息 */
+  career: CareerView | null
   viewer: {
     isSelf: boolean
     signedIn: boolean

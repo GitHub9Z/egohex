@@ -1,7 +1,7 @@
-import { RevenueWalletPage } from '@/components/social/RevenueWalletPage'
+import { redirect } from 'next/navigation'
 
-export const metadata = { title: 'EHC 钱包 · EgoHex' }
+export const metadata = { title: '失业倒计时 · EgoHex' }
 
 export default function Page() {
-  return <RevenueWalletPage />
+  redirect('/career')
 }

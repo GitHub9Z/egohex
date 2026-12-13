@@ -29,6 +29,7 @@ export function FeedPage() {
   const [refreshing, setRefreshing] = useState(false)
   const pullStart = useRef<number | null>(null)
   const pullDistance = useRef(0)
+  const modeTouched = useRef(false)
 
   const load = useCallback(
     async (reset: boolean, nextCursor: string | null, silent = false) => {
@@ -61,6 +62,17 @@ export function FeedPage() {
     document.querySelector('.page-shell__scroll')?.scrollTo({ top: 0 })
     void load(true, null)
   }, [authLoading, user, mode, load])
+
+  useEffect(() => {
+    if (!user || modeTouched.current) return
+    const requested = new URLSearchParams(window.location.search).get('mode')
+    if (requested === 'industry') {
+      setMode('industry')
+      return
+    }
+    // 登录用户默认先看本行业；没有行业内容时服务端会回退到公开内容
+    setMode('industry')
+  }, [user])
 
   useEffect(() => {
     const scroller = document.querySelector('.page-shell__scroll')
@@ -117,7 +129,8 @@ export function FeedPage() {
     const params = new URLSearchParams(window.location.search)
     const shared = takePendingSharedLink() ?? params.get('compose')
     if (!shared) return
-    setSharedDraft(shared)
+    // ?compose=note 只是打开空白发布框；真正的分享链接才预填正文
+    setSharedDraft(shared === 'note' || shared === '1' ? null : shared)
     setComposerOpen(true)
     params.delete('compose')
     const search = params.toString()
@@ -177,21 +190,24 @@ export function FeedPage() {
         <span>{refreshing ? '刷新中…' : pull >= 46 ? '松手刷新' : '下拉刷新'}</span>
       </div>
       <div className="s-tabs" role="tablist">
-        {(['discover', 'following'] as FeedMode[]).map((md) => (
+        {(['industry', 'discover', 'following'] as FeedMode[]).map((md) => (
           <button
             key={md}
             type="button"
             role="tab"
             aria-selected={mode === md}
             className={`s-tab${mode === md ? ' is-active' : ''}`}
-            onClick={() => setMode(md)}
+            onClick={() => {
+              modeTouched.current = true
+              setMode(md)
+            }}
           >
-            {md === 'following' ? s.feed.following : s.feed.discover}
+            {md === 'industry' ? '本行业' : md === 'following' ? s.feed.following : s.feed.discover}
           </button>
         ))}
       </div>
-      {mode === 'following' && !user && !authLoading ? (
-        <EmptyState inCard description={s.feed.signInForFollowing}>
+      {(mode === 'following' || mode === 'industry') && !user && !authLoading ? (
+        <EmptyState inCard description={mode === 'industry' ? '登录后查看本行业内容' : s.feed.signInForFollowing}>
           <a className="s-btn s-btn--primary" href="/?auth=1">
             {s.common.signIn}
           </a>
@@ -202,7 +218,7 @@ export function FeedPage() {
           loading={loading}
           error={error}
           hasMore={Boolean(cursor)}
-          emptyText={mode === 'following' ? s.feed.emptyFollowing : s.feed.empty}
+          emptyText={mode === 'following' ? s.feed.emptyFollowing : mode === 'industry' ? '本行业暂时还没有内容，去「全部」看看' : s.feed.empty}
           onLoadMore={() => void load(false, cursor)}
           onChange={(p) => setPosts((list) => list.map((x) => (x.id === p.id ? p : x)))}
           onDeleted={(id) => setPosts((list) => list.filter((x) => x.id !== id))}

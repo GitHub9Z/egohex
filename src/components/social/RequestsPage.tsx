@@ -9,7 +9,6 @@ import { fetchFriendRequests, respondFriendRequest, withdrawFriendRequest, type 
 import { AvatarImage } from '@/components/AvatarImage'
 import { EmptyState } from '@/components/EmptyState'
 import { PageShell } from './PageShell'
-import { EhcAmount } from '@/components/EhcAmount'
 import './RequestsPage.css'
 
 function ReferralTimeline({ item, selfId }: { item: FriendRequestItem; selfId: string }) {
@@ -99,7 +98,7 @@ export function RequestsPage() {
                           {r.referral
                             ? '人脉引荐 · 通过后继续传递'
                             : r.type === 'paid' && r.amount
-                              ? <>{m.profile.paidConnect} · <EhcAmount value={r.amount} /></>
+                              ? <>{m.profile.paidConnect}</>
                               : m.profile.friendRequest}
                           {r.note ? ` · ${r.note}` : ''}
                         </span>

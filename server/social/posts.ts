@@ -39,6 +39,8 @@ import { generateGame } from '@server/games/generate'
 import { createGameContest } from '@server/games/contest'
 import { schedulePostEmbedding, searchPostVectors } from '@server/search/postEmbeddings'
 import { ensureFindPostMatches, matchFindPost } from '@server/search/findPostMatches'
+import { recordCareerEvent } from '@server/career'
+import { inferIndustry } from '@/data/industryTaxonomy'
 
 type LikeDoc = { postId: string; userId: string; createdAt: string }
 type EndorseDoc = { postId: string; userId: string; createdAt: string }
@@ -200,6 +202,14 @@ export async function createPost(
   const autoCards = await buildLinkCards(body).catch(() => [])
   const linkCards = cleanLinkCards([...(opts.linkCards ?? []), ...autoCards])
   const now = new Date().toISOString()
+  const inferredIndustry = inferIndustry({
+    bio: body.slice(0, 1500),
+    tags: cleanTagRefs(input.tags).map((t) => t.tag),
+  })
+  const similar = kind === 'blog' && body
+    ? await searchPostVectors(body, 3).catch(() => [])
+    : []
+  const closest = similar[0]
   let findMatchIds: string[] | undefined
   if (kind === 'find_people') {
     findMatchIds = await matchFindPost(authorId, body).catch(() => [])
@@ -221,6 +231,10 @@ export async function createPost(
     tags: cleanTagRefs(input.tags),
     ...(opts.automation ? { automation: opts.automation } : {}),
     ...(linkCards.length ? { linkCards } : {}),
+    ...(inferredIndustry.id !== 'other' ? { industryIds: [inferredIndustry.id] } : {}),
+    ...(closest && closest.similarity >= 0.84
+      ? { similarity: { postId: closest.postId, score: closest.similarity } }
+      : {}),
     ...(kind === 'find_people' ? { findMatchIds, findMatchesAt: now } : {}),
     likeCount: 0,
     commentCount: 0,
@@ -270,6 +284,13 @@ export async function createPost(
 
   await posts.insertOne(doc)
   schedulePostEmbedding(doc)
+  if (inferredIndustry.id !== 'other') {
+    void recordCareerEvent(
+      authorId,
+      closest && closest.similarity >= 0.92 ? 'similar_post' : 'post',
+      doc.id,
+    ).catch(() => {})
+  }
   if (game) {
     await createGameContest(doc.id, authorId, game.type, game.entryFee, now).catch((e) =>
       console.error('[game] create contest failed', e),
@@ -369,6 +390,15 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
     const author = authors.get(d.authorId)
     if (!author) continue
     const { deletedAt: _omit, game: gameDoc, ...rest } = d
+    const inferred = d.industryIds?.length
+      ? d.industryIds
+      : (() => {
+          const hit = inferIndustry({
+            bio: d.body.slice(0, 1500),
+            tags: (d.tags ?? []).map((t) => t.tag),
+          })
+          return hit.id !== 'other' ? [hit.id] : []
+        })()
     let game: Omit<GameDoc, 'answer'> | undefined
     if (gameDoc) {
       const { answer: _secret, ...publicGame } = gameDoc
@@ -388,6 +418,7 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
     const isAuthor = viewerId === d.authorId
     out.push({
       ...rest,
+      ...(inferred.length ? { industryIds: inferred } : {}),
       ...(game ? { game } : {}),
       ...(tagClaim ? { tagClaim } : {}),
       ...(d.kind === 'find_people'
@@ -545,7 +576,10 @@ export async function listFeed(opts: {
   const hidden = [...(await hiddenUserIds(viewerId))]
 
   const and: Filter<PostDoc>[] = [{ deletedAt: { $exists: false } }]
+  let industryFilter = ''
   if (hidden.length) and.push({ authorId: { $nin: hidden } })
+  // 小游戏降级为实验室入口，不再混入主信息流
+  if (opts.mode !== 'author') and.push({ kind: { $ne: 'game' } })
   if (opts.type && POST_TYPES.includes(opts.type)) and.push({ type: opts.type })
   if (opts.serviceOpenOnly) and.push({ 'service.status': 'open' })
 
@@ -564,6 +598,19 @@ export async function listFeed(opts: {
         { authorId: { $in: followees }, visibility: 'public' },
       ],
     })
+  } else if (opts.mode === 'industry') {
+    if (!viewerId) fail(401, '登录后查看本行业内容')
+    const card = await getUserCard(viewerId)
+    const industryId = card?.industryId || (card
+      ? inferIndustry({
+          role: card.role,
+          bio: card.bio,
+          scene: card.scene,
+          tags: Object.values(card.tagGroups ?? {}).flat(),
+        }).id
+      : '')
+    if (industryId) industryFilter = industryId
+    and.push({ visibility: 'public' })
   } else {
     and.push({ visibility: 'public' })
   }
@@ -575,14 +622,18 @@ export async function listFeed(opts: {
     }
   }
 
+  const fetchLimit = industryFilter ? limit * 4 : limit
   const docs = await posts
     .find({ $and: and })
     .sort({ createdAt: -1, id: -1 })
-    .limit(limit + 1)
+    .limit(fetchLimit + 1)
     .toArray()
-  const page = docs.slice(0, limit)
+  const page = docs.slice(0, fetchLimit)
   const last = page[page.length - 1]
-  const hydrated = await hydratePosts(page, viewerId)
+  let hydrated = await hydratePosts(page, viewerId)
+  if (industryFilter) {
+    hydrated = hydrated.filter((p) => p.industryIds?.includes(industryFilter))
+  }
   let deduped = hydrated
   if (opts.mode !== 'author') {
     const out: ClientPost[] = []
@@ -597,7 +648,7 @@ export async function listFeed(opts: {
   }
   return {
     posts: deduped,
-    nextCursor: docs.length > limit && last ? `${last.createdAt}|${last.id}` : null,
+    nextCursor: docs.length > fetchLimit && last ? `${last.createdAt}|${last.id}` : null,
   }
 }
 
@@ -618,6 +669,9 @@ async function loadVisiblePost(postId: string, viewerId: string | null): Promise
 
 export async function getPost(postId: string, viewerId: string | null): Promise<ClientPost> {
   const doc = await loadVisiblePost(postId, viewerId)
+  if (viewerId && viewerId !== doc.authorId && doc.industryIds?.length) {
+    void recordCareerEvent(viewerId, 'read', postId).catch(() => {})
+  }
   const [hydrated] = await hydratePosts([doc], viewerId)
   if (!hydrated) fail(404, '内容不存在或已删除')
   return hydrated
@@ -650,6 +704,7 @@ export async function createRepost(postId: string, userId: string, comment = '')
   }
   await posts.insertOne(doc)
   schedulePostEmbedding(doc)
+  void recordCareerEvent(userId, 'post', doc.id).catch(() => {})
   const [hydrated] = await hydratePosts([doc], userId)
   if (!hydrated) fail(500, '转发失败')
   return hydrated
@@ -738,6 +793,7 @@ export async function likePost(postId: string, userId: string): Promise<void> {
     throw e
   }
   await posts.updateOne({ id: postId }, { $inc: { likeCount: 1 } })
+  if (doc.industryIds?.length && userId !== doc.authorId) void recordCareerEvent(userId, 'like', postId).catch(() => {})
   await creditSponsorRevenue(doc.authorId, postId, 'like', userId).catch(() => {})
   void notify({
     userId: doc.authorId,
