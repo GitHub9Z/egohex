@@ -144,7 +144,7 @@ export function CareerPage() {
                 预计职业续航
               </div>
               <div className="career-hero__duration">
-                {duration(career.monthsMin)} – {duration(career.monthsMax)}
+                {duration(career.months)}
               </div>
               <div className="career-hero__chips">
                 <span>AI 可替代任务 {career.replacementPct}%</span>
@@ -156,41 +156,46 @@ export function CareerPage() {
               </p>
             </section>
 
-            <section className="career-industry career-report__section">
-              <div className="career-industry__head">
-                <div>
-                  <p className="career-section-label">你的细分行业</p>
-                  <h2>{career.industryPath.join(' / ')}</h2>
-                </div>
-                <span className="career-confidence">{Math.round(career.confidence * 100)}% 置信</span>
+            <section className="career-summary career-report__section">
+              <div className="career-summary__item career-summary__industry">
+                <span>细分行业</span>
+                <strong>{career.industryPath[career.industryPath.length - 1]}</strong>
+                <small title={career.industryPath.join(' / ')}>{career.industryPath.join(' / ')}</small>
                 <button
                   type="button"
-                  className="career-industry__edit"
+                  className="career-summary__edit"
                   aria-label="修正行业判断"
                   title="行业判断不准？点击修正"
-                  aria-expanded={editingIndustry}
                   onClick={() => setEditingIndustry((v) => !v)}
                 >
-                  <Pencil size={13} aria-hidden />
+                  <Pencil size={12} aria-hidden />
                 </button>
               </div>
-              {editingIndustry ? (
-                <div className="career-industry__editor">
-                  <span>选择更准确的细分行业</span>
-                  <select
-                    value={career.industryId}
-                    disabled={saving}
-                    onChange={(e) => void changeIndustry(e.target.value)}
-                  >
-                    {OPTIONS.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : null}
+              <div className="career-summary__item">
+                <span>AI 可替代任务</span>
+                <strong>{career.replacementPct}%</strong>
+                <small>模型校准值</small>
+              </div>
+              <div className="career-summary__item">
+                <span>行业影响力</span>
+                <strong>{career.authority}</strong>
+                <small>同行前 {Math.max(1, 101 - career.percentile)}%</small>
+              </div>
             </section>
+            {editingIndustry ? (
+              <div className="career-industry__editor career-report__editor">
+                <span>选择更准确的细分行业</span>
+                <select
+                  value={career.industryId}
+                  disabled={saving}
+                  onChange={(e) => void changeIndustry(e.target.value)}
+                >
+                  {OPTIONS.map((option) => (
+                    <option key={option.id} value={option.id}>{option.label}</option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
 
             <section className="career-replacement career-report__section">
               <div className="career-replacement__head">
@@ -206,25 +211,6 @@ export function CareerPage() {
               <p className="career-replacement__desc">
                 行业里的重复分析、标准化内容和基础执行任务，正在被 AI 压缩。比例越高，越需要把时间转移到判断、关系和原创输出上。
               </p>
-            </section>
-
-            <section className="career-stats career-report__section">
-              <div>
-                <span>行业影响力</span>
-                <strong>{career.authority}</strong>
-              </div>
-              <div>
-                <span>同行位置</span>
-                <strong>{career.sampleSize >= 5 ? `前 ${Math.max(1, 101 - career.percentile)}%` : '样本积累中'}</strong>
-              </div>
-              <div>
-                <span>同行业样本</span>
-                <strong>{career.sampleSize} 人</strong>
-              </div>
-              <div>
-                <span>最近 90 天输出</span>
-                <strong>{career.activity.posts} 篇</strong>
-              </div>
             </section>
 
             <section className="career-ranking career-report__section">
@@ -259,6 +245,19 @@ export function CareerPage() {
               </div>
               <p className="career-ranking__hint">按行业影响力排序 · 仅展示已体检同行</p>
             </section>
+
+            <div className="career-sources career-report__section">
+              <span>数据依据</span>
+              <p>
+                行业替代比例是基于公开研究校准的模型估算，不是官方统计或个人裁员预测。参考：
+                <a href="https://reports.weforum.org/docs/WEF_Future_of_Jobs_Report_2025.pdf" target="_blank" rel="noreferrer">WEF Future of Jobs 2025</a>
+                、
+                <a href="https://www.ilo.org/publications/generative-ai-and-jobs-global-analysis" target="_blank" rel="noreferrer">ILO 生成式 AI 与就业</a>
+                、
+                <a href="https://www.oecd.org/en/publications/oecd-employment-outlook-2023_ff747b4c-en.html" target="_blank" rel="noreferrer">OECD Employment Outlook 2023</a>
+                。
+              </p>
+            </div>
 
             </section>
 

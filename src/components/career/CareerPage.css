@@ -772,3 +772,122 @@
   font: inherit;
   font-size: 16px;
 }
+
+.career-summary {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr;
+  gap: 0;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+.career-summary__item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+  padding: 0.7rem 0.65rem 0.7rem 0;
+}
+
+.career-summary__item:not(:first-child) {
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--border);
+}
+
+.career-summary__item > span {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.career-summary__item > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.25rem;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.career-summary__item > small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-size: 9px;
+}
+
+.career-summary__industry {
+  padding-right: 1.85rem;
+}
+
+.career-summary__edit {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.15rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+}
+
+.career-summary__edit:hover {
+  color: var(--eh-brand);
+  border-color: var(--eh-brand);
+}
+
+.career-report__editor {
+  margin: 0 1rem 0.85rem;
+}
+
+.career-replacement__head strong {
+  font-size: 1.7rem;
+}
+
+.career-sources {
+  padding-top: 0.75rem !important;
+  padding-bottom: 0.8rem !important;
+  color: var(--text-secondary);
+  font-size: 9px;
+  line-height: 1.65;
+}
+
+.career-sources > span {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.career-sources p {
+  margin: 0;
+}
+
+.career-sources a {
+  color: var(--eh-brand);
+  text-decoration: none;
+}
+
+@media (max-width: 380px) {
+  .career-summary {
+    grid-template-columns: 1.2fr 1fr 1fr;
+  }
+
+  .career-summary__item > strong {
+    font-size: 1.05rem;
+  }
+
+  .career-summary__item {
+    padding-right: 0.35rem;
+  }
+
+  .career-summary__item:not(:first-child) {
+    padding-left: 0.45rem;
+  }
+}
