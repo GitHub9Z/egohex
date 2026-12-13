@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, Clock3, Compass, Loader2, RefreshCw } from 'lucide-react'
+import { ArrowRight, Check, Clock3, Loader2, RefreshCw } from 'lucide-react'
 import { api } from '@/api/http'
 import { PageShell } from '@/components/social/PageShell'
 import { AvatarImage } from '@/components/AvatarImage'
@@ -123,6 +123,7 @@ export function CareerPage() {
           </div>
         ) : career ? (
           <>
+            <section className="career-report s-card">
             <section className="career-hero">
               <div className="career-hero__brand">
                 <span className="career-hero__logo">EgoHex</span>
@@ -153,11 +154,8 @@ export function CareerPage() {
               </p>
             </section>
 
-            <section className="career-industry s-card">
+            <section className="career-industry career-report__section">
               <div className="career-industry__head">
-                <span className="career-industry__icon" aria-hidden>
-                  <Compass size={17} />
-                </span>
                 <div>
                   <p className="career-section-label">你的细分行业</p>
                   <h2>{career.industryPath.join(' / ')}</h2>
@@ -180,7 +178,7 @@ export function CareerPage() {
               </label>
             </section>
 
-            <section className="career-replacement s-card">
+            <section className="career-replacement career-report__section">
               <div className="career-replacement__head">
                 <div>
                   <p className="career-section-label">AI 可替代任务比例</p>
@@ -196,7 +194,7 @@ export function CareerPage() {
               </p>
             </section>
 
-            <section className="career-stats">
+            <section className="career-stats career-report__section">
               <div>
                 <span>行业影响力</span>
                 <strong>{career.authority}</strong>
@@ -215,7 +213,7 @@ export function CareerPage() {
               </div>
             </section>
 
-            <section className="career-ranking s-card">
+            <section className="career-ranking career-report__section">
               <div className="career-ranking__head">
                 <div>
                   <p className="career-section-label">行业影响力排名</p>
@@ -246,6 +244,8 @@ export function CareerPage() {
                 ) : null}
               </div>
               <p className="career-ranking__hint">按行业影响力排序 · 仅展示已体检同行</p>
+            </section>
+
             </section>
 
             <section className="career-actions s-card">

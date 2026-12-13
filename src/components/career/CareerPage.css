@@ -630,3 +630,59 @@
   color: var(--text-secondary);
   font-size: 9px;
 }
+
+.career-report {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.career-report > .career-hero {
+  margin: 0;
+  border-radius: 0;
+}
+
+.career-report > .career-report__section {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--surface);
+}
+
+.career-report > .career-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+  padding-top: 0.8rem;
+  padding-bottom: 0.8rem;
+}
+
+.career-report > .career-stats > div {
+  border: 0;
+  border-radius: 0;
+  background: var(--surface-subtle);
+}
+
+.career-report > .career-ranking {
+  padding-bottom: 0.7rem;
+}
+
+.career-report > .career-ranking .career-ranking__viewport {
+  max-height: 10.5rem;
+}
+
+.career-report > .career-ranking .career-ranking__row {
+  border-radius: 0;
+}
+
+.career-report > .career-industry .career-industry__head {
+  align-items: center;
+}
+
+.career-actions {
+  border-radius: 0;
+}
