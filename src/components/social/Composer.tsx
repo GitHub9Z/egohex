@@ -60,11 +60,16 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
     (kind === 'find_people' && Boolean(body.trim())) ||
     (kind === 'blog' && (Boolean(body.trim()) || hasMedia))
 
+  const pickFiles = () => {
+    if (!fileRef.current) return
+    // 在打开选择器前重置，既支持重复选择同一张图，也避免 change 回调里清空 FileList
+    fileRef.current.value = ''
+    fileRef.current.click()
+  }
+
   const onFiles = async (files: FileList | null) => {
     if (!files?.length) return
-    // iOS WKWebView 清空 input.value 会同步清掉 FileList，必须先复制文件引用
     const picked = Array.from(files)
-    if (fileRef.current) fileRef.current.value = ''
     for (const file of picked) {
       const isVideo = file.type.startsWith('video/') || /\.(mp4|m4v|mov|webm)$/i.test(file.name)
       if (isVideo) {
@@ -314,7 +319,7 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
                 </div>
               ))}
               {uploads.length < MAX_IMAGES || !video ? (
-                <button type="button" className="composer__add" onClick={() => fileRef.current?.click()}>
+                <button type="button" className="composer__add" onClick={pickFiles}>
                   <ImagePlus size={18} aria-hidden />
                   {anyUploading ? c.uploading : c.addMedia}
                 </button>
