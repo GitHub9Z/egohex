@@ -1,0 +1,29 @@
+server/uploads/store.ts
+  s_d8fcfc25bc7776::t_7207e9683db3a6 5,74-100
+package.json
+  s_d8fcfc25bc7776::t_909e574be5eaf6 53
+src/types/heic-convert.d.ts
+  s_d8fcfc25bc7776::t_7207e9683db3a6 1-8
+docker-compose.yml
+  s_d8fcfc25bc7776::t_e581b932f7e2da 20
+package-lock.json
+  s_d8fcfc25bc7776::t_e581b932f7e2da 38,4366-4391,4643-4648,4748-4756,5945-5951
+next.config.ts
+  s_d8fcfc25bc7776::t_e7464fca25d155 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "69bebdf0994702a7f467f2b3e7d266d54b75b5a9",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
