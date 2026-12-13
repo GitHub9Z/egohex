@@ -1,0 +1,43 @@
+docker-compose.yml
+  s_d8fcfc25bc7776::t_cb5589e1dd63a2 20
+ios/App/Podfile.lock
+  s_d8fcfc25bc7776::t_cb5589e1dd63a2 8-9,26,41-42,60,68
+package.json
+  s_d8fcfc25bc7776::t_8cc410731765b5 31
+src/components/social/Composer.tsx
+  s_d8fcfc25bc7776::t_fba42adbd0f92a 3,15-16,23,39-50
+package-lock.json
+  s_d8fcfc25bc7776::t_cb5589e1dd63a2 16,682-688
+src/components/NativeBootstrap.tsx
+  s_d8fcfc25bc7776::t_2564644f03514a 74-78,80-104
+  s_d8fcfc25bc7776::t_fcef2e894c9e1f 7,79
+src/components/social/FeedPage.tsx
+  s_d8fcfc25bc7776::t_fba42adbd0f92a 27,103-117,119-122,125-126,132,155-163
+  s_d8fcfc25bc7776::t_fcef2e894c9e1f 14,118
+  s_d8fcfc25bc7776::t_3800622a3969db 123-124
+android/capacitor.settings.gradle
+  s_d8fcfc25bc7776::t_c807af7815fbe9 11-13
+android/app/capacitor.build.gradle
+  s_d8fcfc25bc7776::t_c807af7815fbe9 14
+ios/App/Podfile
+  s_d8fcfc25bc7776::t_c807af7815fbe9 16
+src/lib/sharedLink.ts
+  s_d8fcfc25bc7776::t_fcef2e894c9e1f 28,46-63
+  s_d8fcfc25bc7776::t_8cc410731765b5 1-27,29-45,64-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "8bf94e2eb283f2d90999b0470899723cd85c76e1",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
