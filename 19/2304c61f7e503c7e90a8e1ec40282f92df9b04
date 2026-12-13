@@ -1,0 +1,31 @@
+src/types/post.ts
+  s_d8fcfc25bc7776::t_8ca7691274e186 86-89,117-118
+server/search/postEmbeddings.ts
+  s_d8fcfc25bc7776::t_198c59d9c06d4d 140-146
+server/search/findPostMatches.ts
+  s_d8fcfc25bc7776::t_8ca7691274e186 1-41
+server/social/posts.ts
+  s_d8fcfc25bc7776::t_de3eae9bad07b4 41,203-206,224,294,330-350,352,393-400
+src/components/social/PostCard.tsx
+  s_d8fcfc25bc7776::t_8236592bdf844e 7,313-331
+src/styles/social.css
+  s_d8fcfc25bc7776::t_8236592bdf844e 398-456
+docker-compose.yml
+  s_d8fcfc25bc7776::t_75fd201b3ffef6 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "192304c61f7e503c7e90a8e1ec40282f92df9b04",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
