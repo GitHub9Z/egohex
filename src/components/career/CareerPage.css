@@ -686,3 +686,89 @@
 .career-actions {
   border-radius: 0;
 }
+
+/* 职业体检页沿用站点卡片风格，任务区独立成卡 */
+.career-report {
+  border-radius: var(--eh-radius-lg);
+  box-shadow: var(--eh-shadow-sm);
+}
+
+.career-actions {
+  border-radius: var(--eh-radius-lg);
+  box-shadow: var(--eh-shadow-sm);
+  padding: 0.95rem 1rem;
+}
+
+.career-task__claim,
+.career-task__go {
+  border: 0;
+  border-radius: var(--eh-radius-pill);
+}
+
+.career-task__claim {
+  background: var(--eh-brand);
+}
+
+.career-task__go {
+  background: var(--surface-subtle);
+}
+
+.career-task__done {
+  border: 0;
+  border-radius: var(--eh-radius-pill);
+}
+
+.career-industry__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.career-industry__head > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.career-industry__edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+}
+
+.career-industry__edit:hover {
+  color: var(--eh-brand);
+  border-color: var(--eh-brand);
+}
+
+.career-industry__editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.7rem;
+  padding: 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--eh-radius-md);
+  background: var(--surface-subtle);
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.career-industry__editor select {
+  width: 100%;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--eh-radius-sm);
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px;
+}

@@ -391,7 +391,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
             </span>
           ) : post.automation.kind === 'api' && post.automation.source ? (
             <span className="post-card__automation-badge">
-              内容由 {post.automation.source} AI任务生成
+              内容由 {post.automation.source} AI代理生成
             </span>
           ) : (
             <AutomationBadge text={s.automation.badge} />

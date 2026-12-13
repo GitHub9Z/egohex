@@ -151,14 +151,6 @@ export function ProfilePage({ userId }: { userId: string }) {
 
   const v = view.viewer
   const region = regionFromPerson(person)
-  const career = view.career
-  const careerDuration = (months: number) => {
-    const years = Math.floor(months / 12)
-    const rest = months % 12
-    if (years <= 0) return `${Math.max(1, rest)} 个月`
-    return rest ? `${years} 年 ${rest} 个月` : `${years} 年`
-  }
-
   const run = async (fn: () => Promise<unknown>, confirmText?: string) => {
     setMenuOpen(false)
     if (confirmText && !window.confirm(confirmText)) return
@@ -251,9 +243,14 @@ export function ProfilePage({ userId }: { userId: string }) {
           />
           <div className="profile-page__actions">
             {v.isSelf ? (
-              <a className="s-btn s-btn--ghost" href="/me/edit">
-                {s.profile.edit}
-              </a>
+              <>
+                <a className="s-btn s-btn--ghost" href="/me/edit">
+                  {s.profile.edit}
+                </a>
+                <Link className="s-btn s-btn--ghost" href="/career">
+                  职业体检
+                </Link>
+              </>
             ) : v.blockedByMe ? (
               <button type="button" className="s-btn s-btn--ghost" disabled={busy} onClick={() => void run(() => setBlocked(userId, false))}>
                 {s.profile.unblock}
@@ -352,23 +349,6 @@ export function ProfilePage({ userId }: { userId: string }) {
           {s.profile.joined(formatDate(view.joinedAt, locale))}
         </p>
         {person.bio ? <RichText className="profile-page__bio" text={bioFirstLine(person.bio)} /> : null}
-        {career ? (
-          <div className="profile-career">
-            <div className="profile-career__primary">
-              <span>职业体检</span>
-              <strong>{careerDuration(career.monthsMin)} – {careerDuration(career.monthsMax)}</strong>
-            </div>
-            <div className="profile-career__side">
-              <span>AI 可替代任务 <b>{career.replacementPct}%</b></span>
-              <span>{career.industryPath.join(' / ')}</span>
-            </div>
-            {v.isSelf ? (
-              <Link href="/career" className="profile-career__link">
-                查看完整分析
-              </Link>
-            ) : null}
-          </div>
-        ) : null}
         {actionError ? <p className="s-error" role="alert">{actionError}</p> : null}
       </section>
 

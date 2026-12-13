@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, Clock3, Loader2, RefreshCw } from 'lucide-react'
+import { ArrowRight, Check, Clock3, Loader2, Pencil, RefreshCw } from 'lucide-react'
 import { api } from '@/api/http'
 import { PageShell } from '@/components/social/PageShell'
 import { AvatarImage } from '@/components/AvatarImage'
@@ -29,6 +29,7 @@ export function CareerPage() {
   const [tasks, setTasks] = useState<IndustryTask[]>([])
   const [streak, setStreak] = useState(0)
   const [claiming, setClaiming] = useState<string | null>(null)
+  const [editingIndustry, setEditingIndustry] = useState(false)
   const rankingRef = useRef<HTMLDivElement>(null)
   const { toast } = useToast()
 
@@ -80,6 +81,7 @@ export function CareerPage() {
         body: { industryId },
       })
       setCareer(data.career)
+      setEditingIndustry(false)
     } catch (e) {
       setError(e instanceof Error ? e.message : '保存失败')
     } finally {
@@ -161,21 +163,33 @@ export function CareerPage() {
                   <h2>{career.industryPath.join(' / ')}</h2>
                 </div>
                 <span className="career-confidence">{Math.round(career.confidence * 100)}% 置信</span>
-              </div>
-              <label className="career-industry__select">
-                <span>行业判断不准？可以手动修正</span>
-                <select
-                  value={career.industryId}
-                  disabled={saving}
-                  onChange={(e) => void changeIndustry(e.target.value)}
+                <button
+                  type="button"
+                  className="career-industry__edit"
+                  aria-label="修正行业判断"
+                  title="行业判断不准？点击修正"
+                  aria-expanded={editingIndustry}
+                  onClick={() => setEditingIndustry((v) => !v)}
                 >
-                  {OPTIONS.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  <Pencil size={13} aria-hidden />
+                </button>
+              </div>
+              {editingIndustry ? (
+                <div className="career-industry__editor">
+                  <span>选择更准确的细分行业</span>
+                  <select
+                    value={career.industryId}
+                    disabled={saving}
+                    onChange={(e) => void changeIndustry(e.target.value)}
+                  >
+                    {OPTIONS.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
             </section>
 
             <section className="career-replacement career-report__section">
@@ -275,11 +289,11 @@ export function CareerPage() {
                     {task.claimed ? (
                       <span className="career-task__done"><Check size={12} aria-hidden /> 已完成</span>
                     ) : task.completed ? (
-                      <button type="button" className="career-task__claim" disabled={claiming !== null} onClick={() => void claimTask(task)}>
+                      <button type="button" className="s-btn s-btn--primary s-btn--sm career-task__claim" disabled={claiming !== null} onClick={() => void claimTask(task)}>
                         {claiming === task.id ? '领取中' : '领取'}
                       </button>
                     ) : action ? (
-                      <Link href={action} className="career-task__go">去做 <ArrowRight size={12} aria-hidden /></Link>
+                      <Link href={action} className="s-btn s-btn--ghost s-btn--sm career-task__go">去做 <ArrowRight size={12} aria-hidden /></Link>
                     ) : null}
                   </div>
                 )
