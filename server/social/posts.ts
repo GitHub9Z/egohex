@@ -39,7 +39,7 @@ import { generateGame } from '@server/games/generate'
 import { createGameContest } from '@server/games/contest'
 import { schedulePostEmbedding, searchPostVectors } from '@server/search/postEmbeddings'
 import { ensureFindPostMatches, matchFindPost } from '@server/search/findPostMatches'
-import { estimateCareerMonths, recordCareerEvent } from '@server/career'
+import { recordCareerEvent } from '@server/career'
 import { inferIndustry, industryNode } from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
 
@@ -309,15 +309,11 @@ export async function createPost(
 
 async function authorMap(ids: string[]): Promise<Map<string, PostAuthor>> {
   const unique = [...new Set(ids.filter(Boolean))]
-  const [people, sponsors, cards, scoreRows] = await Promise.all([
+  const [people, sponsors, cards] = await Promise.all([
     resolvePeople(unique),
     sponsorMapForUsers(unique),
     getUserCardsByIds(unique),
-    getDb()
-      .then((db) => db.collection<{ userId: string; months: number }>('career_scores').find({ userId: { $in: unique } }).toArray())
-      .catch(() => []),
   ])
-  const scores = new Map(scoreRows.map((row) => [row.userId, row.months]))
   const map = new Map<string, PostAuthor>()
   for (const [id, p] of people) {
     const sponsor = sponsors.get(id)
@@ -327,11 +323,9 @@ async function authorMap(ids: string[]): Promise<Map<string, PostAuthor>> {
         inferIndustry({ role: card.role, bio: card.bio, scene: card.scene, tags: Object.values(card.tagGroups ?? {}).flat() }).id
       : 'other'
     const industryName = industryNode(industryId)?.name
-    const countdownMonths = card ? scores.get(id) ?? estimateCareerMonths(card) : undefined
     map.set(id, {
       id, name: p.name, image: p.image, bio: p.bio, role: p.role,
       ...(industryName ? { industryName } : {}),
-      ...(countdownMonths ? { countdownMonths } : {}),
       ...(sponsor ? { sponsor: { id: sponsor.id, name: sponsor.name, logo: sponsor.logo } } : {}),
     })
   }

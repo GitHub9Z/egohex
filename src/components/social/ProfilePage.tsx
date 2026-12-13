@@ -335,10 +335,9 @@ export function ProfilePage({ userId }: { userId: string }) {
 
         <div className="profile-page__name-row">
           <h2 className="profile-page__name">{person.name}</h2>
-          {career ? (
+          {view.industryName ? (
             <span className="profile-page__name-tags">
-              <span className="profile-page__tag">{career.industryPath[career.industryPath.length - 1]}</span>
-              <span className="profile-page__tag profile-page__tag--time">倒计时 {careerDuration(career.months)}</span>
+              <span className="profile-page__tag">{view.industryName}</span>
             </span>
           ) : null}
         </div>
@@ -356,8 +355,8 @@ export function ProfilePage({ userId }: { userId: string }) {
         {career ? (
           <div className="profile-career">
             <div className="profile-career__primary">
-              <span>失业倒计时</span>
-              <strong>{careerDuration(career.months)}</strong>
+              <span>职业续航体检</span>
+              <strong>{careerDuration(career.monthsMin)} – {careerDuration(career.monthsMax)}</strong>
             </div>
             <div className="profile-career__side">
               <span>AI 可替代任务 <b>{career.replacementPct}%</b></span>

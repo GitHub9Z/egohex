@@ -23,13 +23,6 @@ import { AGENT_BRANDS, isAgentSource, type AgentSource } from '@/lib/agentBrand'
 import { GamepadIcon } from '@/components/GamepadIcon'
 import './GameCard.css'
 
-function shortMonths(months: number): string {
-  const years = Math.floor(months / 12)
-  const rest = months % 12
-  if (years <= 0) return `${Math.max(1, rest)}月`
-  return rest ? `${years}年${rest}月` : `${years}年`
-}
-
 type PostCardProps = {
   post: ClientPost
   onChange?: (post: ClientPost) => void
@@ -208,11 +201,6 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         <Link href={authorHref} className="post-card__who">
           <span className="post-card__name-row">
             <span className="post-card__name">{post.author.name}</span>
-            {post.author.countdownMonths ? (
-              <span className="post-card__inline-tags">
-                <span className="post-card__tag post-card__tag--countdown">倒计时 {shortMonths(post.author.countdownMonths)}</span>
-              </span>
-            ) : null}
             <span className="post-card__meta">
               {formatRelative(post.createdAt, locale, m)}
               {post.visibility === 'friends' ? ` · ${s.visibility.friends}` : ''}

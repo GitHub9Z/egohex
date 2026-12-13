@@ -86,7 +86,7 @@ export function CareerPage() {
   }
 
   return (
-    <PageShell title="失业倒计时">
+    <PageShell title="职业续航体检">
       <div className="career-page">
         {loading ? (
           <div className="career-page__loading">
@@ -105,17 +105,17 @@ export function CareerPage() {
             <section className="career-hero">
               <div className="career-hero__eyebrow">
                 <Clock3 size={14} aria-hidden />
-                失业倒计时
+                职业续航体检
                 <span className="career-hero__badge">AI 模拟</span>
               </div>
               <div className="career-hero__duration">
-                {duration(career.months)}
+                {duration(career.monthsMin)} – {duration(career.monthsMax)}
               </div>
               <p className="career-hero__range">
-                预计范围 {duration(career.monthsMin)} – {duration(career.monthsMax)}
+                基准中位 {duration(career.months)} · AI 可替代任务 {career.replacementPct}%
               </p>
               <p className="career-hero__hint">
-                这是基于你的行业、岗位任务和平台学习行为的模型估算，不代表企业裁员决定。
+                这是基于你的行业、岗位任务和平台学习行为的模型估算，不是企业裁员决定；完整结果仅你自己可见。
               </p>
             </section>
 
@@ -208,12 +208,12 @@ export function CareerPage() {
             <section className="career-actions s-card">
               <div className="career-actions__head">
                 <Sparkles size={16} aria-hidden />
-                <h2>把倒计时往后推</h2>
+                <h2>提升职业续航</h2>
               </div>
               <Link href="/feed?mode=industry" className="career-action-row">
                 <span>
                   <strong>读本行业 AI 资讯</strong>
-                  <small>有效阅读、点赞会延长倒计时</small>
+                  <small>有效阅读、点赞会改善续航</small>
                 </span>
                 <ArrowRight size={16} aria-hidden />
               </Link>

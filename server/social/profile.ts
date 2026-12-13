@@ -12,6 +12,7 @@ import { blockState } from './blocks'
 import { followStats, isFollowing } from './follows'
 import { countUserPosts } from './posts'
 import { careerForCard } from '@server/career'
+import { industryNode, inferIndustry, isIndustryId } from '@/data/industryTaxonomy'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -24,6 +25,14 @@ export async function getProfileView(targetId: string, viewerId: string | null):
   if (!card) return null
 
   const isSelf = viewerId === targetId
+  const industryId = isIndustryId(card.industryId)
+    ? card.industryId
+    : inferIndustry({
+        role: card.role,
+        bio: card.bio,
+        scene: card.scene,
+        tags: Object.values(card.tagGroups ?? {}).flat(),
+      }).id
   const blocks = viewerId && !isSelf ? await blockState(viewerId, targetId) : { blockedByMe: false, blockedMe: false }
   if (blocks.blockedMe) return null
 
@@ -56,7 +65,7 @@ export async function getProfileView(targetId: string, viewerId: string | null):
     viewerId && !isSelf ? isFollowing(viewerId, targetId) : Promise.resolve(false),
     viewerId && !isSelf ? areDirectFriends(viewerId, targetId) : Promise.resolve(false),
     viewerId && !isSelf ? dmAccess(viewerId, targetId) : Promise.resolve('none' as const),
-    careerForCard(card).catch(() => null),
+    isSelf ? careerForCard(card).catch(() => null) : Promise.resolve(null),
   ])
 
   return {
@@ -70,6 +79,7 @@ export async function getProfileView(targetId: string, viewerId: string | null):
     joinedAt: user.createdAt,
     stats: { ...stats, posts },
     career,
+    industryName: industryNode(industryId)?.name ?? null,
     viewer: {
       isSelf,
       signedIn: Boolean(viewerId),

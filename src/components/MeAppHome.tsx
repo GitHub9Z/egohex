@@ -120,7 +120,7 @@ export function MeAppHome({
       </section>
 
       <section className="me-app-home__group">
-        <MeRow href="/career" icon={<Clock3 size={22} strokeWidth={1.5} />} label="失业倒计时" />
+        <MeRow href="/career" icon={<Clock3 size={22} strokeWidth={1.5} />} label="职业续航体检" />
         <MeRow href="/automations" icon={<Zap size={22} strokeWidth={1.5} />} label={m.social.automation.title} />
       </section>
 
