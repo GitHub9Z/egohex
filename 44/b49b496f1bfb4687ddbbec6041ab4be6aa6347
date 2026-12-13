@@ -1,0 +1,25 @@
+docker-compose.yml
+  s_d8fcfc25bc7776::t_60a821074301f9 20
+server/career/index.ts
+  s_d8fcfc25bc7776::t_d36c990b4fefcb 129,150
+server/profile/cardRepository.ts
+  s_d8fcfc25bc7776::t_d36c990b4fefcb 24
+server/profile/updateCard.ts
+  s_d8fcfc25bc7776::t_d36c990b4fefcb 96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "44b49b496f1bfb4687ddbbec6041ab4be6aa6347",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
