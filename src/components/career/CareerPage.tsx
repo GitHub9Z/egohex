@@ -249,7 +249,9 @@ export function CareerPage() {
             <div className="career-sources career-report__section">
               <span>数据依据</span>
               <p>
-                行业替代比例是基于公开研究校准的模型估算，不是官方统计或个人裁员预测。参考：
+                初始基础率由 Felten/Raj/Seamans（2021）AIOE 的 AIIE 行业暴露百分位离线映射，按 EgoHex 产品区间校准；不是官方裁员概率或个人预测。另参考：
+                <a href="https://github.com/AIOE-Data/AIOE" target="_blank" rel="noreferrer">AIOE 数据</a>
+                、
                 <a href="https://reports.weforum.org/docs/WEF_Future_of_Jobs_Report_2025.pdf" target="_blank" rel="noreferrer">WEF Future of Jobs 2025</a>
                 、
                 <a href="https://www.ilo.org/publications/generative-ai-and-jobs-global-analysis" target="_blank" rel="noreferrer">ILO 生成式 AI 与就业</a>

@@ -1,4 +1,6 @@
 /** 行业树：一级为国民经济大类，AI 相关行业继续细分到可直接用于内容的粒度。 */
+import { INDUSTRY_EXPOSURE } from './industryExposureSnapshot.js'
+
 export type IndustryNode = {
   id: string
   name: string
@@ -186,7 +188,8 @@ export function inferIndustry(input: {
 
 export function replacementForIndustry(id: string, role = ''): number {
   const node = industryNode(id) ?? industryNode('other')!
-  let pct = node.replacementPct
+  // 初始基础率来自离线 AIOE AIIE 快照；没有映射时回退到节点默认值
+  let pct = INDUSTRY_EXPOSURE[id]?.basePct ?? node.replacementPct
   const text = role.toLowerCase()
   for (const risk of ROLE_RISKS) {
     if (risk.keywords.some((k) => text.includes(k.toLowerCase()))) pct += risk.delta
