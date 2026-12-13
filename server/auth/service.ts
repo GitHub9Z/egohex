@@ -11,6 +11,7 @@ import {
 } from './store'
 import { consumeLoginTicket, issueLoginTicket } from './tickets'
 import { getDb, mongoEnabled } from '@server/db/mongo'
+import { unreadDmCount } from '@server/messages/repository'
 import { ensureUserCard } from '@server/profile/ensureCard'
 import { ensureApiKey } from '@server/apiKeys/store'
 import { issueOtp, verifyOtp } from './otp'
@@ -70,7 +71,7 @@ export async function sendSmsCode(
   }
 }
 
-type AccountSummary = { id: string; displayName: string; image?: string }
+type AccountSummary = { id: string; displayName: string; image?: string; unread?: number }
 
 export type VerifySmsSuccess =
   | { user: ReturnType<typeof publicUser>; token: string; expiresAt: string; isNewUser: boolean }
@@ -171,7 +172,10 @@ export async function createAccountFromTicket(ticket: string | null, currentUser
 
 export async function listMyAccounts(userId: string): Promise<AccountSummary[]> {
   const current = await findUserById(userId)
-  return current ? accountSummaries(current.phone) : []
+  if (!current) return []
+  const accounts = await accountSummaries(current.phone)
+  const unread = await Promise.all(accounts.map((a) => unreadDmCount(a.id)))
+  return accounts.map((a, i) => ({ ...a, unread: unread[i] ?? 0 }))
 }
 
 export async function switchAccount(userId: string, accountId: string) {

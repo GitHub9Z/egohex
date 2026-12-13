@@ -9,7 +9,7 @@ import { useToast } from '@/components/Toast'
 import '@/components/MeAppHome.css'
 import './AccountsPage.css'
 
-type Row = { id: string; displayName: string; image?: string }
+type Row = { id: string; displayName: string; image?: string; unread?: number }
 
 export function AccountsPage() {
   const { login } = useAuth()
@@ -29,6 +29,10 @@ export function AccountsPage() {
 
   useEffect(() => {
     load()
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') load()
+    }, 10_000)
+    return () => window.clearInterval(timer)
   }, [load])
 
   const switchTo = async (id: string) => {
@@ -71,6 +75,7 @@ export function AccountsPage() {
             <p className="accounts-page__hero-label">当前账号</p>
             <h2 className="accounts-page__hero-name">{current.displayName}</h2>
           </div>
+          {current.unread ? <span className="accounts-page__badge">{current.unread > 99 ? '99+' : current.unread}</span> : null}
         </section>
       ) : null}
 
@@ -91,6 +96,7 @@ export function AccountsPage() {
                 <span className="accounts-page__avatar accounts-page__avatar--ph" />
               )}
               <span className="me-app-home__row-label">{a.displayName}</span>
+              {a.unread ? <span className="accounts-page__badge">{a.unread > 99 ? '99+' : a.unread}</span> : null}
             </button>
           ))}
         </section>

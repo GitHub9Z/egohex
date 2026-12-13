@@ -19,7 +19,7 @@ export type VerifySmsResult = {
 
 export type PhoneAuthMode = 'login' | 'register'
 
-export type AccountOption = { id: string; displayName: string; image?: string }
+export type AccountOption = { id: string; displayName: string; image?: string; unread?: number }
 
 export type AccountSelectionResult = {
   requiresAccountSelection: true

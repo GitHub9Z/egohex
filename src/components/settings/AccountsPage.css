@@ -64,3 +64,24 @@
   line-height: 1.55;
   color: var(--text-muted);
 }
+
+.accounts-page__badge {
+  margin-left: auto;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.3rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #f64e54;
+  color: #fff;
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1;
+  box-sizing: border-box;
+}
+
+.accounts-page__hero .accounts-page__badge {
+  margin-left: auto;
+}

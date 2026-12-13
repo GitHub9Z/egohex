@@ -230,6 +230,16 @@ export async function listThreadMessages(
   return thread.slice(-cap)
 }
 
+/** 账号切换列表用：只汇总私信未读，不展开会话详情 */
+export async function unreadDmCount(userId: string): Promise<number> {
+  try {
+    const threads = await listInboxThreads(userId)
+    return threads.reduce((n, t) => n + Math.max(0, t.unreadCount), 0)
+  } catch {
+    return 0
+  }
+}
+
 export async function listInboxThreads(userId: string): Promise<DmThread[]> {
   const friendIds = await listPeerIds(userId)
   const { open: acceptedIds, outgoing: outgoingIds } = await listRequestPeerIds(userId)
