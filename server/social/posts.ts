@@ -31,7 +31,7 @@ import {
 import { hiddenUserIds, isBlockedEitherWay } from './blocks'
 import { listFolloweeIds } from './follows'
 import { notify } from './notifications'
-import { attachLinkImages } from '@server/news/linkImage'
+import { attachLinkImages, buildLinkCards } from '@server/news/linkImage'
 import { buildAdjacency, loadAllConnections } from '@server/network/connectionGraph'
 import { creditSponsorRevenue, sponsorMapForUsers } from '@server/sponsors/store'
 import { assertCanPublish, assertNotDuplicate } from '@server/moderation/store'
@@ -136,6 +136,7 @@ function cleanLinkCards(cards: NonNullable<PostDoc['linkCards']>): NonNullable<P
       title: String(c.title ?? '').trim().slice(0, 120) || url,
       site: String(c.site ?? '').trim().slice(0, 40),
       ...(c.description ? { description: String(c.description).trim().slice(0, 160) } : {}),
+      ...(c.image && /^https?:\/\//i.test(c.image) ? { image: String(c.image).slice(0, 512) } : {}),
     })
     if (out.length >= 6) break
   }
@@ -195,6 +196,8 @@ export async function createPost(
   if (kind === 'blog') {
     await assertNotDuplicate(authorId, contentHash).catch((e) => fail(409, e instanceof Error ? e.message : '相似内容已发过'))
   }
+  const autoCards = await buildLinkCards(body).catch(() => [])
+  const linkCards = cleanLinkCards([...(opts.linkCards ?? []), ...autoCards])
   const now = new Date().toISOString()
 
   const doc: PostDoc = {
@@ -212,7 +215,7 @@ export async function createPost(
     contentHash,
     tags: cleanTagRefs(input.tags),
     ...(opts.automation ? { automation: opts.automation } : {}),
-    ...(opts.linkCards?.length ? { linkCards: cleanLinkCards(opts.linkCards) } : {}),
+    ...(linkCards.length ? { linkCards } : {}),
     likeCount: 0,
     commentCount: 0,
     createdAt: now,
@@ -650,11 +653,12 @@ export async function updatePost(
     : await filterOwnedUploadUrls(userId, [...new Set(input.images.map(String))].slice(0, 9), ['post'])
   const visibility = input.visibility === 'friends' ? 'friends' : 'public'
   const updatedAt = new Date().toISOString()
+  const linkCards = cleanLinkCards(await buildLinkCards(body).catch(() => []))
   await posts.updateOne(
     { id: postId },
-    { $set: { body, format, images, visibility, updatedAt } },
+    { $set: { body, format, images, visibility, linkCards, updatedAt } },
   )
-  schedulePostEmbedding({ ...doc, body, format, images, visibility, updatedAt })
+  schedulePostEmbedding({ ...doc, body, format, images, visibility, linkCards, updatedAt })
   return getPost(postId, userId)
 }
 

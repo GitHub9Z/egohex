@@ -1,6 +1,7 @@
 import type { LinkCard } from '@/types/post'
 
 const TIMEOUT_MS = 4000
+const PREVIEW_TIMEOUT_MS = 2500
 const MAX_BYTES = 512 * 1024
 
 /**
@@ -42,6 +43,100 @@ export async function fetchLinkImage(rawUrl: string): Promise<string | null> {
 }
 
 /** 给一批卡片补配图；已经有图或抓取失败的保持原样 */
+function metaContent(html: string, key: string): string | null {
+  const tags = html.match(/<meta\b[^>]*>/gi) ?? []
+  const re = new RegExp(`(?:property|name|itemprop)\s*=\s*["']${key}["'][^>]*content\s*=\s*["']([^"']+)["']`, 'i')
+  for (const tag of tags) {
+    const value = tag.match(re)?.[1]?.trim()
+    if (value) return value
+  }
+  return null
+}
+
+function decodeEntities(text: string): string {
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#x27;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** 生成链接卡片元数据；抓取失败也返回一个可用卡片 */
+export async function fetchLinkCard(rawUrl: string): Promise<LinkCard> {
+  let url: URL
+  try {
+    url = new URL(rawUrl)
+  } catch {
+    return { url: rawUrl, title: rawUrl, site: '' }
+  }
+  if (!/^https?:$/.test(url.protocol) || isBlockedHost(url.hostname)) {
+    return { url: rawUrl, title: url.hostname, site: url.hostname }
+  }
+  const fallback: LinkCard = {
+    url: rawUrl,
+    title: url.hostname,
+    site: url.hostname,
+  }
+  try {
+    const res = await fetch(url, {
+      redirect: 'follow',
+      signal: AbortSignal.timeout(PREVIEW_TIMEOUT_MS),
+      headers: {
+        'user-agent': 'Mozilla/5.0 (compatible; EgoHexBot/1.0; +https://egohex.com)',
+        accept: 'text/html,application/xhtml+xml',
+      },
+    })
+    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('text/html')) return fallback
+    if (isBlockedHost(new URL(res.url).hostname)) return fallback
+    const html = await readLimited(res)
+    const title = decodeEntities(
+      metaContent(html, 'og:title') || metaContent(html, 'twitter:title') || html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '',
+    ).slice(0, 160)
+    const description = decodeEntities(
+      metaContent(html, 'og:description') || metaContent(html, 'description') || metaContent(html, 'twitter:description') || '',
+    ).slice(0, 280)
+    const site = decodeEntities(metaContent(html, 'og:site_name') || new URL(res.url).hostname).slice(0, 80)
+    const image = await Promise.resolve(extractImageUrl(html)).then((src) => {
+      if (!src) return undefined
+      try {
+        const parsed = new URL(src, res.url)
+        return /^https?:$/.test(parsed.protocol) && !isBlockedHost(parsed.hostname) ? parsed.toString() : undefined
+      } catch {
+        return undefined
+      }
+    })
+    return {
+      url: rawUrl,
+      title: title || fallback.title,
+      site,
+      ...(description ? { description } : {}),
+      ...(image ? { image } : {}),
+    }
+  } catch {
+    return fallback
+  }
+}
+
+const ASSET_URL = /\.(?:png|jpe?g|gif|webp|svg|mp4|mov|webm|pdf)(?:[?#]|$)/i
+
+/** 从普通正文提取 URL，最多 6 个；图片/视频等资源链接不生成文章卡片 */
+export async function buildLinkCards(text: string): Promise<LinkCard[]> {
+  const urls: string[] = []
+  const seen = new Set<string>()
+  for (const match of text.matchAll(/https?:\/\/[^\s<>"'）】,，。；;]+/gi)) {
+    const clean = match[0].replace(/[.)\]}>，。；;]+$/, '')
+    if (!clean || ASSET_URL.test(clean) || seen.has(clean)) continue
+    seen.add(clean)
+    urls.push(clean)
+    if (urls.length >= 6) break
+  }
+  return Promise.all(urls.map((url) => fetchLinkCard(url)))
+}
+
 export async function attachLinkImages(cards: LinkCard[]): Promise<LinkCard[]> {
   return Promise.all(
     cards.map(async (card) =>
