@@ -7,16 +7,7 @@ import { api } from '@/api/http'
 import { PageShell } from '@/components/social/PageShell'
 import { AvatarImage } from '@/components/AvatarImage'
 import { industryOptions } from '@/data/industryTaxonomy'
-import type { CareerView } from '@/types/career'
-type IndustryRankingItem = {
-  industryId: string
-  name: string
-  path: string[]
-  replacementPct: number
-  months: number
-  rank: number
-  isMine: boolean
-}
+import type { CareerView, IndustryOverview } from '@/types/career'
 import './CareerPage.css'
 
 const OPTIONS = industryOptions()
@@ -33,19 +24,19 @@ export function CareerPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [industries, setIndustries] = useState<IndustryRankingItem[]>([])
+  const [overview, setOverview] = useState<IndustryOverview | null>(null)
   const rankingRef = useRef<HTMLDivElement>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const [data, ranking] = await Promise.all([
+      const [data, industryData] = await Promise.all([
         api<{ career: CareerView }>('/api/career/me'),
-        api<{ industries: IndustryRankingItem[] }>('/api/career/industries').catch(() => ({ industries: [] })),
+        api<{ overview: IndustryOverview | null }>('/api/career/industry-overview').catch(() => ({ overview: null })),
       ])
       setCareer(data.career)
-      setIndustries(ranking.industries)
+      setOverview(industryData.overview)
     } catch (e) {
       setError(e instanceof Error ? e.message : '读取失败')
     } finally {
@@ -59,7 +50,7 @@ export function CareerPage() {
 
   // 默认把榜单滚到自己的行业，页面位置不变
   useEffect(() => {
-    if (!industries.length || !rankingRef.current) return
+    if (!overview || !rankingRef.current) return
     const viewport = rankingRef.current
     const mine = viewport.querySelector<HTMLElement>('.career-ranking__row.is-mine')
     if (!mine) return
@@ -67,7 +58,7 @@ export function CareerPage() {
       viewport.scrollTop = Math.max(0, mine.offsetTop - viewport.clientHeight / 2 + mine.offsetHeight / 2)
     })
     return () => window.cancelAnimationFrame(frame)
-  }, [industries])
+  }, [overview])
 
   const changeIndustry = async (industryId: string) => {
     if (!career || industryId === career.industryId || saving) return
@@ -126,6 +117,7 @@ export function CareerPage() {
               <div className="career-hero__chips">
                 <span>AI 可替代任务 {career.replacementPct}%</span>
                 <span>{career.industryPath[career.industryPath.length - 1]}</span>
+                <span>行业影响力 {career.authority}</span>
               </div>
               <p className="career-hero__hint">
                 这是基于行业、岗位任务和平台学习行为的模型估算，不是企业裁员决定；完整结果仅你自己可见。
@@ -177,6 +169,10 @@ export function CareerPage() {
 
             <section className="career-stats">
               <div>
+                <span>行业影响力</span>
+                <strong>{career.authority}</strong>
+              </div>
+              <div>
                 <span>同行位置</span>
                 <strong>{career.sampleSize >= 5 ? `前 ${Math.max(1, 101 - career.percentile)}%` : '样本积累中'}</strong>
               </div>
@@ -193,56 +189,67 @@ export function CareerPage() {
             <section className="career-ranking s-card">
               <div className="career-ranking__head">
                 <div>
-                  <p className="career-section-label">全部行业基准续航</p>
-                  <h2>行业续航榜</h2>
+                  <p className="career-section-label">行业影响力排名</p>
+                  <h2>{overview?.industryName ?? career.industryPath[career.industryPath.length - 1]}</h2>
                 </div>
-                <span>{industries.length} 个行业</span>
+                <span>{overview?.userCount ?? 0} 位同行</span>
               </div>
               <div className="career-ranking__viewport" ref={rankingRef}>
-                {industries.map((item) => (
+                {overview?.topUsers.length ? overview.topUsers.map((item) => (
                   <div
-                    key={item.industryId}
-                    className={`career-ranking__row${item.isMine ? ' is-mine' : ''}`}
-                    aria-current={item.isMine ? 'true' : undefined}
-                    title={item.path.join(' / ')}
+                    key={item.id}
+                    className={`career-ranking__row${item.isViewer ? ' is-mine' : ''}`}
+                    aria-current={item.isViewer ? 'true' : undefined}
                   >
                     <span className="career-ranking__rank">{item.rank}</span>
+                    <AvatarImage src={item.image} alt="" className="career-ranking__avatar" />
                     <span className="career-ranking__name">{item.name}</span>
-                    <span className="career-ranking__months">{duration(item.months)}</span>
-                    <span className="career-ranking__pct">替代 {item.replacementPct}%</span>
+                    <span className="career-ranking__authority">{item.authority}</span>
                   </div>
-                ))}
+                )) : <p className="career-ranking__empty">还没有同行完成体检</p>}
+                {overview?.viewerRank && overview.viewerAuthority != null && !overview.topUsers.some((item) => item.isViewer) ? (
+                  <div className="career-ranking__row is-mine">
+                    <span className="career-ranking__rank">{overview.viewerRank}</span>
+                    <AvatarImage src={career.image} alt="" className="career-ranking__avatar" />
+                    <span className="career-ranking__name">{career.displayName}（你）</span>
+                    <span className="career-ranking__authority">{overview.viewerAuthority}</span>
+                  </div>
+                ) : null}
               </div>
-              {industries.some((item) => item.isMine) ? (
-                <p className="career-ranking__hint">已定位到你的行业 · 可上下滚动查看</p>
-              ) : null}
+              <p className="career-ranking__hint">按行业影响力排序 · 仅展示已体检同行</p>
             </section>
 
             <section className="career-actions s-card">
               <div className="career-actions__head">
-                <Sparkles size={16} aria-hidden />
-                <h2>提升职业续航</h2>
+                <div>
+                  <p className="career-section-label">提升行业影响力</p>
+                  <h2>今日任务</h2>
+                </div>
+                <Sparkles size={15} aria-hidden />
               </div>
               <Link href="/feed?mode=industry" className="career-action-row">
+                <span className="career-action-row__num">01</span>
                 <span>
                   <strong>读本行业 AI 资讯</strong>
-                  <small>有效阅读、点赞会改善续航</small>
+                  <small>有效阅读、点赞，留下你的判断</small>
                 </span>
-                <ArrowRight size={16} aria-hidden />
+                <ArrowRight size={15} aria-hidden />
               </Link>
               <Link href="/feed?compose=note" className="career-action-row">
+                <span className="career-action-row__num">02</span>
                 <span>
                   <strong>发布一条行业见解</strong>
-                  <small>原创观点比转发更有价值，洗稿只按点赞计</small>
+                  <small>原创观点比转发更有价值</small>
                 </span>
-                <ArrowRight size={16} aria-hidden />
+                <ArrowRight size={15} aria-hidden />
               </Link>
               <Link href="/me/edit" className="career-action-row">
+                <span className="career-action-row__num">03</span>
                 <span>
                   <strong>补全经历与技能</strong>
-                  <small>让行业判断和替代比例更准确</small>
+                  <small>让行业判断和影响力更准确</small>
                 </span>
-                <ArrowRight size={16} aria-hidden />
+                <ArrowRight size={15} aria-hidden />
               </Link>
             </section>
 

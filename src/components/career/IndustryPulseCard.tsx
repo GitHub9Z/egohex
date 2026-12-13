@@ -37,7 +37,7 @@ export function IndustryPulseCard({ overview }: { overview: IndustryOverview }) 
         <div><span>已测算同行</span><b>{overview.userCount}</b></div>
       </div>
       <div className="industry-pulse__people-head">
-        <span>行业用户排名</span>
+        <span>行业影响力排名</span>
         {overview.viewerRank ? <em>你排第 {overview.viewerRank} 位</em> : null}
       </div>
       {overview.topUsers.length ? (
@@ -47,7 +47,7 @@ export function IndustryPulseCard({ overview }: { overview: IndustryOverview }) 
               <span className="industry-pulse__rank">{person.rank}</span>
               <AvatarImage src={person.image} alt="" className="industry-pulse__avatar" />
               <span className="industry-pulse__name">{person.name}</span>
-              <span className="industry-pulse__score">{person.score}</span>
+              <span className="industry-pulse__score">{person.authority}</span>
             </Link>
           ))}
         </div>

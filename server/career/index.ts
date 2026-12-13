@@ -20,6 +20,7 @@ type CareerScoreDoc = {
   userId: string
   industryId: string
   score: number
+  authority: number
   replacementPct: number
   months: number
   updatedAt: string
@@ -113,6 +114,13 @@ export function estimateCareerMonths(card: UserCardDoc): number {
   return Math.round(clamp(6 + Math.pow(score / 1000, 1.55) * 96, 3, 120))
 }
 
+function authorityFor(card: UserCardDoc, activity: CareerActivity): number {
+  const levels = Object.values(card.tagMeta ?? {}).map((meta) => Number(meta?.level) || 1)
+  const avgLevel = levels.length ? levels.reduce((sum, n) => sum + n, 0) / levels.length : 1
+  const activityBoost = Math.min(28, activity.posts * 3 + activity.likes * 0.5 + activity.reads * 0.2)
+  return Math.round(clamp(18 + completeness(card) * 28 + (avgLevel - 1) * 8 + activityBoost, 0, 100))
+}
+
 function keywordIndustry(card: UserCardDoc): { id: string; confidence: number; reason: string } {
   const inferred = inferIndustry({
     role: card.role,
@@ -175,6 +183,7 @@ export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
   const base = (100 - replacementPct) * 6.2
   const profileBoost = completeness(card) * 100
   const score = Math.round(clamp(300 + base + activityBoost + profileBoost, 100, 980))
+  const authority = authorityFor(card, activity)
   const months = Math.round(clamp(6 + Math.pow(score / 1000, 1.55) * 96, 3, 120))
   const spread = Math.max(2, Math.round(months * 0.12))
   const viewBase: CareerView = {
@@ -185,6 +194,7 @@ export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
     industryPath: industryPath(industry.id),
     replacementPct,
     score,
+    authority,
     months,
     monthsMin: Math.max(1, months - spread),
     monthsMax: Math.min(120, months + spread),
@@ -205,6 +215,7 @@ export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
         userId: card.userId,
         industryId: industry.id,
         score,
+        authority,
         replacementPct,
         months,
         updatedAt: viewBase.updatedAt,
@@ -313,22 +324,22 @@ export async function industryOverview(
   const replacementPct = replacementForIndustry(industryId)
   const months = baselineMonths(replacementPct)
   const { scores } = await careerCollections()
-  const rows = await scores.find({ industryId }).sort({ score: -1, updatedAt: -1 }).limit(8).toArray()
+  const rows = await scores.find({ industryId }).sort({ authority: -1, score: -1, updatedAt: -1 }).limit(8).toArray()
   const people = await resolvePeople(rows.map((row) => row.userId))
   const topUsers: IndustryOverviewUser[] = rows
     .map((row, index) => {
       const person = people.get(row.userId)
       if (!person) return null
-      return { id: row.userId, name: person.name, image: person.image, score: row.score, rank: index + 1 }
+      return { id: row.userId, name: person.name, image: person.image, score: row.score, authority: row.authority ?? 0, rank: index + 1, isViewer: row.userId === viewerId }
     })
-    .filter((item): item is IndustryOverviewUser => Boolean(item))
+    .filter((item): item is NonNullable<typeof item> => item !== null)
     .slice(0, 5)
   const viewerRow = viewerId
     ? await scores.findOne({ userId: viewerId, industryId })
     : null
   let viewerRank: number | null = null
   if (viewerId && viewerRow) {
-    const higher = await scores.countDocuments({ industryId, score: { $gt: viewerRow.score } })
+    const higher = await scores.countDocuments({ industryId, authority: { $gt: viewerRow.authority ?? 0 } })
     viewerRank = higher + 1
   }
   return {
@@ -341,5 +352,6 @@ export async function industryOverview(
     topUsers,
     viewerRank,
     viewerScore: viewerRow?.score ?? null,
+    viewerAuthority: viewerRow?.authority ?? null,
   }
 }

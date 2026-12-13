@@ -16,6 +16,8 @@ export type CareerView = {
   replacementPct: number
   /** 内部续航分，不展示 EHC 缩写 */
   score: number
+  /** 行业影响力，0-100 */
+  authority: number
   /** 预计还能工作的月份中位数与区间 */
   months: number
   monthsMin: number
@@ -34,7 +36,9 @@ export type IndustryOverviewUser = {
   name: string
   image: string
   score: number
+  authority: number
   rank: number
+  isViewer?: boolean
 }
 
 export type IndustryOverview = {
@@ -47,4 +51,5 @@ export type IndustryOverview = {
   topUsers: IndustryOverviewUser[]
   viewerRank: number | null
   viewerScore: number | null
+  viewerAuthority: number | null
 }
