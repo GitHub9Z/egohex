@@ -87,9 +87,15 @@ export function NativeBootstrap() {
           if (readingClipboard || disposed || !user) return
           readingClipboard = true
           try {
-            const { Clipboard } = await import('@capacitor/clipboard')
-            const { value } = await Clipboard.read()
-            const url = extractSharedUrl(value ?? '')
+            let text = ''
+            try {
+              const { Clipboard } = await import('@capacitor/clipboard')
+              text = (await Clipboard.read()).value ?? ''
+            } catch {
+              // 旧版原生壳没有 Clipboard 插件时，退回 WebView 的剪贴板能力
+              text = (await navigator.clipboard.readText()) ?? ''
+            }
+            const url = extractSharedUrl(text)
             if (url && sharedPlatform(url)) openSharedLink(url)
           } catch {
             /* 未授权剪贴板或原生插件不可用 */

@@ -4,6 +4,7 @@ import { normalizePhone, maskPhone } from '../server/auth/phone.ts'
 import { bioFirstLine } from '../src/lib/bioDisplay.ts'
 import { AGENT_BRANDS, isAgentSource } from '../src/lib/agentBrand.ts'
 import { parseFindIntentLocal } from '../src/lib/findIntent.ts'
+import { extractSharedUrl, sharedPlatform } from '../src/lib/sharedLink.ts'
 
 test('手机号归一化与脱敏', () => {
   assert.equal(normalizePhone('+86 135-6666-6981'), '13566666981')
@@ -43,4 +44,15 @@ test('猜词相似度与提示分档', async () => {
   assert.ok(cosine([1, 0], [1, 0]) === 1)
   assert.equal(guessHint(100), '就是它了')
   assert.equal(guessHint(10), '差得比较远')
+})
+
+
+test('第三方分享链接识别', () => {
+  const xhs = extractSharedUrl('看看这条笔记 https://xhslink.com/a/abc123，好物分享')
+  assert.equal(xhs, 'https://xhslink.com/a/abc123')
+  assert.equal(sharedPlatform(xhs), '小红书')
+  assert.equal(sharedPlatform('https://v.douyin.com/abc/'), '抖音')
+  assert.equal(sharedPlatform('https://b23.tv/xyz'), 'B站')
+  assert.equal(sharedPlatform('https://example.com/a'), null)
+  assert.equal(extractSharedUrl('没有链接'), null)
 })
