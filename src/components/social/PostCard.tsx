@@ -60,30 +60,45 @@ function AutomationBadge({ text }: { text: string }) {
   )
 }
 
+function LinkCardItem({ card: c }: { card: NonNullable<ClientPost['linkCards']>[number] }) {
+  const [wide, setWide] = useState(false)
+  return (
+    <a
+      className={`link-card${c.image ? (wide ? ' link-card--thumb-top' : ' link-card--thumb-right') : ''}`}
+      href={c.url}
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+    >
+      <span className="link-card__body">
+        <span className="link-card__site">{c.site || c.url.replace(/^https?:\/\//, '').split('/')[0]}</span>
+        <span className="link-card__title">{c.title}</span>
+        {c.description ? <span className="link-card__desc">{c.description}</span> : null}
+      </span>
+      {c.image ? (
+        <img
+          className="link-card__thumb"
+          src={c.image}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onLoad={(e) => {
+            const { naturalWidth, naturalHeight } = e.currentTarget
+            if (naturalWidth && naturalHeight) setWide(naturalWidth / naturalHeight >= 1.45)
+          }}
+        />
+      ) : null}
+    </a>
+  )
+}
+
 function LinkCardList({ cards }: { cards: NonNullable<ClientPost['linkCards']> }) {
   return (
     <div className="link-cards">
-      {cards.map((c) => (
-        <a key={c.url} className="link-card" href={c.url} target="_blank" rel="noopener noreferrer nofollow">
-          <span className="link-card__body">
-            <span className="link-card__site">{c.site || c.url.replace(/^https?:\/\//, '').split('/')[0]}</span>
-            <span className="link-card__title">{c.title}</span>
-            {c.description ? <span className="link-card__desc">{c.description}</span> : null}
-          </span>
-          {c.image ? (
-            <img
-              className="link-card__thumb"
-              src={c.image}
-              alt=""
-              loading="lazy"
-              referrerPolicy="no-referrer"
-            />
-          ) : null}
-        </a>
-      ))}
+      {cards.map((c) => <LinkCardItem key={c.url} card={c} />)}
     </div>
   )
 }
+
 
 export function PostCard({ post, onChange, onDeleted, full = false, flat = false }: PostCardProps) {
   const router = useRouter()

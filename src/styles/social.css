@@ -2451,3 +2451,27 @@ a.s-list__item:hover {
   font-size: 0.65rem;
   line-height: 1.35;
 }
+
+.link-card--thumb-right .link-card__body { order: 0; }
+.link-card--thumb-right .link-card__thumb { order: 1; }
+.link-card--thumb-right .link-card__title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.link-card--thumb-top {
+  flex-direction: column;
+  align-items: stretch;
+}
+.link-card--thumb-top .link-card__thumb {
+  order: -1;
+  flex: 0 0 auto;
+  width: 100%;
+  height: auto;
+  max-height: 14rem;
+  aspect-ratio: 16 / 7;
+  border-radius: var(--eh-radius-sm);
+}
+.link-card--thumb-top .link-card__body { order: 1; }
