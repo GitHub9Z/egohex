@@ -120,7 +120,7 @@ export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
   const activity = await activityFor(card.userId)
   const activityBoost = Math.min(
     160,
-    activity.posts * 10 + activity.likes * 1.5 + activity.reads * 0.5 + activity.similarPosts * 2,
+    activity.posts * 10 + activity.likes * 1.5 + activity.reads * 0.5 + activity.similarPosts * 1.5,
   )
   const base = (100 - replacementPct) * 6.2
   const profileBoost = completeness(card) * 100
