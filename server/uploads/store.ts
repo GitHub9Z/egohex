@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import sharp from 'sharp'
-import heicConvert from 'heic-convert'
 import type { Metadata, ResizeOptions } from 'sharp'
 import { getDb } from '@server/db/mongo'
 import { fail } from '@server/http'
@@ -56,6 +55,17 @@ async function col() {
   return db.collection<UploadDoc>('uploads')
 }
 
+async function writeLocalUpload(rel: string, data: Buffer): Promise<void> {
+  const abs = path.join(UPLOAD_ROOT, rel)
+  try {
+    await mkdir(path.dirname(abs), { recursive: true })
+    await writeFile(abs, data)
+  } catch (e) {
+    console.error('[upload] write failed', abs, e)
+    fail(500, '图片保存失败，请联系运维检查上传目录权限')
+  }
+}
+
 /**
  * 统一转成 webp：自动按 EXIF 转正后丢掉全部元数据（含 GPS），并按用途裁切/限尺寸。
  * 解码失败一律当作非图片拒绝，不信任客户端声明的 MIME。
@@ -76,6 +86,8 @@ export async function saveUpload(ownerId: string, kind: UploadKind, input: Buffe
   const brand = input.subarray(8, 12).toString('ascii').toLowerCase()
   if (meta.format === 'heif' && ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'hevm', 'hevs'].includes(brand)) {
     try {
+      // 动态加载，避免 HEIC 解码器初始化失败拖垮普通 JPG/PNG 上传
+      const { default: heicConvert } = await import('heic-convert')
       const jpeg = await heicConvert({ buffer: input, format: 'JPEG', quality: 0.92 })
       working = Buffer.from(jpeg)
       meta = await sharp(working, { limitInputPixels: 40_000_000 }).metadata()
@@ -102,23 +114,19 @@ export async function saveUpload(ownerId: string, kind: UploadKind, input: Buffe
   const id = randomUUID()
   const day = new Date().toISOString().slice(0, 10)
   const useOss = ossConfigured()
-  const rel = useOss ? `uploads/${day}/${id}.webp` : path.join(day, `${id}.webp`)
+  let rel = useOss ? `uploads/${day}/${id}.webp` : path.join(day, `${id}.webp`)
+  let storage: 'local' | 'oss' = useOss ? 'oss' : 'local'
   if (useOss) {
     try {
       await putOssObject(rel, data, 'image/webp')
     } catch (e) {
-      console.error('[upload] oss put failed', rel, e)
-      fail(502, '图片上传到对象存储失败，请稍后重试')
+      console.error('[upload] oss put failed, falling back to local', rel, e)
+      storage = 'local'
+      rel = path.join(day, `${id}.webp`)
+      await writeLocalUpload(rel, data)
     }
   } else {
-    const abs = path.join(UPLOAD_ROOT, rel)
-    try {
-      await mkdir(path.dirname(abs), { recursive: true })
-      await writeFile(abs, data)
-    } catch (e) {
-      console.error('[upload] write failed', abs, e)
-      fail(500, '图片保存失败，请联系运维检查上传目录权限')
-    }
+    await writeLocalUpload(rel, data)
   }
 
   await (await col()).insertOne({
@@ -126,7 +134,7 @@ export async function saveUpload(ownerId: string, kind: UploadKind, input: Buffe
     ownerId,
     kind,
     path: rel,
-    storage: useOss ? 'oss' : 'local',
+    storage,
     width: info.width,
     height: info.height,
     bytes: data.byteLength,
@@ -147,30 +155,26 @@ export async function saveVideoUpload(ownerId: string, input: Buffer) {
   const id = randomUUID()
   const day = new Date().toISOString().slice(0, 10)
   const useOss = ossConfigured()
-  const rel = useOss ? `uploads/${day}/${id}.${ext}` : path.join(day, `${id}.${ext}`)
+  let rel = useOss ? `uploads/${day}/${id}.${ext}` : path.join(day, `${id}.${ext}`)
+  let storage: 'local' | 'oss' = useOss ? 'oss' : 'local'
   if (useOss) {
     try {
       await putOssObject(rel, input, contentType)
     } catch (e) {
-      console.error('[upload] oss video put failed', rel, e)
-      fail(502, '视频上传到对象存储失败，请稍后重试')
+      console.error('[upload] oss video put failed, falling back to local', rel, e)
+      storage = 'local'
+      rel = path.join(day, `${id}.${ext}`)
+      await writeLocalUpload(rel, input)
     }
   } else {
-    const abs = path.join(UPLOAD_ROOT, rel)
-    try {
-      await mkdir(path.dirname(abs), { recursive: true })
-      await writeFile(abs, input)
-    } catch (e) {
-      console.error('[upload] video write failed', abs, e)
-      fail(500, '视频保存失败，请联系运维检查上传目录权限')
-    }
+    await writeLocalUpload(rel, input)
   }
   await (await col()).insertOne({
     id,
     ownerId,
     kind: 'video',
     path: rel,
-    storage: useOss ? 'oss' : 'local',
+    storage,
     width: 0,
     height: 0,
     bytes: input.byteLength,
