@@ -1,0 +1,35 @@
+src/components/career/IndustryPulseCard.css
+  s_d8fcfc25bc7776::t_888da554afae2e 7-9,11
+src/components/career/IndustryPulseCard.tsx
+  s_d8fcfc25bc7776::t_888da554afae2e 40,50
+server/career/index.ts
+  s_d8fcfc25bc7776::t_888da554afae2e 333
+  s_d8fcfc25bc7776::t_28e86d7df49eec 117-123,186,197,218,327,342,355
+  s_d8fcfc25bc7776::t_24fd936c9af926 335
+  s_d8fcfc25bc7776::t_6676d9efff356c 23
+src/components/career/CareerPage.tsx
+  s_d8fcfc25bc7776::t_d242da8ebdcaaf 10,27,34,36,39,53,61,120,171-174,192-193,195,198,200-202,205,207,209-217,219,224-228,231,234,236,239,242,244,247,250,252
+docker-compose.yml
+  s_d8fcfc25bc7776::t_048ad42139ace6 20
+src/components/career/CareerPage.css
+  s_d8fcfc25bc7776::t_16a0c952403082 183,211-212,217-218,220,233,240-250,278-279,311,314,352-370,373,482-492
+src/types/career.ts
+  s_d8fcfc25bc7776::t_28e86d7df49eec 19-20,39,54
+  s_d8fcfc25bc7776::t_888da554afae2e 41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "ece34a3f150106a797de59bf4eae19302099576b",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
