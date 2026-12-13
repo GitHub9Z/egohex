@@ -793,7 +793,10 @@ export async function likePost(postId: string, userId: string): Promise<void> {
     throw e
   }
   await posts.updateOne({ id: postId }, { $inc: { likeCount: 1 } })
-  if (doc.industryIds?.length && userId !== doc.authorId) void recordCareerEvent(userId, 'like', postId).catch(() => {})
+  const postIndustry = doc.industryIds?.[0] ?? inferIndustry({ bio: doc.body.slice(0, 1500), tags: doc.tags.map((t) => t.tag) }).id
+  if (postIndustry !== 'other' && userId !== doc.authorId) {
+    void recordCareerEvent(userId, 'like', postId).catch(() => {})
+  }
   await creditSponsorRevenue(doc.authorId, postId, 'like', userId).catch(() => {})
   void notify({
     userId: doc.authorId,

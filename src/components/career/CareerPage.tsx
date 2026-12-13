@@ -138,7 +138,7 @@ export function CareerPage() {
             <section className="career-stats">
               <div>
                 <span>同行位置</span>
-                <strong>前 {Math.max(1, 101 - career.percentile)}%</strong>
+                <strong>{career.sampleSize >= 5 ? `前 ${Math.max(1, 101 - career.percentile)}%` : '样本积累中'}</strong>
               </div>
               <div>
                 <span>同行业样本</span>

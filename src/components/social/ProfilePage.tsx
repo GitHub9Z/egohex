@@ -358,7 +358,7 @@ export function ProfilePage({ userId }: { userId: string }) {
           <p className="profile-career__industry">{career.industryPath.join(' / ')}</p>
           <div className="profile-career__stats">
             <span>AI 可替代任务 <b>{career.replacementPct}%</b></span>
-            <span>同行前 <b>{Math.max(1, 101 - career.percentile)}%</b></span>
+            <span>同行 <b>{career.sampleSize >= 5 ? `前 ${Math.max(1, 101 - career.percentile)}%` : '样本积累中'}</b></span>
           </div>
           {v.isSelf ? (
             <Link href="/career" className="profile-career__link">
