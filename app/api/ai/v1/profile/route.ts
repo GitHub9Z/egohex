@@ -3,7 +3,6 @@ import { userByApiKey } from '@server/apiKeys/store'
 import { getUserCard } from '@server/profile/cardRepository'
 import { updateProfileCard, type ProfileCardUpdate } from '@server/profile/updateCard'
 import { toClientUserCard } from '@server/sanitize/clientFacing'
-import { rateLimit } from '@server/rateLimit'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -24,9 +23,6 @@ export async function GET(req: Request) {
 export async function PATCH(req: Request) {
   const who = await userByApiKey(bearer(req))
   if (!who) return NextResponse.json({ error: 'AccessKey 无效或已撤销' }, { status: 401 })
-  if (!(await rateLimit(`ai-profile:${who.userId}`, 60, 60 * 60 * 1000))) {
-    return NextResponse.json({ error: '资料更新太频繁' }, { status: 429 })
-  }
   const body = (await req.json().catch(() => ({}))) as ProfileCardUpdate
   try {
     return NextResponse.json({ card: await updateProfileCard(who.userId, body) })

@@ -1,8 +1,6 @@
 import { NextResponse } from 'next/server'
 import { userByApiKey } from '@server/apiKeys/store'
 import { createPost } from '@server/social/posts'
-import { clientIp } from '@server/http'
-import { MINUTE, rateLimit } from '@server/rateLimit'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -14,9 +12,6 @@ function bearer(req: Request): string {
 }
 
 export async function POST(req: Request) {
-  if (!(await rateLimit(`ai-post:${clientIp(req)}`, 30, MINUTE))) {
-    return NextResponse.json({ error: '请求过于频繁' }, { status: 429 })
-  }
   const auth = await userByApiKey(bearer(req))
   if (!auth) return NextResponse.json({ error: 'AccessKey 无效或已撤销' }, { status: 401 })
 

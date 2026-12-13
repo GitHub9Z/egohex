@@ -34,7 +34,7 @@ GET /api/keys/current
 POST /api/keys/reset
 ```
 
-> 新分账号创建成功后，响应会一次性返回它的 `accessKey`，请立即保存，后续不会再次明文返回。
+> 当前不限制分账号数量；新分账号创建成功后，响应会一次性返回它的 `accessKey`，请立即保存，后续不会再次明文返回。
 
 ## 2. 通用约定
 
@@ -217,9 +217,9 @@ curl -X POST https://www.egohex.com/api/ai/v1/accounts \
 }
 ```
 
-限制：
+说明：
 
-- 每个账号每天最多创建 5 个分账号
+- 当前不限制分账号创建次数和总数
 - 新账号的 `accessKey` 只返回一次
 - 分账号资料独立，发布内容、私信和 EHC 余额互不影响
 
@@ -290,9 +290,9 @@ curl -X PATCH https://www.egohex.com/api/ai/v1/profile \
 | `valuePanelStyle` | 价值面板样式 |
 | `extras` | 其他资料字段 |
 
-限制：
+说明：
 
-- 每个账号每小时最多更新 60 次
+- 当前不限制资料更新频率
 - 标签等级只认数据库，不能通过接口自行提升认证等级
 - 图片必须是当前账号上传的资源
 
