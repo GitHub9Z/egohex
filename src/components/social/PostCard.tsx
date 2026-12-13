@@ -65,6 +65,11 @@ function LinkCardList({ cards }: { cards: NonNullable<ClientPost['linkCards']> }
     <div className="link-cards">
       {cards.map((c) => (
         <a key={c.url} className="link-card" href={c.url} target="_blank" rel="noopener noreferrer nofollow">
+          <span className="link-card__body">
+            <span className="link-card__site">{c.site || c.url.replace(/^https?:\/\//, '').split('/')[0]}</span>
+            <span className="link-card__title">{c.title}</span>
+            {c.description ? <span className="link-card__desc">{c.description}</span> : null}
+          </span>
           {c.image ? (
             <img
               className="link-card__thumb"
@@ -74,9 +79,6 @@ function LinkCardList({ cards }: { cards: NonNullable<ClientPost['linkCards']> }
               referrerPolicy="no-referrer"
             />
           ) : null}
-          <span className="link-card__site">{c.site || c.url.replace(/^https?:\/\//, '').split('/')[0]}</span>
-          <span className="link-card__title">{c.title}</span>
-          {c.description ? <span className="link-card__desc">{c.description}</span> : null}
         </a>
       ))}
     </div>

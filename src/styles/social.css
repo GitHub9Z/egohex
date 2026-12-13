@@ -1788,9 +1788,10 @@ a.s-list__item:hover {
 
 .link-card {
   display: flex;
-  flex-direction: column;
-  gap: 0.18rem;
-  padding: 0.6rem 0.75rem;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.65rem;
   border: 1px solid var(--border);
   border-radius: var(--eh-radius-md);
   background: var(--surface);
@@ -1804,13 +1805,21 @@ a.s-list__item:hover {
   background: var(--eh-brand-soft);
 }
 
+.link-card__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+}
+
 .link-card__thumb {
   display: block;
-  width: 100%;
-  height: 7.5rem;
+  flex: 0 0 4.25rem;
+  width: 4.25rem;
+  height: 4.25rem;
   object-fit: cover;
   border-radius: var(--eh-radius-sm);
-  margin-bottom: 0.35rem;
   background: var(--surface-subtle);
 }
 
