@@ -330,7 +330,17 @@ export async function industryOverview(
     .map((row, index) => {
       const person = people.get(row.userId)
       if (!person) return null
-      return { id: row.userId, name: person.name, image: person.image, score: row.score, authority: row.authority ?? 0, rank: index + 1, isViewer: row.userId === viewerId }
+      return {
+        id: row.userId,
+        name: person.name,
+        image: person.image,
+        role: person.role,
+        bio: person.bio,
+        score: row.score,
+        authority: row.authority ?? 0,
+        rank: index + 1,
+        isViewer: row.userId === viewerId,
+      }
     })
     .filter((item): item is NonNullable<typeof item> => item !== null)
     .slice(0, 5)

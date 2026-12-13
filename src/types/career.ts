@@ -35,6 +35,8 @@ export type IndustryOverviewUser = {
   id: string
   name: string
   image: string
+  role: string
+  bio: string
   score: number
   authority: number
   rank: number
