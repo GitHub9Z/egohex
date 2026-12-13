@@ -669,7 +669,10 @@ async function loadVisiblePost(postId: string, viewerId: string | null): Promise
 
 export async function getPost(postId: string, viewerId: string | null): Promise<ClientPost> {
   const doc = await loadVisiblePost(postId, viewerId)
-  if (viewerId && viewerId !== doc.authorId && doc.industryIds?.length) {
+  const readIndustry =
+    doc.industryIds?.[0] ??
+    inferIndustry({ bio: doc.body.slice(0, 1500), tags: doc.tags.map((t) => t.tag) }).id
+  if (viewerId && viewerId !== doc.authorId && readIndustry !== 'other') {
     void recordCareerEvent(viewerId, 'read', postId).catch(() => {})
   }
   const [hydrated] = await hydratePosts([doc], viewerId)
