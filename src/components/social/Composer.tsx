@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Gamepad2, ImagePlus, Search, Sparkles, X } from 'lucide-react'
 import { createPost, uploadImage, uploadVideo } from '@/api/social'
 import { useLocale } from '@/context/LocaleContext'
@@ -12,13 +12,15 @@ type ComposerProps = {
   open: boolean
   onClose: () => void
   onCreated: (post: ClientPost) => void
+  /** 从第三方 App 分享链接进入时预填到正文 */
+  initialBody?: string
 }
 
 type Upload = { key: string; url?: string; preview: string; progress: number; error?: string }
 
 const MAX_IMAGES = 9
 
-export function Composer({ open, onClose, onCreated }: ComposerProps) {
+export function Composer({ open, onClose, onCreated, initialBody }: ComposerProps) {
   const { m } = useLocale()
   const s = m.social
   const c = s.composer
@@ -34,6 +36,18 @@ export function Composer({ open, onClose, onCreated }: ComposerProps) {
   const [video, setVideo] = useState<Upload | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const appliedInitialBody = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!open) {
+      appliedInitialBody.current = null
+      return
+    }
+    if (!initialBody || appliedInitialBody.current === initialBody) return
+    appliedInitialBody.current = initialBody
+    setKind('blog')
+    setBody(initialBody)
+  }, [open, initialBody])
 
   useEscapeKey(open && !submitting, onClose)
 

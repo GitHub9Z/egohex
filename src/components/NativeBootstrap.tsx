@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/context/AuthContext'
 import { api } from '@/api/http'
+import { extractSharedUrl, markSharedLinkConsumed, setPendingSharedLink, sharedPlatform, wasSharedLinkConsumed } from '@/lib/sharedLink'
 
 /** Hybrid 原生壳：只在 Capacitor 环境执行，Web/PWA 不加载任何原生插件 */
 export function NativeBootstrap() {
@@ -69,6 +70,38 @@ export function NativeBootstrap() {
           () => void hideDid.remove(),
           clearKeyboard,
         )
+
+        // 从第三方 App 复制分享链接后切回来，直接带链接打开发布框
+        let readingClipboard = false
+        const openSharedLink = (url: string) => {
+          if (wasSharedLinkConsumed(url)) return
+          markSharedLinkConsumed(url)
+          setPendingSharedLink(url)
+          if (window.location.pathname === '/feed') {
+            window.dispatchEvent(new CustomEvent('egohex:shared-link', { detail: { url } }))
+          } else {
+            router.push(`/feed?compose=${encodeURIComponent(url)}`)
+          }
+        }
+        const readSharedLink = async () => {
+          if (readingClipboard || disposed || !user) return
+          readingClipboard = true
+          try {
+            const { Clipboard } = await import('@capacitor/clipboard')
+            const { value } = await Clipboard.read()
+            const url = extractSharedUrl(value ?? '')
+            if (url && sharedPlatform(url)) openSharedLink(url)
+          } catch {
+            /* 未授权剪贴板或原生插件不可用 */
+          } finally {
+            readingClipboard = false
+          }
+        }
+        const stateHandle = await CapApp.addListener('appStateChange', ({ isActive }) => {
+          if (isActive) window.setTimeout(() => void readSharedLink(), 250)
+        })
+        cleanups.push(() => void stateHandle.remove())
+        window.setTimeout(() => void readSharedLink(), 600)
 
         if (!user) return
         const { PushNotifications } = await import('@capacitor/push-notifications')

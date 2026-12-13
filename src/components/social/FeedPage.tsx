@@ -11,6 +11,7 @@ import { FeedPageSkeleton } from '@/components/skeletons/PageSkeletons'
 import { Composer } from './Composer'
 import { PageShell } from './PageShell'
 import { PostList } from './PostList'
+import { takePendingSharedLink } from '@/lib/sharedLink'
 
 export function FeedPage() {
   const { user, loading: authLoading } = useAuth()
@@ -23,6 +24,7 @@ export function FeedPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [composerOpen, setComposerOpen] = useState(false)
+  const [sharedDraft, setSharedDraft] = useState<string | null>(null)
   const [pull, setPull] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
   const pullStart = useRef<number | null>(null)
@@ -98,11 +100,36 @@ export function FeedPage() {
     }
   }, [load, refreshing])
 
+  useEffect(() => {
+    if (!user) return
+    const onSharedLink = (event: Event) => {
+      const url = (event as CustomEvent<{ url?: string }>).detail?.url
+      if (!url) return
+      setSharedDraft(url)
+      setComposerOpen(true)
+    }
+    window.addEventListener('egohex:shared-link', onSharedLink)
+    return () => window.removeEventListener('egohex:shared-link', onSharedLink)
+  }, [user])
+
+  useEffect(() => {
+    if (!user) return
+    const params = new URLSearchParams(window.location.search)
+    const shared = takePendingSharedLink() ?? params.get('compose')
+    if (!shared) return
+    setSharedDraft(shared)
+    setComposerOpen(true)
+    params.delete('compose')
+    const search = params.toString()
+    window.history.replaceState(null, '', `${window.location.pathname}${search ? `?${search}` : ''}`)
+  }, [user])
+
   const openComposer = () => {
     if (!user) {
       window.location.assign('/?auth=1')
       return
     }
+    setSharedDraft(null)
     setComposerOpen(true)
   }
 
@@ -125,8 +152,15 @@ export function FeedPage() {
       overlay={
         <Composer
           open={composerOpen}
-          onClose={() => setComposerOpen(false)}
-          onCreated={(post) => setPosts((prev) => [post, ...prev])}
+          initialBody={sharedDraft ?? undefined}
+          onClose={() => {
+            setComposerOpen(false)
+            setSharedDraft(null)
+          }}
+          onCreated={(post) => {
+            setSharedDraft(null)
+            setPosts((prev) => [post, ...prev])
+          }}
         />
       }
     >
