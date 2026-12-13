@@ -292,6 +292,27 @@ async function authorMap(ids: string[]): Promise<Map<string, PostAuthor>> {
   return map
 }
 
+/** 兼容历史博客：首次读取时补齐正文 URL 卡片，并异步写回 */
+async function hydrateMissingLinkCards(items: ClientPost[]): Promise<void> {
+  const targets = items
+    .filter((p) => !p.game && !p.linkCards?.length && /https?:\/\/[^\s]+/i.test(p.body))
+    .slice(0, 6)
+  if (!targets.length) return
+  const { posts } = await collections()
+  await Promise.all(
+    targets.map(async (item) => {
+      try {
+        const cards = await buildLinkCards(item.body)
+        if (!cards.length) return
+        item.linkCards = cleanLinkCards(cards)
+        await posts.updateOne({ id: item.id }, { $set: { linkCards: item.linkCards } })
+      } catch {
+        /* 单个链接失败不影响其它帖子 */
+      }
+    }),
+  )
+}
+
 export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Promise<ClientPost[]> {
   if (!docs.length) return []
   const { posts, likes, endorsements } = await collections()
@@ -393,6 +414,7 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
       }
     }
   }
+  await hydrateMissingLinkCards(out)
   scheduleLinkImageBackfill(out)
   return out
 }
