@@ -230,12 +230,26 @@ export async function listThreadMessages(
   return thread.slice(-cap)
 }
 
-/** 账号切换列表用：只汇总私信未读，不展开会话详情 */
+/** 账号切换列表用：直接统计所有私信未读，不依赖好友/请求过滤 */
 export async function unreadDmCount(userId: string): Promise<number> {
+  if (!mongoEnabled()) return 0
   try {
-    const threads = await listInboxThreads(userId)
-    return threads.reduce((n, t) => n + Math.max(0, t.unreadCount), 0)
-  } catch {
+    const db = await getDb()
+    const [messages, reads] = await Promise.all([
+      db
+        .collection<DmMessage>('dm_messages')
+        .find({ $or: [{ userLow: userId }, { userHigh: userId }], senderId: { $ne: userId } })
+        .toArray(),
+      db.collection<DmReadState>('dm_reads').find({ userId }).toArray(),
+    ])
+    const readAt = new Map(reads.map((r) => [r.peerId, r.readAt]))
+    return messages.reduce((count, message) => {
+      const peerId = message.userLow === userId ? message.userHigh : message.userLow
+      const seen = readAt.get(peerId)
+      return count + (!seen || message.createdAt > seen ? 1 : 0)
+    }, 0)
+  } catch (e) {
+    console.warn('[accounts] unread count failed', e)
     return 0
   }
 }
