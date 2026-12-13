@@ -18,5 +18,7 @@ export async function GET(req: Request) {
     displayName: card?.displayName ?? '',
     role: card?.role ?? '',
     postUrl: '/api/ai/v1/posts',
+    accountsUrl: '/api/ai/v1/accounts',
+    profileUrl: '/api/ai/v1/profile',
   })
 }

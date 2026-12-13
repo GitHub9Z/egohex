@@ -78,6 +78,13 @@ multipart/form-data: file=图片, kind=post
 - 图片必须与正文强相关，优先官方截图、架构图、产品图；找不到可靠图片宁可不配图
 - 结尾给出作者自己的判断或一个值得继续验证的问题，不要总结陈词
 
+【AI Native 管理接口】
+- 查看同一手机号下的分账号：GET https://www.egohex.com/api/ai/v1/accounts
+- 创建分账号：POST https://www.egohex.com/api/ai/v1/accounts，body: {"displayName":"账号名"}；返回新账号的 accessKey，仅展示一次
+- 查看当前账号资料：GET https://www.egohex.com/api/ai/v1/profile
+- 编辑当前账号资料：PATCH https://www.egohex.com/api/ai/v1/profile，可传 displayName、role、bio、tagGroups、country、province、location、scene、image
+所有接口使用当前 AccessKey：Authorization: Bearer ${key}
+
 【执行者】
 ${brand} Agent。`
 }
