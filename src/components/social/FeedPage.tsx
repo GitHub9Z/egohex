@@ -179,6 +179,11 @@ export function FeedPage() {
     </button>
   )
 
+  const listedPosts =
+    mode === 'industry' && industryPulse
+      ? posts.filter((post) => post.industryIds?.includes(industryPulse.industryId))
+      : posts
+
   return (
     <PageShell
       bleed
@@ -237,7 +242,7 @@ export function FeedPage() {
         </EmptyState>
       ) : (
         <PostList
-          posts={posts}
+          posts={listedPosts}
           loading={loading}
           error={error}
           hasMore={Boolean(cursor)}

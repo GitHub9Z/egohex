@@ -632,7 +632,10 @@ export async function listFeed(opts: {
       const refreshed = await careerForCard(card).catch(() => null)
       if (refreshed?.industryId) industryId = refreshed.industryId
     }
-    if (industryId) industryFilter = industryId
+    if (industryId) {
+      industryFilter = industryId
+      and.push({ industryIds: industryFilter })
+    }
     and.push({ visibility: 'public' })
   } else {
     and.push({ visibility: 'public' })
@@ -645,6 +648,7 @@ export async function listFeed(opts: {
     }
   }
 
+  if (opts.mode === 'industry' && !industryFilter) return { posts: [], nextCursor: null }
   const fetchLimit = industryFilter ? limit * 4 : limit
   const docs = await posts
     .find({ $and: and })

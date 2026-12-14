@@ -2,7 +2,6 @@
 
 import Link from 'next/link'
 import { AvatarImage } from '@/components/AvatarImage'
-import { bioFirstLine } from '@/lib/bioDisplay'
 import type { IndustryOverview } from '@/types/career'
 import './IndustryPulseCard.css'
 
@@ -14,31 +13,29 @@ function monthsText(months: number): string {
 }
 
 export function IndustryPulseCard({ overview }: { overview: IndustryOverview }) {
-  const exposure = overview.replacementPct >= 65 ? '高暴露' : overview.replacementPct >= 45 ? '中高暴露' : '相对稳健'
   return (
     <section className="industry-pulse s-card" aria-label="行业现状">
-      <div className="industry-pulse__head">
-        <div className="industry-pulse__eyebrow">
-          行业现状
-          <span className={`industry-pulse__level${overview.replacementPct >= 65 ? ' is-high' : ''}`}>{exposure}</span>
-        </div>
-      </div>
       <div className="industry-pulse__title">
         <strong>{overview.industryName}</strong>
-        <span>{overview.industryPath.join(' / ')}</span>
-      </div>
-      <div className="industry-pulse__hero">
-        <span>行业基准续航</span>
-        <strong>{monthsText(overview.months)}</strong>
-        <small>基于 AIOE 行业暴露数据校准</small>
+        <span>AI 替代 {overview.replacementPct}%</span>
       </div>
       <div className="industry-pulse__metrics">
-        <div><span>AI 可替代任务</span><b>{overview.replacementPct}%</b></div>
-        <div><span>基准续航</span><b>{monthsText(overview.months)}</b></div>
-        <div><span>已测算同行</span><b>{overview.userCount}</b></div>
+        <div>
+          <span>行业基准续航</span>
+          <b>{monthsText(overview.months)}</b>
+        </div>
+        <div>
+          <span>已测算同行</span>
+          <b>{overview.userCount}</b>
+        </div>
+        <div>
+          <span>{overview.viewerRank ? '我的排名' : '影响力榜'}</span>
+          <b>{overview.viewerRank ? `#${overview.viewerRank}` : `${overview.topUsers.length} 人`}</b>
+        </div>
       </div>
       <div className="industry-pulse__people-head">
         <span>行业影响力排名</span>
+        {overview.viewerAuthority !== null ? <em>我的影响力 {overview.viewerAuthority}</em> : null}
       </div>
       {overview.topUsers.length ? (
         <div className="industry-pulse__people">
@@ -49,8 +46,7 @@ export function IndustryPulseCard({ overview }: { overview: IndustryOverview }) 
                 <span className="industry-pulse__rank">#{person.rank}</span>
               </div>
               <span className="industry-pulse__name">{person.name}</span>
-              <span className="industry-pulse__bio">{bioFirstLine(person.bio || person.role)}</span>
-              <span className="industry-pulse__score">行业影响力 {person.authority}</span>
+              <span className="industry-pulse__score">影响力 {person.authority}</span>
             </Link>
           ))}
         </div>
@@ -58,5 +54,6 @@ export function IndustryPulseCard({ overview }: { overview: IndustryOverview }) 
         <p className="industry-pulse__empty">还没有完成体检的同行，先成为第一个。</p>
       )}
     </section>
+
   )
 }
