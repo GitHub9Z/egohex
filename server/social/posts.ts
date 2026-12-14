@@ -701,12 +701,13 @@ export async function getPost(postId: string, viewerId: string | null): Promise<
   const readIndustry =
     doc.industryIds?.[0] ??
     inferIndustry({ bio: doc.body.slice(0, 1500), tags: doc.tags.map((t) => t.tag) }).id
+  let readInfluence = 0
   if (viewerId && viewerId !== doc.authorId && readIndustry !== 'other') {
-    void recordCareerEvent(viewerId, 'read', postId).catch(() => {})
+    readInfluence = await recordCareerEvent(viewerId, 'read', postId).catch(() => 0)
   }
   const [hydrated] = await hydratePosts([doc], viewerId)
   if (!hydrated) fail(404, '内容不存在或已删除')
-  return hydrated
+  return { ...hydrated, readInfluence }
 }
 
 /** 转发：生成一条引用原帖的新博客 */
@@ -816,19 +817,20 @@ export async function setServiceStatus(postId: string, userId: string, status: '
   if (!res.matchedCount) fail(404, '内容不存在或不是服务博客')
 }
 
-export async function likePost(postId: string, userId: string): Promise<void> {
+export async function likePost(postId: string, userId: string): Promise<number> {
   const doc = await loadVisiblePost(postId, userId)
   const { posts, likes } = await collections()
   try {
     await likes.insertOne({ postId, userId, createdAt: new Date().toISOString() })
   } catch (e) {
-    if (isDup(e)) return
+    if (isDup(e)) return 0
     throw e
   }
   await posts.updateOne({ id: postId }, { $inc: { likeCount: 1 } })
   const postIndustry = doc.industryIds?.[0] ?? inferIndustry({ bio: doc.body.slice(0, 1500), tags: doc.tags.map((t) => t.tag) }).id
+  let influence = 0
   if (postIndustry !== 'other' && userId !== doc.authorId) {
-    void recordCareerEvent(userId, 'like', postId).catch(() => {})
+    influence = await recordCareerEvent(userId, 'like', postId).catch(() => 0)
   }
   await creditSponsorRevenue(doc.authorId, postId, 'like', userId).catch(() => {})
   void notify({
@@ -838,6 +840,7 @@ export async function likePost(postId: string, userId: string): Promise<void> {
     text: (doc.title || doc.body).slice(0, 40),
     link: `/p/${postId}`,
   })
+  return influence
 }
 
 export async function unlikePost(postId: string, userId: string): Promise<void> {

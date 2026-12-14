@@ -62,8 +62,13 @@ export async function recordCareerEvent(
   userId: string,
   type: CareerEventType,
   postId: string,
-): Promise<void> {
-  if (!mongoEnabled() || !userId || !postId) return
+): Promise<number> {
+  if (!mongoEnabled() || !userId || !postId) return 0
+  const card = await getUserCard(userId)
+  const [beforeActivity, beforeTaskBonus] = card
+    ? await Promise.all([activityFor(userId), taskBonusFor(userId)])
+    : [null, 0]
+  const before = card && beforeActivity ? authorityFor(card, beforeActivity, beforeTaskBonus) : 0
   const weight = type === 'post' ? 4 : type === 'medium_post' ? 2 : type === 'similar_post' ? 2 : type === 'like' ? 2 : type === 'comment' ? 3 : 1
   const { events } = await careerCollections()
   try {
@@ -77,11 +82,14 @@ export async function recordCareerEvent(
       createdAt: new Date().toISOString(),
     })
   } catch (e) {
-    if ((e as { code?: number }).code === 11000) return
+    if ((e as { code?: number }).code === 11000) return 0
     throw e
   }
   // 事件写入后立即刷新影响力快照，避免榜单/资料页读到旧值
-  void refreshCareerScore(userId).catch(() => {})
+  if (card) void refreshCareerScore(userId).catch(() => {})
+  if (!card) return 0
+  const [afterActivity, afterTaskBonus] = await Promise.all([activityFor(userId), taskBonusFor(userId)])
+  return Math.max(0, authorityFor(card, afterActivity, afterTaskBonus) - before)
 }
 
 async function activityFor(userId: string): Promise<CareerActivity> {

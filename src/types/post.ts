@@ -127,6 +127,8 @@ export type ClientPost = Omit<PostDoc, 'deletedAt' | 'game'> & {
   /** 认证博客：需要多少位好友背书 */
   requiredEndorsements?: number
   endorsers?: PostAuthor[]
+  /** 本次阅读实际获得的行业影响力增量 */
+  readInfluence?: number
   viewer: {
     liked: boolean
     endorsed: boolean

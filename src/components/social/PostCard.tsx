@@ -136,8 +136,8 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
     const next = { ...post, likeCount: post.likeCount + (liked ? 1 : -1), viewer: { ...post.viewer, liked } }
     onChange?.(next)
     try {
-      await setPostLiked(post.id, liked)
-      if (liked && post.careerValue) toast(`行业影响力 +${post.careerValue.like}`)
+      const result = await setPostLiked(post.id, liked)
+      if (liked && result.influence) toast(`行业影响力 +${result.influence}`)
     } catch (e) {
       onChange?.(post)
       setError(e instanceof Error ? e.message : s.common.loadFailed)
@@ -376,9 +376,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
       <ImageGrid images={post.images} />
 
       {post.careerValue && !post.game ? (
-        <p className="post-card__career-anchor">
-          阅读可获得 {post.careerValue.read} 行业影响力 · 点赞 +{post.careerValue.like} · 评论 +{post.careerValue.comment}
-        </p>
+        <p className="post-card__career-anchor">阅读、点赞、评论均可累积行业影响力</p>
       ) : null}
       {post.automation ? (
         <p className="post-card__automation">

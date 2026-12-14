@@ -63,7 +63,7 @@ export function PostPage({ postId }: { postId: string }) {
   useEffect(() => {
     if (!post || readInfluenceEmitted.current) return
     readInfluenceEmitted.current = true
-    if (post.careerValue) toast(`行业影响力 +${post.careerValue.read}`)
+    if (post.readInfluence) toast(`行业影响力 +${post.readInfluence}`)
   }, [post])
 
   useEffect(() => {
