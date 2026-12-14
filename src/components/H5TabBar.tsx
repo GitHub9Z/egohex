@@ -162,7 +162,7 @@ export function H5TabBar() {
           <EgohexLogo size={34} />
         </span>
         {holding || transcribing ? (
-          <span className="h5-tab-bar__voice-pill">{transcribing ? '识别中…' : '松开发送'}</span>
+          <span className="h5-tab-bar__voice-pill">{transcribing ? '识别中…' : '松开填入'}</span>
         ) : null}
       </Link>
       <Link href="/messages" prefetch className={`h5-tab-bar__item${messagesActive ? ' is-active' : ''}`}>

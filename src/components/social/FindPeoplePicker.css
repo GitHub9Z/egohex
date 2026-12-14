@@ -1,0 +1,180 @@
+.find-picker__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(15, 15, 15, 0.38);
+}
+
+.find-picker {
+  width: min(28rem, 100%);
+  max-height: min(78dvh, 38rem);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 1.15rem;
+  background: #fff;
+  box-shadow: 0 20px 60px rgba(15, 15, 15, 0.18);
+}
+
+.find-picker__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1rem 0.7rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.find-picker__head h2 {
+  margin: 0;
+  font-size: var(--eh-text-md);
+  font-weight: 600;
+}
+
+.find-picker__head p {
+  margin: 0.25rem 0 0;
+  color: var(--text-secondary);
+  font-size: var(--eh-text-xs);
+}
+
+.find-picker__close {
+  display: inline-flex;
+  padding: 0.25rem;
+  border: 0;
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+}
+
+.find-picker__list {
+  flex: 1;
+  min-height: 6rem;
+  overflow-y: auto;
+  padding: 0.25rem 0.65rem;
+}
+
+.find-picker__person {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.35rem;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-primary);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.find-picker__person:last-child { border-bottom: 0; }
+.find-picker__person.is-selected { background: var(--eh-brand-soft); }
+.find-picker__person.is-existing { opacity: 0.5; cursor: default; }
+
+.find-picker__avatar {
+  width: 2.3rem;
+  height: 2.3rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-subtle);
+}
+
+.find-picker__copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.find-picker__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--eh-text-sm);
+  font-weight: 600;
+}
+
+.find-picker__name em {
+  margin-left: 0.25rem;
+  padding: 0.05rem 0.3rem;
+  border-radius: 999px;
+  color: var(--eh-brand);
+  background: rgba(31, 92, 69, 0.1);
+  font-size: 9px;
+  font-style: normal;
+}
+
+.find-picker__role {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-size: var(--eh-text-xs);
+}
+
+.find-picker__check {
+  display: inline-flex;
+  width: 1.25rem;
+  height: 1.25rem;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: #fff;
+}
+
+.find-picker__person.is-selected .find-picker__check {
+  border-color: var(--eh-brand);
+  background: var(--eh-brand);
+}
+
+.find-picker__existing {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.find-picker__state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 1.5rem 0;
+  color: var(--text-secondary);
+  font-size: var(--eh-text-sm);
+}
+
+.find-picker__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: var(--eh-text-xs);
+}
+
+.find-picker__foot > div { display: flex; gap: 0.45rem; }
+.find-picker__cancel,
+.find-picker__submit {
+  padding: 0.5rem 0.8rem;
+  border-radius: 999px;
+  font-size: var(--eh-text-xs);
+  cursor: pointer;
+}
+.find-picker__cancel { border: 1px solid var(--border); background: #fff; color: var(--text-secondary); }
+.find-picker__submit { border: 1px solid #0f0f0f; background: #0f0f0f; color: #fff; }
+.find-picker__submit:disabled { opacity: 0.4; cursor: default; }
+
+@media (min-width: 768px) {
+  .find-picker__backdrop { align-items: center; }
+  .find-picker { max-height: min(70vh, 36rem); }
+}

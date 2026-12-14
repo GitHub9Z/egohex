@@ -188,3 +188,56 @@
 .invite-join__invalid {
   text-align: center;
 }
+
+.invite-join__field .sms-code-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.invite-join__field .sms-code-field__boxes {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.invite-join__field .sms-code-field__boxes input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem 0;
+  border: 1px solid rgba(15, 15, 15, 0.1);
+  border-radius: 0.65rem;
+  text-align: center;
+  font-size: var(--eh-text-lg);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  background: #fff;
+}
+
+.invite-join__field .sms-code-field__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 1.35rem;
+}
+
+.invite-join__field .sms-code-field__send {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--eh-text-xs);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.invite-join__field .sms-code-field__send:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.invite-join__field .sms-code-field__note {
+  font-size: var(--eh-text-xs);
+  color: var(--text-secondary);
+}

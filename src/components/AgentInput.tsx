@@ -59,6 +59,7 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
   const { m } = useLocale()
   const inputId = useId()
   const fileRef = useRef<HTMLInputElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
   const objectUrls = useRef<Set<string>>(new Set())
   const [value, setValue] = useState('')
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([])
@@ -206,7 +207,10 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
     const onVoice = () => void startVoice()
     const onTabText = (e: Event) => {
       const text = (e as CustomEvent<string>).detail
-      if (text) void submitQuery(text)
+      if (!text) return
+      // 长按底部语音只把识别结果填进输入框，由用户确认后再搜索
+      setValue((prev) => (prev ? `${prev} ${text}` : text))
+      window.requestAnimationFrame(() => textareaRef.current?.focus())
     }
     window.addEventListener('egohex:voice-search', onVoice)
     window.addEventListener('egohex:voice-submit', onTabText)
@@ -219,7 +223,10 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
     const pending = sessionStorage.getItem('egohex:voice-query')
     if (pending) {
       sessionStorage.removeItem('egohex:voice-query')
-      window.setTimeout(() => void submitQuery(pending), 300)
+      window.setTimeout(() => {
+        setValue((prev) => (prev ? `${prev} ${pending}` : pending))
+        textareaRef.current?.focus()
+      }, 300)
     }
     return () => {
       window.removeEventListener('egohex:voice-search', onVoice)
@@ -263,6 +270,7 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
 
           <div className="agent-input__field px-4 pt-3 pb-1.5">
             <textarea
+              ref={textareaRef}
               rows={1}
               className={cn(
                 'block h-[clamp(2.75rem,7.5dvh,4.25rem)] w-full resize-none overflow-y-auto overflow-x-hidden border-0 bg-transparent p-0',

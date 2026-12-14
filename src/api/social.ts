@@ -225,6 +225,11 @@ export const recordPostShare = (id: string) =>
 export const setPostLiked = (id: string, liked: boolean) =>
   api<{ influence?: number }>(`/api/posts/${encodeURIComponent(id)}/like`, { method: liked ? 'POST' : 'DELETE' })
 
+export const addFindMatches = (id: string, userIds: string[]) =>
+  api<{ added: string[] }>(`/api/posts/${encodeURIComponent(id)}/find-matches`, {
+    body: { userIds },
+  })
+
 export const endorsePost = (id: string) =>
   api<{ post: ClientPost }>(`/api/posts/${encodeURIComponent(id)}/endorse`, { method: 'POST' }).then(
     (d) => d.post,

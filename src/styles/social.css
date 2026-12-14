@@ -432,8 +432,28 @@
   gap: 0.25rem;
   flex: 0 0 3.4rem;
   width: 3.4rem;
+  border: 0;
+  padding: 0;
+  background: transparent;
   color: var(--text-primary);
   text-decoration: none;
+  cursor: pointer;
+}
+
+.find-match-box__person--add {
+  color: var(--text-secondary);
+}
+
+.find-match-box__add-icon {
+  display: inline-flex;
+  width: 2.4rem;
+  height: 2.4rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--border-strong, var(--border));
+  border-radius: 50%;
+  color: var(--eh-brand);
+  background: var(--surface);
 }
 
 .find-match-box__avatar {
@@ -474,6 +494,11 @@
 
 .find-match-box__person--full:first-child {
   border-top: 0;
+}
+
+.find-match-box__person--full.find-match-box__person--add {
+  width: 100%;
+  border-bottom: 1px solid var(--border);
 }
 
 .find-match-box__info {

@@ -252,9 +252,9 @@
   margin-top: 1.25rem;
   padding: 1.5rem 1rem;
   text-align: center;
-  border-radius: 1rem;
-  background: rgba(15, 15, 15, 0.03);
-  border: 1px dashed rgba(15, 15, 15, 0.1);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .profile-hub__empty-title {
@@ -273,6 +273,9 @@
 
 .profile-hub__empty .profile-hub__primary {
   margin: 0 auto;
+  border-color: #0f0f0f;
+  background: #0f0f0f;
+  color: #fff;
 }
 
 .profile-hub__hero {

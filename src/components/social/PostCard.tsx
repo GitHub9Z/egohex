@@ -4,8 +4,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
-import { ArrowRight, ArrowUpRight, ChevronRight, Eye, Heart, MessageCircle, MoreHorizontal, Share2, Users } from 'lucide-react'
-import { deletePost, endorsePost, recordPostShare, setPostLiked, setServiceStatus } from '@/api/social'
+import { ArrowRight, ArrowUpRight, ChevronRight, Eye, Heart, MessageCircle, MoreHorizontal, Plus, Share2, Users } from 'lucide-react'
+import { deletePost, endorsePost, fetchPost, recordPostShare, setPostLiked, setServiceStatus } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import { TagLevelMark } from '@/components/TagLevelMark'
@@ -22,6 +22,7 @@ import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
 import { AgentPromptDialog } from '@/components/AgentPromptDialog'
 import { AGENT_BRANDS, isAgentSource, type AgentSource } from '@/lib/agentBrand'
 import { GamepadIcon } from '@/components/GamepadIcon'
+import { FindPeoplePicker } from './FindPeoplePicker'
 import './GameCard.css'
 
 type PostCardProps = {
@@ -111,6 +112,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
   const menuRef = useRef<HTMLDivElement>(null)
   useClickOutside(menuRef, () => setMenuOpen(false), menuOpen)
   const [busy, setBusy] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const href = `/p/${post.id}`
@@ -324,10 +326,33 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
             <Users size={15} strokeWidth={1.75} aria-hidden />
             {post.findMatches?.length
               ? `找到 ${post.findMatches.length} 位可能合适的人`
-              : '暂未匹配到合适的人'}
+              : '可以报名或引荐合适的人'}
           </div>
           {post.findMatches?.length ? (
             <div className={`find-match-box__list${full ? ' find-match-box__list--full' : ''}`}>
+              {!post.viewer.isAuthor ? (
+                <button
+                  type="button"
+                  className={`find-match-box__person find-match-box__person--add${full ? ' find-match-box__person--full' : ''}`}
+                  onClick={() => {
+                    if (!user) {
+                      window.location.assign('/?auth=1')
+                      return
+                    }
+                    setPickerOpen(true)
+                  }}
+                >
+                  <span className="find-match-box__add-icon"><Plus size={17} strokeWidth={2} aria-hidden /></span>
+                  {full ? (
+                    <span className="find-match-box__info">
+                      <span className="find-match-box__name">报名或引荐</span>
+                      <span className="find-match-box__role">从人脉列表中选择</span>
+                    </span>
+                  ) : (
+                    <span className="find-match-box__name">报名</span>
+                  )}
+                </button>
+              ) : null}
               {post.findMatches.map((person) => (
                 <Link
                   key={person.id}
@@ -512,6 +537,17 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           </button>
         ) : null}
       </footer>
+      {!post.viewer.isAuthor ? (
+        <FindPeoplePicker
+          postId={post.id}
+          open={pickerOpen}
+          existingIds={post.findMatches?.map((person) => person.id) ?? []}
+          onClose={() => setPickerOpen(false)}
+          onAdded={() => {
+            void fetchPost(post.id).then((next) => onChange?.(next)).catch(() => {})
+          }}
+        />
+      ) : null}
     </article>
   )
 }

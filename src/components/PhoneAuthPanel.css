@@ -204,30 +204,49 @@
 
 .sms-code-field {
   display: flex;
-  gap: 0.5rem;
-  align-items: stretch;
+  flex-direction: column;
+  gap: 0.45rem;
 }
 
-.sms-code-field input {
-  flex: 1;
+.sms-code-field__boxes {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.phone-auth-field .sms-code-field__boxes input {
+  width: 100%;
   min-width: 0;
+  padding: 0.6rem 0;
+  border-radius: 0.6rem;
+  text-align: center;
+  font-size: var(--eh-text-lg);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  background: rgba(15, 15, 15, 0.04);
+}
+
+.sms-code-field__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 1.35rem;
 }
 
 .sms-code-field__send {
   flex-shrink: 0;
-  padding: 0 0.85rem;
-  border: 1px solid rgba(15, 15, 15, 0.12);
-  border-radius: 0.65rem;
-  font-size: var(--eh-text-sm);
-  font-weight: 600;
-  color: var(--text-primary);
-  background: #ffffff;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--eh-text-xs);
+  color: var(--text-secondary);
   cursor: pointer;
   white-space: nowrap;
 }
 
 .sms-code-field__send:disabled {
-  color: var(--text-secondary);
+  color: var(--text-muted);
   cursor: default;
 }
 

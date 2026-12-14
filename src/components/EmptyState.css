@@ -13,10 +13,10 @@
 }
 
 .eh-empty--card {
-  border: 1px solid var(--border);
-  border-radius: var(--eh-radius-lg);
-  background: var(--surface);
-  box-shadow: var(--eh-shadow-sm);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .eh-empty--compact {
@@ -88,9 +88,20 @@
 }
 
 .eh-empty__actions .s-btn,
-.eh-empty__actions .profile-hub__primary {
+.eh-empty__actions .profile-hub__primary,
+.eh-empty__actions button {
   width: 100%;
   max-width: 14rem;
+  border-color: #0f0f0f;
+  background: #0f0f0f;
+  color: #fff;
+}
+
+.eh-empty__actions .s-btn:hover,
+.eh-empty__actions .profile-hub__primary:hover,
+.eh-empty__actions button:hover {
+  background: #292929;
+  border-color: #292929;
 }
 /* 空态 logo 置灰，降低视觉重量 */
 .eh-empty__logo-wrap svg {
