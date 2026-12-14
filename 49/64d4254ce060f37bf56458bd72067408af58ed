@@ -1,0 +1,22 @@
+server/career/index.ts
+  s_d8fcfc25bc7776::t_e87f1e848c5aa3 4,32-44,82,104,108-114,120,129-178,198-199,205-207,258,264,272-273,275,373
+  s_d8fcfc25bc7776::t_a8ebcd5c095684 179,265-267,269-271
+src/types/career.ts
+  s_d8fcfc25bc7776::t_e87f1e848c5aa3 7-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "4964d4254ce060f37bf56458bd72067408af58ed",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
