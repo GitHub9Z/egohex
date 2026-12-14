@@ -41,7 +41,7 @@ import { deletePostEmbedding, schedulePostEmbedding, searchPostVectors } from '@
 import { ensureFindPostMatches, matchFindPost } from '@server/search/findPostMatches'
 import { careerForCard, recordCareerEvent } from '@server/career'
 import { careerValuesForPosts } from '@server/career/postValue'
-import { INDUSTRY_MODEL_VERSION, inferIndustry, industryNode } from '@/data/industryTaxonomy'
+import { INDUSTRY_MODEL_VERSION, inferIndustry, industryNode, industryPath } from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
 
 type LikeDoc = { postId: string; userId: string; createdAt: string }
@@ -595,6 +595,7 @@ export async function listFeed(opts: {
 
   const and: Filter<PostDoc>[] = [{ deletedAt: { $exists: false } }]
   let industryFilter = ''
+  let industryFamily = ''
   if (hidden.length) and.push({ authorId: { $nin: hidden } })
   // 小游戏降级为实验室入口，不再混入主信息流
   if (opts.mode !== 'author') and.push({ kind: { $ne: 'game' } })
@@ -632,7 +633,10 @@ export async function listFeed(opts: {
       const refreshed = await careerForCard(card).catch(() => null)
       if (refreshed?.industryId) industryId = refreshed.industryId
     }
-    if (industryId) industryFilter = industryId
+    if (industryId) {
+      industryFilter = industryId
+      industryFamily = industryPath(industryId).slice(0, 2).join('/')
+    }
     and.push({ visibility: 'public' })
   } else {
     and.push({ visibility: 'public' })
@@ -655,7 +659,9 @@ export async function listFeed(opts: {
   const last = page[page.length - 1]
   let hydrated = await hydratePosts(page, viewerId)
   if (industryFilter) {
-    hydrated = hydrated.filter((p) => p.industryIds?.includes(industryFilter))
+    hydrated = hydrated.filter((p) =>
+      p.industryIds?.some((id) => id === industryFilter || industryPath(id).slice(0, 2).join('/') === industryFamily),
+    )
   }
   let deduped = hydrated
   if (opts.mode !== 'author') {

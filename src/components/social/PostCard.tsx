@@ -4,8 +4,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
-import { ArrowRight, ArrowUpRight, Eye, Heart, MessageCircle, MoreHorizontal, Share2, Users } from 'lucide-react'
-import { deletePost, endorsePost, recordPostShare, setPostLiked, setServiceStatus } from '@/api/social'
+import { ArrowRight, ArrowUpRight, Eye, Heart, MessageCircle, MoreHorizontal, Users } from 'lucide-react'
+import { deletePost, endorsePost, setPostLiked, setServiceStatus } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import { TagLevelMark } from '@/components/TagLevelMark'
@@ -309,12 +309,6 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         </div>
       ) : null}
 
-      {post.careerValue && !post.game ? (
-        <div className="post-card__career-anchor">
-          阅读可获得 <b>{post.careerValue.read}</b> 行业影响力
-          <span>· 点赞 +{post.careerValue.like} · 评论 +{post.careerValue.comment}</span>
-        </div>
-      ) : null}
       {post.body && !post.repost && !post.game ? (
         <div className={`post-card__rich${folded ? ' is-folded' : ''}${!full ? ' is-clickable' : ''}`} onClick={openDetail}>
           <RichText className="post-card__body" format={post.format ?? 'text'} text={stripCardUrls(post.body, cardUrls)} />
@@ -380,6 +374,11 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
 
       <ImageGrid images={post.images} />
 
+      {post.careerValue && !post.game ? (
+        <p className="post-card__career-anchor">
+          阅读可获得 {post.careerValue.read} 行业影响力 · 点赞 +{post.careerValue.like} · 评论 +{post.careerValue.comment}
+        </p>
+      ) : null}
       {post.automation ? (
         <p className="post-card__automation">
           {post.automation.kind === 'api' && isAgentSource(post.automation.source) ? (
@@ -469,18 +468,6 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           <MessageCircle size={15} aria-hidden />
           <span className="post-card__action-label">{post.commentCount || s.post.comment}</span>
         </Link>
-        <button
-          type="button"
-          className="post-card__action"
-          aria-label="分享文章"
-          onClick={() => {
-            void recordPostShare(post.id).then(() => emitInfluenceGain(post.careerValue?.read ?? 1, '分享行业内容')).catch(() => {})
-            void navigator.share?.({ title: post.title || '', url: `${window.location.origin}${href}` }).catch(() => {})
-          }}
-        >
-          <Share2 size={15} aria-hidden />
-          <span className="post-card__action-label">分享</span>
-        </button>
         {full ? (
           <span className="post-card__action" title={s.post.readCount}>
             <Eye size={15} aria-hidden />
@@ -488,12 +475,6 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           </span>
         ) : null}
         <span className="post-card__actions-spacer" />
-        {post.author.sponsor ? (
-          <span className="post-card__sponsor">
-            <img src={post.author.sponsor.logo} alt="" />
-            <span className="post-card__sponsor-label">{post.author.sponsor.name} 赞助</span>
-          </span>
-        ) : null}
         {post.viewer.canContact ? (
           <button type="button" className="s-btn s-btn--sm s-btn--primary" onClick={contact}>
             {post.type === 'service_offer' ? s.post.contactOffer : s.post.contactRequest}

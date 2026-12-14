@@ -24,8 +24,8 @@ export function IndustryPulseCard({ overview }: { overview: IndustryOverview }) 
         </div>
       </div>
       <div className="industry-pulse__title">
-        <strong>{overview.industryName}</strong>
-        <span>{overview.industryPath.join(' / ')}</span>
+        <strong>{overview.industryPath.slice(0, 2).join(' / ')}</strong>
+        <span>{overview.industryName}</span>
       </div>
       <div className="industry-pulse__hero">
         <span>行业基准续航</span>

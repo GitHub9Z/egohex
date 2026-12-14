@@ -3,8 +3,8 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { addComment, deleteComment, fetchComments, fetchPost, fetchPostReaders, repostPost, setCommentLiked, type PostReader } from '@/api/social'
-import { ArrowUp, Forward, Heart, Loader2, Mic } from 'lucide-react'
+import { addComment, deleteComment, fetchComments, fetchPost, fetchPostReaders, recordPostShare, repostPost, setCommentLiked, type PostReader } from '@/api/social'
+import { ArrowUp, Forward, Heart, Loader2, Mic, Share2 } from 'lucide-react'
 import { AvatarImage } from '@/components/AvatarImage'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -17,6 +17,7 @@ import { RepostDialog } from './RepostDialog'
 import { PostCard } from './PostCard'
 import { GamePlayer } from '@/components/games/GamePlayer'
 import { useToast } from '@/components/Toast'
+import { emitInfluenceGain } from '@/components/InfluenceBurst'
 import { api } from '@/api/http'
 import { startVoiceRecording, type VoiceRecorder } from '@/lib/voiceRecorder'
 
@@ -40,6 +41,7 @@ export function PostPage({ postId }: { postId: string }) {
   const [reposting, setReposting] = useState(false)
   const recorderRef = useRef<VoiceRecorder | null>(null)
   const { toast } = useToast()
+  const readInfluenceEmitted = useRef(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -58,6 +60,12 @@ export function PostPage({ postId }: { postId: string }) {
   useEffect(() => {
     if (!authLoading) void load()
   }, [authLoading, load])
+
+  useEffect(() => {
+    if (!post || readInfluenceEmitted.current) return
+    readInfluenceEmitted.current = true
+    if (post.careerValue) emitInfluenceGain(post.careerValue.read, '阅读行业内容')
+  }, [post])
 
   useEffect(() => {
     if (!post?.viewer.isAuthor) {
@@ -169,10 +177,25 @@ export function PostPage({ postId }: { postId: string }) {
     <PageShell
       paper
       title={post ? (post.kind === 'game' ? '小游戏' : post.kind === 'find_people' ? '找人' : s.postTypes[post.type]) : undefined}
-      actions={post && !post.viewer.isAuthor ? (
-        <button type="button" className="page-shell__icon-btn" aria-label="转发" onClick={() => setRepostOpen(true)}>
-          <Forward size={19} strokeWidth={1.8} aria-hidden />
-        </button>
+      actions={post ? (
+        <>
+          <button
+            type="button"
+            className="page-shell__icon-btn"
+            aria-label="分享"
+            onClick={() => {
+              void recordPostShare(post.id).catch(() => {})
+              void navigator.share?.({ title: post.title || '', url: window.location.href }).catch(() => {})
+            }}
+          >
+            <Share2 size={18} strokeWidth={1.7} aria-hidden />
+          </button>
+          {!post.viewer.isAuthor ? (
+            <button type="button" className="page-shell__icon-btn" aria-label="转发" onClick={() => setRepostOpen(true)}>
+              <Forward size={19} strokeWidth={1.8} aria-hidden />
+            </button>
+          ) : null}
+        </>
       ) : undefined}
     >
       {error ? <p className="s-empty">{error}</p> : null}

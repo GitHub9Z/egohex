@@ -2770,16 +2770,10 @@ a.s-list__item:hover {
   font-size: 0;
 }
 .post-card__career-anchor {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.2rem 0.35rem;
-  margin-top: 0.55rem;
-  padding: 0.35rem 0.55rem;
-  border-left: 2px solid var(--eh-brand);
-  color: var(--text-secondary);
-  background: var(--eh-brand-soft);
-  font-size: 10px;
+  margin: 0.55rem 0 0;
+  color: var(--text-muted);
+  font-family: 'Geist Variable', var(--eh-font-cjk);
+  font-size: var(--eh-text-xs);
+  line-height: 1.6;
+  letter-spacing: 0.01em;
 }
-.post-card__career-anchor b { color: var(--eh-brand); font-size: 13px; }
-.post-card__career-anchor span { color: var(--text-muted); }
