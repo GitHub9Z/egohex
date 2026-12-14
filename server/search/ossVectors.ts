@@ -2,8 +2,8 @@ import { createHash, createHmac } from 'node:crypto'
 
 type Cfg = { ak: string; sk: string; accountId: string; region: string; bucket: string; postIndex: string; peopleIndex: string }
 function cfg(): Cfg | null {
-  const ak = (process.env.ALIYUN_OSS_ACCESS_KEY_ID ?? '').trim()
-  const sk = (process.env.ALIYUN_OSS_ACCESS_KEY_SECRET ?? '').trim()
+  const ak = (process.env.ALIYUN_OSS_ACCESS_KEY_ID ?? process.env.ALIYUN_SMS_ACCESS_KEY_ID ?? '').trim()
+  const sk = (process.env.ALIYUN_OSS_ACCESS_KEY_SECRET ?? process.env.ALIYUN_SMS_ACCESS_KEY_SECRET ?? '').trim()
   const accountId = (process.env.ALIYUN_ACCOUNT_ID ?? '').trim()
   const bucket = (process.env.OSS_VECTOR_BUCKET ?? '').trim()
   if (!ak || !sk || !accountId || !bucket) return null
