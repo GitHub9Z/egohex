@@ -5,7 +5,7 @@ import sharp from 'sharp'
 import type { Metadata, ResizeOptions } from 'sharp'
 import { getDb } from '@server/db/mongo'
 import { fail } from '@server/http'
-import { ossConfigured, ossSignedUrl, putOssObject } from './oss'
+import { deleteOssObject, headOssObject, ossConfigured, ossSignedPutUrl, ossSignedUrl, putOssObject } from './oss'
 
 export type UploadKind = 'avatar' | 'cover' | 'post' | 'video'
 
@@ -19,6 +19,8 @@ type UploadDoc = {
   width: number
   height: number
   bytes: number
+  /** 直传先写 pending，完成校验后才可被博客引用 */
+  status?: 'pending' | 'ready'
   createdAt: string
 }
 
@@ -178,15 +180,64 @@ export async function saveVideoUpload(ownerId: string, input: Buffer) {
     width: 0,
     height: 0,
     bytes: input.byteLength,
+    status: 'ready',
     createdAt: new Date().toISOString(),
   })
+  return { id, url: uploadUrl(id) }
+}
+
+/** 创建视频直传凭证；key 由服务端生成，前端无法指定对象路径 */
+export async function createVideoUploadTicket(ownerId: string, contentType: 'video/mp4' | 'video/webm') {
+  if (!ossConfigured()) fail(503, 'OSS 未配置，暂时使用普通上传')
+  const ext = contentType === 'video/mp4' ? 'mp4' : 'webm'
+  const id = randomUUID()
+  const day = new Date().toISOString().slice(0, 10)
+  const key = `uploads/${day}/${id}.${ext}`
+  await (await col()).insertOne({
+    id,
+    ownerId,
+    kind: 'video',
+    path: key,
+    storage: 'oss',
+    width: 0,
+    height: 0,
+    bytes: 0,
+    status: 'pending',
+    createdAt: new Date().toISOString(),
+  })
+  return {
+    id,
+    uploadUrl: ossSignedPutUrl(key, contentType),
+    contentType,
+    expiresIn: 600,
+  }
+}
+
+/** 直传完成后由服务端 HEAD 对象，确认大小/类型再标记可用 */
+export async function completeVideoUpload(ownerId: string, id: string) {
+  if (!UUID_RE.test(id)) fail(400, '上传记录无效')
+  const doc = await (await col()).findOne({ id, ownerId, kind: 'video' })
+  if (!doc) fail(404, '上传记录不存在')
+  if (doc.status === 'ready') return { id: doc.id, url: uploadUrl(doc.id) }
+  const head = await headOssObject(doc.path)
+  if (!head) fail(400, '视频还没有上传完成')
+  if (head.size <= 0) fail(400, '上传的视频为空')
+  if (head.size > VIDEO_MAX_BYTES) {
+    await deleteOssObject(doc.path)
+    fail(413, '视频不能超过 120MB')
+  }
+  if (!head.contentType.startsWith('video/')) {
+    await deleteOssObject(doc.path)
+    fail(400, 'OSS 返回的文件不是视频')
+  }
+  await (await col()).updateOne({ id, ownerId }, { $set: { bytes: head.size, status: 'ready' } })
   return { id, url: uploadUrl(id) }
 }
 
 export async function readUpload(id: string): Promise<{ redirect?: string; data?: Buffer } | null> {
   if (!UUID_RE.test(id)) return null
   const doc = await (await col()).findOne({ id: id.toLowerCase() })
-  if (!doc) return null
+  if (!doc || doc.status === 'pending') return null
   if (doc.storage === 'oss') {
     const redirect = ossSignedUrl(doc.path)
     return redirect ? { redirect } : null
@@ -208,7 +259,7 @@ export async function filterOwnedUploadUrls(
 ): Promise<string[]> {
   const ids = urls.map(uploadIdFromUrl).filter((x): x is string => Boolean(x))
   if (!ids.length) return []
-  const rows = await (await col()).find({ id: { $in: ids }, ownerId, kind: { $in: kinds } }).toArray()
+  const rows = await (await col()).find({ id: { $in: ids }, ownerId, kind: { $in: kinds }, $or: [{ status: { $exists: false } }, { status: 'ready' }] }).toArray()
   const ok = new Set(rows.map((r) => r.id))
   return ids.filter((id) => ok.has(id)).map(uploadUrl)
 }

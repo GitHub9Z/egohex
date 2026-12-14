@@ -3,7 +3,7 @@ import type { ClientNotification } from '@/types/notification'
 import type { Person } from '@/types/person'
 import type { ClientComment, ClientPost, CreatePostInput, FeedMode, PostType } from '@/types/post'
 import type { LedgerItem, ProfileView } from '@/types/profileView'
-import { api } from './http'
+import { api, ApiError } from './http'
 import { loadStoredToken } from '@/lib/authStorage'
 
 export type UploadKind = 'avatar' | 'cover' | 'post' | 'video'
@@ -59,17 +59,65 @@ export async function uploadImage(file: File, kind: UploadKind, onProgress?: Upl
   }
 }
 
+function videoContentType(file: File): 'video/mp4' | 'video/webm' {
+  const type = file.type.toLowerCase()
+  if (type === 'video/webm' || /\.webm$/i.test(file.name)) return 'video/webm'
+  return 'video/mp4'
+}
+
+function xhrPutToOss(url: string, file: File, contentType: string, onProgress?: UploadProgress) {
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('PUT', url)
+    xhr.setRequestHeader('Content-Type', contentType)
+    xhr.timeout = 5 * 60 * 1000
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onProgress?.(Math.round((event.loaded / event.total) * 100))
+      }
+    }
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress?.(100)
+        resolve()
+        return
+      }
+      reject(new Error(`OSS 上传失败 (${xhr.status})`))
+    }
+    xhr.onerror = () => reject(new Error('无法直连 OSS，请检查存储桶 CORS 配置'))
+    xhr.ontimeout = () => reject(new Error('OSS 上传超时'))
+    xhr.send(file)
+  })
+}
+
+async function directUploadVideo(file: File, onProgress?: UploadProgress) {
+  const contentType = videoContentType(file)
+  const ticket = await api<{
+    id: string
+    uploadUrl: string
+    contentType: 'video/mp4' | 'video/webm'
+  }>('/api/uploads/video/direct', { body: { contentType, size: file.size } })
+  await xhrPutToOss(ticket.uploadUrl, file, ticket.contentType, onProgress)
+  return api<{ id: string; url: string }>('/api/uploads/video/complete', { body: { id: ticket.id } })
+}
+
 export async function uploadVideo(file: File, onProgress?: UploadProgress) {
-  let uploaded = false
+  let sent = false
   try {
-    return await xhrUpload(file, 'video', (progress) => {
-      if (progress >= 100) uploaded = true
+    return await directUploadVideo(file, (progress) => {
+      if (progress > 0) sent = true
       onProgress?.(progress)
     })
   } catch (e) {
-    // 文件已经传完却失败，通常是服务端处理/代理超时；不要用 fetch 再传一遍
-    if (uploaded) throw e
-    return fallbackUpload(file, 'video')
+    // 直传还没开始时才回退旧链路；已经传过文件时不能重传，否则会出现第二个 100%
+    if (sent) throw e
+    // 认证/大小/类型等业务错误直接返回，不回退重复上传
+    if (e instanceof ApiError && e.status !== 503) throw e
+    try {
+      return await xhrUpload(file, 'video', onProgress)
+    } catch {
+      return fallbackUpload(file, 'video')
+    }
   }
 }
 

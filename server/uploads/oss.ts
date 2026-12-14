@@ -43,6 +43,55 @@ export function ossSignedUrl(key: string, ttlSeconds = 3600): string {
   return `${base}${base.includes('?') ? '&' : '?'}${q}`
 }
 
+/** 生成浏览器可用的 OSS PUT 预签名地址；不要把 Secret 返回给前端 */
+export function ossSignedPutUrl(key: string, contentType: string, ttlSeconds = 600): string {
+  const c = cfg()
+  if (!c) return ''
+  const expires = Math.floor(Date.now() / 1000) + ttlSeconds
+  const resource = `/${c.bucket}/${key}`
+  const signature = createHmac('sha1', c.keySecret)
+    .update(`PUT\n\n${contentType}\n${expires}\n${resource}`)
+    .digest('base64')
+  // 直传必须走 bucket endpoint，不能走可能配置了 CDN/自定义域名的 publicBase
+  const url = `https://${c.bucket}.${c.endpoint}/${key.split('/').map(encodeURIComponent).join('/')}`
+  const q = `OSSAccessKeyId=${encodeURIComponent(c.keyId)}&Expires=${expires}&Signature=${encodeURIComponent(signature)}`
+  return `${url}?${q}`
+}
+
+/** 直传完成后的服务端校验：对象必须真实存在 */
+export async function headOssObject(key: string): Promise<{ size: number; contentType: string } | null> {
+  const c = cfg()
+  if (!c) return null
+  const date = new Date().toUTCString()
+  const resource = `/${c.bucket}/${key}`
+  const signature = createHmac('sha1', c.keySecret).update(`HEAD\n\n\n${date}\n${resource}`).digest('base64')
+  const url = `https://${c.bucket}.${c.endpoint}/${key.split('/').map(encodeURIComponent).join('/')}`
+  const res = await fetch(url, {
+    method: 'HEAD',
+    headers: { Date: date, Authorization: `OSS ${c.keyId}:${signature}` },
+    signal: AbortSignal.timeout(15_000),
+  })
+  if (!res.ok) return null
+  return {
+    size: Number(res.headers.get('content-length') ?? 0),
+    contentType: (res.headers.get('content-type') ?? '').toLowerCase(),
+  }
+}
+
+export async function deleteOssObject(key: string): Promise<void> {
+  const c = cfg()
+  if (!c) return
+  const date = new Date().toUTCString()
+  const resource = `/${c.bucket}/${key}`
+  const signature = createHmac('sha1', c.keySecret).update(`DELETE\n\n\n${date}\n${resource}`).digest('base64')
+  const url = `https://${c.bucket}.${c.endpoint}/${key.split('/').map(encodeURIComponent).join('/')}`
+  await fetch(url, {
+    method: 'DELETE',
+    headers: { Date: date, Authorization: `OSS ${c.keyId}:${signature}` },
+    signal: AbortSignal.timeout(15_000),
+  }).catch(() => {})
+}
+
 export async function putOssObject(key: string, body: Buffer, contentType: string): Promise<void> {
   const c = cfg()
   if (!c) throw new Error('OSS 未配置')
