@@ -121,6 +121,9 @@ export const repostPost = (id: string, body: string) => api<{ post: ClientPost }
 
 export const deletePost = (id: string) => api(`/api/posts/${encodeURIComponent(id)}`, { method: 'DELETE' })
 
+export const recordPostShare = (id: string) =>
+  api(`/api/posts/${encodeURIComponent(id)}/share`, { method: 'POST' })
+
 export const setPostLiked = (id: string, liked: boolean) =>
   api(`/api/posts/${encodeURIComponent(id)}/like`, { method: liked ? 'POST' : 'DELETE' })
 
