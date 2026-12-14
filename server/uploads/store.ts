@@ -186,22 +186,48 @@ export async function saveVideoUpload(ownerId: string, input: Buffer) {
   return { id, url: uploadUrl(id) }
 }
 
-/** 创建视频直传凭证；key 由服务端生成，前端无法指定对象路径 */
-export async function createVideoUploadTicket(ownerId: string, contentType: 'video/mp4' | 'video/webm') {
+export type DirectUploadKind = 'post' | 'video'
+
+const DIRECT_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/heic', 'image/heif'])
+const DIRECT_VIDEO_TYPES = new Set(['video/mp4', 'video/webm'])
+
+function directExtension(kind: DirectUploadKind, contentType: string): string {
+  const map: Record<string, string> = {
+    'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif',
+    'image/avif': 'avif', 'image/heic': 'heic', 'image/heif': 'heif',
+    'video/mp4': 'mp4', 'video/webm': 'webm',
+  }
+  return map[contentType] ?? (kind === 'video' ? 'mp4' : 'bin')
+}
+
+export function isDirectContentType(kind: DirectUploadKind, contentType: string): boolean {
+  return kind === 'video' ? DIRECT_VIDEO_TYPES.has(contentType) : DIRECT_IMAGE_TYPES.has(contentType)
+}
+
+/** 图片/视频通用直传凭证；key 由服务端生成，前端无法指定对象路径 */
+export async function createDirectUploadTicket(
+  ownerId: string,
+  kind: DirectUploadKind,
+  contentType: string,
+  expectedBytes = 0,
+) {
   if (!ossConfigured()) fail(503, 'OSS 未配置，暂时使用普通上传')
-  const ext = contentType === 'video/mp4' ? 'mp4' : 'webm'
+  if (!isDirectContentType(kind, contentType)) fail(400, kind === 'video' ? '仅支持 MP4 或 WebM 视频' : '不支持的图片格式')
+  const limit = kind === 'video' ? VIDEO_MAX_BYTES : UPLOAD_MAX_BYTES
+  if (expectedBytes > limit) fail(413, kind === 'video' ? '视频不能超过 120MB' : '图片不能超过 6MB')
+  const ext = directExtension(kind, contentType)
   const id = randomUUID()
   const day = new Date().toISOString().slice(0, 10)
   const key = `uploads/${day}/${id}.${ext}`
   await (await col()).insertOne({
     id,
     ownerId,
-    kind: 'video',
+    kind,
     path: key,
     storage: 'oss',
     width: 0,
     height: 0,
-    bytes: 0,
+    bytes: expectedBytes,
     status: 'pending',
     createdAt: new Date().toISOString(),
   })
@@ -213,25 +239,37 @@ export async function createVideoUploadTicket(ownerId: string, contentType: 'vid
   }
 }
 
+export async function createVideoUploadTicket(ownerId: string, contentType: 'video/mp4' | 'video/webm') {
+  return createDirectUploadTicket(ownerId, 'video', contentType)
+}
+
 /** 直传完成后由服务端 HEAD 对象，确认大小/类型再标记可用 */
-export async function completeVideoUpload(ownerId: string, id: string) {
+export async function completeDirectUpload(ownerId: string, id: string) {
   if (!UUID_RE.test(id)) fail(400, '上传记录无效')
-  const doc = await (await col()).findOne({ id, ownerId, kind: 'video' })
-  if (!doc) fail(404, '上传记录不存在')
+  const doc = await (await col()).findOne({ id, ownerId })
+  if (!doc || (doc.kind !== 'video' && doc.kind !== 'post')) fail(404, '上传记录不存在')
   if (doc.status === 'ready') return { id: doc.id, url: uploadUrl(doc.id) }
   const head = await headOssObject(doc.path)
-  if (!head) fail(400, '视频还没有上传完成')
-  if (head.size <= 0) fail(400, '上传的视频为空')
-  if (head.size > VIDEO_MAX_BYTES) {
+  if (!head) fail(400, '文件还没有上传完成')
+  if (head.size <= 0) fail(400, '上传的文件为空')
+  const limit = doc.kind === 'video' ? VIDEO_MAX_BYTES : UPLOAD_MAX_BYTES
+  if (head.size > limit) {
     await deleteOssObject(doc.path)
-    fail(413, '视频不能超过 120MB')
+    fail(413, doc.kind === 'video' ? '视频不能超过 120MB' : '图片不能超过 6MB')
   }
-  if (!head.contentType.startsWith('video/')) {
+  const expected = doc.kind === 'video' ? 'video/' : 'image/'
+  if (!head.contentType.startsWith(expected)) {
     await deleteOssObject(doc.path)
-    fail(400, 'OSS 返回的文件不是视频')
+    fail(400, doc.kind === 'video' ? 'OSS 返回的文件不是视频' : 'OSS 返回的文件不是图片')
   }
   await (await col()).updateOne({ id, ownerId }, { $set: { bytes: head.size, status: 'ready' } })
   return { id, url: uploadUrl(id) }
+}
+
+export async function completeVideoUpload(ownerId: string, id: string) {
+  const doc = await (await col()).findOne({ id, ownerId, kind: 'video' })
+  if (!doc) fail(404, '上传记录不存在')
+  return completeDirectUpload(ownerId, id)
 }
 
 export async function readUpload(id: string): Promise<{ redirect?: string; data?: Buffer } | null> {

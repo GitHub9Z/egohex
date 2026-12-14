@@ -22,6 +22,7 @@ export async function POST(req: Request) {
     format?: 'text' | 'markdown' | 'html'
     source?: string
     images?: string[]
+    video?: { url?: string }
   }
   const text = String(body.body ?? '').trim()
   const source = String(body.source ?? '').trim().slice(0, 40)
@@ -39,6 +40,7 @@ export async function POST(req: Request) {
       body: text,
       format,
       images: Array.isArray(body.images) ? body.images : [],
+      ...(body.video?.url ? { video: { url: String(body.video.url) } } : {}),
       visibility: body.visibility === 'friends' ? 'friends' : 'public',
     }, { automation: { kind: 'api', source }, allowExternalImages: true })
     return NextResponse.json({ id: post.id, url: `/p/${post.id}`, createdAt: post.createdAt })

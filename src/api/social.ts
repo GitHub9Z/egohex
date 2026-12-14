@@ -50,22 +50,7 @@ function fallbackUpload(file: File, kind: UploadKind) {
   return api<{ id: string; url: string; width?: number; height?: number }>('/api/uploads', { form })
 }
 
-export async function uploadImage(file: File, kind: UploadKind, onProgress?: UploadProgress) {
-  try {
-    return await xhrUpload(file, kind, onProgress)
-  } catch {
-    // 某些 WKWebView/代理对 XHR 的 multipart 上传不兼容，回退到 fetch
-    return fallbackUpload(file, kind)
-  }
-}
-
-function videoContentType(file: File): 'video/mp4' | 'video/webm' {
-  const type = file.type.toLowerCase()
-  if (type === 'video/webm' || /\.webm$/i.test(file.name)) return 'video/webm'
-  return 'video/mp4'
-}
-
-function xhrPutToOss(url: string, file: File, contentType: string, onProgress?: UploadProgress) {
+function xhrPutToOss(url: string, blob: Blob, contentType: string, onProgress?: UploadProgress) {
   return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open('PUT', url)
@@ -86,25 +71,83 @@ function xhrPutToOss(url: string, file: File, contentType: string, onProgress?: 
     }
     xhr.onerror = () => reject(new Error('无法直连 OSS，请检查存储桶 CORS 配置'))
     xhr.ontimeout = () => reject(new Error('OSS 上传超时'))
-    xhr.send(file)
+    xhr.send(blob)
   })
 }
 
-async function directUploadVideo(file: File, onProgress?: UploadProgress) {
-  const contentType = videoContentType(file)
-  const ticket = await api<{
-    id: string
-    uploadUrl: string
-    contentType: 'video/mp4' | 'video/webm'
-  }>('/api/uploads/video/direct', { body: { contentType, size: file.size } })
-  await xhrPutToOss(ticket.uploadUrl, file, ticket.contentType, onProgress)
-  return api<{ id: string; url: string }>('/api/uploads/video/complete', { body: { id: ticket.id } })
+async function directUpload(
+  blob: Blob,
+  kind: 'post' | 'video',
+  contentType: string,
+  onProgress?: UploadProgress,
+) {
+  const ticket = await api<{ id: string; uploadUrl: string; contentType: string }>('/api/uploads/direct', {
+    body: { kind, contentType, size: blob.size },
+  })
+  await xhrPutToOss(ticket.uploadUrl, blob, ticket.contentType, onProgress)
+  return api<{ id: string; url: string; width?: number; height?: number }>('/api/uploads/direct/complete', {
+    body: { id: ticket.id },
+  })
+}
+
+function videoContentType(file: File): 'video/mp4' | 'video/webm' {
+  const type = file.type.toLowerCase()
+  if (type === 'video/webm' || /\.webm$/i.test(file.name)) return 'video/webm'
+  return 'video/mp4'
+}
+
+/** 图片在浏览器内转成 WebP，既减少流量也顺手去掉 EXIF/GPS；失败时走旧服务端处理 */
+async function normalizeImage(file: File): Promise<{ blob: Blob; contentType: string } | null> {
+  if (file.type === 'image/gif') return { blob: file, contentType: 'image/gif' }
+  if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return null
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return null
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    bitmap.close()
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.82))
+    return blob ? { blob, contentType: 'image/webp' } : null
+  } catch {
+    return null
+  }
+}
+
+export async function uploadImage(file: File, kind: UploadKind, onProgress?: UploadProgress) {
+  if (kind !== 'post') {
+    try {
+      return await xhrUpload(file, kind, onProgress)
+    } catch {
+      return fallbackUpload(file, kind)
+    }
+  }
+  let sent = false
+  try {
+    const prepared = await normalizeImage(file)
+    if (!prepared) return await xhrUpload(file, kind, onProgress)
+    return await directUpload(prepared.blob, 'post', prepared.contentType, (progress) => {
+      if (progress > 0) sent = true
+      onProgress?.(progress)
+    })
+  } catch (e) {
+    if (sent) throw e
+    if (e instanceof ApiError && e.status !== 503) throw e
+    try {
+      return await xhrUpload(file, kind, onProgress)
+    } catch {
+      return fallbackUpload(file, kind)
+    }
+  }
 }
 
 export async function uploadVideo(file: File, onProgress?: UploadProgress) {
   let sent = false
   try {
-    return await directUploadVideo(file, (progress) => {
+    return await directUpload(file, 'video', videoContentType(file), (progress) => {
       if (progress > 0) sent = true
       onProgress?.(progress)
     })

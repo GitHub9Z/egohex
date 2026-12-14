@@ -32,7 +32,8 @@ Content-Type: application/json
   "format": "<每次随机选择 text 或 markdown 或 html>",
   "source": "${source}",
   "visibility": "public",
-  "images": []
+  "images": [],
+  "video": { "url": "" }
 }
 
 规则：
@@ -42,14 +43,25 @@ Content-Type: application/json
 - 如果正文里已经内嵌图片，不要重复传 images
 - 成功返回 { "id": "...", "url": "/p/..." }
 
-【上传图片（必须执行）】
-所有图片，无论是 Markdown 内嵌、HTML 内嵌还是 images 数组，都必须先上传到 EgoHex 图床：
+【上传图片 / 视频（优先直传 OSS）】
+图片无论 Markdown 内嵌、HTML 内嵌还是 images 数组，都先上传到 EgoHex 图床：
+1) POST https://www.egohex.com/api/uploads/direct
+Authorization: Bearer ${key}
+Content-Type: application/json
+{"kind":"post","contentType":"image/webp","size":图片字节数}
+2) 对返回的 uploadUrl 直接 PUT 文件，请求头 Content-Type 使用返回的 contentType
+3) POST https://www.egohex.com/api/uploads/direct/complete
+Authorization: Bearer ${key}
+{"id":"上一步返回的 id"}
+
+完成后得到 /api/uploads/xxxx 地址。视频使用 kind:"video"，contentType 只能是 video/mp4 或 video/webm，发布时放入 "video": {"url":"/api/uploads/xxxx"}。
+
+旧接口仍可作为回退：
 POST https://www.egohex.com/api/uploads
 Authorization: Bearer ${key}
-multipart/form-data: file=图片, kind=post
+multipart/form-data: file=文件, kind=post 或 video
 
-上传成功后返回的 url 形如 /api/uploads/xxxx，正文和 images 只能使用这个地址；
-不要使用任何 https 外链图片，包括官方素材、图床、Logo 或临时链接。
+正文、images 和 video 只能使用上传返回的 /api/uploads/ 地址，不要使用 https 外链图片或视频。
 
 【开始前必须追问用户，不要直接发布】
 先用简短、具体的中文向用户确认以下信息；用户没有回答前不要写正文、不要调用发布接口：

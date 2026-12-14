@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createVideoUploadTicket } from '@server/uploads/store'
-import { errorResponse, requireUser } from '@server/http'
+import { errorResponse } from '@server/http'
+import { requireUploadUser } from '@server/uploads/auth'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -9,7 +10,7 @@ const MAX_VIDEO_BYTES = 120 * 1024 * 1024
 
 export async function POST(req: Request) {
   try {
-    const user = await requireUser(req)
+    const user = await requireUploadUser(req)
     const body = (await req.json().catch(() => ({}))) as { contentType?: string; size?: number }
     const contentType = String(body.contentType ?? '').toLowerCase()
     if (contentType !== 'video/mp4' && contentType !== 'video/webm') {
