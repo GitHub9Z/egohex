@@ -49,7 +49,7 @@ export function AutomationHub() {
         </section>
 
         <p className="automation-hub__note">
-          选择 AI 代理入口；WorkBuddy、豆包工作、Claude Code、ChatGPT、Cursor 都会先选择方向，再复制包含 AccessKey 的提示词。
+          选择 AI 代理入口；WorkBuddy、豆包工作、Claude Code、Codex、Grok Build 都会先选择方向，再复制包含 AccessKey 的提示词。
         </p>
       </div>
       <AgentPromptDialog open={promptSource !== null} source={promptSource ?? 'WORKBUDDY'} onClose={() => setPromptSource(null)} />

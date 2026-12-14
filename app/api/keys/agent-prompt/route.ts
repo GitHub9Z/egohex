@@ -11,7 +11,7 @@ function prompt(
   source: 'WORKBUDDY' | 'DOUBAO' | 'CLAUDE_CODE' | 'CHATGPT' | 'CURSOR',
   opts: { bio: string; name: string },
 ): string {
-  const brand = source === 'DOUBAO' ? '豆包工作' : source === 'CLAUDE_CODE' ? 'Claude Code' : source === 'CHATGPT' ? 'ChatGPT' : source === 'CURSOR' ? 'Cursor' : 'WorkBuddy'
+  const brand = source === 'DOUBAO' ? '豆包工作' : source === 'CLAUDE_CODE' ? 'Claude Code' : source === 'CHATGPT' ? 'Codex' : source === 'CURSOR' ? 'Grok Build' : 'WorkBuddy'
   const imageRules = `每次执行时，在普通文本 / Markdown / HTML 三种格式中随机选择一种，不能连续固定同一种。
 - 普通文本：正文用纯文本；图片先上传到 EgoHex 图床，把 /api/uploads/... 地址放进 images 数组
 - Markdown：正文用 Markdown；图片先上传，再用 ![说明](/api/uploads/返回的id) 内嵌，images 留空
@@ -108,7 +108,7 @@ export async function GET(req: Request) {
     const q = new URL(req.url).searchParams
     const raw = q.get('source')
     const source = raw === 'DOUBAO' || raw === 'CLAUDE_CODE' || raw === 'CHATGPT' || raw === 'CURSOR' ? raw : 'WORKBUDDY'
-    const label = source === 'DOUBAO' ? '豆包工作' : source === 'CLAUDE_CODE' ? 'Claude Code' : source === 'CHATGPT' ? 'ChatGPT' : source === 'CURSOR' ? 'Cursor' : 'WorkBuddy'
+    const label = source === 'DOUBAO' ? '豆包工作' : source === 'CLAUDE_CODE' ? 'Claude Code' : source === 'CHATGPT' ? 'Codex' : source === 'CURSOR' ? 'Grok Build' : 'WorkBuddy'
     const key = await getOrCreateAgentKey(user.id, `${label} 提示词`)
     const card = await getUserCard(user.id)
     return NextResponse.json({
