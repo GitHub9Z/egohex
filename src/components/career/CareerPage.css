@@ -354,31 +354,31 @@
 }
 
 .career-ranking__rank {
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 1.3rem;
   height: 1.3rem;
-  border-radius: 50%;
   color: var(--text-secondary);
-  background: var(--surface-subtle);
-  font-size: 9px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.career-ranking__rank--1 {
-  color: #8a6800;
-  background: #fff3cd;
+.career-ranking__rank b {
+  font: inherit;
 }
 
-.career-ranking__rank--2 {
-  color: #5f6b73;
-  background: #eef2f5;
+.career-ranking__rank--trophy.is-gold {
+  color: #b8860b;
 }
 
-.career-ranking__rank--3 {
-  color: #875531;
-  background: #f8e8dc;
+.career-ranking__rank--trophy.is-silver {
+  color: #7f8c99;
+}
+
+.career-ranking__rank--trophy.is-bronze {
+  color: #a56a43;
 }
 
 .career-ranking__avatar {
@@ -558,6 +558,15 @@
   border-radius: 999px;
   color: rgba(255, 255, 255, 0.78);
   font-size: 9px;
+}
+
+.career-hero__delta {
+  position: relative;
+  z-index: 1;
+  margin: 0.4rem 0 0;
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 10px;
+  line-height: 1.5;
 }
 
 .career-hero__hint {

@@ -15,6 +15,7 @@ export async function chatJsonCompletion<T>(
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`,
       },
+      signal: AbortSignal.timeout(15_000),
       body: JSON.stringify({
         model,
         temperature: options?.temperature ?? 0.35,

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ImagePlus, Search, Sparkles, X } from 'lucide-react'
 import { createPost, precheckPost, uploadImage, uploadVideo } from '@/api/social'
 import { useLocale } from '@/context/LocaleContext'
+import { useToast } from '@/components/Toast'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { track } from '@/lib/analytics'
 import { GAME_TYPES, type ClientPost, type GameType, type PostFormat, type PostVisibility } from '@/types/post'
@@ -16,13 +17,14 @@ type ComposerProps = {
   initialBody?: string
 }
 
-type Upload = { key: string; url?: string; preview: string; progress: number; error?: string }
+type Upload = { key: string; url?: string; preview: string; progress: number }
 
 const MAX_IMAGES = 9
 
 export function Composer({ open, onClose, onCreated, initialBody }: ComposerProps) {
   const { m } = useLocale()
   const s = m.social
+  const { toast } = useToast()
   const c = s.composer
   const fileRef = useRef<HTMLInputElement>(null)
   const [kind, setKind] = useState<'blog' | 'game' | 'find_people'>('blog')
@@ -35,7 +37,6 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
   const [uploads, setUploads] = useState<Upload[]>([])
   const [video, setVideo] = useState<Upload | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [similarityWarning, setSimilarityWarning] = useState<{ score: number; postId?: string } | null>(null)
   const appliedInitialBody = useRef<string | null>(null)
 
@@ -53,6 +54,8 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
 
   useEscapeKey(open && !submitting, onClose)
 
+  const showError = (message: string) => toast(message)
+
   if (!open) return null
 
   const anyUploading = uploads.some((u) => !u.url) || Boolean(video && !video.url)
@@ -65,7 +68,7 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
   const onFiles = async (files: FileList | null) => {
     if (!files) return
     if (!files.length) {
-      setError('没有读取到文件，请重新选择')
+      showError('没有读取到文件，请重新选择')
       return
     }
     const picked = Array.from(files)
@@ -73,11 +76,11 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
       const isVideo = file.type.startsWith('video/') || /\.(mp4|m4v|mov|webm)$/i.test(file.name)
       if (isVideo) {
         if (video) {
-          setError('只能上传一个视频')
+          showError('只能上传一个视频')
           continue
         }
         if (file.size > 120 * 1024 * 1024) {
-          setError('视频不能超过 120MB')
+          showError('视频不能超过 120MB')
           continue
         }
         const key = crypto.randomUUID()
@@ -90,13 +93,14 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
           setVideo((cur) => (cur?.key === key ? { ...cur, url: res.url, progress: 100 } : cur))
         } catch (e) {
           const message = e instanceof Error ? e.message : c.failed
-          setVideo((cur) => (cur?.key === key ? { ...cur, error: message } : cur))
-          setError(message)
+          setVideo(null)
+          URL.revokeObjectURL(preview)
+          showError(message)
         }
         continue
       }
       if (uploads.length >= MAX_IMAGES) {
-        setError('最多上传 9 张图片')
+        showError('最多上传 9 张图片')
         break
       }
       const key = crypto.randomUUID()
@@ -110,14 +114,13 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
       } catch (e) {
         setUploads((list) => list.filter((u) => u.key !== key))
         URL.revokeObjectURL(preview)
-        setError(e instanceof Error ? e.message : c.failed)
+        showError(e instanceof Error ? e.message : c.failed)
       }
     }
   }
 
   const submit = async (force = false) => {
-    setError(null)
-    if (kind === 'blog' && !body.trim() && !uploads.some((u) => u.url) && !video?.url) return setError(c.bodyEmpty)
+    if (kind === 'blog' && !body.trim() && !uploads.some((u) => u.url) && !video?.url) return showError(c.bodyEmpty)
     if (!force && kind === 'blog' && body.trim()) {
       try {
         const check = await precheckPost(body)
@@ -154,7 +157,7 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
       onCreated(post)
       onClose()
     } catch (e) {
-      setError(e instanceof Error ? e.message : c.failed)
+      showError(e instanceof Error ? e.message : c.failed)
     } finally {
       setSubmitting(false)
     }
@@ -285,14 +288,13 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
             {c.mediaLabel}
             <div className="composer__uploads">
               {video ? (
-                <div className={`composer__thumb composer__thumb--video${video.error ? ' is-error' : ''}`}>
+                <div className="composer__thumb composer__thumb--video">
                   <video src={video.url ?? video.preview} playsInline preload="metadata" />
-                  {!video.url && !video.error ? (
+                  {!video.url ? (
                     <span className="composer__upload-progress">
                       {video.progress >= 100 ? '处理中…' : `${video.progress}%`}
                     </span>
                   ) : null}
-                  {video.error ? <span className="composer__upload-error">{video.error}</span> : null}
                   <button
                     type="button"
                     className="composer__thumb-remove"
@@ -406,7 +408,6 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
               </div>
             </div>
           ) : null}
-          {error ? <p className="s-error" role="alert">{error}</p> : null}
         </div>
 
         <footer className="composer__foot">

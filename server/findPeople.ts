@@ -12,10 +12,15 @@ import { resolveFindIntent } from './findPeople/llmIntent'
 import { rerankFindCandidates } from './findPeople/llmRerank'
 import { semanticMatches } from './search/personEmbeddings'
 
-async function annotateDegrees(people: Person[], userId: string | null): Promise<Person[]> {
+type ConnectionRecords = Awaited<ReturnType<typeof loadAllConnections>>
+
+async function annotateDegrees(
+  people: Person[],
+  userId: string | null,
+  records?: ConnectionRecords,
+): Promise<Person[]> {
   if (!userId || !people.length) return people
-  const records = await loadAllConnections()
-  const adj = buildAdjacency(records)
+  const adj = buildAdjacency(records ?? (await loadAllConnections()))
   const dist = new Map<string, number>([[userId, 0]])
   let frontier = [userId]
   for (let d = 1; d <= 3; d++) {
@@ -133,11 +138,15 @@ export async function findPeople(
   history: SearchTurn[] = [],
 ): Promise<FindPeopleResponse> {
   const trimmed = query.trim()
-  const network = userId ? await listNetworkPeople(userId) : []
-  const publicPeople = await listAllDiscoverablePeople(userId)
+  // 人脉、公开池和连接图互不依赖，并行加载；连接图只取一次，避免排名前后重复扫全表
+  const [network, publicPeople, records] = await Promise.all([
+    userId ? listNetworkPeople(userId) : Promise.resolve([]),
+    listAllDiscoverablePeople(userId),
+    userId ? loadAllConnections() : Promise.resolve([]),
+  ])
   const networkIds = new Set(network.map((p) => p.id))
   const extraPublic = publicPeople.filter((p) => !networkIds.has(p.id))
-  const pool = await annotateDegrees([...network, ...extraPublic], userId)
+  const pool = await annotateDegrees([...network, ...extraPublic], userId, records)
   const peerIds = userId ? new Set(await listPeerIds(userId)) : new Set<string>()
 
   if (!trimmed) {
@@ -172,7 +181,11 @@ export async function findPeople(
   }
 
   // 语义召回：关键词搜不到（如「农业银行」vs「农行」）时补齐
-  const semantic = (await semanticMatches(pool, trimmed)).filter((h) => h.similarity >= 0.45).slice(0, 10)
+  // 已经有一批强匹配时不再额外调用 embedding，优先返回结果
+  const semantic =
+    result.matchedIds.length >= 5
+      ? []
+      : (await semanticMatches(pool, trimmed)).filter((h) => h.similarity >= 0.45).slice(0, 10)
   if (!semantic.length && result.matchedIds.length === 0) {
     result = {
       ...result,
@@ -206,7 +219,7 @@ export async function findPeople(
   }
 
   result = await mergeServiceMatches(result, trimmed, intent, userId, peerIds)
-  result = { ...result, people: await annotateDegrees(result.people, userId) }
+  result = { ...result, people: await annotateDegrees(result.people, userId, records) }
 
   return result
 }

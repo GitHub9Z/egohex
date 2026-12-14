@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
-import { ArrowRight, ArrowUpRight, Eye, Heart, MessageCircle, MoreHorizontal, Share2, Users } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, ChevronRight, Eye, Heart, MessageCircle, MoreHorizontal, Share2, Users } from 'lucide-react'
 import { deletePost, endorsePost, recordPostShare, setPostLiked, setServiceStatus } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
@@ -327,11 +327,25 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
               : '暂未匹配到合适的人'}
           </div>
           {post.findMatches?.length ? (
-            <div className="find-match-box__list">
+            <div className={`find-match-box__list${full ? ' find-match-box__list--full' : ''}`}>
               {post.findMatches.map((person) => (
-                <Link key={person.id} href={`/u/${person.id}`} className="find-match-box__person" title={person.role || person.name}>
+                <Link
+                  key={person.id}
+                  href={`/u/${person.id}`}
+                  className={`find-match-box__person${full ? ' find-match-box__person--full' : ''}`}
+                  title={person.role || person.name}
+                >
                   <AvatarImage src={person.image} alt="" className="find-match-box__avatar" />
-                  <span className="find-match-box__name">{person.name}</span>
+                  {full ? (
+                    <span className="find-match-box__info">
+                      <span className="find-match-box__name">{person.name}</span>
+                      {person.role ? <span className="find-match-box__role">{person.role}</span> : null}
+                      {person.bio ? <span className="find-match-box__bio">{bioFirstLine(person.bio)}</span> : null}
+                    </span>
+                  ) : (
+                    <span className="find-match-box__name">{person.name}</span>
+                  )}
+                  {full ? <ChevronRight size={15} className="find-match-box__chevron" aria-hidden /> : null}
                 </Link>
               ))}
             </div>

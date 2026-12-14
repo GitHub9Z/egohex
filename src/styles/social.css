@@ -454,6 +454,63 @@
   line-height: 1.35;
 }
 
+.find-match-box__list--full {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: visible;
+}
+
+.find-match-box__person--full {
+  flex: none;
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0;
+  text-align: left;
+  border-top: 1px solid var(--border);
+}
+
+.find-match-box__person--full:first-child {
+  border-top: 0;
+}
+
+.find-match-box__info {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.find-match-box__person--full .find-match-box__name {
+  max-width: 100%;
+  font-size: var(--eh-text-sm);
+  font-weight: 600;
+}
+
+.find-match-box__role {
+  color: var(--text-secondary);
+  font-size: var(--eh-text-xs);
+  line-height: 1.35;
+}
+
+.find-match-box__bio {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--eh-text-xs);
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.find-match-box__chevron {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
 /* ---------- 博客卡片 ---------- */
 
 .post-list {

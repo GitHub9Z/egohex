@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, Clock3, Loader2, Pencil, RefreshCw } from 'lucide-react'
+import { Check, Clock3, Loader2, Pencil, RefreshCw, Trophy } from 'lucide-react'
 import { api } from '@/api/http'
 import { PageShell } from '@/components/social/PageShell'
 import { AvatarImage } from '@/components/AvatarImage'
@@ -155,6 +155,23 @@ export function CareerPage() {
     }
   }
 
+  const rankMark = (rank: number) => {
+    if (rank <= 3) {
+      const medal = rank === 1 ? 'is-gold' : rank === 2 ? 'is-silver' : 'is-bronze'
+      return (
+        <span className={`career-ranking__rank career-ranking__rank--trophy ${medal}`} aria-label={`第 ${rank} 名`}>
+          <Trophy size={13} strokeWidth={2} aria-hidden />
+        </span>
+      )
+    }
+    return <span className="career-ranking__rank" aria-label={`第 ${rank} 名`}><b>{rank}</b></span>
+  }
+
+  const baselineDelta =
+    overview && overview.months > 0 && career
+      ? Math.round(((career.months - overview.months) / overview.months) * 100)
+      : null
+
   return (
     <PageShell
       title="职业体检"
@@ -207,6 +224,15 @@ export function CareerPage() {
               <div className="career-hero__duration">
                 {duration(career.months)}
               </div>
+              {baselineDelta != null ? (
+                <p className="career-hero__delta">
+                  {baselineDelta > 0
+                    ? `预计职业续航高于行业基数 ${baselineDelta}%`
+                    : baselineDelta < 0
+                      ? `预计职业续航低于行业基数 ${Math.abs(baselineDelta)}%`
+                      : '预计职业续航与行业基数持平'}
+                </p>
+              ) : null}
               <div className="career-hero__chips">
                 <span>{career.industryPath[career.industryPath.length - 1]}</span>
                 <span>行业影响力 {career.authority}</span>
@@ -285,7 +311,7 @@ export function CareerPage() {
                     className={`career-ranking__row${item.isViewer ? ' is-mine' : ''}`}
                     aria-current={item.isViewer ? 'true' : undefined}
                   >
-                    <span className={`career-ranking__rank career-ranking__rank--${Math.min(item.rank, 4)}`}>{item.rank}</span>
+                    {rankMark(item.rank)}
                     <AvatarImage src={item.image} alt="" className="career-ranking__avatar" />
                     <span className="career-ranking__who">
                       <span className="career-ranking__name">
@@ -302,7 +328,7 @@ export function CareerPage() {
                 )) : <p className="career-ranking__empty">还没有同行完成体检</p>}
                 {overview?.viewerRank && overview.viewerAuthority != null && !overview.topUsers.some((item) => item.isViewer) ? (
                   <div className="career-ranking__row is-mine">
-                    <span className={`career-ranking__rank career-ranking__rank--${Math.min(overview.viewerRank, 4)}`}>{overview.viewerRank}</span>
+                    {rankMark(overview.viewerRank)}
                     <AvatarImage src={career.image} alt="" className="career-ranking__avatar" />
                     <span className="career-ranking__who">
                       <span className="career-ranking__name">{career.displayName}<em className="career-ranking__you">你</em></span>
