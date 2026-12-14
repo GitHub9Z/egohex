@@ -1,11 +1,19 @@
-import { createHash } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { notify } from '@server/social/notifications'
 import { getUserCard } from '@server/profile/cardRepository'
-import { embedTexts } from './embedding'
+import { embedTexts, embeddingHash, embeddingSpec } from './embedding'
 import type { PostDoc } from '@/types/post'
 
-type PostEmbeddingRow = { postId: string; hash: string; vector: number[]; kind?: string; updatedAt: string }
+type PostEmbeddingRow = {
+  postId: string
+  hash: string
+  vector: number[]
+  kind?: string
+  model?: string
+  version?: string
+  dimension?: number
+  updatedAt: string
+}
 type MatchRow = { postId: string; userId: string; createdAt: string }
 
 function postText(post: Pick<PostDoc, 'title' | 'body' | 'tags' | 'kind'>): string {
@@ -15,10 +23,6 @@ function postText(post: Pick<PostDoc, 'title' | 'body' | 'tags' | 'kind'>): stri
     post.body,
     ...(post.tags ?? []).map((t) => t.tag),
   ].filter(Boolean).join(' · ').slice(0, 1600)
-}
-
-function hashText(text: string): string {
-  return createHash('sha1').update(text).digest('hex').slice(0, 16)
 }
 
 function cosine(a: number[], b: number[]): number {
@@ -49,30 +53,58 @@ export async function refreshPostEmbedding(post: PostDoc): Promise<void> {
   if (!mongoEnabled()) return
   const text = postText(post)
   if (!text.trim()) return
-  const hash = hashText(text)
+  const spec = embeddingSpec()
+  if (!spec) return
+  const hash = embeddingHash(text)
   const c = await col()
   const old = await c.findOne({ postId: post.id })
-  if (old?.hash === hash) return
+  if (old?.hash === hash && old.model === spec.model && old.version === spec.version && old.dimension === old.vector.length) return
   const [vector] = (await embedTexts([text])) ?? []
   if (!vector) return
   await c.updateOne(
     { postId: post.id },
-    { $set: { postId: post.id, hash, vector, kind: post.kind ?? 'blog', updatedAt: new Date().toISOString() } },
+    {
+      $set: {
+        postId: post.id,
+        hash,
+        vector,
+        dimension: vector.length,
+        model: spec.model,
+        version: spec.version,
+        kind: post.kind ?? 'blog',
+        updatedAt: new Date().toISOString(),
+      },
+    },
     { upsert: true },
   )
+}
+
+/** 删除帖子时同步移除向量，避免孤儿向量进入召回 */
+export async function deletePostEmbedding(postId: string): Promise<void> {
+  if (!mongoEnabled()) return
+  await (await col()).deleteOne({ postId }).catch(() => {})
 }
 
 async function ensureVectors(posts: Pick<PostDoc, 'id' | 'title' | 'body' | 'tags' | 'kind'>[]): Promise<Map<string, number[]>> {
   const out = new Map<string, number[]>()
   if (!mongoEnabled() || !posts.length) return out
+  const spec = embeddingSpec()
+  if (!spec) return out
   const c = await col()
-  const entries = posts.map((p) => ({ id: p.id, text: postText(p), hash: hashText(postText(p)) }))
+  const entries = posts.map((p) => ({ id: p.id, text: postText(p), hash: embeddingHash(postText(p)) }))
   const rows = await c.find({ postId: { $in: entries.map((e) => e.id) } }).toArray()
   const byId = new Map(rows.map((r) => [r.postId, r]))
   const missing: typeof entries = []
   for (const e of entries) {
     const row = byId.get(e.id)
-    if (row?.hash === e.hash) out.set(e.id, row.vector)
+    if (
+      row?.hash === e.hash &&
+      row.model === spec.model &&
+      row.version === spec.version &&
+      row.dimension === row.vector.length
+    ) {
+      out.set(e.id, row.vector)
+    }
     else missing.push(e)
   }
   for (let i = 0; i < missing.length; i += 10) {
@@ -85,7 +117,18 @@ async function ensureVectors(posts: Pick<PostDoc, 'id' | 'title' | 'body' | 'tag
       out.set(batch[j]!.id, v)
       await c.updateOne(
         { postId: batch[j]!.id },
-        { $set: { postId: batch[j]!.id, hash: batch[j]!.hash, vector: v, kind: 'blog', updatedAt: new Date().toISOString() } },
+        {
+          $set: {
+            postId: batch[j]!.id,
+            hash: batch[j]!.hash,
+            vector: v,
+            dimension: v.length,
+            model: spec.model,
+            version: spec.version,
+            kind: 'blog',
+            updatedAt: new Date().toISOString(),
+          },
+        },
         { upsert: true },
       )
     }
@@ -105,7 +148,6 @@ export async function searchPostVectors(query: string, limit = 12): Promise<Post
     .collection<PostDoc>('posts')
     .find({ deletedAt: { $exists: false }, visibility: 'public' })
     .sort({ createdAt: -1 })
-    .limit(300)
     .toArray()
   const vectors = await ensureVectors(posts)
   return posts
@@ -125,7 +167,7 @@ export async function matchProfileToFindPosts(userId: string): Promise<void> {
   const [profileVec] = (await embedTexts([profileText])) ?? []
   if (!profileVec) return
   const db = await getDb()
-  const posts = await db.collection<PostDoc>('posts').find({ kind: 'find_people', visibility: 'public', deletedAt: { $exists: false } }).limit(200).toArray()
+  const posts = await db.collection<PostDoc>('posts').find({ kind: 'find_people', visibility: 'public', deletedAt: { $exists: false } }).toArray()
   const vectors = await ensureVectors(posts)
   for (const post of posts) {
     if (post.authorId === userId) continue

@@ -1,7 +1,6 @@
-import { createHash } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { chatJsonCompletion } from '@server/llm/chatJson'
-import { embedTexts } from '@server/search/embedding'
+import { embedTexts, embeddingHash, embeddingSpec } from '@server/search/embedding'
 import { INDUSTRIES, industryPath, inferIndustry, isIndustryId, type IndustryNode } from '@/data/industryTaxonomy'
 
 export type IndustrySource = 'llm+vector' | 'vector' | 'keyword'
@@ -19,7 +18,7 @@ type LlmIndustryPayload = {
   reason?: string
 }
 
-type EmbeddingDoc = { industryId: string; hash: string; vector: number[]; updatedAt: string }
+type EmbeddingDoc = { industryId: string; hash: string; vector: number[]; model?: string; version?: string; dimension?: number; updatedAt: string }
 
 const SYSTEM = `你是 EgoHex 的行业分类器。根据用户资料或文章内容，从给定行业列表中选择一个最具体、最贴近的行业。
 判断职业资料时，优先看用户的岗位/职能，不要因为公司是旅游、金融或电商公司就把工程师归到该公司的行业；例如 Frontend Engineer / 前端开发优先归到 web-frontend，算法/后端/移动端同理。
@@ -43,18 +42,16 @@ function cosine(a: number[], b: number[]): number {
   return na && nb ? dot / Math.sqrt(na * nb) : 0
 }
 
-function hashText(text: string): string {
-  return createHash('sha1').update(text).digest('hex').slice(0, 16)
-}
-
 async function industryVectors(): Promise<Map<string, number[]> | null> {
   if (!mongoEnabled()) return null
+  const spec = embeddingSpec()
+  if (!spec) return null
   const db = await getDb()
   const col = db.collection<EmbeddingDoc>('industry_embeddings')
   const entries = INDUSTRIES.map((node) => ({
     id: node.id,
     text: industryText(node),
-    hash: hashText(industryText(node)),
+    hash: embeddingHash(industryText(node)),
   }))
   const rows = await col.find({ industryId: { $in: entries.map((e) => e.id) } }).toArray()
   const byId = new Map<string, EmbeddingDoc>(rows.map((r) => [r.industryId, r]))
@@ -68,10 +65,10 @@ async function industryVectors(): Promise<Map<string, number[]> | null> {
       batch.map(async (entry, index) => {
         const vector = vectors[index]
         if (!vector) return
-        byId.set(entry.id, { industryId: entry.id, hash: entry.hash, vector, updatedAt: now })
+        byId.set(entry.id, { industryId: entry.id, hash: entry.hash, vector, dimension: vector.length, model: spec.model, version: spec.version, updatedAt: now })
         await col.updateOne(
           { industryId: entry.id },
-          { $set: { industryId: entry.id, hash: entry.hash, vector, updatedAt: now } },
+          { $set: { industryId: entry.id, hash: entry.hash, vector, dimension: vector.length, model: spec.model, version: spec.version, updatedAt: now } },
           { upsert: true },
         )
       }),
@@ -80,7 +77,14 @@ async function industryVectors(): Promise<Map<string, number[]> | null> {
   const out = new Map<string, number[]>()
   for (const entry of entries) {
     const row = byId.get(entry.id)
-    if (row?.vector?.length) out.set(entry.id, row.vector)
+    if (
+      row?.vector?.length &&
+      row.model === spec.model &&
+      row.version === spec.version &&
+      row.dimension === row.vector.length
+    ) {
+      out.set(entry.id, row.vector)
+    }
   }
   return out
 }

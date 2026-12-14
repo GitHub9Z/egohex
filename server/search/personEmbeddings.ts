@@ -1,16 +1,19 @@
-import { createHash } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import type { Person } from '@/types/person'
-import { embedTexts } from './embedding'
+import { embedTexts, embeddingHash, embeddingSpec } from './embedding'
 
-type Row = { userId: string; hash: string; vector: number[]; updatedAt: string }
+type Row = {
+  userId: string
+  hash: string
+  vector: number[]
+  model?: string
+  version?: string
+  dimension?: number
+  updatedAt: string
+}
 
 function personText(p: Person): string {
   return [p.name, p.role, p.bio, ...(p.highlights ?? [])].filter(Boolean).join(' · ').slice(0, 1200)
-}
-
-function hashText(text: string): string {
-  return createHash('sha1').update(text).digest('hex').slice(0, 16)
 }
 
 function cosine(a: number[], b: number[]): number {
@@ -35,14 +38,24 @@ async function col() {
 async function ensureVectors(people: Person[]): Promise<Map<string, number[]>> {
   const out = new Map<string, number[]>()
   if (!mongoEnabled() || !people.length) return out
+  const spec = embeddingSpec()
+  if (!spec) return out
   const c = await col()
-  const entries = people.map((p) => ({ id: p.id, text: personText(p), hash: hashText(personText(p)) }))
+  const entries = people.map((p) => ({ id: p.id, text: personText(p), hash: embeddingHash(personText(p)) }))
   const rows = await c.find({ userId: { $in: entries.map((e) => e.id) } }).toArray()
   const byId = new Map(rows.map((r) => [r.userId, r]))
   const missing: typeof entries = []
   for (const e of entries) {
     const row = byId.get(e.id)
-    if (row && row.hash === e.hash) out.set(e.id, row.vector)
+    if (
+      row &&
+      row.hash === e.hash &&
+      row.model === spec.model &&
+      row.version === spec.version &&
+      row.dimension === row.vector.length
+    ) {
+      out.set(e.id, row.vector)
+    }
     else missing.push(e)
   }
   for (let i = 0; i < missing.length; i += 10) {
@@ -62,6 +75,12 @@ async function ensureVectors(people: Person[]): Promise<Map<string, number[]>> {
     }
   }
   return out
+}
+
+/** 账号停用/删除时清理画像向量 */
+export async function deletePersonEmbedding(userId: string): Promise<void> {
+  if (!mongoEnabled()) return
+  await (await col()).deleteOne({ userId }).catch(() => {})
 }
 
 export type SemanticHit = { id: string; similarity: number }

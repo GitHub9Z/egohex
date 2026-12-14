@@ -14,6 +14,7 @@ import { getDb, mongoEnabled } from '@server/db/mongo'
 import { unreadDmCount } from '@server/messages/repository'
 import { ensureUserCard } from '@server/profile/ensureCard'
 import { ensureApiKey } from '@server/apiKeys/store'
+import { deletePersonEmbedding } from '@server/search/personEmbeddings'
 import { issueOtp, verifyOtp } from './otp'
 import { deliverSmsCode } from './smsDeliver'
 import { normalizePhone } from './phone'
@@ -219,5 +220,6 @@ export async function switchAccount(userId: string, accountId: string) {
 
 export async function deactivateAccount(userId: string) {
   await deactivateUser(userId)
+  void deletePersonEmbedding(userId).catch(() => {})
   return { ok: true as const }
 }

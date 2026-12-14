@@ -1,4 +1,6 @@
 /** 阿里云百炼 / DashScope 文本向量；未配置时返回 null，搜索自动回退关键词 */
+import { createHash } from 'node:crypto'
+
 function cfg() {
   const base = (process.env.EMBEDDING_BASE_URL ?? '').trim().replace(/\/+$/, '')
   const key = (process.env.EMBEDDING_API_KEY ?? '').trim()
@@ -37,4 +39,19 @@ export async function embedTexts(texts: string[]): Promise<number[][] | null> {
     console.error('[embedding] failed', e)
     return null
   }
+}
+
+
+/** 向量索引版本：换模型或重建索引时显式提升，避免新旧向量混用 */
+export function embeddingSpec(): { model: string; version: string } | null {
+  const c = cfg()
+  if (!c) return null
+  const version = (process.env.EMBEDDING_INDEX_VERSION ?? 'v1').trim() || 'v1'
+  return { model: c.model, version }
+}
+
+export function embeddingHash(text: string): string {
+  const c = cfg()
+  const version = (process.env.EMBEDDING_INDEX_VERSION ?? 'v1').trim() || 'v1'
+  return createHash('sha1').update(`${c?.model ?? 'unconfigured'}|${version}|${text}`).digest('hex').slice(0, 24)
 }

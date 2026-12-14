@@ -37,7 +37,7 @@ import { creditSponsorRevenue, sponsorMapForUsers } from '@server/sponsors/store
 import { assertCanPublish, assertNotDuplicate } from '@server/moderation/store'
 import { generateGame } from '@server/games/generate'
 import { createGameContest } from '@server/games/contest'
-import { schedulePostEmbedding, searchPostVectors } from '@server/search/postEmbeddings'
+import { deletePostEmbedding, schedulePostEmbedding, searchPostVectors } from '@server/search/postEmbeddings'
 import { ensureFindPostMatches, matchFindPost } from '@server/search/findPostMatches'
 import { careerForCard, recordCareerEvent } from '@server/career'
 import { INDUSTRY_MODEL_VERSION, inferIndustry, industryNode } from '@/data/industryTaxonomy'
@@ -767,6 +767,7 @@ export async function deletePost(postId: string, userId: string): Promise<void> 
       },
     },
   )
+  void deletePostEmbedding(postId).catch(() => {})
 }
 
 export async function updatePost(
