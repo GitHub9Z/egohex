@@ -587,7 +587,7 @@ export async function listFeed(opts: {
   cursor?: string
   limit?: number
 }): Promise<{ posts: ClientPost[]; nextCursor: string | null }> {
-  const { posts } = await collections()
+  const { posts, cards } = await collections()
   const limit = Math.min(Math.max(opts.limit ?? 20, 1), 50)
   const viewerId = opts.viewerId
   const friends = viewerId ? await listPeerIds(viewerId) : []
@@ -595,6 +595,7 @@ export async function listFeed(opts: {
 
   const and: Filter<PostDoc>[] = [{ deletedAt: { $exists: false } }]
   let industryFilter = ''
+  let industryAuthorIds = new Set<string>()
   if (hidden.length) and.push({ authorId: { $nin: hidden } })
   // 小游戏降级为实验室入口，不再混入主信息流
   if (opts.mode !== 'author') and.push({ kind: { $ne: 'game' } })
@@ -634,7 +635,21 @@ export async function listFeed(opts: {
     }
     if (industryId) {
       industryFilter = industryId
-      and.push({ industryIds: industryFilter })
+      // 本行业流既收内容属于该行业的博客，也收该行业作者发布的博客；
+      // 否则作者写了一篇通用/跨行业文章时，自己的博客反而不会出现在本行业流。
+      const industryAuthors = await cards
+        .find({ industryId: industryFilter })
+        .project<{ userId: string }>({ userId: 1 })
+        .limit(2000)
+        .toArray()
+      industryAuthorIds = new Set(industryAuthors.map((row) => row.userId).filter(Boolean))
+      const authorIds = [...industryAuthorIds]
+      and.push({
+        $or: [
+          { industryIds: industryFilter },
+          ...(authorIds.length ? [{ authorId: { $in: authorIds } }] : []),
+        ],
+      })
     }
     and.push({ visibility: 'public' })
   } else {
@@ -659,7 +674,14 @@ export async function listFeed(opts: {
   const last = page[page.length - 1]
   let hydrated = await hydratePosts(page, viewerId)
   if (industryFilter) {
-    hydrated = hydrated.filter((p) => p.industryIds?.includes(industryFilter))
+    hydrated = hydrated
+      .filter((p) => p.industryIds?.includes(industryFilter) || industryAuthorIds.has(p.author.id))
+      // 前端会按 industryIds 再做一次精确过滤；给作者匹配的博客补上当前行业
+      .map((p) =>
+        industryAuthorIds.has(p.author.id) && !p.industryIds?.includes(industryFilter)
+          ? { ...p, industryIds: [...(p.industryIds ?? []), industryFilter] }
+          : p,
+      )
   }
   let deduped = hydrated
   if (opts.mode !== 'author') {
