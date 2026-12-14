@@ -1,6 +1,7 @@
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import type { Person } from '@/types/person'
 import { embedTexts, embeddingHash, embeddingSpec } from './embedding'
+import { upsertPersonVector } from './ossVectors'
 
 type Row = {
   userId: string
@@ -69,9 +70,10 @@ async function ensureVectors(people: Person[]): Promise<Map<string, number[]>> {
       out.set(batch[j]!.id, v)
       void c.updateOne(
         { userId: batch[j]!.id },
-        { $set: { userId: batch[j]!.id, hash: batch[j]!.hash, vector: v, updatedAt: now } },
+        { $set: { userId: batch[j]!.id, hash: batch[j]!.hash, vector: v, dimension: v.length, model: spec.model, version: spec.version, updatedAt: now } },
         { upsert: true },
       )
+      void upsertPersonVector(batch[j]!.id, v, { name: '' }).catch(() => {})
     }
   }
   return out

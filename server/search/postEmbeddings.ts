@@ -2,6 +2,7 @@ import { getDb, mongoEnabled } from '@server/db/mongo'
 import { notify } from '@server/social/notifications'
 import { getUserCard } from '@server/profile/cardRepository'
 import { embedTexts, embeddingHash, embeddingSpec } from './embedding'
+import { ossVectorsReadEnabled, queryPostVectors, upsertPostVector } from './ossVectors'
 import type { PostDoc } from '@/types/post'
 
 type PostEmbeddingRow = {
@@ -77,6 +78,7 @@ export async function refreshPostEmbedding(post: PostDoc): Promise<void> {
     },
     { upsert: true },
   )
+  void upsertPostVector(post.id, vector, { title: (post.title ?? '').slice(0, 200), kind: post.kind ?? 'blog' }).catch(() => {})
 }
 
 /** 删除帖子时同步移除向量，避免孤儿向量进入召回 */
@@ -143,6 +145,10 @@ export async function searchPostVectors(query: string, limit = 12): Promise<Post
   if (!mongoEnabled()) return []
   const [q] = (await embedTexts([query])) ?? []
   if (!q) return []
+  if (ossVectorsReadEnabled()) {
+    const ossHits = await queryPostVectors(q, limit).catch(() => [])
+    if (ossHits.length) return ossHits.filter((hit) => hit.similarity >= 0.36).map((hit) => ({ postId: hit.id, similarity: hit.similarity }))
+  }
   const db = await getDb()
   const posts = await db
     .collection<PostDoc>('posts')
