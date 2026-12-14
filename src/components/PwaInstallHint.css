@@ -104,3 +104,11 @@
     margin: 0;
   }
 }
+
+@media (max-width: 640px) {
+  /* 移动端底部有固定的 H5 tab bar，安装提示需要抬到它上方 */
+  .pwa-hint {
+    bottom: calc(3.9rem + env(safe-area-inset-bottom));
+    z-index: 95;
+  }
+}
