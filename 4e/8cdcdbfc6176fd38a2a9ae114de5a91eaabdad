@@ -1,0 +1,21 @@
+src/components/career/IndustryPulseCard.tsx
+  s_d8fcfc25bc7776::t_69251fe11aa53d 31-33,53
+src/components/career/IndustryPulseCard.css
+  s_d8fcfc25bc7776::t_69251fe11aa53d 165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "4e8cdcdbfc6176fd38a2a9ae114de5a91eaabdad",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
