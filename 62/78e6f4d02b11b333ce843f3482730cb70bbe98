@@ -1,0 +1,42 @@
+src/components/EmptyState.css
+  s_d8fcfc25bc7776::t_bb2277cfbca014 16-19,91-92,95-104
+app/api/posts/[id]/find-matches/route.ts
+  s_d8fcfc25bc7776::t_ab3ca0e66a0ac3 1-84
+src/components/H5TabBar.tsx
+  s_d8fcfc25bc7776::t_eec74d1ce53a02 165
+src/components/social/FindPeoplePicker.css
+  s_d8fcfc25bc7776::t_c49656f34e6eaa 1-180
+src/components/PhoneAuthPanel.css
+  s_d8fcfc25bc7776::t_6afbaefc4fedc5 207-208,211-218,220-234,239-243,249
+src/components/invite/InviteJoinPage.css
+  s_d8fcfc25bc7776::t_6afbaefc4fedc5 190-243
+src/components/social/PostCard.tsx
+  s_d8fcfc25bc7776::t_318a3e5f9e4bd5 7-8,25,115,329,333-355,540-550
+src/components/SmsCodeField.tsx
+  s_d8fcfc25bc7776::t_bb2277cfbca014 56,59,61
+  s_d8fcfc25bc7776::t_6afbaefc4fedc5 3,17-19,27-28,37,55,57-58,60,62-102,104,106-152
+src/components/social/FindPeoplePicker.tsx
+  s_d8fcfc25bc7776::t_c49656f34e6eaa 1-153
+src/api/social.ts
+  s_d8fcfc25bc7776::t_ab3ca0e66a0ac3 228-232
+src/components/AgentInput.tsx
+  s_d8fcfc25bc7776::t_eec74d1ce53a02 62,210-213,226-229,273
+src/styles/social.css
+  s_d8fcfc25bc7776::t_318a3e5f9e4bd5 435-437,440-456,499-501
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "6278e6f4d02b11b333ce843f3482730cb70bbe98",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
