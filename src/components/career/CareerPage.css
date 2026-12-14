@@ -860,7 +860,7 @@
 
 .career-summary {
   display: grid;
-  grid-template-columns: 1.35fr 1fr 1fr;
+  grid-template-columns: 1.35fr 1fr;
   gap: 0;
   padding-top: 0.25rem;
   padding-bottom: 0.25rem;
@@ -961,7 +961,7 @@
 
 @media (max-width: 380px) {
   .career-summary {
-    grid-template-columns: 1.2fr 1fr 1fr;
+    grid-template-columns: 1.2fr 1fr;
   }
 
   .career-summary__item > strong {

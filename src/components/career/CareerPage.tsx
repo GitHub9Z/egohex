@@ -199,7 +199,6 @@ export function CareerPage() {
                 {duration(career.months)}
               </div>
               <div className="career-hero__chips">
-                <span>AI 可替代任务 {career.replacementPct}%</span>
                 <span>{career.industryPath[career.industryPath.length - 1]}</span>
                 <span>行业影响力 {career.authority}</span>
               </div>
@@ -222,11 +221,6 @@ export function CareerPage() {
                 >
                   <Pencil size={12} aria-hidden />
                 </button>
-              </div>
-              <div className="career-summary__item">
-                <span>AI 可替代任务</span>
-                <strong>{career.replacementPct}%</strong>
-                <small>模型校准值</small>
               </div>
               <div className="career-summary__item">
                 <span>行业影响力</span>
