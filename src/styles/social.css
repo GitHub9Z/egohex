@@ -1280,6 +1280,10 @@
   color: var(--text-secondary);
 }
 
+.profile-page__relation {
+  margin-top: 0.85rem;
+}
+
 .profile-page__bio {
   margin: 0.75rem 0 0;
   font-size: var(--eh-text-base);

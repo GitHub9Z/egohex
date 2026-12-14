@@ -11,6 +11,7 @@ import { track } from '@/lib/analytics'
 import { sendFriendRequest } from '@/api/friendRequests'
 import { openDmWith } from '@/lib/dmDeepLink'
 import { UserRegionDisplay } from '@/components/UserRegionDisplay'
+import { RelationPathGraph } from '@/components/RelationPathGraph'
 import { useAuth } from '@/context/AuthContext'
 import { useToast } from '@/components/Toast'
 import { ConfirmPrompt } from '@/components/ConfirmPrompt'
@@ -349,6 +350,17 @@ export function ProfilePage({ userId }: { userId: string }) {
           {s.profile.joined(formatDate(view.joinedAt, locale))}
         </p>
         {person.bio ? <RichText className="profile-page__bio" text={bioFirstLine(person.bio)} /> : null}
+
+        {!view.viewer.isSelf && person.degree != null && person.degree >= 2 && person.pathNames && person.pathNames.length > 1 ? (
+          <section className="profile-page__relation" aria-label="人脉路径">
+            <RelationPathGraph
+              pathNames={person.pathNames}
+              degree={Math.min(3, person.degree) as 1 | 2 | 3}
+              revealed
+              targetImage={person.image}
+            />
+          </section>
+        ) : null}
         {actionError ? <p className="s-error" role="alert">{actionError}</p> : null}
       </section>
 

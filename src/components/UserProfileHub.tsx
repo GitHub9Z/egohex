@@ -712,13 +712,11 @@ export function UserProfileHub({
                                     <span className="profile-hub__network-card-copy">
                                       <span className="profile-hub__network-card-head">
                                         <span className="profile-hub__network-card-name">{link.name}</span>
-                                        <span
-                                          className={`profile-hub__network-chip${
-                                            link.degree === 1 ? ' profile-hub__network-chip--direct' : ''
-                                          }`}
-                                        >
-                                          {m.profile.degree(link.degree)}
-                                        </span>
+                                        {link.degree > 1 ? (
+                                          <span className="profile-hub__network-chip profile-hub__network-chip--indirect">
+                                            {m.profile.indirectConnection}
+                                          </span>
+                                        ) : null}
                                       </span>
                                     </span>
                                     <span className="profile-hub__network-card-aside">

@@ -181,6 +181,7 @@ export const enMessages = {
     finishSetup: 'Finish setup',
     setupIncomplete: 'Add your name and role, at least one tag, and where you’re based (city is enough).',
     degree: (n: number) => `${n}°`,
+    indirectConnection: 'Indirect connection',
     valueBreakdown: 'Value breakdown',
     value: 'Value',
     loadingCard: 'Loading your card…',

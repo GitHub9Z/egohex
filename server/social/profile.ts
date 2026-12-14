@@ -1,10 +1,11 @@
 import { findUserById } from '@server/auth/store'
 import { dmAccess, areDirectFriends } from '@server/messages/requests'
-import { resolvePersonById } from '@server/network/people'
+import { resolvePeople, resolvePersonById } from '@server/network/people'
 import { getUserCard } from '@server/profile/cardRepository'
 import { ensureUserCard } from '@server/profile/ensureCard'
 import { toClientPerson } from '@server/sanitize/clientFacing'
-import { buildAdjacency, loadAllConnections } from '@server/network/connectionGraph'
+import { loadAllConnections } from '@server/network/connectionGraph'
+import { findBestPurchasePath } from '@server/network/pathfind'
 import { pickProfileExtras } from '@/lib/profileExtras'
 import { computeAccountHolderValue, withPersonValue } from '@/lib/personValue'
 import type { ProfileView } from '@/types/profileView'
@@ -40,23 +41,18 @@ export async function getProfileView(targetId: string, viewerId: string | null):
   if (!person) return null
 
   let degree: 1 | 2 | 3 | undefined
+  let pathNames: string[] | undefined
   if (viewerId && viewerId !== targetId) {
-    const adj = buildAdjacency(await loadAllConnections())
-    const dist = new Map<string, number>([[viewerId, 0]])
-    let frontier = [viewerId]
-    for (let d = 1; d <= 3; d++) {
-      const next: string[] = []
-      for (const id of frontier) {
-        for (const edge of adj.get(id) ?? []) {
-          if (dist.has(edge.peer)) continue
-          dist.set(edge.peer, d)
-          next.push(edge.peer)
-        }
-      }
-      frontier = next
+    const records = await loadAllConnections()
+    const path = findBestPurchasePath(viewerId, targetId, records)
+    if (path) {
+      const hops = path.userIds.length - 1
+      degree = Math.min(3, hops) as 1 | 2 | 3
+      const people = await resolvePeople(path.userIds)
+      pathNames = path.userIds.map((id, index) =>
+        index === 0 ? '你' : people.get(id)?.name ?? '…',
+      )
     }
-    const d = dist.get(targetId)
-    if (d && d <= 3) degree = d as 1 | 2 | 3
   }
 
   const [stats, posts, following, friend, access, career] = await Promise.all([
@@ -72,6 +68,7 @@ export async function getProfileView(targetId: string, viewerId: string | null):
     person: toClientPerson({
       ...withPersonValue({ ...person, canDm: friend }),
       ...(degree ? { degree } : {}),
+      ...(pathNames ? { pathNames } : {}),
       value: computeAccountHolderValue(targetId, user.createdAt, card.tagMeta),
     }),
     extras: pickProfileExtras(card),
