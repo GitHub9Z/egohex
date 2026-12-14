@@ -162,7 +162,7 @@
   min-width: 0;
   padding: 0.45rem;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 0;
+  border-radius: var(--eh-radius-sm);
   color: #fff;
   background: rgba(255, 255, 255, 0.055);
   text-decoration: none;
