@@ -1,5 +1,8 @@
 'use client'
 
+import Link from 'next/link'
+import { AvatarImage } from '@/components/AvatarImage'
+
 import type { IndustryOverview } from '@/types/career'
 import './IndustryPulseCard.css'
 
@@ -29,6 +32,20 @@ export function IndustryPulseCard({ overview }: { overview: IndustryOverview }) 
           <>{overview.userCount} 位同行已参与测算</>
         )}
       </p>
+      {overview.topUsers.length ? (
+        <div className="industry-pulse__people">
+          {overview.topUsers.map((person) => (
+            <Link key={person.id} href={`/u/${person.id}`} className="industry-pulse__person">
+              <div className="industry-pulse__person-top">
+                <AvatarImage src={person.image} alt="" className="industry-pulse__avatar" />
+                <span className="industry-pulse__rank">#{person.rank}</span>
+              </div>
+              <span className="industry-pulse__name">{person.name}</span>
+              <span className="industry-pulse__score">影响力 {person.authority}</span>
+            </Link>
+          ))}
+        </div>
+      ) : null}
     </section>
 
   )
