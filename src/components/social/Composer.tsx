@@ -62,15 +62,12 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
     (kind === 'find_people' && Boolean(body.trim())) ||
     (kind === 'blog' && (Boolean(body.trim()) || hasMedia))
 
-  const pickFiles = () => {
-    if (!fileRef.current) return
-    // 在打开选择器前重置，既支持重复选择同一张图，也避免 change 回调里清空 FileList
-    fileRef.current.value = ''
-    fileRef.current.click()
-  }
-
   const onFiles = async (files: FileList | null) => {
-    if (!files?.length) return
+    if (!files) return
+    if (!files.length) {
+      setError('没有读取到文件，请重新选择')
+      return
+    }
     const picked = Array.from(files)
     for (const file of picked) {
       const isVideo = file.type.startsWith('video/') || /\.(mp4|m4v|mov|webm)$/i.test(file.name)
@@ -323,20 +320,24 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
                 </div>
               ))}
               {uploads.length < MAX_IMAGES || !video ? (
-                <button type="button" className="composer__add" onClick={pickFiles}>
+                <label className="composer__add">
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*,video/*"
+                    multiple
+                    className="composer__file-input"
+                    onClick={() => {
+                      // 选择前重置，保证同一张图可以再次选择；回调里不再清空 FileList
+                      if (fileRef.current) fileRef.current.value = ''
+                    }}
+                    onChange={(e) => void onFiles(e.target.files)}
+                  />
                   <ImagePlus size={18} aria-hidden />
                   {anyUploading ? c.uploading : c.addMedia}
-                </button>
+                </label>
               ) : null}
             </div>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*,video/*"
-              multiple
-              className="sr-only"
-              onChange={(e) => void onFiles(e.target.files)}
-            />
           </div>
 
           <div className="s-field">
