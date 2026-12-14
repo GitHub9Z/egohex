@@ -1,0 +1,23 @@
+src/components/social/AutomationHub.tsx
+  s_d8fcfc25bc7776::t_5429d1042f7c64 52
+src/lib/agentBrand.ts
+  s_d8fcfc25bc7776::t_5429d1042f7c64 7-8
+app/api/keys/agent-prompt/route.ts
+  s_d8fcfc25bc7776::t_5429d1042f7c64 14,111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "1a29aaa3954bb8ca356681f92b15b4f9ec64d613",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
