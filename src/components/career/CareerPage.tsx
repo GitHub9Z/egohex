@@ -74,13 +74,22 @@ export function CareerPage() {
     }
   }, [])
 
-  // 榜单在页面可见时保持更新；切到后台暂停，回到页面立即刷新
+  const refreshCareer = useCallback(async () => {
+    try {
+      const data = await api<{ career: CareerView }>(`/api/career/me?t=${Date.now()}`)
+      setCareer(data.career)
+    } catch {
+      /* 个人数据刷新失败保留上一次结果 */
+    }
+  }, [])
+
+  // 个人影响力与榜单在页面可见时保持更新；切到后台暂停，回到页面立即刷新
   useEffect(() => {
     if (!career) return
     const tick = () => {
-      if (document.visibilityState === 'visible') void refreshOverview()
+      if (document.visibilityState === 'visible') void Promise.all([refreshCareer(), refreshOverview()])
     }
-    const timer = window.setInterval(tick, 12_000)
+    const timer = window.setInterval(tick, 10_000)
     const onVisibility = () => {
       if (document.visibilityState === 'visible') tick()
     }
@@ -89,7 +98,7 @@ export function CareerPage() {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisibility)
     }
-  }, [career?.industryId, refreshOverview])
+  }, [career?.industryId, refreshCareer, refreshOverview])
 
   // 默认把榜单滚到自己的行业，页面位置不变
   useEffect(() => {
