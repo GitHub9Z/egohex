@@ -1626,6 +1626,17 @@ a.s-list__item:hover {
     padding-right: 0.6rem;
   }
 
+  /* 详情纸张页：正文卡片自带内边距，外层不再叠加左右留白 */
+  .page-shell--paper .page-shell__main {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .page-shell--paper .comments {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
   .composer-backdrop,
   .sheet-backdrop {
     padding: 0;

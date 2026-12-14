@@ -3,8 +3,8 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { addComment, deleteComment, fetchComments, fetchPost, fetchPostReaders, recordPostShare, repostPost, setCommentLiked, type PostReader } from '@/api/social'
-import { ArrowUp, Forward, Heart, Loader2, Mic, Share2 } from 'lucide-react'
+import { addComment, deleteComment, fetchComments, fetchPost, fetchPostReaders, repostPost, setCommentLiked, type PostReader } from '@/api/social'
+import { ArrowUp, Forward, Heart, Loader2, Mic } from 'lucide-react'
 import { AvatarImage } from '@/components/AvatarImage'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -176,25 +176,10 @@ export function PostPage({ postId }: { postId: string }) {
     <PageShell
       paper
       title={post ? (post.kind === 'game' ? '小游戏' : post.kind === 'find_people' ? '找人' : s.postTypes[post.type]) : undefined}
-      actions={post ? (
-        <>
-          <button
-            type="button"
-            className="page-shell__icon-btn"
-            aria-label="分享"
-            onClick={() => {
-              void recordPostShare(post.id).catch(() => {})
-              void navigator.share?.({ title: post.title || '', url: window.location.href }).catch(() => {})
-            }}
-          >
-            <Share2 size={18} strokeWidth={1.7} aria-hidden />
-          </button>
-          {!post.viewer.isAuthor ? (
-            <button type="button" className="page-shell__icon-btn" aria-label="转发" onClick={() => setRepostOpen(true)}>
-              <Forward size={19} strokeWidth={1.8} aria-hidden />
-            </button>
-          ) : null}
-        </>
+      actions={post && !post.viewer.isAuthor ? (
+        <button type="button" className="page-shell__icon-btn" aria-label="转发" onClick={() => setRepostOpen(true)}>
+          <Forward size={19} strokeWidth={1.8} aria-hidden />
+        </button>
       ) : undefined}
     >
       {error ? <p className="s-empty">{error}</p> : null}

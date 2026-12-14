@@ -4,8 +4,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
-import { ArrowRight, ArrowUpRight, Eye, Heart, MessageCircle, MoreHorizontal, Users } from 'lucide-react'
-import { deletePost, endorsePost, setPostLiked, setServiceStatus } from '@/api/social'
+import { ArrowRight, ArrowUpRight, Eye, Heart, MessageCircle, MoreHorizontal, Share2, Users } from 'lucide-react'
+import { deletePost, endorsePost, recordPostShare, setPostLiked, setServiceStatus } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import { TagLevelMark } from '@/components/TagLevelMark'
@@ -467,6 +467,24 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           <MessageCircle size={15} aria-hidden />
           <span className="post-card__action-label">{post.commentCount || s.post.comment}</span>
         </Link>
+        {full ? (
+          <button
+            type="button"
+            className="post-card__action"
+            aria-label="分享"
+            onClick={() => {
+              void navigator.share?.({ title: post.title || '', url: window.location.href }).catch(() => {})
+              void recordPostShare(post.id)
+                .then((result) => {
+                  if (result.influence) toast(`行业影响力 +${result.influence}`)
+                })
+                .catch(() => {})
+            }}
+          >
+            <Share2 size={15} aria-hidden />
+            <span className="post-card__action-label">分享</span>
+          </button>
+        ) : null}
         {full ? (
           <span className="post-card__action" title={s.post.readCount}>
             <Eye size={15} aria-hidden />
