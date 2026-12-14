@@ -84,15 +84,26 @@ export function FeedPage() {
       return
     }
     let cancelled = false
-    void api<{ overview: IndustryOverview | null }>('/api/career/industry-overview')
-      .then((data) => {
+    const loadOverview = async () => {
+      try {
+        const data = await api<{ overview: IndustryOverview | null }>(
+          `/api/career/industry-overview?t=${Date.now()}`,
+        )
         if (!cancelled) setIndustryPulse(data.overview)
-      })
-      .catch(() => {
-        if (!cancelled) setIndustryPulse(null)
-      })
+      } catch {
+        if (!cancelled) setIndustryPulse((prev) => prev)
+      }
+    }
+    void loadOverview()
+    const tick = () => {
+      if (document.visibilityState === 'visible') void loadOverview()
+    }
+    const timer = window.setInterval(tick, 15_000)
+    document.addEventListener('visibilitychange', tick)
     return () => {
       cancelled = true
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', tick)
     }
   }, [mode, user])
 

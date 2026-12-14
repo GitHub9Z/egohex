@@ -30,7 +30,9 @@ export function CareerPage() {
   const [streak, setStreak] = useState(0)
   const [claiming, setClaiming] = useState<string | null>(null)
   const [editingIndustry, setEditingIndustry] = useState(false)
+  const [overviewUpdatedAt, setOverviewUpdatedAt] = useState<number | null>(null)
   const rankingRef = useRef<HTMLDivElement>(null)
+  const rankingScrolledIndustry = useRef('')
   const { toast } = useToast()
 
   const load = useCallback(async () => {
@@ -44,6 +46,7 @@ export function CareerPage() {
       ])
       setCareer(data.career)
       setOverview(industryData.overview)
+      setOverviewUpdatedAt(Date.now())
       if (taskData) {
         setTasks(taskData.tasks)
         setStreak(taskData.streak)
@@ -59,9 +62,40 @@ export function CareerPage() {
     void load()
   }, [load])
 
+  const refreshOverview = useCallback(async () => {
+    try {
+      const data = await api<{ overview: IndustryOverview | null }>(
+        `/api/career/industry-overview?t=${Date.now()}`,
+      )
+      setOverview(data.overview)
+      setOverviewUpdatedAt(Date.now())
+    } catch {
+      /* 榜单刷新失败保留上一次结果 */
+    }
+  }, [])
+
+  // 榜单在页面可见时保持更新；切到后台暂停，回到页面立即刷新
+  useEffect(() => {
+    if (!career) return
+    const tick = () => {
+      if (document.visibilityState === 'visible') void refreshOverview()
+    }
+    const timer = window.setInterval(tick, 12_000)
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') tick()
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [career?.industryId, refreshOverview])
+
   // 默认把榜单滚到自己的行业，页面位置不变
   useEffect(() => {
     if (!overview || !rankingRef.current) return
+    if (rankingScrolledIndustry.current === overview.industryId) return
+    rankingScrolledIndustry.current = overview.industryId
     const viewport = rankingRef.current
     const mine = viewport.querySelector<HTMLElement>('.career-ranking__row.is-mine')
     if (!mine) return
@@ -82,6 +116,7 @@ export function CareerPage() {
       })
       setCareer(data.career)
       setEditingIndustry(false)
+      void refreshOverview()
     } catch (e) {
       setError(e instanceof Error ? e.message : '保存失败')
     } finally {
@@ -102,6 +137,7 @@ export function CareerPage() {
       const before = career?.authority ?? 0
       const after = next.career?.authority ?? before
       if (next.career) setCareer(next.career)
+      void refreshOverview()
       toast(`行业影响力 +${Math.max(0, after - before)} · 连续 ${next.streak} 天`)
     } catch (e) {
       toast(e instanceof Error ? e.message : '领取失败')
@@ -231,34 +267,55 @@ export function CareerPage() {
             <section className="career-ranking career-report__section">
               <div className="career-ranking__head">
                 <div>
-                  <p className="career-section-label">行业影响力排名</p>
+                  <p className="career-section-label">
+                    <span className="career-ranking__live-dot" aria-hidden />
+                    行业影响力榜
+                  </p>
                   <h2>{overview?.industryName ?? career.industryPath[career.industryPath.length - 1]}</h2>
                 </div>
-                <span>{overview?.userCount ?? 0} 位同行</span>
+                <span className="career-ranking__count">{overview?.userCount ?? 0} 位同行</span>
               </div>
-              <div className="career-ranking__viewport" ref={rankingRef}>
+              <div className="career-ranking__viewport" ref={rankingRef} aria-live="polite">
                 {overview?.topUsers.length ? overview.topUsers.map((item) => (
                   <div
                     key={item.id}
                     className={`career-ranking__row${item.isViewer ? ' is-mine' : ''}`}
                     aria-current={item.isViewer ? 'true' : undefined}
                   >
-                    <span className="career-ranking__rank">{item.rank}</span>
+                    <span className={`career-ranking__rank career-ranking__rank--${Math.min(item.rank, 4)}`}>{item.rank}</span>
                     <AvatarImage src={item.image} alt="" className="career-ranking__avatar" />
-                    <span className="career-ranking__name">{item.name}</span>
-                    <span className="career-ranking__authority">{item.authority}</span>
+                    <span className="career-ranking__who">
+                      <span className="career-ranking__name">
+                        {item.name}
+                        {item.isViewer ? <em className="career-ranking__you">你</em> : null}
+                      </span>
+                      <small className="career-ranking__role">{item.role || '同行'}</small>
+                    </span>
+                    <span className="career-ranking__score">
+                      <b>{item.authority}</b>
+                      <small>影响力</small>
+                    </span>
                   </div>
                 )) : <p className="career-ranking__empty">还没有同行完成体检</p>}
                 {overview?.viewerRank && overview.viewerAuthority != null && !overview.topUsers.some((item) => item.isViewer) ? (
                   <div className="career-ranking__row is-mine">
-                    <span className="career-ranking__rank">{overview.viewerRank}</span>
+                    <span className={`career-ranking__rank career-ranking__rank--${Math.min(overview.viewerRank, 4)}`}>{overview.viewerRank}</span>
                     <AvatarImage src={career.image} alt="" className="career-ranking__avatar" />
-                    <span className="career-ranking__name">{career.displayName}（你）</span>
-                    <span className="career-ranking__authority">{overview.viewerAuthority}</span>
+                    <span className="career-ranking__who">
+                      <span className="career-ranking__name">{career.displayName}<em className="career-ranking__you">你</em></span>
+                      <small className="career-ranking__role">{career.role || '我的排名'}</small>
+                    </span>
+                    <span className="career-ranking__score">
+                      <b>{overview.viewerAuthority}</b>
+                      <small>影响力</small>
+                    </span>
                   </div>
                 ) : null}
               </div>
-              <p className="career-ranking__hint">按行业影响力排序 · 仅展示已体检同行</p>
+              <p className="career-ranking__hint">
+                按行业影响力排序 · 仅展示已体检同行
+                {overviewUpdatedAt ? <span> · {new Date(overviewUpdatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })} 更新</span> : null}
+              </p>
             </section>
 
             <div className="career-sources career-report__section">

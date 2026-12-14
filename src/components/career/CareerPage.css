@@ -274,7 +274,7 @@
 }
 
 .career-ranking {
-  padding: 0.85rem 0.9rem 0.7rem;
+  padding: 0.95rem 1rem 0.75rem;
   border-radius: 0;
   box-shadow: none;
 }
@@ -291,15 +291,33 @@
   font-size: var(--eh-text-sm);
 }
 
-.career-ranking__head > span {
+.career-ranking__count {
   flex-shrink: 0;
   font-size: 10px;
   color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.career-ranking__live-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 0.3rem;
+  border-radius: 50%;
+  background: #2f9e6e;
+  box-shadow: 0 0 0 3px rgba(47, 158, 110, 0.1);
+  vertical-align: 1px;
+  animation: career-live-pulse 2.4s ease-out infinite;
+}
+
+@keyframes career-live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
 }
 
 .career-ranking__viewport {
-  max-height: 11.5rem;
-  margin-top: 0.55rem;
+  max-height: 14.5rem;
+  margin-top: 0.6rem;
   overflow-y: auto;
   overscroll-behavior: contain;
   border-top: 1px solid var(--border);
@@ -308,62 +326,129 @@
 
 .career-ranking__row {
   display: grid;
-  grid-template-columns: 1.35rem 1.65rem minmax(0, 1fr) auto;
+  grid-template-columns: 1.45rem 1.7rem minmax(0, 1fr) 3.1rem;
   align-items: center;
-  gap: 0.4rem;
-  min-height: 2.15rem;
-  padding: 0.3rem 0.25rem;
+  gap: 0.45rem;
+  min-height: 2.65rem;
+  padding: 0.42rem 0.3rem;
   border-bottom: 1px solid var(--border);
   font-size: 11px;
+  transition: background 0.16s ease;
+}
+
+.career-ranking__row:last-child {
+  border-bottom: 0;
+}
+
+.career-ranking__row:hover {
+  background: var(--surface-subtle);
 }
 
 .career-ranking__row.is-mine {
-  margin: 0 -0.25rem;
-  padding-left: 0.5rem;
-  padding-right: 0.5rem;
-  border-radius: 0;
-  background: var(--eh-brand-soft);
+  margin: 0 -0.3rem;
+  padding-left: 0.55rem;
+  padding-right: 0.55rem;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--eh-brand-soft), rgba(31, 92, 69, 0.035));
+  box-shadow: inset 2px 0 0 var(--eh-brand);
 }
 
 .career-ranking__rank {
+  display: inline-grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
   color: var(--text-secondary);
+  background: var(--surface-subtle);
+  font-size: 9px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  text-align: right;
 }
 
-.career-ranking__row.is-mine .career-ranking__rank,
-.career-ranking__row.is-mine .career-ranking__name {
-  color: var(--eh-brand);
-  font-weight: 700;
+.career-ranking__rank--1 {
+  color: #8a6800;
+  background: #fff3cd;
+}
+
+.career-ranking__rank--2 {
+  color: #5f6b73;
+  background: #eef2f5;
+}
+
+.career-ranking__rank--3 {
+  color: #875531;
+  background: #f8e8dc;
+}
+
+.career-ranking__avatar {
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-subtle);
+}
+
+.career-ranking__who {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.08rem;
 }
 
 .career-ranking__name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-primary);
 }
 
-.career-ranking__months {
+.career-ranking__role {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
+  color: var(--text-secondary);
+  font-size: 9px;
+  line-height: 1.2;
+}
+
+.career-ranking__you {
+  display: inline-block;
+  margin-left: 0.25rem;
+  padding: 0.04rem 0.25rem;
+  border-radius: 999px;
+  color: var(--eh-brand);
+  background: rgba(31, 92, 69, 0.1);
+  font-size: 8px;
+  font-style: normal;
+  line-height: 1.4;
+  vertical-align: 1px;
+}
+
+.career-ranking__score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.02rem;
   font-variant-numeric: tabular-nums;
 }
 
-.career-ranking__avatar {
-  width: 1.55rem;
-  height: 1.55rem;
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--surface-subtle);
+.career-ranking__score b {
+  color: var(--eh-brand);
+  font-size: 14px;
+  line-height: 1.1;
 }
 
-.career-ranking__authority {
-  min-width: 1.7rem;
+.career-ranking__score small {
+  color: var(--text-secondary);
+  font-size: 8px;
+}
+
+.career-ranking__row.is-mine .career-ranking__name {
   color: var(--eh-brand);
   font-weight: 700;
-  font-size: 11px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 
 .career-ranking__empty {
@@ -374,8 +459,8 @@
 }
 
 .career-ranking__hint {
-  margin: 0.45rem 0 0;
-  font-size: 10px;
+  margin: 0.5rem 0 0;
+  font-size: 9px;
   color: var(--text-secondary);
   text-align: center;
 }
