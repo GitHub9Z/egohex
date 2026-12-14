@@ -170,11 +170,41 @@ export async function createAccountFromTicket(ticket: string | null, currentUser
   return { user: publicUser(user), token: session.token, expiresAt: session.expiresAt, isNewUser: true }
 }
 
+async function accountUnreadCount(accountId: string): Promise<number> {
+  const [dm, friendPending, noticeUnread] = await Promise.all([
+    unreadDmCount(accountId).catch(() => 0),
+    mongoEnabled()
+      ? getDb()
+          .then((db) =>
+            db.collection('friend_requests').countDocuments({
+              toId: accountId,
+              status: 'pending',
+              expiresAt: { $gt: new Date().toISOString() },
+            }),
+          )
+          .catch(() => 0)
+      : Promise.resolve(0),
+    mongoEnabled()
+      ? getDb()
+          .then((db) =>
+            db.collection('notifications').countDocuments({
+              userId: accountId,
+              readAt: { $exists: false },
+              type: { $in: ['post_like', 'post_comment'] },
+            }),
+          )
+          .catch(() => 0)
+      : Promise.resolve(0),
+  ])
+  return dm + friendPending + noticeUnread
+}
+
 export async function listMyAccounts(userId: string): Promise<AccountSummary[]> {
   const current = await findUserById(userId)
   if (!current) return []
   const accounts = await accountSummaries(current.phone)
-  const unread = await Promise.all(accounts.map((a) => unreadDmCount(a.id)))
+  // 账号列表的小红点和底部消息 tab 使用同一套口径：私信 + 好友申请 + 互动通知
+  const unread = await Promise.all(accounts.map((a) => accountUnreadCount(a.id)))
   return accounts.map((a, i) => ({ ...a, unread: unread[i] ?? 0 }))
 }
 
