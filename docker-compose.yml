@@ -36,7 +36,7 @@ services:
     image: nginx:1.27-alpine
     container_name: egohex-nginx
     labels:
-      egohex.config: "2026-12-12-video"
+      egohex.config: "2026-12-14-upload-timeout"
     restart: unless-stopped
     ports:
       - "80:80"

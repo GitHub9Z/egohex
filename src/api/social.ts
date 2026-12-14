@@ -34,7 +34,8 @@ function xhrUpload(file: File, kind: UploadKind, onProgress?: UploadProgress) {
       }
     }
     xhr.onerror = () => reject(new Error('网络中断，上传失败'))
-    xhr.ontimeout = () => reject(new Error('上传超时'))
+    xhr.timeout = 5 * 60 * 1000
+    xhr.ontimeout = () => reject(new Error('上传超时，请检查网络后重试'))
     const form = new FormData()
     form.append('file', file)
     form.append('kind', kind)
@@ -59,9 +60,15 @@ export async function uploadImage(file: File, kind: UploadKind, onProgress?: Upl
 }
 
 export async function uploadVideo(file: File, onProgress?: UploadProgress) {
+  let uploaded = false
   try {
-    return await xhrUpload(file, 'video', onProgress)
-  } catch {
+    return await xhrUpload(file, 'video', (progress) => {
+      if (progress >= 100) uploaded = true
+      onProgress?.(progress)
+    })
+  } catch (e) {
+    // 文件已经传完却失败，通常是服务端处理/代理超时；不要用 fetch 再传一遍
+    if (uploaded) throw e
     return fallbackUpload(file, 'video')
   }
 }

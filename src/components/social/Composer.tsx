@@ -287,7 +287,11 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
               {video ? (
                 <div className={`composer__thumb composer__thumb--video${video.error ? ' is-error' : ''}`}>
                   <video src={video.url ?? video.preview} playsInline preload="metadata" />
-                  {!video.url && !video.error ? <span className="composer__upload-progress">{video.progress}%</span> : null}
+                  {!video.url && !video.error ? (
+                    <span className="composer__upload-progress">
+                      {video.progress >= 100 ? '处理中…' : `${video.progress}%`}
+                    </span>
+                  ) : null}
                   {video.error ? <span className="composer__upload-error">{video.error}</span> : null}
                   <button
                     type="button"

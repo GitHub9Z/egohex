@@ -62,6 +62,7 @@ export async function putOssObject(key: string, body: Buffer, contentType: strin
       Authorization: `OSS ${c.keyId}:${signature}`,
     },
     body: new Uint8Array(body),
+    signal: AbortSignal.timeout(180_000),
   })
   if (!res.ok) {
     const detail = await res.text().catch(() => '')
