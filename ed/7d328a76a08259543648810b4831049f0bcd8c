@@ -1,0 +1,23 @@
+scripts/backfill-oss-vectors.mjs
+  s_d8fcfc25bc7776::t_022d89df425dec 69,81,95
+server/search/ossVectors.ts
+  s_d8fcfc25bc7776::t_3d9678671d2425 52,54
+server/search/postEmbeddings.ts
+  s_d8fcfc25bc7776::t_3d9678671d2425 81,90,96,149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "ed7d328a76a08259543648810b4831049f0bcd8c",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
