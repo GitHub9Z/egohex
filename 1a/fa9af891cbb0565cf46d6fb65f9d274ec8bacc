@@ -1,0 +1,29 @@
+deploy/nginx-egohex.com.docker.conf
+  s_d8fcfc25bc7776::t_449d52703cef7e 8-12,50-54
+docker-compose.yml
+  s_d8fcfc25bc7776::t_449d52703cef7e 39
+src/components/social/Composer.tsx
+  s_d8fcfc25bc7776::t_449d52703cef7e 290-294
+server/uploads/oss.ts
+  s_d8fcfc25bc7776::t_449d52703cef7e 65
+src/api/social.ts
+  s_d8fcfc25bc7776::t_449d52703cef7e 37-38,63,65-71
+src/styles/social.css
+  s_d8fcfc25bc7776::t_449d52703cef7e 2494
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "1afa9af891cbb0565cf46d6fb65f9d274ec8bacc",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
