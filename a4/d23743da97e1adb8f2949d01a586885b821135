@@ -1,0 +1,25 @@
+src/components/PhoneAuthPanel.css
+  s_d8fcfc25bc7776::t_c6d0033875d4aa 405-461
+src/components/PhoneAuthPanel.tsx
+  s_d8fcfc25bc7776::t_c6d0033875d4aa 7,228-244
+  s_d8fcfc25bc7776::t_92424002b68857 26-27,40,101
+src/components/social/FeedPage.tsx
+  s_d8fcfc25bc7776::t_92424002b68857 285-291
+  s_d8fcfc25bc7776::t_c6d0033875d4aa 14,31-32,73-79,249-253,283-284,292-296
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "a4d23743da97e1adb8f2949d01a586885b821135",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
