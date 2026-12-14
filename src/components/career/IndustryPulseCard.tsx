@@ -1,7 +1,5 @@
 'use client'
 
-import Link from 'next/link'
-import { AvatarImage } from '@/components/AvatarImage'
 import type { IndustryOverview } from '@/types/career'
 import './IndustryPulseCard.css'
 
@@ -19,40 +17,18 @@ export function IndustryPulseCard({ overview }: { overview: IndustryOverview }) 
         <strong>{overview.industryName}</strong>
         <span>AI 替代 {overview.replacementPct}%</span>
       </div>
-      <div className="industry-pulse__metrics">
-        <div>
-          <span>行业基准续航</span>
-          <b>{monthsText(overview.months)}</b>
-        </div>
-        <div>
-          <span>已测算同行</span>
-          <b>{overview.userCount}</b>
-        </div>
-        <div>
-          <span>{overview.viewerRank ? '我的排名' : '影响力榜'}</span>
-          <b>{overview.viewerRank ? `#${overview.viewerRank}` : `${overview.topUsers.length} 人`}</b>
-        </div>
+      <div className="industry-pulse__hero">
+        <span>行业基准续航</span>
+        <strong>{monthsText(overview.months)}</strong>
+        <small>基于 AIOE 行业暴露数据校准</small>
       </div>
-      <div className="industry-pulse__people-head">
-        <span>行业影响力排名</span>
-        {overview.viewerAuthority !== null ? <em>我的影响力 {overview.viewerAuthority}</em> : null}
-      </div>
-      {overview.topUsers.length ? (
-        <div className="industry-pulse__people">
-          {overview.topUsers.map((person) => (
-            <Link key={person.id} href={`/u/${person.id}`} className="industry-pulse__person">
-              <div className="industry-pulse__person-top">
-                <AvatarImage src={person.image} alt="" className="industry-pulse__avatar" />
-                <span className="industry-pulse__rank">#{person.rank}</span>
-              </div>
-              <span className="industry-pulse__name">{person.name}</span>
-              <span className="industry-pulse__score">影响力 {person.authority}</span>
-            </Link>
-          ))}
-        </div>
-      ) : (
-        <p className="industry-pulse__empty">还没有完成体检的同行，先成为第一个。</p>
-      )}
+      <p className="industry-pulse__rank-hint">
+        {overview.viewerRank ? (
+          <>行业排名 <b>#{overview.viewerRank} of {overview.userCount}</b> 同行</>
+        ) : (
+          <>{overview.userCount} 位同行已参与测算</>
+        )}
+      </p>
     </section>
 
   )

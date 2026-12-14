@@ -109,8 +109,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
-  margin-top: 0.6rem;
-  padding-top: 0.55rem;
+  margin-top: 0.7rem;
+  padding-top: 0.65rem;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 
@@ -129,6 +129,19 @@
 .industry-pulse__hero > small {
   color: rgba(255, 255, 255, 0.5);
   font-size: 9px;
+}
+
+.industry-pulse__rank-hint {
+  margin: 0.6rem 0 0;
+  color: rgba(255, 255, 255, 0.52);
+  font-size: 10px;
+  letter-spacing: 0.01em;
+}
+
+.industry-pulse__rank-hint b {
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .industry-pulse__people-head {
