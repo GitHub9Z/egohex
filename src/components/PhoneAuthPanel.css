@@ -402,3 +402,60 @@
   color: var(--text-secondary);
   border-style: dashed;
 }
+
+
+.phone-auth-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0.2rem 0 0.9rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid rgba(31, 92, 69, 0.14);
+  border-radius: 0.9rem;
+  background:
+    radial-gradient(circle at 100% 0, rgba(31, 92, 69, 0.12), transparent 52%),
+    linear-gradient(135deg, rgba(31, 92, 69, 0.07), rgba(255, 255, 255, 0.65));
+}
+
+.phone-auth-brand__mark {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.phone-auth-brand__mark > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+
+.phone-auth-brand__mark strong {
+  font-size: var(--eh-text-md);
+  letter-spacing: -0.02em;
+}
+
+.phone-auth-brand__mark span {
+  color: var(--text-secondary);
+  font-size: var(--eh-text-xs);
+}
+
+.phone-auth-brand__tagline {
+  margin: 0;
+  color: var(--eh-brand);
+  font-size: var(--eh-text-sm);
+  font-weight: 600;
+}
+
+.phone-auth-brand__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.phone-auth-brand__chips span {
+  padding: 0.16rem 0.45rem;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 9px;
+}

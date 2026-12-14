@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Loader2, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { H5StackBack } from '@/components/H5StackBack'
+import { EgohexLogo } from '@/components/EgohexLogo'
 import { SmsCodeField } from '@/components/SmsCodeField'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
@@ -22,6 +23,8 @@ type PhoneAuthPanelProps = {
   open: boolean
   onClose: () => void
   onRegistered?: (result: PhoneAuthResult) => void
+  /** 登录/注册成功后回调，可用于恢复发起登录前的目标页面 */
+  onLoggedIn?: () => void
 }
 
 type Step = 'phone' | 'code' | 'accounts'
@@ -34,7 +37,7 @@ function validPhone(raw: string) {
   return /^1[3-9]\d{9}$/.test(phoneDigits(raw))
 }
 
-export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelProps) {
+export function PhoneAuthPanel({ open, onClose, onRegistered, onLoggedIn }: PhoneAuthPanelProps) {
   const { login } = useAuth()
   const { m } = useLocale()
   const [step, setStep] = useState<Step>('phone')
@@ -95,6 +98,7 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
   const finishAuth = (result: PhoneAuthResult) => {
     login(result)
     track(result.isNewUser ? 'auth.register' : 'auth.login')
+    onLoggedIn?.()
     onClose()
     if (result.isNewUser) onRegistered?.(result)
   }
@@ -221,6 +225,23 @@ export function PhoneAuthPanel({ open, onClose, onRegistered }: PhoneAuthPanelPr
                 </button>
               </div>
             )}
+            {step === 'phone' ? (
+              <div className="phone-auth-brand">
+                <div className="phone-auth-brand__mark">
+                  <EgohexLogo size={38} />
+                  <div>
+                    <strong>EgoHex</strong>
+                    <span>把专业关系变成长期资产</span>
+                  </div>
+                </div>
+                <p className="phone-auth-brand__tagline">AI 时代的高信任职业网络</p>
+                <div className="phone-auth-brand__chips">
+                  <span>真实人脉</span>
+                  <span>行业影响力</span>
+                  <span>职业续航</span>
+                </div>
+              </div>
+            ) : null}
             <p className="phone-auth-desc">{desc}</p>
 
             <form

@@ -11,6 +11,7 @@ import { useLocale } from '@/context/LocaleContext'
 import type { ClientPost, FeedMode } from '@/types/post'
 import { EmptyState } from '@/components/EmptyState'
 import { FeedPageSkeleton } from '@/components/skeletons/PageSkeletons'
+import { PhoneAuthPanel } from '@/components/PhoneAuthPanel'
 import { Composer } from './Composer'
 import { PageShell } from './PageShell'
 import { PostList } from './PostList'
@@ -27,6 +28,8 @@ export function FeedPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [composerOpen, setComposerOpen] = useState(false)
+  const [authOpen, setAuthOpen] = useState(false)
+  const [authIntent, setAuthIntent] = useState<FeedMode | null>(null)
   const [sharedDraft, setSharedDraft] = useState<string | null>(null)
   const [industryPulse, setIndustryPulse] = useState<IndustryOverview | null>(null)
   const [pull, setPull] = useState(0)
@@ -66,6 +69,13 @@ export function FeedPage() {
     document.querySelector('.page-shell__scroll')?.scrollTo({ top: 0 })
     void load(true, null)
   }, [authLoading, user, mode, load])
+
+  useEffect(() => {
+    if (!user || !authOpen || !authIntent) return
+    setMode(authIntent)
+    setAuthIntent(null)
+    setAuthOpen(false)
+  }, [user, authOpen, authIntent])
 
   useEffect(() => {
     if (!user || modeTouched.current) return
@@ -236,6 +246,11 @@ export function FeedPage() {
             aria-selected={mode === md}
             className={`s-tab${mode === md ? ' is-active' : ''}`}
             onClick={() => {
+              if ((md === 'industry' || md === 'following') && !user) {
+                setAuthIntent(md)
+                setAuthOpen(true)
+                return
+              }
               modeTouched.current = true
               setMode(md)
             }}
@@ -265,6 +280,20 @@ export function FeedPage() {
       )}
         </>
       )}
+      <PhoneAuthPanel
+        open={authOpen}
+        onLoggedIn={() => {
+          if (authIntent) {
+            modeTouched.current = true
+            setMode(authIntent)
+            setAuthIntent(null)
+          }
+        }}
+        onClose={() => {
+          setAuthOpen(false)
+          setAuthIntent(null)
+        }}
+      />
     </PageShell>
   )
 }
