@@ -7,6 +7,7 @@ import { api } from '@/api/http'
 import { PageShell } from '@/components/social/PageShell'
 import { AvatarImage } from '@/components/AvatarImage'
 import { useToast } from '@/components/Toast'
+import { emitInfluenceGain } from '@/components/InfluenceBurst'
 import { industryOptions } from '@/data/industryTaxonomy'
 import type { CareerView, IndustryOverview, IndustryTask, IndustryTasksResponse } from '@/types/career'
 import './CareerPage.css'
@@ -100,6 +101,7 @@ export function CareerPage() {
       setTasks(next.tasks)
       setStreak(next.streak)
       if (next.career) setCareer(next.career)
+      emitInfluenceGain(task.reward, '行业影响力')
       toast(`已领取 +${task.reward} 行业影响力 · 连续 ${next.streak} 天`)
     } catch (e) {
       toast(e instanceof Error ? e.message : '领取失败')

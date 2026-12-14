@@ -14,12 +14,14 @@ import { H5TabBar } from '@/components/H5TabBar'
 import { ToastProvider } from '@/components/Toast'
 import { AnalyticsBootstrap } from '@/components/AnalyticsBootstrap'
 import { ScrollTopOnHeaderClick } from '@/components/ScrollTopOnHeaderClick'
+import { InfluenceBurst } from '@/components/InfluenceBurst'
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <LocaleProvider>
       <AuthProvider>
         <ToastProvider>
+        <InfluenceBurst />
         <AnalyticsBootstrap />
         <ScrollTopOnHeaderClick />
         <PwaBootstrap />

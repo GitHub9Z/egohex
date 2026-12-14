@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getInvite } from '@server/invite/repository'
 import { areDirectFriends } from '@server/messages/requests'
 import { connectUsers } from '@server/network/repository'
+import { recordCareerEvent } from '@server/career'
 import { listNetworkPeople } from '@server/network/people'
 import { toClientPeople } from '@server/sanitize/clientFacing'
 import { isBlockedEitherWay } from '@server/social/blocks'
@@ -23,6 +24,7 @@ export async function POST(req: Request, { params }: Params) {
 
     const alreadyFriends = await areDirectFriends(invite.inviterUserId, user.id)
     await connectUsers(invite.inviterUserId, user.id, invite.token)
+    void recordCareerEvent(invite.inviterUserId, 'invite', invite.token).catch(() => {})
     if (!alreadyFriends) {
       void notify({
         userId: invite.inviterUserId,

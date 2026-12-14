@@ -863,6 +863,7 @@ export async function addComment(
   }
   await comments.insertOne(row)
   await posts.updateOne({ id: postId }, { $inc: { commentCount: 1 } })
+  if (doc.industryIds?.length && userId !== doc.authorId) void recordCareerEvent(userId, 'comment', postId).catch(() => {})
 
   void notify({ userId: doc.authorId, type: 'post_comment', actorId: userId, text: body.slice(0, 60), link: `/p/${postId}` })
   if (parent && parent.authorId !== doc.authorId) {

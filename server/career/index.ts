@@ -7,7 +7,7 @@ import { classifyIndustry } from '@server/industry/classify'
 import type { CareerActivity, CareerView, IndustryOverview, IndustryOverviewUser } from '@/types/career'
 import { taskBonusFor } from './tasks'
 
-export type CareerEventType = 'read' | 'like' | 'post' | 'similar_post' | 'medium_post'
+export type CareerEventType = 'read' | 'like' | 'comment' | 'share' | 'invite' | 'post' | 'similar_post' | 'medium_post'
 type CareerEventDoc = {
   id: string
   userId: string
@@ -58,7 +58,7 @@ export async function recordCareerEvent(
   postId: string,
 ): Promise<void> {
   if (!mongoEnabled() || !userId || !postId) return
-  const weight = type === 'post' ? 4 : type === 'medium_post' ? 2 : type === 'similar_post' ? 2 : type === 'like' ? 2 : 1
+  const weight = type === 'post' ? 4 : type === 'medium_post' ? 2 : type === 'similar_post' ? 2 : type === 'like' ? 2 : type === 'comment' ? 3 : 1
   const { events } = await careerCollections()
   try {
     await events.insertOne({
@@ -90,6 +90,7 @@ async function activityFor(userId: string): Promise<CareerActivity> {
     else if (row.type === 'like') activity.likes += 1
     else if (row.type === 'post') activity.posts += 1
     else if (row.type === 'medium_post') activity.mediumPosts += 1
+    else if (row.type === 'comment' || row.type === 'share' || row.type === 'invite') activity.likes += 1
     else activity.similarPosts += 1
   }
   return activity

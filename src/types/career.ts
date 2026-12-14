@@ -58,7 +58,7 @@ export type IndustryOverview = {
   viewerMonths: number | null
 }
 
-export type IndustryTaskId = 'checkin' | 'read' | 'like' | 'post'
+export type IndustryTaskId = 'checkin' | 'read' | 'like' | 'comment' | 'share' | 'invite' | 'post'
 export type IndustryTask = {
   id: IndustryTaskId
   title: string

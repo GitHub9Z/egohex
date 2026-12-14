@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { fail } from '@server/http'
 
-export type IndustryTaskId = 'checkin' | 'read' | 'like' | 'post'
+export type IndustryTaskId = 'checkin' | 'read' | 'like' | 'comment' | 'share' | 'invite' | 'post'
 export type IndustryTask = {
   id: IndustryTaskId
   title: string
@@ -33,6 +33,9 @@ const DEFS: Omit<IndustryTask, 'progress' | 'completed' | 'claimed'>[] = [
   { id: 'checkin', title: '今日报到', description: '打开职业体检，保持关注', reward: 1, target: 1 },
   { id: 'read', title: '读 3 篇本行业内容', description: '有效阅读或点赞，形成自己的判断', reward: 2, target: 3 },
   { id: 'like', title: '给 2 篇同行文章点赞', description: '认可同行的价值，也留下你的行业位置', reward: 2, target: 2 },
+  { id: 'comment', title: '评论 1 篇行业文章', description: '留下具体判断，而不是只点赞', reward: 3, target: 1 },
+  { id: 'share', title: '分享 1 篇行业内容', description: '把有价值的信息带给同行', reward: 2, target: 1 },
+  { id: 'invite', title: '邀请 1 位同行', description: '邀请同行业的人加入 EgoHex', reward: 5, target: 1 },
   { id: 'post', title: '发布 1 条行业见解', description: '原创观点比转发更能建立影响力', reward: 6, target: 1 },
 ]
 
@@ -59,6 +62,9 @@ function eventCount(rows: { type: string }[], id: IndustryTaskId): number {
   if (id === 'checkin') return 1
   if (id === 'read') return rows.filter((row) => row.type === 'read').length
   if (id === 'like') return rows.filter((row) => row.type === 'like').length
+  if (id === 'comment') return rows.filter((row) => row.type === 'comment').length
+  if (id === 'share') return rows.filter((row) => row.type === 'share').length
+  if (id === 'invite') return rows.filter((row) => row.type === 'invite').length
   return rows.filter((row) => row.type === 'post' || row.type === 'medium_post' || row.type === 'similar_post').length
 }
 
