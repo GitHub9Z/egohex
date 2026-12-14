@@ -4,6 +4,14 @@ export type CareerActivity = {
   posts: number
   similarPosts: number
   mediumPosts: number
+  /** 近 90 天本行业实质原创内容数 */
+  qualityPosts: number
+  /** 同行对本人内容的点赞数 */
+  peerLikes: number
+  /** 同行对本人内容的评论数 */
+  peerComments: number
+  /** 同行背书数 */
+  endorsements: number
 }
 
 export type CareerView = {

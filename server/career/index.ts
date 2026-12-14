@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { resolvePeople } from '@server/network/people'
-import { getUserCard, type UserCardDoc } from '@server/profile/cardRepository'
+import { getUserCard, getUserCardsByIds, type UserCardDoc } from '@server/profile/cardRepository'
 import { INDUSTRIES, INDUSTRY_MODEL_VERSION, inferIndustry, industryPath, isIndustryId, replacementForIndustry } from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
 import type { CareerActivity, CareerView, IndustryOverview, IndustryOverviewUser } from '@/types/career'
@@ -28,6 +28,19 @@ type CareerScoreDoc = {
 }
 
 const DAY_MS = 86_400_000
+
+/** 行业暴露度对续航的权重；比旧版更大，让细分行业之间拉开差距 */
+const INDUSTRY_SCORE_WEIGHT = 9.4
+const BASE_SCORE = 280
+const PROFILE_SCORE_WEIGHT = 80
+
+function baseScore(replacementPct: number): number {
+  return BASE_SCORE + (100 - replacementPct) * INDUSTRY_SCORE_WEIGHT
+}
+
+function monthsFromScore(score: number): number {
+  return Math.round(clamp(6 + Math.pow(clamp(score, 100, 980) / 1000, 1.58) * 100, 3, 120))
+}
 
 function dayKey(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -66,7 +79,7 @@ export async function recordCareerEvent(
   if (!mongoEnabled() || !userId || !postId) return 0
   const card = await getUserCard(userId)
   const [beforeActivity, beforeTaskBonus] = card
-    ? await Promise.all([activityFor(userId), taskBonusFor(userId)])
+    ? await Promise.all([activityFor(userId, card?.industryId ?? ''), taskBonusFor(userId)])
     : [null, 0]
   const before = card && beforeActivity ? authorityFor(card, beforeActivity, beforeTaskBonus) : 0
   const weight = type === 'post' ? 4 : type === 'medium_post' ? 2 : type === 'similar_post' ? 2 : type === 'like' ? 2 : type === 'comment' ? 3 : 1
@@ -88,19 +101,23 @@ export async function recordCareerEvent(
   // 事件写入后立即刷新影响力快照，避免榜单/资料页读到旧值
   if (card) void refreshCareerScore(userId).catch(() => {})
   if (!card) return 0
-  const [afterActivity, afterTaskBonus] = await Promise.all([activityFor(userId), taskBonusFor(userId)])
+  const [afterActivity, afterTaskBonus] = await Promise.all([activityFor(userId, card?.industryId ?? ''), taskBonusFor(userId)])
   return Math.max(0, authorityFor(card, afterActivity, afterTaskBonus) - before)
 }
 
-async function activityFor(userId: string): Promise<CareerActivity> {
-  if (!mongoEnabled()) return { reads: 0, likes: 0, posts: 0, similarPosts: 0, mediumPosts: 0 }
-  const { events } = await careerCollections()
+async function activityFor(userId: string, industryId = ''): Promise<CareerActivity> {
+  const empty: CareerActivity = {
+    reads: 0, likes: 0, posts: 0, similarPosts: 0, mediumPosts: 0,
+    qualityPosts: 0, peerLikes: 0, peerComments: 0, endorsements: 0,
+  }
+  if (!mongoEnabled()) return empty
+  const { db, events } = await careerCollections()
   const since = new Date(Date.now() - 90 * DAY_MS).toISOString()
   const rows = await events
     .find({ userId, createdAt: { $gte: since } })
     .project<{ type: CareerEventType }>({ type: 1 })
     .toArray()
-  const activity: CareerActivity = { reads: 0, likes: 0, posts: 0, similarPosts: 0, mediumPosts: 0 }
+  const activity = { ...empty }
   for (const row of rows) {
     if (row.type === 'read') activity.reads += 1
     else if (row.type === 'like') activity.likes += 1
@@ -109,6 +126,57 @@ async function activityFor(userId: string): Promise<CareerActivity> {
     else if (row.type === 'comment' || row.type === 'share' || row.type === 'invite') activity.likes += 1
     else activity.similarPosts += 1
   }
+
+  type ActivityPost = {
+    id: string
+    body: string
+    title?: string
+    images?: string[]
+    video?: unknown
+    kind?: string
+    repostOf?: string
+    automation?: unknown
+    industryIds?: string[]
+  }
+  const own = await db
+    .collection<ActivityPost>('posts')
+    .find({ authorId: userId, deletedAt: { $exists: false }, createdAt: { $gte: since } })
+    .project<ActivityPost>({ id: 1, body: 1, title: 1, images: 1, video: 1, kind: 1, repostOf: 1, automation: 1, industryIds: 1 })
+    .toArray()
+  const quality = own.filter((post) => {
+    if (post.kind === 'game' || post.kind === 'find_people' || post.repostOf || post.automation) return false
+    const textLength = (post.title ?? '').length + post.body.trim().length
+    if (textLength < 180 && !(post.images?.length) && !post.video) return false
+    if (!industryId) return true
+    const ids = post.industryIds?.length
+      ? post.industryIds
+      : [inferIndustry({ bio: post.body.slice(0, 1500) }).id]
+    return ids.includes(industryId)
+  })
+  activity.qualityPosts = quality.length
+  if (!quality.length) return activity
+
+  const postIds = quality.map((post) => post.id)
+  const [likeRows, commentRows, endorseRows] = await Promise.all([
+    db.collection<{ postId: string; userId: string }>('post_likes').find({ postId: { $in: postIds } }).toArray(),
+    db.collection<{ postId: string; authorId: string }>('post_comments').find({ postId: { $in: postIds }, deletedAt: { $exists: false } }).toArray(),
+    db.collection<{ postId: string; userId: string }>('post_endorsements').find({ postId: { $in: postIds } }).toArray(),
+  ])
+  const peerIds = [...new Set([
+    ...likeRows.map((row) => row.userId),
+    ...commentRows.map((row) => row.authorId),
+    ...endorseRows.map((row) => row.userId),
+  ])].filter((id) => id !== userId)
+  const cards = await getUserCardsByIds(peerIds)
+  const isPeer = (id: string) => {
+    if (id === userId) return false
+    const card = cards.get(id)
+    return Boolean(card) && (!industryId || card!.industryId === industryId)
+  }
+  activity.peerLikes = new Set(likeRows.map((row) => row.userId).filter(isPeer)).size
+  activity.peerComments = commentRows.filter((row) => isPeer(row.authorId)).length
+  activity.endorsements = new Set(endorseRows.map((row) => row.userId).filter(isPeer)).size
+  // peerLikes 已按用户去重，避免同一人反复点赞被重复计分
   return activity
 }
 
@@ -127,15 +195,16 @@ function completeness(card: UserCardDoc): number {
 export function estimateCareerMonths(card: UserCardDoc): number {
   const industry = keywordIndustry(card)
   const replacementPct = replacementForIndustry(industry.id, card.role)
-  const base = (100 - replacementPct) * 6.2
-  const score = Math.round(clamp(300 + base + completeness(card) * 100, 100, 980))
-  return Math.round(clamp(6 + Math.pow(score / 1000, 1.55) * 96, 3, 120))
+  const score = Math.round(clamp(baseScore(replacementPct) + completeness(card) * PROFILE_SCORE_WEIGHT, 100, 980))
+  return monthsFromScore(score)
 }
 
 function authorityFor(card: UserCardDoc, activity: CareerActivity, taskBonus = 0): number {
   const levels = Object.values(card.tagMeta ?? {}).map((meta) => Number(meta?.level) || 1)
   const avgLevel = levels.length ? levels.reduce((sum, n) => sum + n, 0) / levels.length : 1
-  const activityBoost = Math.min(28, activity.posts * 3 + activity.likes * 0.5 + activity.reads * 0.2)
+  const qualityBoost = Math.min(25, activity.qualityPosts * 3 + activity.peerLikes * 0.35 + activity.peerComments * 1.2 + activity.endorsements * 2)
+  const learningBoost = Math.min(3, activity.reads * 0.03 + activity.likes * 0.05)
+  const activityBoost = qualityBoost + learningBoost
   return Math.round(clamp(18 + completeness(card) * 28 + (avgLevel - 1) * 8 + activityBoost + Math.min(20, taskBonus), 0, 100))
 }
 
@@ -186,23 +255,24 @@ async function resolveIndustry(card: UserCardDoc): Promise<{ id: string; confide
 }
 
 function baselineMonths(replacementPct: number): number {
-  const score = 300 + (100 - replacementPct) * 6.2
-  return Math.round(clamp(6 + Math.pow(score / 1000, 1.55) * 96, 3, 120))
+  return monthsFromScore(baseScore(replacementPct))
 }
 
 export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
   const industry = await resolveIndustry(card)
   const replacementPct = replacementForIndustry(industry.id, card.role)
-  const [activity, taskBonus] = await Promise.all([activityFor(card.userId), taskBonusFor(card.userId)])
-  const activityBoost = Math.min(
-    160,
-    activity.posts * 10 + activity.mediumPosts * 5 + activity.likes * 1.5 + activity.reads * 0.5 + activity.similarPosts * 1.5,
+  const [activity, taskBonus] = await Promise.all([activityFor(card.userId, industry.id), taskBonusFor(card.userId)])
+  const qualityBoost = Math.min(
+    140,
+    activity.qualityPosts * 18 + activity.peerLikes * 1.2 + activity.peerComments * 4 + activity.endorsements * 6,
   )
-  const base = (100 - replacementPct) * 6.2
-  const profileBoost = completeness(card) * 100
-  const score = Math.round(clamp(300 + base + activityBoost + profileBoost, 100, 980))
+  // 阅读/点赞只作为少量学习修正，不能靠刷阅读量堆续航
+  const learningBoost = Math.min(8, activity.reads * 0.1 + activity.likes * 0.2)
+  const activityBoost = qualityBoost + learningBoost
+  const profileBoost = completeness(card) * PROFILE_SCORE_WEIGHT
+  const score = Math.round(clamp(baseScore(replacementPct) + activityBoost + profileBoost, 100, 980))
   const authority = authorityFor(card, activity, taskBonus)
-  const months = Math.round(clamp(6 + Math.pow(score / 1000, 1.55) * 96, 3, 120))
+  const months = monthsFromScore(score)
   const spread = Math.max(2, Math.round(months * 0.12))
   const viewBase: CareerView = {
     displayName: card.displayName,
@@ -295,13 +365,12 @@ export async function industryRanking(viewerId: string | null): Promise<Industry
     : ''
   const rows = INDUSTRIES.map((node) => {
     const replacementPct = replacementForIndustry(node.id)
-    const score = 300 + (100 - replacementPct) * 6.2
     return {
       industryId: node.id,
       name: node.name,
       path: industryPath(node.id),
       replacementPct,
-      months: Math.round(clamp(6 + Math.pow(score / 1000, 1.55) * 96, 3, 120)),
+      months: monthsFromScore(baseScore(replacementPct)),
       isMine: node.id === mine,
     }
   })
