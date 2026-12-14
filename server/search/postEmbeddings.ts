@@ -78,7 +78,7 @@ export async function refreshPostEmbedding(post: PostDoc): Promise<void> {
     },
     { upsert: true },
   )
-  void upsertPostVector(post.id, vector, { title: (post.title ?? '').slice(0, 200), kind: post.kind ?? 'blog' }).catch(() => {})
+  void upsertPostVector(post.id, vector, { postId: post.id, authorId: post.authorId, visibility: post.visibility, kind: post.kind ?? 'blog', industryId: post.industryIds?.[0] ?? '', title: (post.title ?? '').slice(0, 200), createdAt: Date.parse(post.createdAt) || 0 }).catch(() => {})
 }
 
 /** 删除帖子时同步移除向量，避免孤儿向量进入召回 */
@@ -87,13 +87,13 @@ export async function deletePostEmbedding(postId: string): Promise<void> {
   await (await col()).deleteOne({ postId }).catch(() => {})
 }
 
-async function ensureVectors(posts: Pick<PostDoc, 'id' | 'title' | 'body' | 'tags' | 'kind'>[]): Promise<Map<string, number[]>> {
+async function ensureVectors(posts: Pick<PostDoc, 'id' | 'authorId' | 'title' | 'body' | 'tags' | 'kind' | 'visibility' | 'industryIds' | 'createdAt'>[]): Promise<Map<string, number[]>> {
   const out = new Map<string, number[]>()
   if (!mongoEnabled() || !posts.length) return out
   const spec = embeddingSpec()
   if (!spec) return out
   const c = await col()
-  const entries = posts.map((p) => ({ id: p.id, text: postText(p), hash: embeddingHash(postText(p)) }))
+  const entries = posts.map((p) => ({ id: p.id, text: postText(p), hash: embeddingHash(postText(p)), meta: { postId: p.id, authorId: p.authorId, visibility: p.visibility, kind: p.kind ?? 'blog', industryId: p.industryIds?.[0] ?? '', title: (p.title ?? '').slice(0, 200), createdAt: Date.parse(p.createdAt) || 0 } }))
   const rows = await c.find({ postId: { $in: entries.map((e) => e.id) } }).toArray()
   const byId = new Map(rows.map((r) => [r.postId, r]))
   const missing: typeof entries = []
@@ -146,7 +146,7 @@ export async function searchPostVectors(query: string, limit = 12): Promise<Post
   const [q] = (await embedTexts([query])) ?? []
   if (!q) return []
   if (ossVectorsReadEnabled()) {
-    const ossHits = await queryPostVectors(q, limit).catch(() => [])
+    const ossHits = await queryPostVectors(q, limit, { visibility: 'public' }).catch(() => [])
     if (ossHits.length) return ossHits.filter((hit) => hit.similarity >= 0.36).map((hit) => ({ postId: hit.id, similarity: hit.similarity }))
   }
   const db = await getDb()

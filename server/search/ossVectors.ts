@@ -49,9 +49,9 @@ export async function upsertPersonVector(key: string, vector: number[], metadata
   const c = cfg(); if (!c || !ossVectorsWriteEnabled()) return
   await request('putVectors', { indexName: c.peopleIndex, vectors: [{ key, data: { float32: vector }, metadata }] })
 }
-export async function queryPostVectors(vector: number[], topK = 12): Promise<{ id: string; similarity: number }[]> {
+export async function queryPostVectors(vector: number[], topK = 12, filter?: Record<string, unknown>): Promise<{ id: string; similarity: number }[]> {
   const c = cfg(); if (!c || !ossVectorsReadEnabled()) return []
-  const data = await request('queryVectors', { indexName: c.postIndex, queryVector: { float32: vector }, returnDistance: true, returnMetadata: true, topK })
+  const data = await request('queryVectors', { indexName: c.postIndex, queryVector: { float32: vector }, ...(filter ? { filter } : {}), returnDistance: true, returnMetadata: true, topK })
   const rows = (data?.vectors ?? []) as { key?: string; distance?: number }[]
   return rows.map((r) => ({ id: String(r.key ?? ''), similarity: 1 - Number(r.distance ?? 1) })).filter((r) => r.id)
 }

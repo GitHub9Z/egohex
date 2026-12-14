@@ -66,7 +66,7 @@ const peopleRows = await db.collection('person_embeddings').find({}).toArray()
 
 const postIds = postRows.map((row) => row.postId).filter(Boolean)
 const postDocs = postIds.length
-  ? await db.collection('posts').find({ id: { $in: postIds } }).project({ id: 1, title: 1, kind: 1 }).toArray()
+  ? await db.collection('posts').find({ id: { $in: postIds } }).project({ id: 1, authorId: 1, title: 1, kind: 1, visibility: 1, industryIds: 1, createdAt: 1 }).toArray()
   : []
 const postMeta = new Map(postDocs.map((post) => [post.id, post]))
 
@@ -78,7 +78,7 @@ for (const batch of batches(postRows, 100)) {
     .map((row) => {
       const meta = postMeta.get(row.postId)
       postWritten += 1
-      return { key: String(row.postId), data: { float32: row.vector }, metadata: { title: String(meta?.title ?? '').slice(0, 200), kind: String(meta?.kind ?? 'blog') } }
+      return { key: String(row.postId), data: { float32: row.vector }, metadata: { postId: String(row.postId), authorId: String(meta?.authorId ?? ''), title: String(meta?.title ?? '').slice(0, 200), kind: String(meta?.kind ?? 'blog'), visibility: String(meta?.visibility ?? 'public'), industryId: String(meta?.industryIds?.[0] ?? ''), createdAt: Date.parse(meta?.createdAt ?? '') || 0 } }
     })
   postSkipped += batch.length - vectors.length
   await putVectors(postIndex, vectors)
@@ -92,7 +92,7 @@ for (const batch of batches(peopleRows, 100)) {
     .filter((row) => Array.isArray(row.vector) && row.vector.length === dimension)
     .map((row) => {
       peopleWritten += 1
-      return { key: String(row.userId), data: { float32: row.vector }, metadata: { name: '' } }
+      return { key: String(row.userId), data: { float32: row.vector }, metadata: { userId: String(row.userId), name: '' } }
     })
   peopleSkipped += batch.length - vectors.length
   await putVectors(peopleIndex, vectors)
