@@ -21,6 +21,7 @@ import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
 import { AgentPromptDialog } from '@/components/AgentPromptDialog'
 import { AGENT_BRANDS, isAgentSource, type AgentSource } from '@/lib/agentBrand'
 import { GamepadIcon } from '@/components/GamepadIcon'
+import { emitInfluenceGain } from '@/components/InfluenceBurst'
 import './GameCard.css'
 
 type PostCardProps = {
@@ -135,6 +136,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
     onChange?.(next)
     try {
       await setPostLiked(post.id, liked)
+      if (liked && post.careerValue) emitInfluenceGain(post.careerValue.like, '点赞行业内容')
     } catch (e) {
       onChange?.(post)
       setError(e instanceof Error ? e.message : s.common.loadFailed)
@@ -307,6 +309,12 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         </div>
       ) : null}
 
+      {post.careerValue && !post.game ? (
+        <div className="post-card__career-anchor">
+          阅读可获得 <b>{post.careerValue.read}</b> 行业影响力
+          <span>· 点赞 +{post.careerValue.like} · 评论 +{post.careerValue.comment}</span>
+        </div>
+      ) : null}
       {post.body && !post.repost && !post.game ? (
         <div className={`post-card__rich${folded ? ' is-folded' : ''}${!full ? ' is-clickable' : ''}`} onClick={openDetail}>
           <RichText className="post-card__body" format={post.format ?? 'text'} text={stripCardUrls(post.body, cardUrls)} />
@@ -466,7 +474,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           className="post-card__action"
           aria-label="分享文章"
           onClick={() => {
-            void recordPostShare(post.id).catch(() => {})
+            void recordPostShare(post.id).then(() => emitInfluenceGain(post.careerValue?.read ?? 1, '分享行业内容')).catch(() => {})
             void navigator.share?.({ title: post.title || '', url: `${window.location.origin}${href}` }).catch(() => {})
           }}
         >

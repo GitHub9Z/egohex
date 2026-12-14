@@ -40,6 +40,7 @@ import { createGameContest } from '@server/games/contest'
 import { deletePostEmbedding, schedulePostEmbedding, searchPostVectors } from '@server/search/postEmbeddings'
 import { ensureFindPostMatches, matchFindPost } from '@server/search/findPostMatches'
 import { careerForCard, recordCareerEvent } from '@server/career'
+import { careerValuesForPosts } from '@server/career/postValue'
 import { INDUSTRY_MODEL_VERSION, inferIndustry, industryNode } from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
 
@@ -398,6 +399,9 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
   const friendSet = new Set(friends)
   const endorserAuthors = await authorMap([...new Set(endorseRows.map((e) => e.userId))])
 
+  const careerValues = viewerId
+    ? await careerValuesForPosts(viewerId, visible.map((d) => ({ id: d.id, body: d.body, title: d.title, industryIds: d.industryIds }))).catch(() => new Map())
+    : new Map()
   const out: ClientPost[] = []
   for (const d of visible) {
     const author = authors.get(d.authorId)
@@ -443,6 +447,7 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
           }
         : {}),
       author,
+      ...(careerValues.get(d.id) ? { careerValue: careerValues.get(d.id) } : {}),
       ...(tagClaim
         ? {
             requiredEndorsements: requiredEndorsementsFor(tagClaim.toLevel),

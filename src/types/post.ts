@@ -83,6 +83,8 @@ export type PostDoc = {
   automation?: { kind: 'persona_digest' | 'user_task' | 'api'; taskId?: string; source?: string }
   /** 正文引用的来源卡片；渲染时用卡片替代正文里的裸链接 */
   linkCards?: LinkCard[]
+  /** 当前读者阅读/点赞/评论可获得的影响力预估 */
+  careerValue?: { read: number; like: number; comment: number; similarity: number }
   /** 自动识别的细分行业 id，用于本行业信息流 */
   industryIds?: string[]
   /** 发布时与已有内容的相似度；仅服务端计算 */
