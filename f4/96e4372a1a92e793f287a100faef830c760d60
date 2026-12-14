@@ -1,0 +1,28 @@
+server/search/ossVectors.ts
+  s_d8fcfc25bc7776::t_d0778dfb47eb68 1-18,21-27,29-45,47-49,51-53,55-57
+  s_d8fcfc25bc7776::t_b2cc41470a6506 28
+  s_d8fcfc25bc7776::t_bdc756df01839c 19-20
+  s_d8fcfc25bc7776::t_aeddb4159efc59 46,50,54
+server/search/postEmbeddings.ts
+  s_d8fcfc25bc7776::t_f78c4bb71f1919 150
+  s_d8fcfc25bc7776::t_d314051fdedd69 5,81,148-149,151
+server/search/personEmbeddings.ts
+  s_d8fcfc25bc7776::t_aaff8079ed5820 73,76
+  s_d8fcfc25bc7776::t_d314051fdedd69 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "f496e4372a1a92e793f287a100faef830c760d60",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
