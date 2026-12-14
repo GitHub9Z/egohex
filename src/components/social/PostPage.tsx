@@ -17,7 +17,6 @@ import { RepostDialog } from './RepostDialog'
 import { PostCard } from './PostCard'
 import { GamePlayer } from '@/components/games/GamePlayer'
 import { useToast } from '@/components/Toast'
-import { emitInfluenceGain } from '@/components/InfluenceBurst'
 import { api } from '@/api/http'
 import { startVoiceRecording, type VoiceRecorder } from '@/lib/voiceRecorder'
 
@@ -64,7 +63,7 @@ export function PostPage({ postId }: { postId: string }) {
   useEffect(() => {
     if (!post || readInfluenceEmitted.current) return
     readInfluenceEmitted.current = true
-    if (post.careerValue) emitInfluenceGain(post.careerValue.read, '阅读行业内容')
+    if (post.careerValue) toast(`+${post.careerValue.read} 行业影响力`)
   }, [post])
 
   useEffect(() => {

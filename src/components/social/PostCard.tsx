@@ -10,6 +10,7 @@ import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import { TagLevelMark } from '@/components/TagLevelMark'
 import { useAuth } from '@/context/AuthContext'
+import { useToast } from '@/components/Toast'
 import { useLocale } from '@/context/LocaleContext'
 import { openDmWith } from '@/lib/dmDeepLink'
 import { formatRelative, formatServicePrice } from '@/lib/socialFormat'
@@ -21,7 +22,6 @@ import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
 import { AgentPromptDialog } from '@/components/AgentPromptDialog'
 import { AGENT_BRANDS, isAgentSource, type AgentSource } from '@/lib/agentBrand'
 import { GamepadIcon } from '@/components/GamepadIcon'
-import { emitInfluenceGain } from '@/components/InfluenceBurst'
 import './GameCard.css'
 
 type PostCardProps = {
@@ -103,6 +103,7 @@ function LinkCardList({ cards }: { cards: NonNullable<ClientPost['linkCards']> }
 export function PostCard({ post, onChange, onDeleted, full = false, flat = false }: PostCardProps) {
   const router = useRouter()
   const { user } = useAuth()
+  const { toast } = useToast()
   const { locale, m } = useLocale()
   const s = m.social
   const [menuOpen, setMenuOpen] = useState(false)
@@ -136,7 +137,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
     onChange?.(next)
     try {
       await setPostLiked(post.id, liked)
-      if (liked && post.careerValue) emitInfluenceGain(post.careerValue.like, '点赞行业内容')
+      if (liked && post.careerValue) toast(`+${post.careerValue.like} 行业影响力`)
     } catch (e) {
       onChange?.(post)
       setError(e instanceof Error ? e.message : s.common.loadFailed)
