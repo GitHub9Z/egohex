@@ -51,6 +51,12 @@ async function careerCollections() {
   }
 }
 
+async function refreshCareerScore(userId: string): Promise<void> {
+  if (!mongoEnabled()) return
+  const card = await getUserCard(userId)
+  if (card) await careerForCard(card)
+}
+
 /** 点赞/发文/阅读只记录一次，避免刷新和取消点赞反复刷分 */
 export async function recordCareerEvent(
   userId: string,
@@ -74,6 +80,8 @@ export async function recordCareerEvent(
     if ((e as { code?: number }).code === 11000) return
     throw e
   }
+  // 事件写入后立即刷新影响力快照，避免榜单/资料页读到旧值
+  void refreshCareerScore(userId).catch(() => {})
 }
 
 async function activityFor(userId: string): Promise<CareerActivity> {

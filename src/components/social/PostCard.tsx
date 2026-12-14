@@ -137,7 +137,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
     onChange?.(next)
     try {
       await setPostLiked(post.id, liked)
-      if (liked && post.careerValue) toast(`+${post.careerValue.like} 行业影响力`)
+      if (liked && post.careerValue) toast(`行业影响力 +${post.careerValue.like}`)
     } catch (e) {
       onChange?.(post)
       setError(e instanceof Error ? e.message : s.common.loadFailed)

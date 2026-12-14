@@ -99,8 +99,10 @@ export function CareerPage() {
       })
       setTasks(next.tasks)
       setStreak(next.streak)
+      const before = career?.authority ?? 0
+      const after = next.career?.authority ?? before
       if (next.career) setCareer(next.career)
-      toast(`已领取 +${task.reward} 行业影响力 · 连续 ${next.streak} 天`)
+      toast(`行业影响力 +${Math.max(0, after - before)} · 连续 ${next.streak} 天`)
     } catch (e) {
       toast(e instanceof Error ? e.message : '领取失败')
     } finally {
