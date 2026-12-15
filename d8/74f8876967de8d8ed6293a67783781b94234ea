@@ -1,0 +1,21 @@
+docker-compose.yml
+  s_d8fcfc25bc7776::t_6036ad9f5df8ea 20
+src/components/PwaInstallHint.tsx
+  s_d8fcfc25bc7776::t_404d5354cb4454 56-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "d874f8876967de8d8ed6293a67783781b94234ea",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
