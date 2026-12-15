@@ -4,7 +4,6 @@
 @media (max-width: 640px) {
   .eh-hub-page,
   .profile-hub-backdrop[data-h5-stack],
-  .phone-auth-backdrop[data-h5-stack],
   .ecoin-confirm-backdrop[data-h5-stack] {
     padding: 0;
   }
@@ -19,13 +18,11 @@
 
   /* 导航栏 */
   .person-card--stack .person-card__stack-bar,
-  .phone-auth-stack-bar,
   .ecoin-confirm__stack-bar {
     padding-left: var(--eh-h5-nav-pad-start);
     padding-right: var(--eh-h5-nav-pad-end);
   }
 
-  .phone-auth-stack-bar,
   .ecoin-confirm__stack-bar {
     margin-bottom: 0;
   }
@@ -93,22 +90,7 @@
     margin: 0;
   }
 
-  /* 手机验证 / E-Coin：卡片外皮 0，正文随 token */
-  .phone-auth-backdrop[data-h5-stack] .phone-auth-card {
-    padding-left: 0;
-    padding-right: 0;
-  }
-
-  .phone-auth-backdrop[data-h5-stack] .phone-auth-card > :not(.phone-auth-stack-bar):not(.phone-auth-actions) {
-    padding-left: var(--eh-pad-inline-start);
-    padding-right: var(--eh-pad-inline-end);
-  }
-
-  .phone-auth-backdrop[data-h5-stack] .phone-auth-stack-bar ~ .phone-auth-desc {
-    margin-top: 0;
-    padding-top: var(--eh-pad-content-top);
-  }
-
+  /* E-Coin：卡片外皮 0，正文随 token */
   .ecoin-confirm-backdrop[data-h5-stack] .ecoin-confirm-card {
     padding: 0;
   }

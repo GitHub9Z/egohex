@@ -43,7 +43,7 @@ function minutesToTime(m: number): string {
 }
 
 export function AutomationsPage() {
-  const { user, loading: authLoading } = useAuth()
+  const { user, loading: authLoading, requestSignIn } = useAuth()
   const { locale, m } = useLocale()
   const { toast } = useToast()
   const s = m.social.automation
@@ -199,9 +199,9 @@ export function AutomationsPage() {
     return (
       <PageShell title={s.title}>
         <EmptyState inCard description={m.social.common.signInRequired}>
-          <a className="s-btn s-btn--primary" href="/?auth=1">
+          <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn()}>
             {m.social.common.signIn}
-          </a>
+          </button>
         </EmptyState>
       </PageShell>
     )

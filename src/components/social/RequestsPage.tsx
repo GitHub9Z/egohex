@@ -36,7 +36,7 @@ function ReferralTimeline({ item, selfId }: { item: FriendRequestItem; selfId: s
 }
 
 export function RequestsPage() {
-  const { user, loading: authLoading } = useAuth()
+  const { user, loading: authLoading, requestSignIn } = useAuth()
   const { m } = useLocale()
   const { toast } = useToast()
   const [items, setItems] = useState<FriendRequestItem[] | null>(null)
@@ -76,9 +76,9 @@ export function RequestsPage() {
     <PageShell title={m.profile.friendRequestsTitle}>
       {!user && !authLoading ? (
         <EmptyState inCard description={m.social.common.signInRequired}>
-          <a className="s-btn s-btn--primary" href="/?auth=1">
+          <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn()}>
             {m.social.common.signIn}
-          </a>
+          </button>
         </EmptyState>
       ) : null}
 

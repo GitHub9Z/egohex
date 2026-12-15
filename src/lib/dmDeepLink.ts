@@ -137,7 +137,7 @@ export function openDmWith(peerId: string, draft?: string): void {
   window.location.assign(
     preferHubRoutes()
       ? hubPath('messages', { peer: peerId })
-      : `/?hub=messages&peer=${encodeURIComponent(peerId)}`,
+      : `/app?hub=messages&peer=${encodeURIComponent(peerId)}`,
   )
 }
 
@@ -155,5 +155,5 @@ export function hubHref(tab: HubTab, opts: { edit?: boolean; peer?: string } = {
   const q = new URLSearchParams({ hub: tab })
   if (opts.edit) q.set('edit', '1')
   if (opts.peer) q.set('peer', opts.peer)
-  return `/?${q}`
+  return `/app?${q}`
 }

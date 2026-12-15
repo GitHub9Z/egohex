@@ -292,7 +292,6 @@ export const socialZh = {
     resendIn: (s: number) => `${s} 秒后重发`,
     codeSent: '验证码已发送',
     devCode: (code: string) => `开发环境验证码：${code}`,
-    descRegisterVerify: '首次登录会直接创建账号，验证手机号即可。',
     codeRequired: '请先获取并填写短信验证码',
   },
   invite: {
@@ -301,8 +300,6 @@ export const socialZh = {
     retry: '重试',
     alreadyFriends: (name: string) => `你和 ${name} 已经是好友了`,
     connected: (name: string) => `已和 ${name} 成为直接好友`,
-    phoneTitle: '先输入手机号',
-    phoneLead: '已注册的账号直接登录；新账号设置密码完成开户。',
   },
   onboarding: {
     skip: '稍后完善',

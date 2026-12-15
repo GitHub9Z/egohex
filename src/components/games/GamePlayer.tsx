@@ -41,7 +41,7 @@ function countdown(endsAt: string) {
 }
 
 export function GamePlayer({ postId, game }: Props) {
-  const { user } = useAuth()
+  const { user, requestSignIn } = useAuth()
   const [history, setHistory] = useState<GameTurn[]>([])
   const [question, setQuestion] = useState('')
   const [guess, setGuess] = useState('')
@@ -108,7 +108,7 @@ export function GamePlayer({ postId, game }: Props) {
 
   const join = async () => {
     if (!user) {
-      window.location.assign('/?auth=1')
+      requestSignIn()
       return
     }
     setJoining(true)

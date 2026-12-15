@@ -11,14 +11,13 @@ import { useLocale } from '@/context/LocaleContext'
 import type { ClientPost, FeedMode } from '@/types/post'
 import { EmptyState } from '@/components/EmptyState'
 import { FeedPageSkeleton } from '@/components/skeletons/PageSkeletons'
-import { PhoneAuthPanel } from '@/components/PhoneAuthPanel'
 import { Composer } from './Composer'
 import { PageShell } from './PageShell'
 import { PostList } from './PostList'
 import { takePendingSharedLink } from '@/lib/sharedLink'
 
 export function FeedPage() {
-  const { user, loading: authLoading } = useAuth()
+  const { user, loading: authLoading, requestSignIn } = useAuth()
   const { m } = useLocale()
   const s = m.social
 
@@ -28,8 +27,6 @@ export function FeedPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [composerOpen, setComposerOpen] = useState(false)
-  const [authOpen, setAuthOpen] = useState(false)
-  const [authIntent, setAuthIntent] = useState<FeedMode | null>(null)
   const [sharedDraft, setSharedDraft] = useState<string | null>(null)
   const [industryPulse, setIndustryPulse] = useState<IndustryOverview | null>(null)
   const [pull, setPull] = useState(0)
@@ -69,13 +66,6 @@ export function FeedPage() {
     document.querySelector('.page-shell__scroll')?.scrollTo({ top: 0 })
     void load(true, null)
   }, [authLoading, user, mode, load])
-
-  useEffect(() => {
-    if (!user || !authOpen || !authIntent) return
-    setMode(authIntent)
-    setAuthIntent(null)
-    setAuthOpen(false)
-  }, [user, authOpen, authIntent])
 
   useEffect(() => {
     if (!user || modeTouched.current) return
@@ -182,7 +172,7 @@ export function FeedPage() {
 
   const openComposer = () => {
     if (!user) {
-      window.location.assign('/?auth=1')
+      requestSignIn({ onSuccess: () => setComposerOpen(true) })
       return
     }
     setSharedDraft(null)
@@ -247,8 +237,12 @@ export function FeedPage() {
             className={`s-tab${mode === md ? ' is-active' : ''}`}
             onClick={() => {
               if ((md === 'industry' || md === 'following') && !user) {
-                setAuthIntent(md)
-                setAuthOpen(true)
+                requestSignIn({
+                  onSuccess: () => {
+                    modeTouched.current = true
+                    setMode(md)
+                  },
+                })
                 return
               }
               modeTouched.current = true
@@ -262,9 +256,9 @@ export function FeedPage() {
       {mode === 'industry' && industryPulse ? <IndustryPulseCard overview={industryPulse} /> : null}
       {(mode === 'following' || mode === 'industry') && !user && !authLoading ? (
         <EmptyState inCard description={mode === 'industry' ? '登录后查看本行业内容' : s.feed.signInForFollowing}>
-          <a className="s-btn s-btn--primary" href="/?auth=1">
+          <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn()}>
             {s.common.signIn}
-          </a>
+          </button>
         </EmptyState>
       ) : (
         <PostList
@@ -280,20 +274,6 @@ export function FeedPage() {
       )}
         </>
       )}
-      <PhoneAuthPanel
-        open={authOpen}
-        onLoggedIn={() => {
-          if (authIntent) {
-            modeTouched.current = true
-            setMode(authIntent)
-            setAuthIntent(null)
-          }
-        }}
-        onClose={() => {
-          setAuthOpen(false)
-          setAuthIntent(null)
-        }}
-      />
     </PageShell>
   )
 }

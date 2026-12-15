@@ -6,14 +6,12 @@ import { Loader2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { fetchInviteMeta } from '@/api/invite'
 import { acceptInvite } from '@/api/network'
-import { fetchPhoneAuthMode, loginWithSmsCode, selectLoginAccount } from '@/api/auth'
 import { fetchUserCardRemote } from '@/api/profileCard'
 import { ApiError } from '@/api/http'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { AppBrand } from '@/components/AppBrand'
 import { Skeleton, SkeletonLines } from '@/components/ui/Skeleton'
-import { SmsCodeField } from '@/components/SmsCodeField'
 import { ProfileAgentGuide } from '@/components/profile/ProfileAgentGuide'
 import { syncTagMeta } from '@/lib/tagMeta'
 import { defaultAvatarForUser, defaultValuePanelStyleForUser, saveUserCardAsync } from '@/lib/userCard'
@@ -31,7 +29,7 @@ type InviteJoinPageProps = {
  * 先确认身份，再决定要不要填名片：
  * 老用户登录后直接加好友，不会再走一遍引导覆盖已有名片。
  */
-type Step = 'welcome' | 'phone' | 'credentials' | 'guide' | 'done'
+type Step = 'welcome' | 'guide' | 'done'
 
 type AcceptState =
   | { kind: 'idle' }
@@ -40,7 +38,7 @@ type AcceptState =
   | { kind: 'error'; message: string }
 
 export function InviteJoinPage({ token }: InviteJoinPageProps) {
-  const { login, updateProfile } = useAuth()
+  const { requestSignIn, updateProfile } = useAuth()
   const { m } = useLocale()
   const si = m.social.invite
   const [loading, setLoading] = useState(true)
@@ -48,13 +46,9 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
   const [invalid, setInvalid] = useState(false)
   const [step, setStep] = useState<Step>('welcome')
   const [draft, setDraft] = useState<ProfileGuideDraft>(emptyGuideDraft)
-  const [phone, setPhone] = useState('')
-  const [code, setCode] = useState('')
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('register')
   const [session, setSession] = useState<PhoneAuthResult | null>(null)
   const [accept, setAccept] = useState<AcceptState>({ kind: 'idle' })
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -88,43 +82,18 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
     }
   }, [token, si.acceptFailed])
 
-  const submitPhone = async () => {
-    setError(null)
+  const afterSignIn = async (result: PhoneAuthResult) => {
+    setSession(result)
     setBusy(true)
-    try {
-      setAuthMode(await fetchPhoneAuthMode(phone))
-      setStep('credentials')
-    } catch (e) {
-      setError(e instanceof Error ? e.message : m.auth.sendFailed)
-    } finally {
+    // 选择账号后再加载对应名片，老用户直接接受邀请。
+    const existingCard = result.isNewUser ? null : await fetchUserCardRemote().catch(() => null)
+    if (!existingCard) {
+      setDraft((d) => ({ ...d, displayName: d.displayName || result.user.displayName }))
+      setStep('guide')
       setBusy(false)
+      return
     }
-  }
-
-  const submitCredentials = async () => {
-    setError(null)
-    setBusy(true)
-    try {
-      const verified = await loginWithSmsCode(phone, code)
-      const result = 'requiresAccountSelection' in verified
-        ? await selectLoginAccount(verified.ticket, verified.accounts[0]!.id)
-        : verified
-      login(result)
-      setSession(result)
-      // 新号，或老号但从没建过名片，才需要走引导
-      const existingCard = result.isNewUser ? null : await fetchUserCardRemote().catch(() => null)
-      if (result.isNewUser || !existingCard) {
-        setDraft((d) => ({ ...d, displayName: d.displayName || result.user.displayName }))
-        setStep('guide')
-        setBusy(false)
-        return
-      }
-      setBusy(false)
-      await runAccept()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : m.auth.verifyFailed)
-      setBusy(false)
-    }
+    await runAccept()
   }
 
   const handleGuideComplete = useCallback(
@@ -179,9 +148,6 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
     )
   }
 
-  const phoneOk = phone.replace(/\D/g, '').length === 11
-  const credsOk = code.length === 6
-
   return (
     <main className="invite-join">
       <div className="invite-join__shell invite-join__shell--wide">
@@ -198,89 +164,17 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
               <>
                 <h1 className="invite-join__title">{m.invite.welcomeTitle(inviterName)}</h1>
                 <p className="invite-join__lead">{m.invite.welcomeLead}</p>
-                <button type="button" className="invite-join__primary" onClick={() => setStep('phone')}>
+                <button
+                  type="button"
+                  className="invite-join__primary"
+                  disabled={busy}
+                  aria-busy={busy}
+                  onClick={() => requestSignIn({ onSuccess: afterSignIn })}
+                >
+                  {busy && <Loader2 className="auth-spinner" size={16} aria-hidden />}
                   {m.invite.welcomeCta}
                 </button>
               </>
-            ) : null}
-
-            {step === 'phone' ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  if (phoneOk && !busy) void submitPhone()
-                }}
-              >
-                <h1 className="invite-join__title">{si.phoneTitle}</h1>
-                <p className="invite-join__lead">{si.phoneLead}</p>
-                <label className="invite-join__field">
-                  <span>{m.auth.phone}</span>
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    autoComplete="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder={m.auth.phonePlaceholder}
-                    maxLength={13}
-                    autoFocus
-                  />
-                </label>
-                {error ? <p className="invite-join__error" role="alert">{error}</p> : null}
-                <div className="invite-join__actions">
-                  <button type="submit" className="invite-join__primary" disabled={!phoneOk || busy} aria-busy={busy}>
-                    {busy ? (
-                      <>
-                        <Loader2 className="auth-spinner" size={16} aria-hidden />
-                        <span className="sr-only">{m.auth.checking}</span>
-                      </>
-                    ) : (
-                      m.auth.next
-                    )}
-                  </button>
-                </div>
-              </form>
-            ) : null}
-
-            {step === 'credentials' ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  if (credsOk && !busy) void submitCredentials()
-                }}
-              >
-                <h1 className="invite-join__title">
-                  {authMode === 'register' ? m.invite.accountTitle : m.auth.titleLogin}
-                </h1>
-                <p className="invite-join__lead">
-                  {authMode === 'register' ? m.social.auth.descRegisterVerify : m.auth.descLogin}
-                </p>
-                <SmsCodeField
-                  phone={phone}
-                  value={code}
-                  onChange={setCode}
-                  fieldClassName="invite-join__field"
-                  disabled={busy}
-                />
-                {error ? <p className="invite-join__error" role="alert">{error}</p> : null}
-                <div className="invite-join__actions">
-                  <button type="submit" className="invite-join__primary" disabled={!credsOk || busy} aria-busy={busy}>
-                    {busy ? (
-                      <>
-                        <Loader2 className="auth-spinner" size={16} aria-hidden />
-                        <span className="sr-only">{m.auth.submitting}</span>
-                      </>
-                    ) : authMode === 'register' ? (
-                      m.auth.submitRegister
-                    ) : (
-                      m.auth.submitLogin
-                    )}
-                  </button>
-                  <button type="button" className="invite-join__ghost" onClick={() => { setStep('phone'); setCode(''); setError(null) }} disabled={busy}>
-                    {m.auth.back}
-                  </button>
-                </div>
-              </form>
             ) : null}
 
             {step === 'guide' ? (

@@ -68,3 +68,25 @@ test('细分行业识别与 AI 替代比例', () => {
   assert.equal(inferIndustry({ role: '幼儿园老师', bio: '儿童教育' }).id, 'education')
   assert.equal(inferIndustry({ role: 'Trip Frontend Engineer', bio: 'React / TypeScript / Web' }).id, 'web-frontend')
 })
+
+test('登录输入支持带区号、空格、分隔符及全角数字的手机号', async () => {
+  const { mobileDigits, formatMobile, isMainlandMobile } = await import('../src/lib/phoneInput.ts')
+  for (const raw of ['+86 138 0000 0000', '0086-138-0000-0000', '１３８００００００００', '13800000000']) {
+    const digits = mobileDigits(raw)
+    assert.equal(digits, '13800000000')
+    assert.equal(formatMobile(digits), '138 0000 0000')
+    assert.ok(isMainlandMobile(digits))
+    assert.equal(digits, normalizePhone(digits))
+  }
+  for (const raw of ['', '12800000000', '138000', '138000000001']) {
+    assert.equal(isMainlandMobile(mobileDigits(raw)), false)
+  }
+})
+
+test('短信验证码粘贴保留前导零，支持分组和全角数字', async () => {
+  const { smsDigits } = await import('../src/lib/phoneInput.ts')
+  assert.equal(smsDigits('０１２ ３４５'), '012345')
+  assert.equal(smsDigits('验证码 023-456'), '023456')
+  assert.equal(smsDigits('123456789'), '123456')
+  assert.equal(smsDigits('abc'), '')
+})

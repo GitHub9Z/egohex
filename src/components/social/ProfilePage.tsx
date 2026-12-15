@@ -31,7 +31,7 @@ import { PostList } from './PostList'
 import '@/styles/ecoin.css'
 
 export function ProfilePage({ userId }: { userId: string }) {
-  const { user, loading: authLoading } = useAuth()
+  const { user, loading: authLoading, requestSignIn } = useAuth()
   const { locale, m } = useLocale()
   const { toast } = useToast()
   const s = m.social
@@ -128,9 +128,9 @@ export function ProfilePage({ userId }: { userId: string }) {
     return (
       <PageShell>
         <EmptyState inCard description={m.social.common.signInRequired}>
-          <a className="s-btn s-btn--primary" href="/?auth=1">
+          <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn()}>
             {m.social.common.signIn}
-          </a>
+          </button>
         </EmptyState>
       </PageShell>
     )
@@ -169,7 +169,7 @@ export function ProfilePage({ userId }: { userId: string }) {
 
   const requireLogin = () => {
     if (user) return true
-    window.location.assign('/?auth=1')
+    requestSignIn()
     return false
   }
 

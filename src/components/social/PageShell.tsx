@@ -7,6 +7,7 @@ import { ChevronLeft } from 'lucide-react'
 import { H5StackBack } from '@/components/H5StackBack'
 import { AccountMenu } from '@/components/AccountMenu'
 import { AppBrand } from '@/components/AppBrand'
+import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { useH5Stack } from '@/hooks/useH5Stack'
 import '@/styles/social.css'
@@ -30,6 +31,7 @@ type PageShellProps = {
 /** 独立页面外壳：body 全局禁止滚动，这里自建滚动容器 */
 export function PageShell({ title: _title, active, actions, children, overlay, bleed, flushTop, paper }: PageShellProps) {
   const router = useRouter()
+  const { requestSignIn } = useAuth()
   const { m } = useLocale()
   const h5 = useH5Stack()
 
@@ -65,7 +67,7 @@ export function PageShell({ title: _title, active, actions, children, overlay, b
               {m.social.nav.feed}
             </Link>
           ) : null}
-          <AccountMenu onRequestSignIn={() => router.push('/?auth=1')} />
+          <AccountMenu onRequestSignIn={() => requestSignIn()} />
         </header>
       )}
       <div className="page-shell__scroll">

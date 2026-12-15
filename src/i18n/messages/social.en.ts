@@ -289,7 +289,6 @@ export const socialEn: SocialMessages = {
     resendIn: (s: number) => `Resend in ${s}s`,
     codeSent: 'Code sent',
     devCode: (code: string) => `Dev code: ${code}`,
-    descRegisterVerify: 'First sign-in creates your account — just set a password.',
     codeRequired: 'Get and enter the SMS code first',
   },
   invite: {
@@ -298,8 +297,6 @@ export const socialEn: SocialMessages = {
     retry: 'Retry',
     alreadyFriends: (name: string) => `You and ${name} are already friends`,
     connected: (name: string) => `You and ${name} are now direct friends`,
-    phoneTitle: 'Enter your phone number',
-    phoneLead: 'Existing accounts sign in; new ones set a password to join.',
   },
   onboarding: {
     skip: 'Later',

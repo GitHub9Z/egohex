@@ -13,7 +13,7 @@ import { ListRowsSkeleton } from '@/components/skeletons/PageSkeletons'
 import { PageShell } from './PageShell'
 
 export function NotificationsPage() {
-  const { user, loading: authLoading } = useAuth()
+  const { user, loading: authLoading, requestSignIn } = useAuth()
   const { locale, m } = useLocale()
   const s = m.social
   const [items, setItems] = useState<ClientNotification[] | null>(null)
@@ -47,9 +47,9 @@ export function NotificationsPage() {
     <PageShell title={s.notifications.title}>
       {!authLoading && !user ? (
         <EmptyState inCard description={s.common.signInRequired}>
-          <a className="s-btn s-btn--primary" href="/?auth=1">
+          <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn()}>
             {s.common.signIn}
-          </a>
+          </button>
         </EmptyState>
       ) : null}
       {error ? <p className="s-error">{error}</p> : null}
