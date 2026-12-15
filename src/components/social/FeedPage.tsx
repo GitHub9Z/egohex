@@ -117,7 +117,8 @@ export function FeedPage() {
     const scroller = document.querySelector('.page-shell__scroll')
     if (!(scroller instanceof HTMLElement)) return
     const onTouchStart = (e: TouchEvent) => {
-      pullStart.current = scroller.scrollTop <= 0 && !refreshing && e.touches.length === 1
+      pullStart.current = !document.documentElement.classList.contains('egohex-scroll-lock')
+        && scroller.scrollTop <= 0 && !refreshing && e.touches.length === 1
         ? e.touches[0]?.clientY ?? null : null
     }
     const onTouchMove = (e: TouchEvent) => {

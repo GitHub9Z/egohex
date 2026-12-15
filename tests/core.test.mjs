@@ -91,6 +91,29 @@ test('短信验证码粘贴保留前导零，支持分组和全角数字', async
   assert.equal(smsDigits('abc'), '')
 })
 
+test('验证码六格点按定位到已有数字，空格和边界不越界', async () => {
+  const { smsDigitIndex } = await import('../src/lib/phoneInput.ts')
+  for (let i = 0; i < 6; i++) {
+    assert.equal(smsDigitIndex(i * 56 + 28, 336, 6), i)
+  }
+  assert.equal(smsDigitIndex(320, 336, 0), 0)
+  assert.equal(smsDigitIndex(320, 336, 2), 2)
+  assert.equal(smsDigitIndex(-1, 336, 6), 0)
+  assert.equal(smsDigitIndex(336, 336, 6), 5)
+})
+
+test('关闭安装提示后到下月同一时间才恢复，短月取月底', async () => {
+  const { nextInstallHintAt } = await import('../src/lib/pwa/installHint.ts')
+  for (const [from, to] of [
+    [new Date(2026, 11, 15, 16, 30), new Date(2027, 0, 15, 16, 30)],
+    [new Date(2026, 0, 31, 8), new Date(2026, 1, 28, 8)],
+    [new Date(2028, 0, 31, 8), new Date(2028, 1, 29, 8)],
+    [new Date(2026, 2, 31, 8), new Date(2026, 3, 30, 8)],
+  ]) {
+    assert.equal(nextInstallHintAt(from.getTime()), to.getTime())
+  }
+})
+
 test('底栏仅在一级页面出现，编辑与切换账号保留返回入口', async () => {
   const { isH5TabRoute } = await import('../src/lib/h5Nav.ts')
   for (const path of ['/app', '/messages', '/network', '/feed', '/me']) assert.ok(isH5TabRoute(path))

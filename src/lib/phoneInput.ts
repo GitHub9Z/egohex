@@ -15,3 +15,9 @@ export function formatMobile(digits: string): string {
 export function smsDigits(value: string): string {
   return value.normalize('NFKC').replace(/\D/g, '').slice(0, 6)
 }
+
+/** 点已填的格子可替换该位，点空格则从末尾继续输入。 */
+export function smsDigitIndex(offset: number, width: number, length: number): number {
+  const index = width > 0 ? Math.floor((offset / width) * 6) : length
+  return Math.max(0, Math.min(index, length, 5))
+}

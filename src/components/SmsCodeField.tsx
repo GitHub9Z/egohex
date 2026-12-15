@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useLocale } from '@/context/LocaleContext'
-import { smsDigits } from '@/lib/phoneInput'
+import { smsDigitIndex, smsDigits } from '@/lib/phoneInput'
 import './SmsCodeField.css'
 
 type Props = {
@@ -49,10 +49,18 @@ export function SmsCodeField({ value, onChange, countdown, mockCode, onResend, d
           enterKeyHint="done"
           value={value}
           readOnly={disabled}
-          autoFocus
           aria-label={a.code}
           aria-invalid={invalid}
           aria-describedby={errorId}
+          onClick={(e) => {
+            // 让 Safari 先完成原生点按聚焦，之后只调整已有数字的选区。
+            if (disabled || !value || e.detail === 0) return
+            const field = e.currentTarget
+            const { left, width } = field.getBoundingClientRect()
+            const index = smsDigitIndex(e.clientX - left, width, value.length)
+            field.setSelectionRange(index, index + 1)
+            setCursor(index)
+          }}
           onSelect={(e) => setCursor(e.currentTarget.selectionStart ?? value.length)}
           onChange={(e) => {
             const next = smsDigits(e.target.value)
@@ -72,12 +80,6 @@ export function SmsCodeField({ value, onChange, countdown, mockCode, onResend, d
             key={i}
             aria-hidden
             className={i === Math.min(cursor, value.length, 5) ? 'is-current' : undefined}
-            onPointerDown={(e) => {
-              if (disabled || !input.current) return
-              e.preventDefault()
-              input.current.focus()
-              input.current.setSelectionRange(i, i + 1)
-            }}
           >
             {value[i]}
           </span>

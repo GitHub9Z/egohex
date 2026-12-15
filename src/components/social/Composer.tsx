@@ -6,6 +6,7 @@ import { createPost, precheckPost, uploadImage, uploadVideo } from '@/api/social
 import { useLocale } from '@/context/LocaleContext'
 import { useToast } from '@/components/Toast'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { track } from '@/lib/analytics'
 import { GAME_TYPES, type ClientPost, type GameType, type PostFormat, type PostVisibility } from '@/types/post'
 
@@ -52,6 +53,7 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
     setBody(initialBody)
   }, [open, initialBody])
 
+  useBodyScrollLock(open)
   useEscapeKey(open && !submitting, onClose)
 
   const showError = (message: string) => toast(message)

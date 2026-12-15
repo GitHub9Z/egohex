@@ -106,6 +106,34 @@ html.egohex-scroll-lock {
   overscroll-behavior: none;
 }
 
+html.egohex-scroll-lock body {
+  position: fixed;
+  inset: var(--eh-locked-top, 0px) 0 auto;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* 页面实际滚动在各自的容器内。个人中心只锁整页版本，保留弹层内的列表滚动。 */
+html.egohex-scroll-lock :is(
+  .page-shell__scroll, .feed-layout .industry-pulse, .app-center, .app-header__nav,
+  .recommend-panel--dock .recommend-panel__list, .invite-join,
+  .eh-hub-page :is(.me-app-home, .profile-hub__panel, .profile-hub__network-scroll, .dm-inbox__list, .dm-chat__feed,
+    .profile-agent__feed, .profile-agent__tag-groups),
+  .career-ranking__viewport, .console-main, .console-side
+) {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
+:is(.composer__body, .sheet__body, .drawer-body, [aria-modal='true']) {
+  overscroll-behavior: contain;
+}
+
+:is(.confirm-prompt__card, .agent-prompt__card, .repost-dialog__card) {
+  max-height: calc(var(--eh-vv-height, 100dvh) - 2.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 
 @theme inline {
   --font-heading: var(--font-sans);

@@ -1,12 +1,17 @@
 .pwa-hint {
   position: fixed;
-  z-index: 45;
+  top: auto;
   left: max(0.75rem, env(safe-area-inset-left));
   right: max(0.75rem, env(safe-area-inset-right));
   bottom: max(0.75rem, env(safe-area-inset-bottom));
+  width: calc(100% - max(0.75rem, env(safe-area-inset-left)) - max(0.75rem, env(safe-area-inset-right)));
   max-width: 26rem;
+  max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin: 0 auto;
-  padding: 0.85rem 0.95rem;
+  padding: 0;
+  color: var(--text-primary);
   border-radius: 1rem;
   border: 1px solid rgba(15, 15, 15, 0.08);
   background: rgba(255, 255, 255, 0.96);
@@ -14,7 +19,12 @@
   backdrop-filter: blur(12px);
 }
 
+.pwa-hint::backdrop {
+  background: rgb(15 20 25 / 25%);
+}
+
 .pwa-hint__row {
+  padding: 0.85rem 0.95rem;
   display: flex;
   align-items: flex-start;
   gap: 0.65rem;
@@ -51,6 +61,7 @@
 .pwa-hint__steps {
   margin: 0.45rem 0 0;
   padding-left: 1.1rem;
+  list-style: decimal;
   font-size: var(--eh-text-xs);
   line-height: 1.5;
   color: var(--text-muted);
@@ -58,7 +69,9 @@
 
 .pwa-hint__close {
   flex-shrink: 0;
-  margin: -0.15rem -0.25rem 0 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.65rem -0.7rem 0 0;
   padding: 0.2rem 0.35rem;
   border: none;
   background: transparent;
@@ -73,6 +86,10 @@
   flex-wrap: wrap;
   gap: 0.45rem;
   margin-top: 0.65rem;
+}
+
+.pwa-hint__actions button {
+  min-height: 2.75rem;
 }
 
 .pwa-hint__primary {
@@ -106,9 +123,8 @@
 }
 
 @media (max-width: 640px) {
-  /* 移动端底部有固定的 H5 tab bar，安装提示需要抬到它上方 */
-  .pwa-hint {
-    bottom: calc(3.9rem + env(safe-area-inset-bottom));
-    z-index: 95;
+  body:has(.h5-tab-bar) .pwa-hint {
+    bottom: calc(var(--eh-tab-height) + 0.5rem);
+    max-height: calc(100dvh - var(--eh-tab-height) - env(safe-area-inset-top) - 1.5rem);
   }
 }

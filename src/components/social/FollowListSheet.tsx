@@ -7,6 +7,7 @@ import { fetchFollowList } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { useLocale } from '@/context/LocaleContext'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { EmptyState } from '@/components/EmptyState'
 import { ListRowsSkeleton } from '@/components/skeletons/PageSkeletons'
 import type { Person } from '@/types/person'
@@ -22,6 +23,7 @@ export function FollowListSheet({ userId, kind, onClose }: Props) {
   const s = m.social
   const [people, setPeople] = useState<Person[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  useBodyScrollLock(Boolean(kind))
   useEscapeKey(Boolean(kind), onClose)
 
   useEffect(() => {

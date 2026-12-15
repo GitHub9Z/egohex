@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import './ImageLightbox.css'
 
 const MAX_SCALE = 4
@@ -21,6 +22,7 @@ export function ImageLightbox({ src, alt = '', onClose }: { src: string; alt?: s
   const pinchStart = useRef<{ dist: number; scale: number } | null>(null)
   const dragStart = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null)
 
+  useBodyScrollLock(true)
   useEscapeKey(true, onClose)
 
   useEffect(() => {
@@ -28,17 +30,8 @@ export function ImageLightbox({ src, alt = '', onClose }: { src: string; alt?: s
   }, [])
 
   useEffect(() => {
-    const scroller = document.querySelector<HTMLElement>('.page-shell__scroll')
-    const prevBody = document.body.style.overflow
-    const prevScroller = scroller?.style.overflow ?? ''
-    document.body.style.overflow = 'hidden'
     document.body.classList.add('eh-lightbox-open')
-    if (scroller) scroller.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = prevBody
-      document.body.classList.remove('eh-lightbox-open')
-      if (scroller) scroller.style.overflow = prevScroller
-    }
+    return () => document.body.classList.remove('eh-lightbox-open')
   }, [])
 
   const distance = () => {

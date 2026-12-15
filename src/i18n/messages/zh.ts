@@ -506,14 +506,14 @@ export const zhMessages = {
   },
   pwa: {
     title: '把 EgoHex 装到主屏幕',
-    iosSafariLead: 'iPhone / iPad 请用 Safari 安装（没有 Chrome 那种一键安装按钮）。',
+    iosSafariLead: '添加后可从主屏幕直接打开。',
     iosInAppLead:
       '你正在 Chrome 等内置浏览器里：请点底部或顶部的「在 Safari 中打开」，用 Safari 打开本站后再添加到主屏幕。',
-    iosStepShare: '点 Safari 底部分享钮（方框带向上箭头）',
-    iosStepAdd: '向下滑动，点「添加到主屏幕」→ 添加',
+    iosStepShare: '轻点 Safari 的「分享」按钮',
+    iosStepAdd: '选择「添加到主屏幕」，再点「添加」',
     chromiumLead: '可安装为桌面应用，离线也能快速打开首页。',
     install: '安装应用',
-    dismiss: '不再提醒',
+    dismiss: '一个月内不再提醒',
   },
   vibe: {
     openFromSettings: '打开手机远程改代码 →',

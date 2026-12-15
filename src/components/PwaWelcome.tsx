@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import { isStandaloneDisplay } from '@/lib/pwa/platform'
 import './PwaWelcome.css'
@@ -14,6 +15,7 @@ type Phase = 'hidden' | 'show' | 'exit'
 export function PwaWelcome() {
   const [ready, setReady] = useState(false)
   const [phase, setPhase] = useState<Phase>('hidden')
+  useBodyScrollLock(phase !== 'hidden')
 
   useEffect(() => {
     setReady(true)

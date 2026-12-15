@@ -508,14 +508,14 @@ export const enMessages = {
   },
   pwa: {
     title: 'Add EgoHex to your Home Screen',
-    iosSafariLead: 'On iPhone / iPad, use Safari—there is no Chrome-style install banner.',
+    iosSafariLead: 'Open EgoHex directly from your Home Screen.',
     iosInAppLead:
       'You’re in Chrome or another in-app browser. Open this site in Safari first, then add it to the Home Screen.',
-    iosStepShare: 'Tap Share in Safari (square with an arrow)',
-    iosStepAdd: 'Scroll down, tap “Add to Home Screen”, then Add',
+    iosStepShare: 'Tap Share in Safari.',
+    iosStepAdd: 'Choose “Add to Home Screen”, then tap Add.',
     chromiumLead: 'Install as an app for a quicker launch from your desktop.',
     install: 'Install app',
-    dismiss: "Don't show again",
+    dismiss: 'Hide for one month',
   },
   vibe: {
     openFromSettings: 'Open mobile vibe coding →',
