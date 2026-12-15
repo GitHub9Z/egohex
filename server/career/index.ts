@@ -42,6 +42,29 @@ function monthsFromScore(score: number): number {
   return Math.round(clamp(6 + Math.pow(clamp(score, 100, 980) / 1000, 1.58) * 100, 3, 120))
 }
 
+/**
+ * AI 暴露度和落地时间不是一回事：银行、医疗、政府等行业即使任务可被 AI 处理，
+ * 也要经过监管、合规和信任成本。这里只增加落地滞后，不修改 AIOE 暴露率。
+ */
+const ADOPTION_LAG_MONTHS: Record<string, number> = {
+  banking: 48,
+  finance: 42,
+  securities: 42,
+  insurance: 36,
+  fintech: 30,
+  healthcare: 36,
+  hospital: 36,
+  pharma: 30,
+  'medical-device': 30,
+  government: 54,
+  legal: 36,
+  education: 30,
+}
+
+function adoptionLagMonths(industryId?: string): number {
+  return industryId ? ADOPTION_LAG_MONTHS[industryId] ?? 0 : 0
+}
+
 function dayKey(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Shanghai',
@@ -196,7 +219,7 @@ export function estimateCareerMonths(card: UserCardDoc): number {
   const industry = keywordIndustry(card)
   const replacementPct = replacementForIndustry(industry.id, card.role)
   const score = Math.round(clamp(baseScore(replacementPct) + completeness(card) * PROFILE_SCORE_WEIGHT, 100, 980))
-  return monthsFromScore(score)
+  return Math.min(120, monthsFromScore(score) + adoptionLagMonths(industry.id))
 }
 
 function authorityFor(card: UserCardDoc, activity: CareerActivity, taskBonus = 0): number {
@@ -254,8 +277,8 @@ async function resolveIndustry(card: UserCardDoc): Promise<{ id: string; confide
   return { id: classified.id, confidence: classified.confidence }
 }
 
-function baselineMonths(replacementPct: number): number {
-  return monthsFromScore(baseScore(replacementPct))
+function baselineMonths(replacementPct: number, industryId?: string): number {
+  return Math.min(120, monthsFromScore(baseScore(replacementPct)) + adoptionLagMonths(industryId))
 }
 
 export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
@@ -272,7 +295,7 @@ export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
   const profileBoost = completeness(card) * PROFILE_SCORE_WEIGHT
   const score = Math.round(clamp(baseScore(replacementPct) + activityBoost + profileBoost, 100, 980))
   const authority = authorityFor(card, activity, taskBonus)
-  const months = monthsFromScore(score)
+  const months = Math.min(120, monthsFromScore(score) + adoptionLagMonths(industry.id))
   const spread = Math.max(2, Math.round(months * 0.12))
   const viewBase: CareerView = {
     displayName: card.displayName,
@@ -370,7 +393,7 @@ export async function industryRanking(viewerId: string | null): Promise<Industry
       name: node.name,
       path: industryPath(node.id),
       replacementPct,
-      months: monthsFromScore(baseScore(replacementPct)),
+      months: baselineMonths(replacementPct, node.id),
       isMine: node.id === mine,
     }
   })
@@ -409,7 +432,7 @@ export async function industryOverview(
   const node = INDUSTRIES.find((item) => item.id === industryId)
   if (!node) return null
   const replacementPct = replacementForIndustry(industryId)
-  const months = baselineMonths(replacementPct)
+  const months = baselineMonths(replacementPct, industryId)
   const { scores } = await careerCollections()
   const rows = await scores.find({ industryId }).sort({ authority: -1, score: -1, updatedAt: -1 }).limit(8).toArray()
   const people = await resolvePeople(rows.map((row) => row.userId))

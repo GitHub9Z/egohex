@@ -238,7 +238,7 @@ export function CareerPage() {
                 <span>行业影响力 {career.authority}</span>
               </div>
               <p className="career-hero__hint">
-                这是基于行业、岗位任务和平台学习行为的模型估算，不是企业裁员决定；完整结果仅你自己可见。
+                这是基于行业任务暴露、自动化落地滞后和平台行为的模型估算，不是企业裁员决定；完整结果仅你自己可见。
               </p>
             </section>
 
