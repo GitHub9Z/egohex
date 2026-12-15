@@ -15,7 +15,6 @@ export default function LandingPage() {
           <EgohexLogo size={30} />
           <span>EgoHex</span>
         </Link>
-        <Link href="/app" className="landing__enter">进入产品</Link>
       </header>
 
       <section className="landing__hero">
@@ -30,7 +29,6 @@ export default function LandingPage() {
           记录你正在积累的专业价值。
         </p>
         <div className="landing__actions">
-          <Link href="/app" className="landing__primary">进入 EgoHex</Link>
           <a href="mailto:hello@egohex.com" className="landing__secondary">联系我们</a>
         </div>
       </section>
