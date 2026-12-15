@@ -210,7 +210,7 @@ export function PhoneAuthPanel({ open, onClose, onRegistered, onLoggedIn }: Phon
                 </h2>
               </div>
             ) : (
-              <div className="phone-auth-head">
+              <div className={`phone-auth-head${step === 'phone' ? ' phone-auth-head--phone' : ''}`}>
                 <h2 id="phone-auth-title" className="phone-auth-title">
                   {title}
                 </h2>
