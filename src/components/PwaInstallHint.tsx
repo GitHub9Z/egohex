@@ -53,6 +53,8 @@ export function PwaInstallHint() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return
+    // 根路径是品牌介绍页，不展示产品安装引导
+    if (window.location.pathname === '/') return
     if (isStandaloneDisplay() || isNativeApp()) return
     if (isInAppBrowser()) return
     if (isPwaHintDismissed()) return
