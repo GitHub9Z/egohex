@@ -1,0 +1,21 @@
+src/components/PhoneAuthPanel.tsx
+  s_d8fcfc25bc7776::t_52fc6d0a86d527 213
+src/components/PhoneAuthPanel.css
+  s_d8fcfc25bc7776::t_52fc6d0a86d527 10-12,31-46,51,55-63,74-77,83,125-126,130,135-137,139,143,148-154,160-162,202-203,206,211-213,215,221,227,233,448-455,460,462,468,492,500
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "4b69969bbbf481c8d5e55e1745f5e59e66dce46c",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
