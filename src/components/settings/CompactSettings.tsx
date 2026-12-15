@@ -81,7 +81,7 @@ export function CompactSettings() {
     try {
       await deactivateAccount()
       await logout()
-      window.location.assign('/')
+      window.location.assign('/app')
     } catch (e) {
       toast(e instanceof Error ? e.message : '注销失败')
       setBusy(false)

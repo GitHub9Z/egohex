@@ -73,7 +73,7 @@ function HubTabPageInner({ tab, edit = false }: HubTabPageProps) {
         open={authOpen}
         onClose={() => {
           setAuthOpen(false)
-          if (!user) router.push('/')
+          if (!user) router.push('/app')
         }}
         onRegistered={() => {
           setAuthOpen(false)

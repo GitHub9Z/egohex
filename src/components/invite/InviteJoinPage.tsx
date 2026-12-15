@@ -172,7 +172,7 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
       <main className="invite-join invite-join__invalid">
         <AppBrand />
         <p style={{ marginTop: '1.5rem' }}>{m.invite.invalid}</p>
-        <Link href="/" className="invite-join__ghost" style={{ marginTop: '1rem' }}>
+        <Link href="/app" className="invite-join__ghost" style={{ marginTop: '1rem' }}>
           EgoHex
         </Link>
       </main>
@@ -314,7 +314,7 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
                   </>
                 ) : null}
                 <Link
-                  href="/"
+                  href="/app"
                   className="invite-join__primary"
                   style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: '1rem' }}
                 >

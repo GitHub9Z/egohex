@@ -103,11 +103,11 @@ export function H5TabBar() {
         const res = await api<{ text: string }>('/api/asr/transcribe', { form })
         const text = res.text.trim()
         if (!text) return
-        if (pathname === '/') {
+        if (pathname === '/app') {
           window.dispatchEvent(new CustomEvent('egohex:voice-submit', { detail: text }))
         } else {
           sessionStorage.setItem('egohex:voice-query', text)
-          router.push('/')
+          router.push('/app')
         }
       } catch {
         // 识别失败静默收起，不打断当前页面
@@ -121,7 +121,7 @@ export function H5TabBar() {
 
   const tabs = m.appTabs
   const feedActive = pathname === '/feed' || pathname.startsWith('/feed/')
-  const searchActive = pathname === '/'
+  const searchActive = pathname === '/app'
   const networkActive = pathname === '/network' || pathname.startsWith('/network/')
   const messagesActive = pathname === '/messages' || pathname.startsWith('/messages/')
   const meActive = pathname === '/me' || pathname.startsWith('/me/')
@@ -141,7 +141,7 @@ export function H5TabBar() {
         <span className="h5-tab-bar__label">{tabs.network}</span>
       </Link>
       <Link
-        href="/"
+        href="/app"
         prefetch
         className={`h5-tab-bar__item h5-tab-bar__item--primary${searchActive ? ' is-active' : ''}${holding ? ' is-holding' : ''}`}
         aria-label={tabs.search}

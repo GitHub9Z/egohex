@@ -89,7 +89,7 @@ export function VibeCodingPanel() {
       <div className="vibe-page">
         <header className="vibe-top">
           <AppBrand />
-          <BackButton onClick={() => router.push('/')} label={m.vibe.backHome} />
+          <BackButton onClick={() => router.push('/app')} label={m.vibe.backHome} />
         </header>
         <p className="vibe-muted">{m.vibe.disabled}</p>
       </div>
@@ -100,7 +100,7 @@ export function VibeCodingPanel() {
     <div className="vibe-page">
       <header className="vibe-top">
         <AppBrand />
-        <BackButton onClick={() => router.push('/')} label={m.vibe.backHome} />
+        <BackButton onClick={() => router.push('/app')} label={m.vibe.backHome} />
       </header>
 
       <h1 className="vibe-title">{m.vibe.title}</h1>
