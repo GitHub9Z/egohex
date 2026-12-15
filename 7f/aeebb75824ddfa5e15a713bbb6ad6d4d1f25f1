@@ -1,0 +1,21 @@
+src/components/PhoneAuthPanel.css
+  s_d8fcfc25bc7776::t_6e92375f74cd8a 503-656
+docker-compose.yml
+  s_d8fcfc25bc7776::t_8e755fef697444 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "7faeebb75824ddfa5e15a713bbb6ad6d4d1f25f1",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
