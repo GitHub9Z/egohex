@@ -1,0 +1,103 @@
+/* The illustration is independent of the metric and reserves no layout space. */
+.career-visual {
+  --mint: #92f9c7;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: white;
+  background:
+    radial-gradient(ellipse at 81% 42%, #0b573e 0, transparent 54%),
+    linear-gradient(118deg, #0b3a30 0%, #031e19 52%, #03271c 100%);
+}
+.career-visual::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    url('/career-contours.svg') center var(--wave-y, 65%) / 100% 43% no-repeat,
+    radial-gradient(#abffde36 0.65px, transparent 0.9px) 0 0 / 15px 15px;
+  opacity: 0.42;
+}
+.career-crystal {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  right: var(--crystal-right, -5%);
+  top: 50%;
+  translate: 0 -50%;
+  width: var(--crystal-size, 54%);
+  aspect-ratio: 1;
+  background: url('/career-crystal.webp') center / contain no-repeat;
+  mask-image: radial-gradient(closest-side, #000 62%, transparent 100%);
+}
+.career-duration {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.5em;
+  color: #d4f7e8;
+  font-size: var(--eh-text-base);
+  font-weight: 500;
+  line-height: 1.1;
+}
+.career-duration span { white-space: nowrap; }
+.career-duration b {
+  color: white;
+  font-size: var(--duration-size, 2.6rem);
+  font-weight: 620;
+  letter-spacing: -0.055em;
+  font-variant-numeric: tabular-nums;
+}
+.career-meter {
+  display: block;
+  height: 0.75rem;
+  background: var(--track, #fff3);
+  mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px);
+}
+.career-meter > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--meter-from, #35bc85), var(--meter-to, #b1ffcf));
+  transform-origin: left;
+}
+
+/* Finite entrance only. Keep the resting card still, including on touch screens. */
+@media (prefers-reduced-motion: no-preference) {
+  .career-crystal { animation: crystal-arrive 750ms cubic-bezier(.2,.8,.24,1); }
+  .career-crystal::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 0.8% 8%, white, transparent),
+      radial-gradient(ellipse 10% 0.7%, white, transparent),
+      radial-gradient(closest-side, white 2%, #8dffd6a8 6%, transparent 17%);
+    opacity: 0;
+    animation: crystal-glint 840ms 320ms ease-in-out;
+  }
+  .career-meter > span { animation: meter-arrive 660ms cubic-bezier(.2,.7,.2,1); }
+  .career-crystal, .industry-pulse__footer svg { transition: transform 350ms ease-out; }
+  .industry-pulse__report:active .career-crystal { transform: scale(.96); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .career-visual:hover .career-crystal { transform: translateY(-3px) scale(1.045); }
+  .industry-pulse__report:hover .industry-pulse__footer svg { transform: translate(2px, -2px); }
+}
+@keyframes crystal-arrive {
+  from { opacity: 0; transform: translateY(9px) scale(.88); }
+  70% { opacity: 1; transform: translateY(-2px) scale(1.015); }
+  to { transform: none; }
+}
+@keyframes meter-arrive {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+/* Carry a single glint along the lower orbit of the printed crystal. */
+@keyframes crystal-glint {
+  0%   { transform: translate(-36%, 13%); }
+  22%  { opacity: 1; transform: translate(-25%, 14%); }
+  70%  { opacity: 0.85; transform: translate(19%, 8%); }
+  100% { opacity: 0; transform: translate(35%, 0); }
+}

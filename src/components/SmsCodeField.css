@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  color: #293c34;
+  color: var(--text-primary);
   font-size: var(--eh-text-sm);
   font-weight: 500;
 }
@@ -20,7 +20,7 @@
 }
 
 .sms-code-field__send:disabled {
-  color: #66736d;
+  color: var(--text-muted);
   font-weight: 400;
   cursor: default;
 }
@@ -47,7 +47,7 @@
   display: grid;
   place-items: center;
   height: 3.35rem;
-  border: 1px solid #c9d5ce;
+  border: 1px solid #cfd9de;
   border-radius: 0.75rem;
   background: #fff;
   color: var(--text-primary);

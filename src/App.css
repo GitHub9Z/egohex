@@ -205,24 +205,24 @@
 }
 
 .app {
-  background: radial-gradient(ellipse at 50% 38%, #e8f5ee 0%, transparent 67%), #fafcfb;
+  background: var(--surface);
 }
 .app .app-h5-head { background: transparent; min-height: calc(3.5rem + env(safe-area-inset-top)); }
 .app .app-h5-head h2 { font-size: 1.15rem; }
-.app .egohex-slogan { margin-bottom: 0.5rem; color: #143c2c; letter-spacing: 0; }
+.app .egohex-slogan { margin-bottom: 0.5rem; color: var(--text-primary); letter-spacing: 0; }
 .app .sphere-stage {
   background: url('/orbits.svg') center / contain no-repeat;
   min-width: 0;
   min-height: 0;
 }
-.app .sphere-tile { border: 2px solid white; box-shadow: 0 4px 12px #18452c16; cursor: grab; }
+.app .sphere-tile { border: 2px solid white; box-shadow: 0 4px 12px #0f141916; cursor: grab; }
 .app .sphere-stage--dragging .sphere-tile { cursor: grabbing; }
 .app .recommend-panel__tab, .app .recommend-panel__shuffle { min-height: 2rem; font-weight: 550; }
-.app .recommend-panel__tab.is-active { background: var(--eh-brand); color: white; }
+.app .recommend-panel__tab.is-active { background: var(--text-primary); color: white; }
 .app .recommend-panel__shuffle { color: var(--eh-brand); }
 .app .recommend-panel--strip .recommend-panel__card { border-color: var(--border); padding: 0.6rem; }
-.app .recommend-panel--strip .recommend-panel__card:hover { border-color: #81ad97; }
-.agent-input .agent-input__card { border-color: #cadcd2; box-shadow: 0 4px 18px #1e513912; }
+.app .recommend-panel--strip .recommend-panel__card:hover { border-color: var(--eh-brand); }
+.agent-input .agent-input__card { border-color: var(--border); box-shadow: 0 2px 12px #0f14190a; }
 .agent-input .agent-input__card:focus-within { border-color: var(--eh-brand); box-shadow: 0 0 0 3px var(--eh-brand-soft); }
 .agent-input .agent-input__toolbar button { min-width: 2.5rem; min-height: 2.5rem; }
 .agent-input__file-hint { width: 100%; font-size: var(--eh-text-xs); color: var(--text-secondary); }

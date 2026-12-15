@@ -5,11 +5,10 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '@/api/http'
 import { startVoiceRecording, type VoiceRecorder } from '@/lib/voiceRecorder'
-import { House, MessageCircle, UserRound, Users } from 'lucide-react'
+import { House, Mail, Search, UserRound, Users } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
 import { useInboxUnread } from '@/hooks/useInboxUnread'
 import { useToast } from '@/components/Toast'
-import { EgohexLogo } from '@/components/EgohexLogo'
 import { useH5Stack } from '@/hooks/useH5Stack'
 import { isH5TabRoute } from '@/lib/h5Nav'
 import './H5TabBar.css'
@@ -106,13 +105,13 @@ export function H5TabBar() {
     <nav className="h5-tab-bar" aria-label={tabs.aria}>
       <Link href="/feed" aria-current={feedActive ? 'page' : undefined} prefetch className={`h5-tab-bar__item${feedActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
-          <House size={22} strokeWidth={1.5} />
+          <House size={25} strokeWidth={1.8} />
         </span>
         <span className="h5-tab-bar__label">{tabs.feed}</span>
       </Link>
       <Link href="/network" aria-current={networkActive ? 'page' : undefined} prefetch className={`h5-tab-bar__item${networkActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
-          <Users size={22} strokeWidth={1.5} />
+          <Users size={25} strokeWidth={1.8} />
         </span>
         <span className="h5-tab-bar__label">{tabs.network}</span>
       </Link>
@@ -135,7 +134,7 @@ export function H5TabBar() {
         }}
       >
         <span className="h5-tab-bar__icon" aria-hidden>
-          <EgohexLogo size={26} />
+          <Search size={25} strokeWidth={1.8} />
         </span>
         <span className="h5-tab-bar__label">{tabs.search}</span>
         {holding || transcribing ? (
@@ -144,14 +143,14 @@ export function H5TabBar() {
       </Link>
       <Link href="/messages" aria-label={unread ? `${tabs.messages} · ${m.messages.unread(unread)}` : tabs.messages} aria-current={messagesActive ? 'page' : undefined} prefetch className={`h5-tab-bar__item${messagesActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
-          <MessageCircle size={22} strokeWidth={1.5} />
+          <Mail size={25} strokeWidth={1.8} />
         </span>
         <span className="h5-tab-bar__label">{tabs.messages}</span>
         {unread > 0 ? <span className="h5-tab-bar__badge">{unread > 99 ? '99+' : unread}</span> : null}
       </Link>
       <Link href="/me" aria-current={meActive ? 'page' : undefined} prefetch className={`h5-tab-bar__item${meActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
-          <UserRound size={22} strokeWidth={1.5} />
+          <UserRound size={25} strokeWidth={1.8} />
         </span>
         <span className="h5-tab-bar__label">{tabs.me}</span>
       </Link>

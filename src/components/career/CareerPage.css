@@ -20,60 +20,91 @@
 }
 
 .career-hero {
-  padding: 1.15rem 1rem 1rem;
-  border-radius: var(--eh-radius-lg);
-  color: #fff;
-  background:
-    radial-gradient(circle at 88% 10%, rgba(255, 255, 255, 0.22), transparent 38%),
-    linear-gradient(135deg, #1f5c45, #173f31);
+  --duration-size: clamp(2.75rem, 11cqi, 4rem);
+  --crystal-size: 52%;
+  --crystal-right: -2%;
+  --wave-y: 66%;
+  padding: clamp(1rem, 4.5cqi, 1.65rem);
+  padding-bottom: 1rem;
 }
-
-.career-hero__eyebrow {
+.career-hero__brand, .career-hero__identity {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.55rem;
+}
+.career-hero__brand { font-size: var(--eh-text-base); }
+.career-hero__brand svg { color: var(--mint); }
+.career-hero__brand span {
+  padding: 0.12rem 0.48rem;
+  border: 1px solid #9ffbd541;
+  border-radius: 1rem;
   font-size: var(--eh-text-xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  opacity: 0.9;
+  color: #b5ffdb;
+  background: #85fac810;
 }
-
-.career-hero__badge {
-  padding: 0.1rem 0.4rem;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 500;
-  opacity: 0.85;
-}
-
-.career-hero__duration {
-  margin-top: 0.45rem;
-  font-size: clamp(2rem, 10vw, 3.1rem);
-  line-height: 1.05;
-  font-weight: 700;
+.career-hero__brand b {
+  margin-left: auto;
+  color: #d9f6e6;
+  font: 650 var(--eh-text-md) var(--eh-brand-font);
   letter-spacing: -0.04em;
 }
-
-.career-hero__range {
-  margin: 0.55rem 0 0;
+.career-hero__main {
+  position: relative;
+  padding: clamp(1.25rem, 4cqi, 1.8rem) 0;
+}
+.career-hero__identity {
+  max-width: 55%;
+  margin-bottom: 1.3rem;
+}
+.career-hero__avatar {
+  flex: none;
+  width: 2.45rem;
+  height: 2.45rem;
+  border-radius: 50%;
+  border: 1px solid #d0ffef96;
+  object-fit: cover;
+}
+.career-hero__identity > div { min-width: 0; }
+.career-hero__identity :is(span, strong) {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.career-hero__identity span { color: #c0e3d5; font-size: var(--eh-text-xs); }
+.career-hero__eyebrow {
   font-size: var(--eh-text-sm);
-  opacity: 0.86;
+  color: #c0e7d7;
+  margin-bottom: 0.25rem;
 }
-
+.career-hero .career-duration { width: 57%; font-size: var(--eh-text-md); }
+.career-hero__delta {
+  margin: 0.7rem 0 0;
+  color: var(--mint);
+  font-size: var(--eh-text-sm);
+  font-weight: 550;
+}
 .career-hero__hint {
-  margin: 0.8rem 0 0;
-  padding-top: 0.65rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  display: flex;
+  gap: 0.45rem;
+  align-items: start;
+  border-top: 1px solid #b9ffdc30;
+  padding-top: 0.8rem;
   font-size: var(--eh-text-xs);
-  line-height: 1.6;
-  opacity: 0.72;
+  line-height: 1.65;
+  color: #b5d8cb;
 }
-
-.career-section-label {
-  margin: 0 0 0.2rem;
-  font-size: var(--eh-text-xs);
-  color: var(--text-secondary);
+.career-hero__hint svg { flex: none; margin-top: 0.17rem; }
+.career-hero__hint p { margin: 0; }
+@container (max-width: 26rem) {
+  .career-hero { --crystal-right: -5%; --crystal-size: 55%; }
+  .career-hero .career-duration { font-size: var(--eh-text-base); }
+}
+@container (max-width: 21rem) {
+  .career-hero { --duration-size: 2.1rem; }
+  .career-hero__brand { gap: 0.3rem; }
+  .career-hero__brand b { font-size: var(--eh-text-base); }
+  .career-hero .career-duration { font-size: var(--eh-text-sm); }
 }
 
 .career-industry,
@@ -140,35 +171,22 @@
 
 .career-replacement__head {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  font-weight: 600;
 }
-
+.career-replacement__head p { margin: 0; }
 .career-replacement__head strong {
-  font-size: 2rem;
+  font-size: var(--eh-text-lg);
+  color: var(--eh-brand);
   line-height: 1;
-  letter-spacing: -0.04em;
 }
-
-.career-replacement__note {
-  font-size: var(--eh-text-xs);
-  color: var(--text-secondary);
-}
-
-.career-replacement__bar {
-  height: 9px;
-  margin: 0.8rem 0 0.55rem;
-  border-radius: 999px;
-  background: var(--surface-subtle);
-  overflow: hidden;
-}
-
-.career-replacement__bar span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #b7a47a, #c75b4e);
+.career-replacement .career-meter {
+  --track: #e3ede8;
+  --meter-from: var(--eh-brand);
+  --meter-to: #41ad83;
+  margin: 0.75rem 0;
 }
 
 .career-replacement__desc {
@@ -267,12 +285,6 @@
   color: var(--text-secondary);
 }
 
-@media (max-width: 380px) {
-  .career-hero__duration {
-    font-size: 2rem;
-  }
-}
-
 .career-ranking {
   padding: 0.95rem 1rem 0.75rem;
   border-radius: 0;
@@ -307,12 +319,6 @@
   background: #2f9e6e;
   box-shadow: 0 0 0 3px rgba(47, 158, 110, 0.1);
   vertical-align: 1px;
-  animation: career-live-pulse 2.4s ease-out infinite;
-}
-
-@keyframes career-live-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
 }
 
 .career-ranking__viewport {
@@ -345,9 +351,6 @@
 }
 
 .career-ranking__row.is-mine {
-  margin: 0 -0.3rem;
-  padding-left: 0.55rem;
-  padding-right: 0.55rem;
   border-radius: 8px;
   background: linear-gradient(90deg, var(--eh-brand-soft), rgba(31, 92, 69, 0.035));
   box-shadow: inset 2px 0 0 var(--eh-brand);
@@ -463,115 +466,6 @@
   font-size: 9px;
   color: var(--text-secondary);
   text-align: center;
-}
-
-.career-hero {
-  position: relative;
-  overflow: hidden;
-}
-
-.career-hero::after {
-  content: '';
-  position: absolute;
-  right: -2.5rem;
-  top: -3.5rem;
-  width: 10rem;
-  height: 10rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 50%;
-  box-shadow: 0 0 0 1.2rem rgba(255, 255, 255, 0.035), 0 0 0 2.6rem rgba(255, 255, 255, 0.025);
-  pointer-events: none;
-}
-
-.career-hero__brand {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  position: relative;
-  z-index: 1;
-  font-size: 10px;
-  color: rgba(255, 255, 255, 0.62);
-}
-
-.career-hero__logo {
-  font-family: 'Geist Variable', var(--eh-font-cjk);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-
-.career-hero__identity {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  position: relative;
-  z-index: 1;
-  margin-top: 0.7rem;
-}
-
-.career-hero__avatar {
-  width: 2.35rem;
-  height: 2.35rem;
-  border: 2px solid rgba(255, 255, 255, 0.7);
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.career-hero__identity > div {
-  display: flex;
-  flex-direction: column;
-  gap: 0.12rem;
-  min-width: 0;
-}
-
-.career-hero__identity strong {
-  font-size: var(--eh-text-sm);
-}
-
-.career-hero__identity span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: rgba(255, 255, 255, 0.62);
-  font-size: 10px;
-}
-
-.career-hero .career-hero__eyebrow {
-  position: relative;
-  z-index: 1;
-  margin-top: 1rem;
-}
-
-.career-hero__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  position: relative;
-  z-index: 1;
-  margin-top: 0.55rem;
-}
-
-.career-hero__chips span {
-  padding: 0.15rem 0.45rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 999px;
-  color: rgba(255, 255, 255, 0.78);
-  font-size: 9px;
-}
-
-.career-hero__delta {
-  position: relative;
-  z-index: 1;
-  margin: 0.4rem 0 0;
-  color: rgba(255, 255, 255, 0.74);
-  font-size: 10px;
-  line-height: 1.5;
-}
-
-.career-hero__hint {
-  position: relative;
-  z-index: 1;
 }
 
 .career-section-label {
@@ -725,16 +619,13 @@
   font-size: 9px;
 }
 
-.career-report {
+.career-page .career-report {
+  container-type: inline-size;
   padding: 0;
   overflow: hidden;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.career-report > .career-hero {
-  margin: 0;
-  border-radius: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--eh-radius-lg);
+  box-shadow: var(--eh-shadow-md);
 }
 
 .career-report > .career-report__section {
@@ -775,16 +666,6 @@
 
 .career-report > .career-industry .career-industry__head {
   align-items: center;
-}
-
-.career-actions {
-  border-radius: 0;
-}
-
-/* 职业体检页沿用站点卡片风格，任务区独立成卡 */
-.career-report {
-  border-radius: var(--eh-radius-lg);
-  box-shadow: var(--eh-shadow-sm);
 }
 
 .career-actions {
@@ -891,7 +772,7 @@
 
 .career-summary__item > span {
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: var(--eh-text-xs);
 }
 
 .career-summary__item > strong {
@@ -908,7 +789,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-secondary);
-  font-size: 9px;
+  font-size: var(--eh-text-xs);
 }
 
 .career-summary__industry {
@@ -939,10 +820,6 @@
 
 .career-report__editor {
   margin: 0 1rem 0.85rem;
-}
-
-.career-replacement__head strong {
-  font-size: 1.7rem;
 }
 
 .career-sources {
@@ -977,7 +854,7 @@
     font-size: 1.05rem;
   }
 
-  .career-summary__item {
+  .career-summary__item:not(.career-summary__industry) {
     padding-right: 0.35rem;
   }
 
@@ -985,8 +862,3 @@
     padding-left: 0.45rem;
   }
 }
-
-.career-page .career-report { border: 1px solid var(--border); box-shadow: var(--eh-shadow-md); }
-.career-page .career-hero__hint { font-size: var(--eh-text-sm); line-height: 1.65; color: #d3ecdf; }
-.career-page .career-hero__chips { flex-wrap: wrap; }
-.career-page .career-hero__chips span, .career-page .career-hero__identity span { font-size: var(--eh-text-xs); }

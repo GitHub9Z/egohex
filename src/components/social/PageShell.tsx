@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { H5StackBack } from '@/components/H5StackBack'
+import { EgohexLogo } from '@/components/EgohexLogo'
 import { AppHeader } from '@/components/AppHeader'
 import { AppBrand } from '@/components/AppBrand'
 import { useLocale } from '@/context/LocaleContext'
@@ -45,16 +46,19 @@ export function PageShell({ title, backFallback = '/feed', active, actions, chil
           <span className="page-shell__h5-edge">
             {active === 'feed' ? null : <H5StackBack onClick={goBack} label={m.nav.back} />}
           </span>
-          {active === 'feed' || title ? (
-            <h2 className="page-shell__h5-title">{title || m.social.nav.feed}</h2>
+          {active === 'feed' ? (
+            <h2 className="page-shell__h5-title" aria-label={m.social.nav.feed}><EgohexLogo size={30} /></h2>
+          ) : title ? (
+            <h2 className="page-shell__h5-title">{title}</h2>
           ) : (
             <AppBrand />
           )}
-          <span className="page-shell__h5-edge page-shell__h5-actions">{actions}</span>
+          <span className="page-shell__h5-edge page-shell__h5-actions">{active !== 'feed' && actions}</span>
         </header>
       ) : (
-        <AppHeader actions={actions} />
+        <AppHeader actions={active === 'feed' ? actions : null} />
       )}
+      {h5 && active === 'feed' ? actions : null}
       <div className="page-shell__scroll">
         <main className="page-shell__main">
           {!h5 && active !== 'feed' && (
@@ -63,6 +67,7 @@ export function PageShell({ title, backFallback = '/feed', active, actions, chil
                 <ChevronLeft size={20} aria-hidden />
               </button>
               {title ? <h1 className="page-shell__title">{title}</h1> : null}
+              {actions && <div className="page-shell__actions">{actions}</div>}
             </div>
           )}
           {children}

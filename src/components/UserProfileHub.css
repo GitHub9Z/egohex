@@ -647,8 +647,8 @@ select:focus {
 }
 
 .profile-hub__network-card-name {
-  font-size: var(--eh-text-sm);
-  font-weight: 600;
+  font-size: var(--eh-text-base);
+  font-weight: 680;
   letter-spacing: -0.02em;
   color: var(--text-primary);
   overflow: hidden;
@@ -668,12 +668,12 @@ select:focus {
 }
 
 .profile-hub__network-chip--direct {
-  color: #1a4d3a;
+  color: var(--eh-brand);
   background: transparent;
 }
 
 .profile-hub__network-card-role {
-  font-size: var(--eh-text-xs);
+  font-size: var(--eh-text-sm);
   line-height: 1.4;
   color: var(--text-secondary);
   overflow: hidden;
@@ -884,7 +884,7 @@ select:focus {
 
 .profile-hub__network-index__item:active {
   color: var(--eh-brand);
-  background: rgba(31, 92, 69, 0.1);
+  background: var(--eh-brand-soft);
 }
 
 /* antd-mobile 字母索引：贴合站内排版，避免压住右侧内容 */
@@ -982,7 +982,7 @@ select:focus {
   border: 1px solid var(--border);
   min-height: 2.8rem;
   padding-inline: 0.9rem;
-  border-radius: var(--eh-radius-md);
+  border-radius: var(--eh-radius-pill);
 }
 .profile-hub .profile-hub__network-search:focus-within {
   border-color: var(--eh-brand);
@@ -995,24 +995,21 @@ select:focus {
   font-weight: 600;
 }
 .profile-hub .profile-hub__network-chip {
-  padding: 0.1rem 0.4rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
   background: var(--eh-brand-soft);
   color: var(--eh-brand);
   font-size: var(--eh-text-xs);
 }
-.profile-hub .profile-hub__primary, .dm-shell .dm-bubble--mine, .dm-shell .dm-composer__send {
-  background: var(--eh-brand);
+.profile-hub .profile-hub__primary {
+  background: var(--text-primary);
   color: white;
 }
-.dm-shell .dm-inbox__row.is-active { background: var(--eh-brand-soft); }
-.dm-shell .dm-bubble--theirs { background: #eaf0ed; }
-.dm-shell .dm-bubble { max-width: min(82%, 32rem); line-height: 1.6; }
-.dm-shell .dm-composer__send { width: 2.5rem; height: 2.5rem; }
-.me-app-home .me-app-home__row-icon { color: var(--eh-brand); }
+.me-app-home .me-app-home__row-icon { color: var(--text-primary); }
 .me-app-home .me-app-home__profile {
-  background: linear-gradient(115deg, #e4f4eb, #f6fbf8);
+  background: var(--surface);
   padding-block: 1.1rem;
-  border-color: #d6e9df;
+  border-color: transparent;
 }
 .me-app-home .me-app-home__avatar { border: 2px solid white; }
 .me-app-home .me-app-home__name { font-size: var(--eh-text-lg); }
@@ -1045,7 +1042,7 @@ select:focus {
   padding: 0.7rem 0.85rem;
   border-radius: var(--eh-radius-md);
   border: 1px solid var(--border);
-  background: #f9fbfa;
+  background: var(--surface-subtle);
   font-size: 1rem;
 }
 .profile-hub__form label :is(input, textarea):focus, .profile-hub .profile-hub__input--title:focus {

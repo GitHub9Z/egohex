@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import Link from 'next/link'
-import { ArrowUp, Bell, ChevronLeft, Loader2, Mic, UserRoundPlus } from 'lucide-react'
+import { Bell, ChevronLeft, Loader2, Mic, SendHorizontal, UserRoundPlus } from 'lucide-react'
 import { api } from '@/api/http'
 import { fetchDmThread, fetchInbox, sendDmMessage } from '@/api/messages'
 import { track } from '@/lib/analytics'
@@ -417,6 +417,7 @@ function Conversation({ activePeerId, onActivePeerChange, input, setInput, items
   return (
     <div className={`dm-shell${activePeerId ? ' dm-shell--detail' : ''}`}>
       <aside className="dm-inbox" aria-label={dm.inboxAria}>
+        <h2 className="dm-inbox__title">{dm.inboxTitle}</h2>
 
         {inboxError && !items ? (
           <EmptyState compact description={inboxError}>
@@ -498,6 +499,13 @@ function Conversation({ activePeerId, onActivePeerChange, input, setInput, items
             )}
 
             <div className="dm-chat__feed" ref={feedRef} aria-live="polite">
+              {peerName && !threadError && !loadingThread && messages.length > 0 && (
+                <div className="dm-chat__identity">
+                  <AvatarImage src={peerImage} alt="" className="dm-chat__portrait" />
+                  <strong>{peerName}</strong>
+                  {activeThread?.role && <span>{activeThread.role}</span>}
+                </div>
+              )}
               {loadingThread && messages.length === 0 ? <DmThreadSkeleton /> : null}
               {threadError && !loadingThread && (
                 <EmptyState compact description={threadError}>
@@ -713,7 +721,7 @@ function ComposerBar({
         title={m.messages.send}
         onClick={onSend}
       >
-        <ArrowUp size={18} strokeWidth={2.25} aria-hidden />
+        <SendHorizontal size={18} strokeWidth={2.25} aria-hidden />
       </button>
     </div>
   )

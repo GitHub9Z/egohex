@@ -10,21 +10,21 @@
   border: 0;
   border-radius: 1.65rem;
   background: #fff;
-  color: #14261e;
-  box-shadow: 0 0 0 1px #1135270a, 0 3px 8px #11352706, 0 22px 64px -20px #123f3030;
+  color: var(--text-primary);
+  box-shadow: 0 12px 60px -12px #0f141935;
   overflow: auto;
   overscroll-behavior: contain;
   text-align: center;
 }
 
 .phone-auth::backdrop {
-  background: radial-gradient(ellipse at 50% 32%, #fbfdfc, #edf3ef 88%);
+  background: rgba(15, 20, 25, 0.42);
 }
 
 .phone-auth__panel {
   position: relative;
   padding: 0 2.5rem 2.5rem;
-  background: linear-gradient(180deg, #edf8f2, white 11rem);
+  background: var(--surface);
 }
 
 .phone-auth button {
@@ -53,13 +53,13 @@
   right: 0.65rem;
   width: 2.75rem;
   height: 2.75rem;
-  color: #546960;
+  color: var(--text-secondary);
   border-radius: 50%;
 }
 
 .phone-auth__close {
   background: #ffffffb8;
-  border: 1px solid #1f5c4510;
+  border: 1px solid var(--border);
   width: 2.25rem;
   height: 2.25rem;
   top: 0.95rem;
@@ -73,15 +73,10 @@
 .phone-auth__art {
   display: grid;
   place-items: center;
-  height: 10rem;
+  height: 8.75rem;
   padding-top: 1rem;
   margin: 0 -2.5rem -0.45rem;
-  background: url('../assets/auth-orbits.svg') center 50% / 100% auto no-repeat;
   pointer-events: none;
-}
-
-.phone-auth__art svg {
-  filter: drop-shadow(0 8px 9px #15553a22);
 }
 
 .phone-auth h2 {
@@ -92,7 +87,7 @@
 .phone-auth__description {
   margin: 0.55rem auto 0;
   font-size: var(--eh-text-base);
-  color: #5b6d64;
+  color: var(--text-secondary);
   text-wrap: balance;
 }
 
@@ -126,7 +121,7 @@
   gap: 0.5rem;
   font-size: var(--eh-text-sm);
   font-weight: 550;
-  color: #293c34;
+  color: var(--text-primary);
 }
 
 .phone-auth__control {
@@ -134,7 +129,7 @@
   align-items: center;
   gap: 0.9rem;
   height: 3.4rem;
-  border: 1px solid #c1cec6;
+  border: 1px solid #cfd9de;
   border-radius: 0.85rem;
   padding: 0 1rem;
   background: #fff;
@@ -153,7 +148,7 @@
 
 .phone-auth__control > span {
   padding-right: 0.9rem;
-  border-right: 1px solid #d5ded8;
+  border-right: 1px solid var(--border);
   font-size: var(--eh-text-base);
 }
 
@@ -176,7 +171,7 @@
   font-size: var(--eh-text-base);
   letter-spacing: normal;
   font-weight: 400;
-  color: #78857e;
+  color: var(--text-muted);
 }
 
 .phone-auth__control svg {
@@ -202,17 +197,17 @@
   width: 100%;
   min-height: 3.3rem;
   padding: 0.65rem 1rem;
-  border-radius: 0.85rem;
-  color: #fff;
-  background: var(--eh-brand);
+  border-radius: var(--eh-radius-pill);
+  color: white;
+  background: var(--text-primary);
   font-size: var(--eh-text-base);
   font-weight: 600;
   transition: background 150ms, transform 150ms;
 }
 
 .phone-auth__primary:disabled:not([aria-busy='true']) {
-  background: #e8efeb;
-  color: #607267;
+  background: #eff3f4;
+  color: var(--text-muted);
 }
 
 .phone-auth__primary:active:not(:disabled) {
@@ -226,7 +221,7 @@
 .phone-auth .phone-auth__account {
   gap: 0.9rem;
   padding: 0.8rem 1rem;
-  border: 1px solid #dbe4de;
+  border: 1px solid var(--border);
   border-radius: 0.9rem;
   width: 100%;
   min-width: 0;
@@ -242,7 +237,7 @@
   height: 2.5rem;
   object-fit: cover;
   border-radius: 50%;
-  background: #e5f2ea;
+  background: var(--eh-brand-soft);
   color: var(--eh-brand);
   font-weight: 600;
 }
@@ -257,7 +252,7 @@
 
 .phone-auth__account svg {
   flex: none;
-  color: #587265;
+  color: var(--text-secondary);
 }
 
 .phone-auth__new {
@@ -275,7 +270,7 @@
   }
 
   .phone-auth__primary:hover:not(:disabled) {
-    background: var(--eh-brand-hover);
+    background: var(--eh-ink-hover);
   }
 }
 
@@ -295,7 +290,6 @@
     --gutter: clamp(1.2rem, 7vw, 2rem);
     min-height: 100%;
     padding: calc(env(safe-area-inset-top) + 7dvh) var(--gutter) max(1.5rem, env(safe-area-inset-bottom));
-    background: linear-gradient(180deg, #edf8f2, #fff 38dvh);
   }
 
   .phone-auth__art {

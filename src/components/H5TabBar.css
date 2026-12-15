@@ -8,7 +8,7 @@
   display: none;
   grid-template-columns: repeat(5, 1fr);
   align-items: stretch;
-  padding: 0.4rem max(0.5rem, env(safe-area-inset-left)) calc(0.28rem + env(safe-area-inset-bottom))
+  padding: 0 max(0.5rem, env(safe-area-inset-left)) env(safe-area-inset-bottom)
     max(0.5rem, env(safe-area-inset-right));
   border-top: 0.5px solid var(--border);
   background: var(--bg);
@@ -33,7 +33,7 @@
   font-weight: 400;
   letter-spacing: 0.02em;
   line-height: 1;
-  color: var(--text-muted);
+  color: var(--text-primary);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
   transition: color 0.15s ease;
@@ -55,47 +55,17 @@
   transition: color 0.15s ease;
 }
 
+/* Keep accessible names for icon-only tabs. */
 .h5-tab-bar__label {
-  max-width: 100%;
-  font-size: 0.66rem;
-  line-height: 1.1;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
   white-space: nowrap;
-  opacity: 1;
-  transition: opacity 0.15s ease;
+  overflow: hidden;
 }
 
-.h5-tab-bar__item.is-active {
-  color: var(--eh-brand);
-}
-
-.h5-tab-bar__item.is-active .h5-tab-bar__label {
-  color: var(--eh-brand);
-  opacity: 1;
-  font-weight: 500;
-}
-/* 中间「AI找人」：扁平品牌 logo，与普通 tab 区分但不做浮起按钮 */
-.h5-tab-bar__item--primary {
-  justify-content: center;
-  padding-bottom: 0.12rem;
-}
-
-.h5-tab-bar__item--primary .h5-tab-bar__icon {
-  width: 2.3rem;
-  height: 1.55rem;
-  color: inherit;
-}
-
-.h5-tab-bar__item--primary .h5-tab-bar__label {
-  color: inherit;
-  font-weight: 550;
-  opacity: 1;
-}
-
-.h5-tab-bar__item--primary {
-  position: relative;
-}
+.h5-tab-bar__item.is-active { color: var(--text-primary); }
 
 .h5-tab-bar__item--primary .h5-tab-bar__icon {
   transition: transform 180ms ease;
@@ -110,7 +80,7 @@
   position: absolute;
   inset: -0.35rem;
   border-radius: 999px;
-  border: 1.5px solid rgba(24, 92, 66, 0.35);
+  border: 1.5px solid var(--eh-brand);
   animation: h5-voice-ripple 1.2s ease-out infinite;
 }
 
@@ -137,12 +107,14 @@
 
 .h5-tab-bar__badge {
   position: absolute;
-  top: 0.18rem;
+  top: 0.38rem;
   left: calc(50% + 0.28rem);
   min-width: 1rem;
   padding: 0 0.25rem;
   border-radius: 999px;
-  background: #e0453a;
+  background: var(--eh-brand);
+  box-shadow: 0 0 0 2px var(--surface);
+  font-weight: 700;
   color: #fff;
   font-size: 0.6rem;
   line-height: 1rem;

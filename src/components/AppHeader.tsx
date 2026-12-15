@@ -1,6 +1,6 @@
 'use client'
 
-import { House, MessagesSquare, Search, UserRound, Users } from 'lucide-react'
+import { House, Mail, Search, UserRound, Users } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
@@ -23,7 +23,7 @@ const links = [
   ['/feed', 'feed', House],
   ['/network', 'network', Users],
   ['/app', 'search', Search],
-  ['/messages', 'messages', MessagesSquare],
+  ['/messages', 'messages', Mail],
   ['/me', 'me', UserRound],
 ] as const
 
@@ -40,7 +40,7 @@ export function AppHeader({ actions, overlayOpen, onOpenProfileHub, onRequestSig
         {links.map(([href, key, Icon]) => (
           <Link key={href} href={href} aria-current={path === href || path.startsWith(href + '/') || (key === 'messages' && inMessages) ? 'page' : undefined}
             title={m.appTabs[key]} aria-label={key === 'messages' && unread ? `${m.appTabs[key]} · ${m.messages.unread(unread)}` : m.appTabs[key]}>
-            <Icon size={18} aria-hidden />
+            <Icon size={25} strokeWidth={1.8} aria-hidden />
             <span>{m.appTabs[key]}</span>
             {key === 'messages' && unread > 0 && (
               <small className="app-header__badge" aria-hidden>{unread > 99 ? '99+' : unread}</small>
@@ -50,12 +50,12 @@ export function AppHeader({ actions, overlayOpen, onOpenProfileHub, onRequestSig
       </nav>
       <div className="app-header__tools">
         {actions}
-        <AccountMenu
-          overlayOpen={overlayOpen}
-          onOpenProfileHub={onOpenProfileHub}
-          onRequestSignIn={onRequestSignIn ?? (() => requestSignIn())}
-        />
       </div>
+      <AccountMenu
+        overlayOpen={overlayOpen}
+        onOpenProfileHub={onOpenProfileHub}
+        onRequestSignIn={onRequestSignIn ?? (() => requestSignIn())}
+      />
     </header>
   )
 }

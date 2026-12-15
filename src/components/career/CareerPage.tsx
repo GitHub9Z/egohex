@@ -2,23 +2,17 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, Clock3, Loader2, Pencil, RefreshCw, Trophy } from 'lucide-react'
+import { Activity, Check, Loader2, LockKeyhole, Pencil, RefreshCw, Trophy } from 'lucide-react'
 import { api } from '@/api/http'
 import { PageShell } from '@/components/social/PageShell'
 import { AvatarImage } from '@/components/AvatarImage'
 import { useToast } from '@/components/Toast'
 import { industryOptions } from '@/data/industryTaxonomy'
 import type { CareerView, IndustryOverview, IndustryTask, IndustryTasksResponse } from '@/types/career'
+import { CareerDuration, ExposureMeter } from './CareerVisual'
 import './CareerPage.css'
 
 const OPTIONS = industryOptions()
-
-function duration(months: number): string {
-  const years = Math.floor(months / 12)
-  const rest = months % 12
-  if (years <= 0) return `${Math.max(1, rest)} 个月`
-  return rest ? `${years} 年 ${rest} 个月` : `${years} 年`
-}
 
 export function CareerPage() {
   const [career, setCareer] = useState<CareerView | null>(null)
@@ -204,42 +198,36 @@ export function CareerPage() {
         ) : career ? (
           <>
             <section className="career-report s-card">
-            <section className="career-hero">
+            <section className="career-hero career-visual" aria-label="职业体检报告">
               <div className="career-hero__brand">
-                <span className="career-hero__logo">EgoHex</span>
-                <span>职业体检报告</span>
-                <span className="career-hero__badge">AI 模拟</span>
+                <Activity size={21} strokeWidth={2.2} aria-hidden />
+                <strong>职业体检报告</strong>
+                <span>AI 模拟</span>
+                <b>EgoHex</b>
               </div>
-              <div className="career-hero__identity">
-                <AvatarImage src={career.image} alt="" className="career-hero__avatar" />
-                <div>
-                  <strong>{career.displayName}</strong>
-                  <span>{career.role || career.industryPath.join(' / ')}</span>
+              <div className="career-hero__main">
+                <span className="career-crystal" aria-hidden />
+                <div className="career-hero__identity">
+                  <AvatarImage src={career.image} alt="" className="career-hero__avatar" />
+                  <div>
+                    <strong>{career.displayName}</strong>
+                    <span>{career.role || career.industryPath.join(' / ')}</span>
+                  </div>
                 </div>
+                <div className="career-hero__eyebrow">预计职业续航</div>
+                <CareerDuration months={career.months} />
+                {baselineDelta != null && (
+                  <p className="career-hero__delta">
+                    {baselineDelta === 0 ? '与行业基准持平' : (
+                      <>{baselineDelta > 0 ? '高于' : '低于'}行业基准 <b>{Math.abs(baselineDelta)}%</b></>
+                    )}
+                  </p>
+                )}
               </div>
-              <div className="career-hero__eyebrow">
-                <Clock3 size={14} aria-hidden />
-                预计职业续航
+              <div className="career-hero__hint">
+                <LockKeyhole size={14} aria-hidden />
+                <p>完整报告仅你可见。模型根据行业任务、自动化进度和平台行为估算续航，无法预测企业裁员。</p>
               </div>
-              <div className="career-hero__duration">
-                {duration(career.months)}
-              </div>
-              {baselineDelta != null ? (
-                <p className="career-hero__delta">
-                  {baselineDelta > 0
-                    ? `预计职业续航高于行业基数 ${baselineDelta}%`
-                    : baselineDelta < 0
-                      ? `预计职业续航低于行业基数 ${Math.abs(baselineDelta)}%`
-                      : '预计职业续航与行业基数持平'}
-                </p>
-              ) : null}
-              <div className="career-hero__chips">
-                <span>{career.industryPath[career.industryPath.length - 1]}</span>
-                <span>行业影响力 {career.authority}</span>
-              </div>
-              <p className="career-hero__hint">
-                这是基于行业任务暴露、自动化落地滞后和平台行为的模型估算，不是企业裁员决定；完整结果仅你自己可见。
-              </p>
             </section>
 
             <section className="career-summary career-report__section">
@@ -280,14 +268,10 @@ export function CareerPage() {
 
             <section className="career-replacement career-report__section">
               <div className="career-replacement__head">
-                <div>
-                  <p className="career-section-label">AI 可替代任务比例</p>
-                  <strong>{career.replacementPct}%</strong>
-                </div>
+                <p>AI 可替代任务比例</p>
+                <strong>{career.replacementPct}%</strong>
               </div>
-              <div className="career-replacement__bar" aria-hidden>
-                <span style={{ width: `${career.replacementPct}%` }} />
-              </div>
+              <ExposureMeter percent={career.replacementPct} />
               <p className="career-replacement__desc">
                 行业里的重复分析、标准化内容和基础执行任务，正在被 AI 压缩。比例越高，越需要把时间转移到判断、关系和原创输出上。
               </p>

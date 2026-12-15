@@ -1,37 +1,55 @@
-/* Desktop routes share the same navigation. Keep secondary page titles
-   alongside the content so a long title never crowds out header actions. */
 @media (min-width: 641px) {
-  .page-shell .page-shell__main { width: min(100%, 46rem); padding-block: 1.5rem 3rem; }
+  :root {
+    --eh-rail: clamp(13.5rem, 19.5vw, 16rem);
+    --eh-gutter: max(0px, (100vw - 79rem) / 2);
+  }
+  body .app, body .page-shell, body .eh-hub-page {
+    padding-inline: calc(var(--eh-gutter) + var(--eh-rail)) var(--eh-gutter);
+    background-color: var(--surface);
+  }
+  .page-shell .page-shell__main {
+    width: min(100%, 43rem);
+    min-height: 100%;
+    margin: 0;
+    padding: 0 1.25rem 3rem;
+    border-right: 1px solid var(--border);
+  }
+  .page-shell__actions { margin-left: auto; flex: none; }
   .page-shell__heading {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--surface);
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    margin-bottom: 1rem;
     min-width: 0;
+    min-height: 4rem;
+    margin: 0 -1.25rem 1rem;
+    padding: 0.4rem 1rem;
+    border-bottom: 1px solid var(--border);
   }
   .page-shell__heading .page-shell__back {
     flex-shrink: 0;
     width: 2.5rem;
     height: 2.5rem;
-    border: 1px solid var(--border);
-    background: var(--surface);
   }
-  .page-shell__heading .page-shell__back:hover { background: var(--eh-brand-soft); }
-  .page-shell__heading .page-shell__title { font-size: 1.25rem; font-weight: 650; }
+  .page-shell__heading .page-shell__back:hover { background: var(--surface-hover); }
+  .page-shell__heading .page-shell__title { font-size: 1.25rem; font-weight: 720; }
   .me-edit-page { height: 100dvh; }
-  body .eh-hub-page { height: 100dvh; background: var(--surface-subtle); }
+  body .eh-hub-page { height: 100dvh; }
   .eh-hub-page > .profile-hub.profile-hub--route {
-    width: min(43rem, 100% - 2rem);
-    margin: clamp(0.5rem, 3dvh, 2rem) auto;
-    border-radius: var(--eh-radius-lg);
-    border: 1px solid var(--border);
-    box-shadow: var(--eh-shadow-md);
+    width: min(43rem, 100%);
+    margin: 0;
+    border-right: 1px solid var(--border);
+    border-radius: 0;
+    box-shadow: none;
     height: auto;
     min-height: 0;
     max-height: none;
     transition: none;
   }
-  .eh-hub-page > .profile-hub.profile-hub--messaging { width: min(67rem, 100% - 2rem); }
+  .eh-hub-page > .profile-hub.profile-hub--messaging { width: 100%; }
   .eh-hub-page .profile-hub__head {
     flex: none;
     align-items: center;
@@ -50,12 +68,21 @@
     border: none;
     border-radius: 0;
   }
-  .eh-hub-page .dm-inbox { background: white; }
-  .eh-hub-page .dm-chat__feed { padding: 1.25rem; background: #f8fbfa; }
-  .eh-hub-page .dm-inbox__row { padding: 0.8rem 1rem; }
-  .eh-hub-page .dm-chat__head { min-height: 3.85rem; }
-  .eh-hub-page .dm-composer { padding: 1rem; }
+  .eh-hub-page .profile-hub--messaging:has(.dm-shell) > .profile-hub__head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .eh-hub-page .dm-chat__feed { padding: 1.25rem; }
+  .eh-hub-page .dm-composer { padding: 0.875rem 1rem; }
   .eh-hub-page .profile-hub__network-card-main:hover,
   .eh-hub-page .me-app-home__row:hover { background: var(--surface-hover); }
   .eh-hub-page .me-app-home__row { min-height: 3.25rem; }
+}
+
+@media (min-width: 641px) and (max-width: 1023px) {
+  :root { --eh-rail: 5rem; }
 }

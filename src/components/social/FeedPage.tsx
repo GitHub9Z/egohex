@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Loader2, Plus } from 'lucide-react'
+import { Feather, Loader2 } from 'lucide-react'
 import { fetchFeed } from '@/api/social'
 import { api } from '@/api/http'
 import { IndustryPulseCard } from '@/components/career/IndustryPulseCard'
@@ -199,7 +199,7 @@ export function FeedPage() {
       onClick={openComposer}
       aria-label={s.feed.compose}
     >
-      <Plus size={20} strokeWidth={1.75} aria-hidden />
+      <Feather size={24} strokeWidth={1.9} aria-hidden />
       <span>{s.feed.compose}</span>
     </button>
   )
@@ -228,59 +228,70 @@ export function FeedPage() {
         <FeedPageSkeleton />
       ) : (
         <>
-      <div
-        className={`feed-pull${refreshing ? ' is-refreshing' : ''}`}
-        style={{ height: refreshing ? 44 : pull }}
-        aria-hidden={!pull && !refreshing}
-      >
-        <Loader2 size={18} className={refreshing ? 'feed-pull__spin' : ''} aria-hidden />
-        <span>{refreshing ? '刷新中…' : pull >= 46 ? '松手刷新' : '下拉刷新'}</span>
-      </div>
-      <div className="s-tabs" role="tablist">
-        {(['industry', 'discover', 'following'] as FeedMode[]).map((md) => (
-          <button
-            key={md}
-            type="button"
-            role="tab"
-            aria-selected={mode === md}
-            className={`s-tab${mode === md ? ' is-active' : ''}`}
-            onClick={() => {
-              if ((md === 'industry' || md === 'following') && !user) {
-                requestSignIn({
-                  onSuccess: () => {
-                    modeTouched.current = true
-                    setMode(md)
-                  },
-                })
-                return
-              }
-              modeTouched.current = true
-              setMode(md)
-            }}
+          <div
+            className={`feed-pull${refreshing ? ' is-refreshing' : ''}`}
+            style={{ height: refreshing ? 44 : pull }}
+            aria-hidden={!pull && !refreshing}
           >
-            {md === 'industry' ? s.feed.industry : md === 'following' ? s.feed.following : s.feed.discover}
-          </button>
-        ))}
-      </div>
-      {mode === 'industry' && industryPulse ? <IndustryPulseCard overview={industryPulse} /> : null}
-      {(mode === 'following' || mode === 'industry') && !user && !authLoading ? (
-        <EmptyState inCard description={mode === 'industry' ? s.feed.signInIndustry : s.feed.signInForFollowing}>
-          <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn()}>
-            {s.common.signIn}
-          </button>
-        </EmptyState>
-      ) : (
-        <PostList
-          posts={posts}
-          loading={loading}
-          error={error}
-          hasMore={Boolean(cursor)}
-          emptyText={mode === 'following' ? s.feed.emptyFollowing : mode === 'industry' ? s.feed.emptyIndustry : s.feed.empty}
-          onLoadMore={() => void load(!cursor, cursor)}
-          onChange={(p) => setPosts((list) => list.map((x) => (x.id === p.id ? p : x)))}
-          onDeleted={(id) => setPosts((list) => list.filter((x) => x.id !== id))}
-        />
-      )}
+            <Loader2 size={18} className={refreshing ? 'feed-pull__spin' : ''} aria-hidden />
+            <span>{refreshing ? '刷新中…' : pull >= 46 ? '松手刷新' : '下拉刷新'}</span>
+          </div>
+          <div className="feed-layout">
+            <div className="feed-top">
+              <div className="s-tabs" role="tablist">
+                {(['industry', 'discover', 'following'] as FeedMode[]).map((md) => (
+                  <button
+                    key={md}
+                    type="button"
+                    role="tab"
+                    aria-selected={mode === md}
+                    className={`s-tab${mode === md ? ' is-active' : ''}`}
+                    onClick={() => {
+                      if ((md === 'industry' || md === 'following') && !user) {
+                        requestSignIn({
+                          onSuccess: () => {
+                            modeTouched.current = true
+                            setMode(md)
+                          },
+                        })
+                        return
+                      }
+                      modeTouched.current = true
+                      setMode(md)
+                    }}
+                  >
+                    {md === 'industry' ? s.feed.industry : md === 'following' ? s.feed.following : s.feed.discover}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="feed-prompt" onClick={openComposer}>
+                <Feather size={22} aria-hidden />
+                <span>{s.composer.bodyPlaceholder}</span>
+                <strong>{s.feed.compose}</strong>
+              </button>
+            </div>
+            {mode === 'industry' && industryPulse ? <IndustryPulseCard overview={industryPulse} /> : null}
+            <div className="feed-stream">
+              {(mode === 'following' || mode === 'industry') && !user && !authLoading ? (
+                <EmptyState inCard description={mode === 'industry' ? s.feed.signInIndustry : s.feed.signInForFollowing}>
+                  <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn()}>
+                    {s.common.signIn}
+                  </button>
+                </EmptyState>
+              ) : (
+                <PostList
+                  posts={posts}
+                  loading={loading}
+                  error={error}
+                  hasMore={Boolean(cursor)}
+                  emptyText={mode === 'following' ? s.feed.emptyFollowing : mode === 'industry' ? s.feed.emptyIndustry : s.feed.empty}
+                  onLoadMore={() => void load(!cursor, cursor)}
+                  onChange={(p) => setPosts((list) => list.map((x) => (x.id === p.id ? p : x)))}
+                  onDeleted={(id) => setPosts((list) => list.filter((x) => x.id !== id))}
+                />
+              )}
+            </div>
+          </div>
         </>
       )}
     </PageShell>
