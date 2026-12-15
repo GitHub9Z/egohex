@@ -1,9 +1,8 @@
 import { defaultTagGroups, TAG_CATEGORIES } from '@/data/presetTags'
 import type { Locale } from '@/i18n'
 import { getMessages } from '@/i18n'
-import { formatUserRegion } from '@/lib/userCard'
 import { computePersonValue } from '@/lib/personValue'
-import { migrateLegacyRegion } from '@/lib/userRegion'
+import { formatUserRegion, migrateLegacyRegion } from '@/lib/userRegion'
 import type { Person } from '@/types/person'
 import { formatTotalValue } from '@/types/value'
 

@@ -1,0 +1,260 @@
+import { getDb } from '@server/db/mongo'
+import { listPeerIds } from '@server/network/repository'
+import { resolvePeople } from '@server/network/people'
+import { getUserCardsByIds } from '@server/profile/cardRepository'
+import {
+  requiredEndorsementsFor,
+  type ClientPost,
+  type GameDoc,
+  type PostAuthor,
+  type PostDoc,
+} from '@/types/post'
+import { hiddenUserIds } from '../blocks'
+import { attachLinkImages, buildLinkCards } from '@server/news/linkImage'
+import { buildAdjacency, loadAllConnections } from '@server/network/connectionGraph'
+import { sponsorMapForUsers } from '@server/sponsors/store'
+import { ensureFindPostMatches } from '@server/search/findPostMatches'
+import { careerValuesForPosts } from '@server/career/postValue'
+import { inferIndustry, industryNode } from '@/data/industryTaxonomy'
+import { collections } from './store'
+import { claimExpired, cleanLinkCards } from './rules'
+
+export async function authorMap(ids: string[]): Promise<Map<string, PostAuthor>> {
+  const unique = [...new Set(ids.filter(Boolean))]
+  const [people, sponsors, cards] = await Promise.all([
+    resolvePeople(unique),
+    sponsorMapForUsers(unique),
+    getUserCardsByIds(unique),
+  ])
+  const map = new Map<string, PostAuthor>()
+  for (const [id, p] of people) {
+    const sponsor = sponsors.get(id)
+    const card = cards.get(id)
+    const industryId = card
+      ? card.industryId ??
+        inferIndustry({ role: card.role, bio: card.bio, scene: card.scene, tags: Object.values(card.tagGroups ?? {}).flat() }).id
+      : 'other'
+    const industryName = industryNode(industryId)?.name
+    map.set(id, {
+      id, name: p.name, image: p.image, bio: p.bio, role: p.role,
+      ...(industryName ? { industryName } : {}),
+      ...(sponsor ? { sponsor: { id: sponsor.id, name: sponsor.name, logo: sponsor.logo } } : {}),
+    })
+  }
+  return map
+}
+
+/** 兼容历史博客：首次读取时补齐正文 URL 卡片，并异步写回 */
+async function hydrateMissingLinkCards(items: ClientPost[]): Promise<void> {
+  const targets = items
+    .filter((p) => !p.game && !p.linkCards?.length && /https?:\/\/[^\s]+/i.test(p.body))
+    .slice(0, 6)
+  if (!targets.length) return
+  const { posts } = await collections()
+  await Promise.all(
+    targets.map(async (item) => {
+      try {
+        const cards = await buildLinkCards(item.body)
+        if (!cards.length) return
+        item.linkCards = cleanLinkCards(cards)
+        await posts.updateOne({ id: item.id }, { $set: { linkCards: item.linkCards } })
+      } catch {
+        /* 单个链接失败不影响其它帖子 */
+      }
+    }),
+  )
+}
+
+export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Promise<ClientPost[]> {
+  if (!docs.length) return []
+  const { posts, likes, endorsements } = await collections()
+  const hidden = await hiddenUserIds(viewerId)
+  const visible = docs.filter((d) => !hidden.has(d.authorId))
+  const ids = visible.map((d) => d.id)
+  const verifyIds = visible.filter((d) => d.type === 'tag_verify').map((d) => d.id)
+
+  const findDocs = visible.filter((d) => d.kind === 'find_people')
+  await ensureFindPostMatches(findDocs)
+  const findMatchIds = new Map<string, Set<string>>()
+  for (const doc of findDocs) {
+    if (doc.findMatchIds?.length) findMatchIds.set(doc.id, new Set(doc.findMatchIds))
+  }
+  if (findDocs.length) {
+    const db = await getDb()
+    const events = await db
+      .collection<{ postId: string; userId: string }>('find_match_events')
+      .find({ postId: { $in: findDocs.map((d) => d.id) } })
+      .toArray()
+    for (const event of events) {
+      const set = findMatchIds.get(event.postId) ?? new Set<string>()
+      set.add(event.userId)
+      findMatchIds.set(event.postId, set)
+    }
+  }
+  const matchedAuthorIds = [...new Set([...findMatchIds.values()].flatMap((set) => [...set]))]
+    .filter((id) => !hidden.has(id))
+
+  const [authors, myLikes, myEndorse, endorseRows, friends] = await Promise.all([
+    authorMap([...new Set([...visible.map((d) => d.authorId), ...matchedAuthorIds])]),
+    viewerId ? likes.find({ userId: viewerId, postId: { $in: ids } }).toArray() : Promise.resolve([]),
+    viewerId && verifyIds.length
+      ? endorsements.find({ userId: viewerId, postId: { $in: verifyIds } }).toArray()
+      : Promise.resolve([]),
+    verifyIds.length
+      ? endorsements.find({ postId: { $in: verifyIds } }).sort({ createdAt: 1 }).limit(200).toArray()
+      : Promise.resolve([]),
+    viewerId ? listPeerIds(viewerId) : Promise.resolve([] as string[]),
+  ])
+  const likedSet = new Set(myLikes.map((l) => l.postId))
+  const endorsedSet = new Set(myEndorse.map((e) => e.postId))
+  const friendSet = new Set(friends)
+  const endorserAuthors = await authorMap([...new Set(endorseRows.map((e) => e.userId))])
+
+  const careerValues = viewerId
+    ? await careerValuesForPosts(viewerId, visible.map((d) => ({ id: d.id, body: d.body, title: d.title, industryIds: d.industryIds }))).catch(() => new Map())
+    : new Map()
+  const out: ClientPost[] = []
+  for (const d of visible) {
+    const author = authors.get(d.authorId)
+    if (!author) continue
+    const { deletedAt: _omit, game: gameDoc, ...rest } = d
+    const inferred = d.industryIds?.length
+      ? d.industryIds
+      : (() => {
+          const hit = inferIndustry({
+            bio: d.body.slice(0, 1500),
+            tags: (d.tags ?? []).map((t) => t.tag),
+          })
+          return hit.id !== 'other' ? [hit.id] : []
+        })()
+    let game: Omit<GameDoc, 'answer'> | undefined
+    if (gameDoc) {
+      const { answer: _secret, ...publicGame } = gameDoc
+      game = publicGame
+      if (game.type === 'semantic_word') {
+        game.title = '纯猜词挑战'
+        game.prompt = '输入一个词，系统只按语义接近程度计分。没有提示，也不限次数。'
+        delete game.hint
+        delete game.category
+      }
+    }
+    let tagClaim = d.tagClaim
+    if (tagClaim && claimExpired(d)) {
+      tagClaim = { ...tagClaim, status: 'expired' }
+      void posts.updateOne({ id: d.id, 'tagClaim.status': 'pending' }, { $set: { 'tagClaim.status': 'expired' } })
+    }
+    const isAuthor = viewerId === d.authorId
+    out.push({
+      ...rest,
+      ...(inferred.length ? { industryIds: inferred } : {}),
+      ...(game ? { game } : {}),
+      ...(tagClaim ? { tagClaim } : {}),
+      ...(d.kind === 'find_people'
+        ? {
+            findMatches: [...(findMatchIds.get(d.id) ?? [])]
+              .map((id) => authors.get(id))
+              .filter((a): a is PostAuthor => Boolean(a))
+              .slice(0, 10),
+          }
+        : {}),
+      author,
+      ...(careerValues.get(d.id) ? { careerValue: careerValues.get(d.id) } : {}),
+      ...(tagClaim
+        ? {
+            requiredEndorsements: requiredEndorsementsFor(tagClaim.toLevel),
+            endorsers: endorseRows
+              .filter((e) => e.postId === d.id)
+              .map((e) => endorserAuthors.get(e.userId))
+              .filter((a): a is PostAuthor => Boolean(a))
+              .slice(0, 8),
+          }
+        : {}),
+      viewer: {
+        liked: likedSet.has(d.id),
+        endorsed: endorsedSet.has(d.id),
+        canEndorse: Boolean(
+          viewerId &&
+            !isAuthor &&
+            tagClaim?.status === 'pending' &&
+            friendSet.has(d.authorId) &&
+            !endorsedSet.has(d.id),
+        ),
+        canContact: Boolean(
+          viewerId && !isAuthor && d.service?.status === 'open' &&
+            (d.type === 'service_offer' || d.type === 'service_request'),
+        ),
+        isAuthor,
+      },
+    })
+  }
+  const repostIds = [...new Set(visible.map((d) => d.repostOf).filter((x): x is string => Boolean(x)))]
+  if (repostIds.length) {
+    const originals = await posts.find({ id: { $in: repostIds }, deletedAt: { $exists: false } }).toArray()
+    const originalAuthors = await authorMap([...new Set(originals.map((d) => d.authorId))])
+    const byId = new Map(originals.map((d) => [d.id, d]))
+    const byPost = new Map(out.map((p) => [p.id, p]))
+    for (const d of visible) {
+      if (!d.repostOf) continue
+      const original = byId.get(d.repostOf)
+      if (!original) continue
+      const item = byPost.get(d.id)
+      const author = originalAuthors.get(original.authorId)
+      if (!item || !author) continue
+      item.repost = {
+        id: original.id,
+        body: original.body,
+        format: original.format,
+        author,
+        relationDegree: await relationDegree(d.authorId, original.authorId),
+      }
+    }
+  }
+  await hydrateMissingLinkCards(out)
+  scheduleLinkImageBackfill(out)
+  return out
+}
+
+let linkImageBackfillRunning = false
+
+/** 旧卡片没有配图时后台补一次并写回，不阻塞本次响应 */
+function scheduleLinkImageBackfill(items: ClientPost[]) {
+  if (linkImageBackfillRunning) return
+  const targets = items.filter((i) => i.linkCards?.some((c) => !c.image)).slice(0, 12)
+  if (!targets.length) return
+  linkImageBackfillRunning = true
+  void (async () => {
+    const { posts } = await collections()
+    for (const item of targets) {
+      try {
+        const cards = await attachLinkImages(item.linkCards ?? [])
+        if (cards.some((c, idx) => c.image && !item.linkCards?.[idx]?.image)) {
+          await posts.updateOne({ id: item.id }, { $set: { linkCards: cards } })
+        }
+      } catch {
+        // 单个站点抓取失败不影响其它卡片
+      }
+    }
+  })().finally(() => {
+    linkImageBackfillRunning = false
+  })
+}
+
+async function relationDegree(a: string, b: string): Promise<1 | 2 | 3 | undefined> {
+  if (a === b) return undefined
+  const adj = buildAdjacency(await loadAllConnections())
+  const dist = new Map<string, number>([[a, 0]])
+  let frontier = [a]
+  for (let d = 1; d <= 3; d++) {
+    const next: string[] = []
+    for (const id of frontier) {
+      for (const edge of adj.get(id) ?? []) {
+        if (dist.has(edge.peer)) continue
+        if (edge.peer === b) return d as 1 | 2 | 3
+        dist.set(edge.peer, d)
+        next.push(edge.peer)
+      }
+    }
+    frontier = next
+  }
+  return undefined
+}

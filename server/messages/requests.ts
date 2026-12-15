@@ -1,6 +1,6 @@
 import { pairKey } from '@server/db/messageStore'
 import { getDb, mongoEnabled } from '@server/db/mongo'
-import { fail } from '@server/http'
+import { fail } from '@server/errors'
 import { isAiPersonaUser } from '@server/auth/store'
 import { DAY, rateLimit } from '@server/rateLimit'
 import { blockState } from '@server/social/blocks'

@@ -1,25 +1,14 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
 import test from 'node:test'
-import { MongoClient } from 'mongodb'
+import { withDatabase } from './helpers/mongo.mjs'
 import { ensureMessageStore, MESSAGE_COLLECTION, readDirectSummaries } from '../server/db/messageStore.ts'
 
-// Only an isolated, randomly named local database. Never use the app's URI.
-const port = Number(process.env.INBOX_TEST_PORT || 27017)
-async function withDatabase(run) {
-  const client = new MongoClient(`mongodb://127.0.0.1:${port}`, { serverSelectionTimeoutMS: 3000 })
-  await client.connect()
-  const db = client.db(`test_inbox_${randomUUID()}`)
-  try {
-    await run(db, db.collection(MESSAGE_COLLECTION))
-  } finally {
-    await db.dropDatabase()
-    await client.close()
-  }
+function withInbox(run) {
+  return withDatabase((db) => run(db, db.collection(MESSAGE_COLLECTION)))
 }
 
 test('消息迁移兼容旧数据，重试不覆盖已处理的申请或已读状态', () =>
-  withDatabase(async (db, rows) => {
+  withInbox(async (db, rows) => {
     const createdAt = new Date().toISOString()
     await rows.insertOne({ id: 'same', userLow: 'a', userHigh: 'b', senderId: 'b', body: '你好', createdAt })
     await db.collection('friend_requests').insertOne({
@@ -56,7 +45,7 @@ test('消息迁移兼容旧数据，重试不覆盖已处理的申请或已读�
 )
 
 test('私信统计只读取可见会话，按已读位置计数，支持双向会话和超过一批联系人', () =>
-  withDatabase(async (db, rows) => {
+  withInbox(async (db, rows) => {
     await ensureMessageStore(db)
     const older = '2025-01-01T00:00:00.000Z'
     const newer = '2025-01-02T00:00:00.000Z'

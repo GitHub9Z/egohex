@@ -1,7 +1,7 @@
 import { MESSAGE_COLLECTION } from '@server/db/messageStore'
 import { randomUUID } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
-import { fail } from '@server/http'
+import { fail } from '@server/errors'
 import { resolvePeople, resolvePersonById } from '@server/network/people'
 import { connectUsers, listPeerIds } from '@server/network/repository'
 import { buildAdjacency, loadAllConnections } from '@server/network/connectionGraph'

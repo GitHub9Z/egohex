@@ -1,0 +1,218 @@
+.profile-career {
+  margin: 0.65rem 0.85rem 0;
+  padding: 0.8rem 0.9rem;
+}
+
+.profile-career__head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-secondary);
+  font-size: var(--eh-text-xs);
+  font-weight: 600;
+}
+
+.profile-career__badge {
+  padding: 0.08rem 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.profile-career__time {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: clamp(1.5rem, 7vw, 2rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.profile-career__industry {
+  margin: 0.3rem 0 0;
+  font-size: var(--eh-text-xs);
+  color: var(--text-secondary);
+}
+
+.profile-career__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1rem;
+  margin-top: 0.55rem;
+  font-size: var(--eh-text-xs);
+  color: var(--text-secondary);
+}
+
+.profile-career__stats b {
+  color: var(--text-primary);
+}
+
+.profile-career__link {
+  display: inline-block;
+  margin-top: 0.55rem;
+  font-size: var(--eh-text-xs);
+  color: var(--eh-brand);
+  text-decoration: none;
+}
+
+.post-card__industry {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 0.55rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  color: var(--eh-brand);
+  background: var(--eh-brand-soft);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.composer__similarity {
+  margin-top: 0.8rem;
+  padding: 0.75rem;
+  border: 1px solid rgba(183, 164, 122, 0.45);
+  border-radius: var(--eh-radius-md);
+  background: rgba(183, 164, 122, 0.1);
+  font-size: var(--eh-text-xs);
+  line-height: 1.6;
+}
+
+.composer__similarity p {
+  margin: 0.3rem 0 0.6rem;
+  color: var(--text-secondary);
+}
+
+.composer__similarity-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.post-card__inline-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.post-card__tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 6.5rem;
+  padding: 0.1rem 0.4rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 999px;
+  color: var(--eh-brand);
+  background: var(--eh-brand-soft);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.post-card__tag--countdown {
+  color: var(--text-secondary);
+  background: var(--surface-subtle);
+  font-weight: 500;
+}
+
+.profile-page__name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+}
+
+.profile-page__name-row .profile-page__name {
+  margin: 0;
+}
+
+.profile-page__name-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.profile-page__tag {
+  max-width: 9rem;
+  padding: 0.15rem 0.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 999px;
+  color: var(--eh-brand);
+  background: var(--eh-brand-soft);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.profile-page__tag--time {
+  color: var(--text-secondary);
+  background: var(--surface-subtle);
+  font-weight: 500;
+}
+
+.profile-career {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--border);
+}
+
+.profile-career__primary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  flex-shrink: 0;
+}
+
+.profile-career__primary span {
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.profile-career__primary strong {
+  font-size: var(--eh-text-md);
+  letter-spacing: -0.02em;
+}
+
+.profile-career__side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  flex: 1;
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.profile-career__side b {
+  color: var(--text-primary);
+}
+
+.profile-career__side span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-career__link {
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--eh-brand);
+  text-decoration: none;
+}
+
+.post-card__author-industry {
+  color: var(--text-secondary);
+}
+
+.post-card__name-row > .post-card__inline-tags {
+  margin-top: 0;
+}

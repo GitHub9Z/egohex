@@ -4,7 +4,7 @@ import path from 'node:path'
 import sharp from 'sharp'
 import type { Metadata, ResizeOptions } from 'sharp'
 import { getDb } from '@server/db/mongo'
-import { fail } from '@server/http'
+import { fail } from '@server/errors'
 import { deleteOssObject, headOssObject, ossConfigured, ossSignedPutUrl, ossSignedUrl, putOssObject } from './oss'
 
 export type UploadKind = 'avatar' | 'cover' | 'post' | 'video'

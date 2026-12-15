@@ -1,0 +1,80 @@
+@media (max-width: 640px) {
+  .page-shell__main {
+    padding-left: 0.6rem;
+    padding-right: 0.6rem;
+  }
+
+  /* 详情纸张页：正文卡片自带内边距，外层不再叠加左右留白 */
+  .page-shell--paper .page-shell__main {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .page-shell--paper .comments {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .composer-backdrop,
+  .sheet-backdrop {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .composer,
+  .sheet {
+    width: 100%;
+    max-height: 94dvh;
+    border-radius: var(--eh-radius-lg) var(--eh-radius-lg) 0 0;
+  }
+
+  .profile-page__cover {
+    border-radius: var(--eh-radius-lg) var(--eh-radius-lg) 0 0;
+    margin: 0.5rem 0.5rem 0;
+  }
+
+  .profile-page__card {
+    border-radius: 0 0 var(--eh-radius-lg) var(--eh-radius-lg);
+    margin: 0 0.5rem 0.75rem;
+  }
+
+  .page-shell--bleed .page-shell__main {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .page-shell--flush-top .page-shell__main {
+    padding-top: 0;
+  }
+
+  .page-shell--bleed .profile-page__cover {
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .page-shell--bleed .profile-page__card {
+    margin: 0 0 0.75rem;
+    border-radius: 0;
+  }
+
+  .page-shell--bleed .s-tabs,
+  .page-shell--bleed .s-chips {
+    padding-left: var(--eh-pad-inline-start);
+    padding-right: var(--eh-pad-inline-end);
+  }
+
+  .page-shell--bleed .s-tabs {
+    margin-top: 0;
+  }
+
+  .page-shell--bleed .post-card {
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+
+  .extras-view__row {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+}

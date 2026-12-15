@@ -1,24 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
-import { fail } from '@server/http'
+import { fail } from '@server/errors'
+import type { IndustryTask, IndustryTaskId, IndustryTasksResponse } from '@/types/career'
 
-export type IndustryTaskId = 'checkin' | 'read' | 'like' | 'comment' | 'share' | 'invite' | 'post'
-export type IndustryTask = {
-  id: IndustryTaskId
-  title: string
-  description: string
-  reward: number
-  target: number
-  progress: number
-  completed: boolean
-  claimed: boolean
-}
-export type IndustryTasks = {
-  dateKey: string
-  streak: number
-  tasks: IndustryTask[]
-  bonus: number
-}
+export type { IndustryTask, IndustryTaskId }
+export type IndustryTasks = Omit<IndustryTasksResponse, 'career'>
 
 type ClaimDoc = {
   id: string

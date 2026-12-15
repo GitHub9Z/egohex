@@ -1,166 +1,36 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import Link from 'next/link'
-import { Bell, ChevronLeft, Loader2, Mic, SendHorizontal, UserRoundPlus } from 'lucide-react'
-import { api } from '@/api/http'
-import { fetchDmThread, fetchInbox, sendDmMessage } from '@/api/messages'
-import { track } from '@/lib/analytics'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ChevronLeft } from 'lucide-react'
+import { fetchDmThread, sendDmMessage } from '@/api/messages'
 import { respondDmRequest, setBlocked } from '@/api/social'
-import { publishInboxUnread } from '@/hooks/useInboxUnread'
-import { formatNotification, formatRelative } from '@/lib/socialFormat'
-import { consumeDmDraft } from '@/lib/dmDeepLink'
-import { H5StackBack } from '@/components/H5StackBack'
 import { AvatarImage } from '@/components/AvatarImage'
+import { EmptyState } from '@/components/EmptyState'
+import { H5StackBack } from '@/components/H5StackBack'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { useH5Stack } from '@/hooks/useH5Stack'
-import { focusInputSmooth } from '@/lib/focusInputSmooth'
-import { startVoiceRecording, type VoiceRecorder } from '@/lib/voiceRecorder'
-import { EmptyState } from '@/components/EmptyState'
-import { DmChatHeadSkeleton, DmInboxSkeleton, DmThreadSkeleton } from '@/components/messages/DmSkeletons'
+import { track } from '@/lib/analytics'
+import { consumeDmDraft } from '@/lib/dmDeepLink'
 import { mergeThreadMessages } from '@/lib/dmTimeline'
-import { dmInboxPreview } from '@/lib/dmInboxPreview'
-import type { DmAccess, DmMessage, InboxGroup, InboxItem, InboxThread } from '@/types/messages'
+import type { DmAccess, DmMessage, InboxThread } from '@/types/messages'
+import { DmComposer } from './DmComposer'
+import { DmInbox, type DmInboxProps, type DmSelection } from './DmInbox'
+import { DmChatHeadSkeleton, DmThreadSkeleton } from './DmSkeletons'
+import { DmTimeline } from './DmTimeline'
+import { useInbox } from './useInbox'
 import './DmPanel.css'
 
 const DM_TYPING_DELAY_MS = 450
 const DM_POLL_MS = 3_000
 
-type DmPanelProps = {
-  activePeerId: string | null
-  onActivePeerChange: (peerId: string | null) => void
-}
-
-function formatClock(iso: string, locale: string) {
-  try {
-    return new Date(iso).toLocaleTimeString(locale === 'zh' ? 'zh-CN' : 'en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  } catch {
-    return ''
-  }
-}
-
-function dayKey(iso: string) {
-  const d = new Date(iso)
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
-}
-
-const DM_STAMP_GAP_MS = 5 * 60 * 1000
-
-function shouldShowMessageStamp(prev: DmMessage | null, curr: DmMessage, locale: string): boolean {
-  if (!prev) return true
-  const gap = Date.parse(curr.createdAt) - Date.parse(prev.createdAt)
-  if (gap >= DM_STAMP_GAP_MS) return true
-  return formatClock(prev.createdAt, locale) !== formatClock(curr.createdAt, locale)
-}
-
-function formatDaySeparator(iso: string, locale: string, labels: { today: string; yesterday: string }) {
-  const d = new Date(iso)
-  const now = new Date()
-  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const startThat = new Date(d.getFullYear(), d.getMonth(), d.getDate())
-  const diff = (startToday.getTime() - startThat.getTime()) / 86400000
-  if (diff === 0) return labels.today
-  if (diff === 1) return labels.yesterday
-  return d.toLocaleDateString(locale === 'zh' ? 'zh-CN' : 'en-US', {
-    month: 'short',
-    day: 'numeric',
-    weekday: 'short',
-  })
-}
-
-function InboxSummary({ text, item }: { text: string; item: InboxItem }) {
-  const { m } = useLocale()
-  const { unreadCount } = item
-  const label = item.kind === 'friend_request' ? m.messages.pendingFriends(unreadCount) : m.messages.unread(unreadCount)
-  return (
-    <span className="dm-inbox__summary">
-      <span className="dm-inbox__preview">{dmInboxPreview(text)}</span>
-      {unreadCount > 0 && (
-        <span className="dm-inbox__badge" aria-label={label}>{unreadCount > 99 ? '99+' : unreadCount}</span>
-      )}
-    </span>
-  )
-}
-
-function InboxGroupRow({ item }: { item: InboxGroup }) {
-  const { locale, m } = useLocale()
-  const notice = item.kind === 'notification'
-  const Icon = notice ? Bell : UserRoundPlus
-  const preview = () => {
-    if (notice) return item.latest ? formatNotification(item.latest, locale, m) : m.social.notifications.empty
-    if (!item.latest) return m.profile.noIncomingRequests
-    if (item.latest.referral) return m.messages.referralFrom(item.latest.name)
-    return m.social.notifications.text.friend_request(item.latest.name, item.latest.note)
-  }
-
-  return (
-    <li className={`dm-inbox__group dm-inbox__group--${item.kind}`}>
-      <Link className="dm-inbox__row" href={notice ? '/notifications' : '/requests'}>
-        <span className="dm-inbox__avatar dm-inbox__group-icon" aria-hidden><Icon size={20} /></span>
-        <span className="dm-inbox__row-body">
-          <span className="dm-inbox__row-top">
-            <span className="dm-inbox__name">{notice ? m.social.nav.notifications : m.profile.friendRequestsTitle}</span>
-            {item.latest && <time className="dm-inbox__time" dateTime={item.latest.createdAt}>
-              {formatRelative(item.latest.createdAt, locale, m)}
-            </time>}
-          </span>
-          <InboxSummary text={preview()} item={item} />
-        </span>
-      </Link>
-    </li>
-  )
-}
-
-export function DmPanel(props: DmPanelProps) {
+export function DmPanel(props: DmSelection) {
   const { user } = useAuth()
   return user ? <UserInbox key={user.id} {...props} userId={user.id} /> : null
 }
 
-function UserInbox({ userId, ...props }: DmPanelProps & { userId: string }) {
-  const { m } = useLocale()
-  const [items, setItems] = useState<InboxItem[] | null>(null)
-  const [inboxError, setInboxError] = useState<string | null>(null)
-  const latest = useRef<ReturnType<typeof fetchInbox> | null>(null)
-  const mounted = useRef(false)
-  const loadInbox = useCallback((silent = false) => {
-    if (!mounted.current) return
-    const current = fetchInbox()
-    latest.current = current
-    if (!silent) setInboxError(null)
-    void current.then((result) => {
-      if (latest.current !== current) return
-      setItems(result.items)
-      setInboxError(null)
-      publishInboxUnread(userId, result.unreadCount)
-    }).catch((e) => {
-      if (latest.current === current) setInboxError(e instanceof Error ? e.message : m.messages.loadFailed)
-    }).finally(() => {
-      if (latest.current === current) latest.current = null
-    })
-  }, [userId, m.messages.loadFailed])
-
-  const h5 = useH5Stack()
-  const active = Boolean(props.activePeerId)
-  useEffect(() => {
-    mounted.current = true
-    if (!active) loadInbox(true)
-    const refresh = () => {
-      if (!latest.current && document.visibilityState === 'visible') loadInbox(true)
-    }
-    const timer = active && h5 ? undefined : window.setInterval(refresh, active ? 15_000 : 5_000)
-    document.addEventListener('visibilitychange', refresh)
-    return () => {
-      mounted.current = false
-      latest.current = null
-      window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', refresh)
-    }
-  }, [active, h5, loadInbox])
-
+function UserInbox({ userId, ...props }: DmSelection & { userId: string }) {
+  const inbox = useInbox(userId, Boolean(props.activePeerId))
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const key = JSON.stringify(props.activePeerId)
   // Each conversation owns its pending requests and optimistic messages.
@@ -171,20 +41,19 @@ function UserInbox({ userId, ...props }: DmPanelProps & { userId: string }) {
     }))
   }, [key])
   return (
-    <Conversation key={key} {...props} input={drafts[key] ?? ''} setInput={setInput}
-      items={items} loadInbox={loadInbox} inboxError={inboxError} />
+    <Conversation key={key} {...props} {...inbox} input={drafts[key] ?? ''} setInput={setInput} />
   )
 }
 
-function Conversation({ activePeerId, onActivePeerChange, input, setInput, items, loadInbox, inboxError }: DmPanelProps & {
-  items: InboxItem[] | null
-  loadInbox: (silent?: boolean) => void
-  inboxError: string | null
+type ConversationProps = DmInboxProps & {
   input: string
   setInput: (value: string | ((old: string) => string)) => void
-}) {
+}
+
+function Conversation({ input, setInput, ...inbox }: ConversationProps) {
+  const { activePeerId, onActivePeerChange, items, loadInbox } = inbox
   const { user } = useAuth()
-  const { locale, m } = useLocale()
+  const { m } = useLocale()
   const dm = m.messages
 
   const [access, setAccess] = useState<DmAccess>('open')
@@ -206,7 +75,6 @@ function Conversation({ activePeerId, onActivePeerChange, input, setInput, items
   const aiReplyPendingRef = useRef(0)
   const [sending, setSending] = useState(false)
   const h5Stack = useH5Stack()
-
 
   const finishAiReplyWait = useCallback(() => {
     if (aiReplyPendingRef.current > 0) aiReplyPendingRef.current -= 1
@@ -303,34 +171,6 @@ function Conversation({ activePeerId, onActivePeerChange, input, setInput, items
     return () => vv.removeEventListener('resize', scrollFeedToEnd)
   }, [scrollFeedToEnd])
 
-  const timeline = useMemo(() => {
-    const items: (
-      | { kind: 'day'; key: string; label: string }
-      | { kind: 'msg'; msg: DmMessage; showStamp: boolean }
-    )[] = []
-    let lastDay = ''
-    let prevMsg: DmMessage | null = null
-    for (const msg of messages) {
-      const dk = dayKey(msg.createdAt)
-      if (dk !== lastDay) {
-        lastDay = dk
-        items.push({
-          kind: 'day',
-          key: dk,
-          label: formatDaySeparator(msg.createdAt, locale, { today: dm.today, yesterday: dm.yesterday }),
-        })
-        prevMsg = null
-      }
-      items.push({
-        kind: 'msg',
-        msg,
-        showStamp: shouldShowMessageStamp(prevMsg, msg, locale),
-      })
-      prevMsg = msg
-    }
-    return items
-  }, [messages, locale, dm.today, dm.yesterday])
-
   const handleSend = () => {
     if (!activePeerId || !input.trim() || !user || sending || loadingThread || composerLocked) return
     const text = input.trim()
@@ -416,45 +256,7 @@ function Conversation({ activePeerId, onActivePeerChange, input, setInput, items
 
   return (
     <div className={`dm-shell${activePeerId ? ' dm-shell--detail' : ''}`}>
-      <aside className="dm-inbox" aria-label={dm.inboxAria}>
-        <h2 className="dm-inbox__title">{dm.inboxTitle}</h2>
-
-        {inboxError && !items ? (
-          <EmptyState compact description={inboxError}>
-            <button type="button" className="s-btn" onClick={() => loadInbox()}>{m.social.common.retry}</button>
-          </EmptyState>
-        ) : null}
-        {!items && !inboxError ? <DmInboxSkeleton /> : null}
-        <ul className="dm-inbox__list">
-          {items?.map((t) => {
-            if (t.kind !== 'direct') return <InboxGroupRow key={t.kind} item={t} />
-            const active = t.peerId === activePeerId
-            return (
-              <li key={`direct:${t.peerId}`}>
-                <button
-                  type="button"
-                  className={`dm-inbox__row${active ? ' is-active' : ''}`}
-                  onClick={() => onActivePeerChange(t.peerId)}
-                >
-                  <AvatarImage src={t.image} alt="" className="dm-inbox__avatar" />
-                  <span className="dm-inbox__row-body">
-                    <span className="dm-inbox__row-top">
-                      <span className="dm-inbox__name">{t.name}</span>
-                      {t.access === 'incoming_pending' ? <span className="dm-inbox__pending">{dm.incomingTag}</span> : null}
-                      {t.access === 'outgoing_pending' ? <span className="dm-inbox__pending">{sd.pendingTag}</span> : null}
-                      {t.lastAt ? <span className="dm-inbox__time">{formatRelative(t.lastAt, locale, m)}</span> : null}
-                    </span>
-                    <InboxSummary text={t.lastBody || dm.noMessagesYet} item={t} />
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-          {items && !items.some((t) => t.kind === 'direct') && (
-            <li><EmptyState compact description={dm.emptyLead || dm.emptyTitle} /></li>
-          )}
-        </ul>
-      </aside>
+      <DmInbox {...inbox} />
 
       <main className={`dm-chat${activePeerId ? ' dm-chat--open' : ''}`}>
         {!activePeerId ? (
@@ -515,21 +317,7 @@ function Conversation({ activePeerId, onActivePeerChange, input, setInput, items
               {!threadError && !loadingThread && messages.length === 0 ? (
                 <EmptyState compact description={dm.noMessagesYet} />
               ) : null}
-              {timeline.map((item) =>
-                item.kind === 'day' ? (
-                  <DaySeparator key={item.key} label={item.label} />
-                ) : (
-                  <Bubble
-                    key={item.msg.id}
-                    msg={item.msg}
-                    mine={item.msg.senderId === user?.id}
-                    peerName={peerName}
-                    clock={formatClock(item.msg.createdAt, locale)}
-                    iso={item.msg.createdAt}
-                    showStamp={item.showStamp}
-                  />
-                ),
-              )}
+              <DmTimeline messages={messages} userId={user?.id} peerName={peerName} />
               {peerTyping ? (
                 <div className="dm-bubble-row dm-bubble-row--theirs" aria-live="polite">
                   <div className="dm-bubble dm-bubble--theirs dm-bubble--typing">
@@ -568,7 +356,7 @@ function Conversation({ activePeerId, onActivePeerChange, input, setInput, items
               </div>
             ) : null}
 
-            <ComposerBar
+            <DmComposer
               input={input}
               setInput={setInput}
               onSend={handleSend}
@@ -583,190 +371,6 @@ function Conversation({ activePeerId, onActivePeerChange, input, setInput, items
         )}
       </main>
     </div>
-  )
-}
-
-function DaySeparator({ label }: { label: string }) {
-  return (
-    <div className="dm-chat__day" role="separator">
-      <span>{label}</span>
-    </div>
-  )
-}
-
-function Bubble({
-  msg,
-  mine,
-  peerName,
-  clock,
-  iso,
-  showStamp,
-}: {
-  msg: DmMessage
-  mine: boolean
-  peerName: string
-  clock: string
-  iso: string
-  showStamp: boolean
-}) {
-  const { m } = useLocale()
-  return (
-    <div className="dm-bubble-block">
-      {showStamp ? (
-        <p className="dm-chat__stamp">
-          <time dateTime={iso}>{clock}</time>
-        </p>
-      ) : null}
-      <div className={`dm-bubble-row${mine ? ' dm-bubble-row--mine' : ' dm-bubble-row--theirs'}`}>
-        <div className={`dm-bubble${mine ? ' dm-bubble--mine' : ' dm-bubble--theirs'}`}>
-          <p className="dm-bubble__text">{msg.body}</p>
-          {!mine ? <span className="dm-bubble__sr-only">{peerName}</span> : null}
-        </div>
-      </div>
-      {msg.ai ? (
-        <span className={`dm-bubble__ai dm-bubble__ai--${mine ? 'mine' : 'theirs'}`}>
-          {m.messages.aiGenerated}
-        </span>
-      ) : null}
-    </div>
-  )
-}
-
-function ComposerBar({
-  input,
-  setInput,
-  onSend,
-  sendDisabled = false,
-  placeholder,
-  sendAria,
-  inputRef,
-  h5Stack = false,
-  onInputFocus,
-}: {
-  input: string
-  setInput: (v: string) => void
-  onSend: () => void
-  sendDisabled?: boolean
-  placeholder: string
-  sendAria: string
-  inputRef: RefObject<HTMLTextAreaElement | null>
-  h5Stack?: boolean
-  onInputFocus?: () => void
-}) {
-  const { m } = useLocale()
-  const [voice, setVoice] = useState<'idle' | 'recording' | 'transcribing'>('idle')
-  const recorderRef = useRef<VoiceRecorder | null>(null)
-
-  useEffect(() => () => {
-    recorderRef.current?.cancel()
-    recorderRef.current = null
-  }, [])
-
-  const toggleVoice = async () => {
-    if (voice === 'transcribing') return
-    if (voice === 'recording') {
-      const recorder = recorderRef.current
-      recorderRef.current = null
-      if (!recorder) return
-      setVoice('transcribing')
-      try {
-        const blob = await recorder.stop()
-        const form = new FormData()
-        form.append('file', blob, 'voice.wav')
-        const res = await api<{ text: string }>('/api/asr/transcribe', { form })
-        const text = res.text.trim()
-        if (text) setInput(input ? `${input} ${text}` : text)
-        window.setTimeout(() => inputRef.current?.focus(), 80)
-      } catch {
-        /* 没听清或录音取消时静默 */
-      } finally {
-        setVoice('idle')
-      }
-      return
-    }
-    try {
-      recorderRef.current = await startVoiceRecording()
-      setVoice('recording')
-    } catch {
-      setVoice('idle')
-    }
-  }
-
-  return (
-    <div className="dm-composer">
-      <ComposerInput
-        inputRef={inputRef}
-        input={input}
-        setInput={setInput}
-        placeholder={placeholder}
-        onSend={onSend}
-        h5Stack={h5Stack}
-        onInputFocus={onInputFocus}
-      />
-      <button
-        type="button"
-        className={`dm-composer__voice${voice === 'recording' ? ' is-recording' : ''}`}
-        disabled={sendDisabled || voice === 'transcribing'}
-        aria-label={voice === 'recording' ? '结束语音输入' : '语音输入'}
-        title={voice === 'recording' ? '结束语音输入' : '语音输入'}
-        onClick={() => void toggleVoice()}
-      >
-        {voice === 'transcribing' ? <Loader2 size={16} className="feed-pull__spin" /> : <Mic size={17} />}
-      </button>
-      <button
-        type="button"
-        className="dm-composer__send"
-        disabled={!input.trim() || sendDisabled}
-        aria-label={sendAria}
-        title={m.messages.send}
-        onClick={onSend}
-      >
-        <SendHorizontal size={18} strokeWidth={2.25} aria-hidden />
-      </button>
-    </div>
-  )
-}
-
-function ComposerInput({
-  inputRef,
-  input,
-  setInput,
-  placeholder,
-  onSend,
-  h5Stack = false,
-  onInputFocus,
-}: {
-  inputRef: RefObject<HTMLTextAreaElement | null>
-  input: string
-  setInput: (v: string) => void
-  placeholder: string
-  onSend: () => void
-  h5Stack?: boolean
-  onInputFocus?: () => void
-}) {
-  return (
-    <textarea
-      ref={inputRef}
-      className="dm-composer__input"
-      rows={1}
-      value={input}
-      onChange={(e) => setInput(e.target.value)}
-      onFocus={(e) => {
-        if (h5Stack) {
-          onInputFocus?.()
-        } else {
-          focusInputSmooth(e.currentTarget)
-        }
-      }}
-      placeholder={placeholder}
-      maxLength={2000}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-          e.preventDefault()
-          onSend()
-        }
-      }}
-    />
   )
 }
 

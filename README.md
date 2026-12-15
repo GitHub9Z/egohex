@@ -23,17 +23,34 @@ npm run build
 npm run start
 ```
 
+## 代码组织与回归检查
+
+- 动态服务对外继续使用 `@server/social/posts`，实现按读取、发布、互动和搜索拆到 `server/social/posts/`。内部直接引用对应模块，避免循环依赖。
+- `src/components/messages/` 下的 `useInbox` 管理收件箱请求和未读数，`DmPanel` 管理会话和草稿，`DmInbox`、`DmTimeline` 和 `DmComposer` 负责展示和输入。
+- `src/styles/social.css` 是共享样式入口。修改对应功能的样式时保留现有加载顺序。
+- 个人报告使用 `server/career/ranking.ts` 按综合分计算同行排名，同分并列。行业影响力榜保留独立的排序规则。
+
+使用 Node.js 22.18 及以上的 22.x 或 Node.js 24 运行测试。
+
+```bash
+npm run check:lock
+npm run lint
+npm run test:core   # 核心功能、静态循环依赖、前后端模块边界
+npm run test:db     # 需本机 MongoDB 7，仅使用独立临时库
+npm run build
+```
+
 ## CI/CD（阿里云 ECS）
 
 | Workflow | 触发 | 作用 |
 |----------|------|------|
-| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | push / PR | `npm ci` → lint → build |
-| [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) | push `main` | SSH 到 ECS → `git pull` → `docker compose up -d --build` |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | PR、推送 `master`、发布流程调用 | 安装依赖、检查锁文件、lint、核心和数据库测试、构建 |
+| [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) | 推送 `main`、Vibe Code 在 `main` 成功完成、手动运行 | 等待同一提交的检查通过，再同步源码到 ECS 并构建、启动容器 |
 
 ECS 首次安装、Nginx、GitHub Secrets 见 **[`deploy/ECS.md`](deploy/ECS.md)**。
 
 ```bash
-# ECS 上本地运行（与 CI 相同）
+# ECS 上本地运行
 docker compose up -d --build
 ```
 

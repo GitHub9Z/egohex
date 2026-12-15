@@ -1,5 +1,5 @@
 import { getDb } from '@server/db/mongo'
-import { fail } from '@server/http'
+import { fail } from '@server/errors'
 import { findUserById } from '@server/auth/store'
 import { resolvePeople } from '@server/network/people'
 import { DAY, rateLimit } from '@server/rateLimit'

@@ -188,6 +188,15 @@ export function regionFromUserCard(card: Pick<UserCard, 'country' | 'province' |
   return normalizeRegion(migrateLegacyRegion(card))
 }
 
+export function formatUserRegion(
+  card: Pick<UserCard, 'country' | 'province' | 'location'>,
+  emptyLabel = '—',
+): string {
+  const normalized = regionFromUserCard(card)
+  const parts = uniqueRegionTokens(normalized.country, normalized.province, normalized.location)
+  return parts.length ? parts.join(' · ') : emptyLabel
+}
+
 /** 简介里提到的城市 → 示意地域（仅示意人脉 fallback） */
 const BIO_CITY_REGION: { token: string; region: RegionParts }[] = [
   { token: '上海', region: { country: '中国', province: '上海', location: '上海' } },

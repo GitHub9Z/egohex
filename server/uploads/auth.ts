@@ -1,5 +1,5 @@
 import { optionalUser } from '@server/http'
-import { fail } from '@server/http'
+import { fail } from '@server/errors'
 import { userByApiKey } from '@server/apiKeys/store'
 
 function rawKey(req: Request): string {

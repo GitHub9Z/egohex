@@ -6,6 +6,7 @@ import { INDUSTRIES, INDUSTRY_MODEL_VERSION, inferIndustry, industryPath, isIndu
 import { classifyIndustry } from '@server/industry/classify'
 import type { CareerActivity, CareerView, IndustryOverview, IndustryOverviewUser } from '@/types/career'
 import { taskBonusFor } from './tasks'
+import { readScoreRank, type CareerScoreDoc } from './ranking'
 
 export type CareerEventType = 'read' | 'like' | 'comment' | 'share' | 'invite' | 'post' | 'similar_post' | 'medium_post'
 type CareerEventDoc = {
@@ -16,15 +17,6 @@ type CareerEventDoc = {
   dayKey: string
   weight: number
   createdAt: string
-}
-type CareerScoreDoc = {
-  userId: string
-  industryId: string
-  score: number
-  authority: number
-  replacementPct: number
-  months: number
-  updatedAt: string
 }
 
 const DAY_MS = 86_400_000
@@ -334,15 +326,8 @@ export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
     },
     { upsert: true },
   )
-  const sameIndustry = await scores.find({ industryId: industry.id }).project<{ score: number }>({ score: 1 }).toArray()
-  const higher = sameIndustry.filter((row) => row.score > score).length
-  const total = Math.max(1, sameIndustry.length)
-  return {
-    ...viewBase,
-    rank: higher + 1,
-    percentile: Math.max(1, Math.round(((total - higher) / total) * 100)),
-    sampleSize: total,
-  }
+  const rank = await readScoreRank(scores, industry.id, score)
+  return { ...viewBase, ...rank }
 }
 
 export async function careerForUser(userId: string): Promise<CareerView | null> {

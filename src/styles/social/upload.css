@@ -1,0 +1,23 @@
+/* 文件 input 直接覆盖添加区域，iOS WKWebView 下比程序化 click 更可靠 */
+.composer__add {
+  position: relative;
+  overflow: hidden;
+}
+
+.composer__file-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 0;
+}
+.post-card__career-anchor {
+  margin: 0.55rem 0 0;
+  color: var(--text-muted);
+  font-family: 'Geist Variable', var(--eh-font-cjk);
+  font-size: var(--eh-text-xs);
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+}
