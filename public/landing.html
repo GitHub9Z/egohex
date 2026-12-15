@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f7f3">
+  <meta name="description" content="EgoHex 个人主页">
+  <title>EgoHex · 个人主页</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      min-height: 100dvh;
+      padding: 0 max(1.25rem, env(safe-area-inset-left)) max(2rem, env(safe-area-inset-bottom));
+      color: #101310;
+      background: #f7f7f3;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+    }
+    .top { display: flex; max-width: 68rem; min-height: 5rem; margin: 0 auto; align-items: center; justify-content: space-between; gap: 1rem; }
+    .brand { display: inline-flex; align-items: center; gap: .55rem; color: #101310; text-decoration: none; font-size: 1.05rem; font-weight: 700; letter-spacing: -.04em; }
+    .brand svg { width: 30px; height: 30px; }
+    .enter { color: #476458; font-size: .8rem; text-decoration: none; }
+    .enter:hover { color: #1f5c45; }
+    main { max-width: 68rem; margin: 0 auto; padding: clamp(4rem, 15vh, 10rem) 0 3rem; }
+    .eyebrow { margin: 0 0 1rem; color: #1f5c45; font-size: .72rem; font-weight: 600; letter-spacing: .12em; }
+    h1 { margin: 0; font-size: clamp(2.7rem, 8vw, 6rem); font-weight: 500; letter-spacing: -.07em; line-height: 1; }
+    .lead { max-width: 34rem; margin: 1.5rem 0 0; color: #647068; font-size: 1rem; line-height: 1.8; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 2rem; }
+    .primary { display: inline-flex; min-height: 2.8rem; align-items: center; justify-content: center; padding: 0 1.35rem; border-radius: 999px; color: #fff; background: #101310; font-size: .82rem; font-weight: 600; text-decoration: none; }
+    .primary:hover { background: #2b302c; }
+    .mail { color: #56645b; font-size: .8rem; text-decoration: underline; text-underline-offset: .2em; }
+    .foot { max-width: 68rem; margin: 3rem auto 0; color: #8b9990; font-size: .68rem; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/" aria-label="EgoHex 首页">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" aria-hidden="true">
+        <path d="M950.803456 765.360128L511.99488 1018.710016 73.184256 765.360128v-506.71616L511.99488 5.289984l438.808576 253.353984z" fill="#5FA68E"/>
+        <path d="M511.99488 5.289984L173.558784 545.353728 73.184256 258.643968z" fill="#B8DCC9"/>
+        <path d="M73.184256 258.643968l100.374528 286.70976L73.184256 765.360128z" fill="#8FC4AD"/>
+        <path d="M173.558784 545.353728L73.184256 765.360128l438.810624 253.349888z" fill="#2C765C"/>
+        <path d="M950.803456 765.80864l-292.438016 26.402816-146.37056 226.49856" fill="#4A9A7D"/>
+        <path d="M800.881664 386.297856l149.921792-127.653888V765.80864z" fill="#1F5C45"/>
+        <path d="M511.99488 5.289984l288.886784 381.007872 149.921792-127.653888z" fill="#276B52"/>
+        <path d="M173.558784 545.353728l627.32288-159.055872-142.516224 405.9136z" fill="#225F48"/>
+        <path d="M173.558784 545.353728l338.436096 473.356288 146.37056-226.49856z" fill="#358A6A"/>
+      </svg>
+      <span>EgoHex</span>
+    </a>
+    <a class="enter" href="/app">进入产品</a>
+  </header>
+
+  <main>
+    <p class="eyebrow">EgoHex</p>
+    <h1>个人主页</h1>
+    <p class="lead">
+      EgoHex 是一个记录专业关系与行业积累的个人空间。这里展示项目基本信息，产品入口请进入应用。
+    </p>
+    <div class="actions">
+      <a class="primary" href="/app">进入 EgoHex</a>
+      <a class="mail" href="mailto:hello@egohex.com">联系我们</a>
+    </div>
+  </main>
+
+  <footer class="foot">© 2026 EgoHex</footer>
+</body>
+</html>
