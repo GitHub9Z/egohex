@@ -61,8 +61,7 @@ body {
 
 /* 弹层：禁止整页横向滚动，纵向仅在层内滚动 */
 .spotlight-backdrop,
-.profile-hub-backdrop,
-.phone-auth-backdrop {
+.profile-hub-backdrop {
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;

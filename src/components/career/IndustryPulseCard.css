@@ -1,235 +1,181 @@
-.industry-pulse,
 .industry-pulse.s-card {
-  position: relative;
-  margin: 0.65rem 0.9rem 0.9rem;
-  padding: 0.9rem 0.95rem 0.8rem;
-  border: 0;
+  container-type: inline-size;
+  min-width: 0;
+  margin: 1.25rem 1rem 1rem 1.25rem;
   border-radius: var(--eh-radius-lg);
-  box-shadow: none;
-  color: #fff;
-  background:
-    radial-gradient(circle at 90% 5%, rgba(255, 255, 255, 0.16), transparent 34%),
-    linear-gradient(135deg, #1f5c45, #173f31);
+  overflow: hidden;
+  box-shadow: 0 3px 12px #0b33200a;
 }
 
-.industry-pulse__head,
-.industry-pulse__eyebrow,
-.industry-pulse__more {
-  display: flex;
-  align-items: center;
-}
-
-.industry-pulse__head {
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.industry-pulse__eyebrow {
-  gap: 0.35rem;
-  color: rgba(255, 255, 255, 0.66);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.industry-pulse__level {
-  color: rgba(255, 255, 255, 0.78);
-  font-size: 9px;
-  font-weight: 500;
-}
-
-.industry-pulse__level.is-high {
-  color: #ffd8a8;
-}
-
-.industry-pulse__more {
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 10px;
+.industry-pulse__report {
+  display: block;
+  padding: 1.05rem 1.1rem 0.8rem;
   text-decoration: none;
+  --wave-y: 43%;
 }
-
+.industry-pulse__report:focus-visible { outline: 3px solid var(--mint); outline-offset: -5px; }
+.industry-pulse__hero {
+  position: relative;
+  min-height: 7.4rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
 .industry-pulse__title {
   display: flex;
-  align-items: baseline;
-  gap: 0.4rem;
-  min-width: 0;
-  margin-top: 0.4rem;
-}
-
-.industry-pulse__title strong {
+  align-items: center;
+  gap: 0.44rem;
+  width: 61%;
+  font-weight: 690;
   font-size: var(--eh-text-md);
-  white-space: nowrap;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
-
-.industry-pulse__title span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: rgba(255, 255, 255, 0.48);
-  font-size: 9px;
+.industry-pulse__title svg { color: var(--mint); flex: none; }
+.industry-pulse__hero .career-duration { width: 62%; }
+.industry-pulse__label {
+  color: #c0e7d7;
+  font-size: var(--eh-text-sm);
+  margin-block: 1.1rem 0.18rem;
 }
-
-.industry-pulse__metrics {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0;
-  margin-top: 0.65rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.industry-pulse__metrics > div {
+.industry-pulse__exposure {
   display: flex;
-  flex-direction: column;
-  gap: 0.12rem;
-  padding: 0.45rem 0.5rem 0.4rem 0;
-  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  align-items: center;
+  gap: 0.65rem;
+  margin-block: 0.8rem;
+  color: #eefbf7;
+  font-size: var(--eh-text-sm);
 }
-
-.industry-pulse__metrics > div:not(:first-child) {
-  padding-left: 0.6rem;
-}
-
-.industry-pulse__metrics > div:last-child {
-  border-right: 0;
-}
-
-.industry-pulse__metrics span {
-  color: rgba(255, 255, 255, 0.48);
-  font-size: 9px;
-}
-
-.industry-pulse__metrics b {
-  color: rgba(255, 255, 255, 0.94);
-  font-size: 13px;
+.industry-pulse__exposure strong {
+  color: var(--mint);
+  font-size: var(--eh-text-base);
   font-variant-numeric: tabular-nums;
 }
-
-.industry-pulse__hero {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  margin-top: 0.7rem;
-  padding-top: 0.65rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.industry-pulse__hero > span {
-  color: rgba(255, 255, 255, 0.62);
-  font-size: 10px;
-}
-
-.industry-pulse__hero > strong {
-  color: #fff;
-  font-size: clamp(1.55rem, 7vw, 2rem);
-  line-height: 1.1;
-  letter-spacing: -0.04em;
-}
-
-.industry-pulse__hero > small {
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 9px;
-}
-
-.industry-pulse__rank-hint {
-  margin: 0.6rem 0 0;
-  color: rgba(255, 255, 255, 0.52);
-  font-size: 10px;
-  letter-spacing: 0.01em;
-}
-
-.industry-pulse__rank-hint b {
-  color: rgba(255, 255, 255, 0.9);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.industry-pulse__people-head {
+.industry-pulse__exposure .career-meter { flex: 1; }
+.industry-pulse__footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 0.6rem;
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 9px;
+  gap: 0.4rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #b9ffdc2e;
 }
-
-.industry-pulse__people-head em {
-  color: #b7e4c7;
-  font-style: normal;
+.industry-pulse__footer small { font-size: var(--eh-text-xs); color: #b4d4c9; }
+.industry-pulse__footer span {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  font-size: var(--eh-text-sm);
+  font-weight: 620;
+  color: var(--mint);
 }
+.industry-pulse__report:hover .industry-pulse__footer span { color: #fff; }
 
-.industry-pulse__people {
+.industry-pulse__board { padding: 1rem 1.05rem 0.55rem; }
+.industry-pulse__heading {
   display: flex;
-  gap: 0.45rem;
-  margin-top: 0.4rem;
-  overflow-x: auto;
-  scrollbar-width: thin;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem;
+  margin-bottom: 0.4rem;
 }
-
+.industry-pulse__heading strong { font-size: var(--eh-text-base); font-weight: 680; }
+.industry-pulse__heading span { font-size: var(--eh-text-xs); color: var(--text-secondary); }
+.industry-pulse__heading b { font-size: var(--eh-text-base); color: var(--eh-brand); }
 .industry-pulse__person {
-  display: flex;
-  flex: 0 0 7.6rem;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.2rem;
-  min-width: 0;
-  padding: 0.45rem;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: var(--eh-radius-sm);
-  color: #fff;
-  background: rgba(255, 255, 255, 0.055);
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding-block: 0.6rem;
+  color: var(--text-primary);
   text-decoration: none;
 }
-
-.industry-pulse__person-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  width: 100%;
-}
-
+.industry-pulse__person:hover .industry-pulse__name { color: var(--eh-brand); text-decoration: underline; }
 .industry-pulse__rank {
-  color: rgba(255, 255, 255, 0.42);
-  font-size: 9px;
+  color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
+  font-size: var(--eh-text-xs);
+  font-weight: 520;
 }
-
+.industry-pulse__person:nth-child(-n+3) .industry-pulse__rank { color: var(--eh-brand); font-weight: 760; }
 .industry-pulse__avatar {
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: 50%;
   object-fit: cover;
-  background: rgba(255, 255, 255, 0.12);
 }
-
 .industry-pulse__name {
-  width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--eh-text-base);
+  font-weight: 620;
 }
-
-.industry-pulse__bio {
-  display: -webkit-box;
-  width: 100%;
-  overflow: hidden;
-  color: rgba(255, 255, 255, 0.52);
-  font-size: 9px;
-  line-height: 1.35;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
 .industry-pulse__score {
-  color: #b7e4c7;
-  font-size: 9px;
-  font-weight: 600;
+  color: var(--text-secondary);
+  font-size: var(--eh-text-xs);
+  white-space: nowrap;
 }
-
-.industry-pulse__empty {
-  margin: 0.4rem 0 0;
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 10px;
+.industry-pulse__score b { color: var(--eh-brand); font-size: var(--eh-text-base); font-weight: 660; }
+@media (max-width: 959px) {
+  .industry-pulse.s-card { margin: 0.85rem 1rem 0.35rem; }
+  .industry-pulse__report { padding-block: 0.75rem; }
+  .industry-pulse__hero { min-height: 6.1rem; }
+  .industry-pulse__label { margin-block: 0.68rem 0.1rem; }
+  .industry-pulse__exposure { margin-block: 0.55rem; }
+  .industry-pulse__footer { padding-top: 0.5rem; }
+  .industry-pulse__board { padding: 0.72rem 0 0.7rem; }
+  .industry-pulse__heading { padding-inline: 1rem; }
+  .industry-pulse__people {
+    --columns: 2;
+    --gap: 0.6rem;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% + var(--gap)) / var(--columns) - var(--gap));
+    margin-inline: 0.9rem;
+    padding-block: 0.15rem;
+    gap: var(--gap);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    overscroll-behavior-inline: contain;
+  }
+  .industry-pulse__person {
+    position: relative;
+    grid-template-columns: auto minmax(0, 1fr);
+    scroll-snap-align: start;
+    gap: 0 0.3rem;
+    padding: 0;
+  }
+  .industry-pulse__person:focus-visible { outline-offset: -1px; }
+  @container (min-width: 21rem) { .industry-pulse__people { --columns: 3; } }
+  @container (min-width: 28rem) { .industry-pulse__people { --columns: 4; } }
+  @container (min-width: 35rem) { .industry-pulse__people { --columns: 5; } }
+  .industry-pulse__avatar { grid-row: 1 / 3; width: 2rem; height: 2rem; }
+  .industry-pulse__rank {
+    position: absolute;
+    left: 1.05rem;
+    bottom: -0.1rem;
+    border-radius: 1rem;
+    padding-inline: 0.16rem;
+    background: var(--surface);
+    font-size: 0.625rem;
+  }
+  .industry-pulse__name, .industry-pulse__score b { font-size: var(--eh-text-sm); }
+}
+@container (max-width: 18rem) {
+  .industry-pulse__report { padding-inline: 0.8rem; --duration-size: 2.1rem; }
+  .industry-pulse__title { font-size: var(--eh-text-base); }
+  .industry-pulse__person { column-gap: 0.4rem; }
+  .industry-pulse__hero .career-duration { font-size: var(--eh-text-sm); }
+}
+@container (min-width: 20rem) {
+  .industry-pulse__hero { --crystal-size: 9rem; --crystal-right: 0; }
+}
+@container (min-width: 29rem) {
+  .industry-pulse__hero { --crystal-size: 11rem; --crystal-right: 8%; min-height: 7.3rem; }
 }

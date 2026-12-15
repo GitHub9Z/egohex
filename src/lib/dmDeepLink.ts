@@ -57,7 +57,7 @@ export function emitH5HubState(state: { open: boolean; tab: HubTab }): void {
   window.dispatchEvent(new CustomEvent(H5_HUB_STATE_EVENT, { detail: state }))
 }
 
-export function captureDmDeepLinkFromUrl(): boolean {
+export function captureDmDeepLinkFromUrl(replace: (href: string) => void): boolean {
   if (typeof window === 'undefined') return false
   const params = new URLSearchParams(window.location.search)
   const hub = params.get('hub') as HubTab | null
@@ -68,11 +68,10 @@ export function captureDmDeepLinkFromUrl(): boolean {
   const edit = params.get('edit') === '1'
 
   if (hub && HUB_TABS.includes(hub)) {
-    if (preferHubRoutes()) {
+    if (preferHubRoutes() || window.location.pathname !== '/app') {
       const next = hubPath(hub, { peer: peer ?? undefined, edit })
       if (wantsAuth) sessionStorage.setItem(AUTH_REQUEST_KEY, '1')
-      window.history.replaceState({}, '', next)
-      if (wantsAuth) window.dispatchEvent(new Event(HUB_DEEPLINK_EVENT))
+      replace(next)
       return true
     }
     const payload: DmDeepLink = {
@@ -137,7 +136,7 @@ export function openDmWith(peerId: string, draft?: string): void {
   window.location.assign(
     preferHubRoutes()
       ? hubPath('messages', { peer: peerId })
-      : `/?hub=messages&peer=${encodeURIComponent(peerId)}`,
+      : `/app?hub=messages&peer=${encodeURIComponent(peerId)}`,
   )
 }
 
@@ -155,5 +154,5 @@ export function hubHref(tab: HubTab, opts: { edit?: boolean; peer?: string } = {
   const q = new URLSearchParams({ hub: tab })
   if (opts.edit) q.set('edit', '1')
   if (opts.peer) q.set('peer', opts.peer)
-  return `/?${q}`
+  return `/app?${q}`
 }

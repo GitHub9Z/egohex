@@ -22,21 +22,19 @@ import { SearchResultsPage } from './components/SearchResultsPage'
 import { SPHERE_MOCK_PEOPLE } from './data/sphereMock'
 import { AgentInput } from './components/AgentInput'
 import { RecommendDock } from './components/RecommendDock'
-import { PhoneAuthPanel } from './components/PhoneAuthPanel'
 import { findPeopleClient } from './api/findPeople'
 import { fetchHomePeople } from './api/home'
-import { runMockFlowSteps } from './lib/searchFlow'
 import { buildRecommendations } from './lib/recommendations'
 import { useH5Stack } from './hooks/useH5Stack'
 import { useAuth } from './context/AuthContext'
 import { useLocale } from './context/LocaleContext'
-import type { FindPeopleResponse, Person, SearchContext, SearchFlowPhase } from './types/person'
+import type { FindPeopleResponse, Person, SearchContext } from './types/person'
 import type { HubTab } from './types/profileHub'
 import './App.css'
 
 function App() {
   const router = useRouter()
-  const { user, loading: authLoading } = useAuth()
+  const { user, loading: authLoading, requestSignIn, authOpen } = useAuth()
   const h5 = useH5Stack()
   const { locale, m } = useLocale()
   const [homePeople, setHomePeople] = useState<Person[]>([])
@@ -44,7 +42,6 @@ function App() {
   const layoutSeed = 1
   const [searchResults, setSearchResults] = useState<FindPeopleResponse | null>(null)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
-  const [, setFlowPhase] = useState<SearchFlowPhase>('idle')
   const [isSearching, setIsSearching] = useState(false)
   const [openPersonId, setOpenPersonId] = useState<string | null>(null)
   const [recommendBatch, setRecommendBatch] = useState(0)
@@ -52,7 +49,6 @@ function App() {
     open: false,
     tab: 'card',
   })
-  const [authOpen, setAuthOpen] = useState(false)
   const [profileSetupRequired, setProfileSetupRequired] = useState(false)
   const [dmPeerId, setDmPeerId] = useState<string | null>(null)
   const [hubEditing, setHubEditing] = useState(false)
@@ -75,15 +71,33 @@ function App() {
     refreshHome()
   }, [refreshHome, user?.id])
 
+  const openSignIn = useCallback(() => {
+    requestSignIn({
+      onSuccess: (result) => {
+        setStatusMessage(null)
+        if (!result.isNewUser) return
+        const pending = readDmDeepLink()
+        if (pending?.peer) queueMessagesAfterSetup(pending.peer)
+        if (h5) {
+          queueProfileSetup()
+          router.push('/me?setup=1')
+          return
+        }
+        setProfileSetupRequired(true)
+        setProfileHub({ open: true, tab: 'card' })
+      },
+    })
+  }, [requestSignIn, h5, router])
+
   const applyHubDeepLink = useCallback(() => {
     if (authLoading) return
     if (!user && consumeAuthRequest()) {
-      setAuthOpen(true)
+      openSignIn()
       return
     }
     const pending = readDmDeepLink()
     if (!user) {
-      if (pending) setAuthOpen(true)
+      if (pending) openSignIn()
       return
     }
     if (!pending) return
@@ -101,7 +115,7 @@ function App() {
     setHubEditing(Boolean(pending.edit))
     setProfileHub({ open: true, tab: pending.hub })
     clearDmDeepLink()
-  }, [authLoading, h5, router, user])
+  }, [authLoading, h5, router, user, openSignIn])
 
   // ?hub= / ?auth=（含底部 Tab 跳回首页）
   useEffect(() => {
@@ -126,7 +140,6 @@ function App() {
     setProfileHub({ open: false, tab: 'card' })
     setDmPeerId(null)
     setProfileSetupRequired(false)
-    setAuthOpen(false)
     setSearchResults(null)
     setOpenPersonId(null)
   }, [user])
@@ -180,18 +193,14 @@ function App() {
       setSearchResults(null)
       setStatusMessage(null)
 
-      await runMockFlowSteps((phase) => {
-        setFlowPhase(phase)
-      }, m.search.flow)
-
       try {
         const result = await findPeopleClient(query, context)
         setSearchResults(result)
         setStatusMessage(null)
-        setFlowPhase('done')
+        return true
       } catch (err) {
         setStatusMessage(err instanceof Error ? err.message : m.search.failed)
-        setFlowPhase('idle')
+        return false
       } finally {
         setIsSearching(false)
       }
@@ -223,7 +232,7 @@ function App() {
         overlayOpen={overlayOpen}
         onOpenProfileHub={(tab) => {
           if (tab !== 'settings' && !user) {
-            setAuthOpen(true)
+            openSignIn()
             return
           }
           if (h5) {
@@ -232,24 +241,9 @@ function App() {
           }
           setProfileHub({ open: true, tab })
         }}
-        onRequestSignIn={() => setAuthOpen(true)}
+        onRequestSignIn={openSignIn}
       />
       )}
-      <PhoneAuthPanel
-        open={authOpen}
-        onClose={() => setAuthOpen(false)}
-        onRegistered={() => {
-          const pending = readDmDeepLink()
-          if (pending?.peer) queueMessagesAfterSetup(pending.peer)
-          if (h5) {
-            queueProfileSetup()
-            router.push('/me?setup=1')
-            return
-          }
-          setProfileSetupRequired(true)
-          setProfileHub({ open: true, tab: 'card' })
-        }}
-      />
       {!h5 ? (
       <UserProfileHub
         open={profileHub.open || profileSetupRequired}
@@ -316,7 +310,7 @@ function App() {
             <ImageSphere
               people={SPHERE_MOCK_PEOPLE}
               decorative
-              ariaLabel={m.sphere.ariaPublic}
+              ariaLabel={m.sphere.ariaShowcase}
               autoRotate={!searchResults}
               layoutSeed={layoutSeed}
               dimmed={isSearching}
@@ -351,7 +345,7 @@ function App() {
               onSubmit={handleSearch}
               onRequireAuth={() => {
                 setStatusMessage(m.agentInput.signInToSearch)
-                setAuthOpen(true)
+                openSignIn()
               }}
               statusMessage={statusMessage}
               busy={isSearching}

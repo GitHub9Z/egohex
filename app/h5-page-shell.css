@@ -4,7 +4,6 @@
 @media (max-width: 640px) {
   .eh-hub-page,
   .profile-hub-backdrop[data-h5-stack],
-  .phone-auth-backdrop[data-h5-stack],
   .ecoin-confirm-backdrop[data-h5-stack] {
     padding: 0;
   }

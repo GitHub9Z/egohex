@@ -9,13 +9,23 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { usePathname } from 'next/navigation'
+import { PhoneAuthPanel } from '@/components/PhoneAuthPanel'
+import { track } from '@/lib/analytics'
 import { fetchMe, logoutApi } from '@/api/auth'
 import { clearStoredToken, loadStoredToken, saveStoredToken } from '@/lib/authStorage'
 import type { PhoneAuthResult, UserProfile } from '@/types/auth'
 
 type ProfilePatch = { displayName?: string }
 
+type SignInOptions = {
+  onSuccess?: (result: PhoneAuthResult) => void
+  onCancel?: () => void
+}
+
 type AuthContextValue = {
+  requestSignIn: (options?: SignInOptions) => void
+  authOpen: boolean
   user: UserProfile | null
   loading: boolean
   login: (result: PhoneAuthResult) => void
@@ -27,6 +37,12 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname()
+  const [signIn, setSignIn] = useState<SignInOptions | null>(null)
+  const requestSignIn = useCallback((options: SignInOptions = {}) => setSignIn(options), [])
+  // 离开当前页面时丢弃它的登录回调。
+  useEffect(() => () => setSignIn(null), [pathname])
+
   const [user, setUser] = useState<UserProfile | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -79,11 +95,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const value = useMemo(
-    () => ({ user, loading, login, logout, refresh, updateProfile }),
-    [user, loading, login, logout, refresh, updateProfile],
+    () => ({ user, loading, login, logout, refresh, updateProfile, requestSignIn, authOpen: !!signIn }),
+    [user, loading, login, logout, refresh, updateProfile, requestSignIn, signIn],
   )
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+      {signIn && (
+        <PhoneAuthPanel
+          onCancel={() => {
+            setSignIn(null)
+            signIn.onCancel?.()
+          }}
+          onVerified={(result) => {
+            login(result)
+            track(result.isNewUser ? 'auth.register' : 'auth.login')
+            setSignIn(null)
+            signIn.onSuccess?.(result)
+          }}
+        />
+      )}
+    </AuthContext.Provider>
+  )
 }
 
 export function useAuth() {

@@ -3,7 +3,6 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   ArrowLeftRight,
-  Bell,
   ChevronDown,
   CreditCard,
   LogOut,
@@ -14,9 +13,8 @@ import {
   UserRound,
   Users,
 } from 'lucide-react'
-import { fetchUnreadCount } from '@/api/social'
 import { useH5Stack } from '@/hooks/useH5Stack'
-import { hubHref, hubPath } from '@/lib/dmDeepLink'
+import { hubPath } from '@/lib/dmDeepLink'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { AvatarImage } from '@/components/AvatarImage'
@@ -55,7 +53,6 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
   const router = useRouter()
   const h5 = useH5Stack()
   const rootRef = useRef<HTMLDivElement>(null)
-  const [unread, setUnread] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
   const [hoverCapable, setHoverCapable] = useState(false)
   const [snapshot, setSnapshot] = useState<MenuSnapshot | null>(null)
@@ -122,33 +119,13 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
     }
   }, [menuOpen, user, locale])
 
-  // 未读通知数：登录后取一次，之后页面可见时每分钟刷新
-  useEffect(() => {
-    if (!user) return
-    let cancelled = false
-    const tick = () => {
-      if (document.visibilityState !== 'visible') return
-      void fetchUnreadCount()
-        .then((n) => {
-          if (!cancelled) setUnread(n)
-        })
-        .catch(() => {})
-    }
-    tick()
-    const timer = window.setInterval(tick, 60_000)
-    return () => {
-      cancelled = true
-      window.clearInterval(timer)
-    }
-  }, [user, menuOpen])
-
   const openHub = (tab: HubTab) => {
-    if (h5) {
+    if (h5 || tab === 'messages') {
       router.push(hubPath(tab))
       return
     }
     if (onOpenProfileHub) onOpenProfileHub(tab)
-    else router.push(hubHref(tab))
+    else router.push(hubPath(tab))
   }
 
   const closeAndOpen = (tab: HubTab) => {
@@ -206,7 +183,6 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
             className="account-menu__trigger-avatar"
           />
           <span className="account-menu__trigger-name">{user.displayName}</span>
-          {user && !menuOpen && unread > 0 ? <span className="account-menu__dot" aria-label={m.social.nav.notifications} /> : null}
           <ChevronDown className="account-menu__trigger-chevron" size={14} strokeWidth={2} aria-hidden />
         </button>
         {menuOpen ? (
@@ -240,11 +216,6 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
                 <Link href="/feed" role="menuitem" className="account-menu__item" onClick={() => setMenuOpen(false)}>
                   <Newspaper className="account-menu__item-icon" size={16} strokeWidth={1.75} aria-hidden />
                   <span>{m.social.nav.feed}</span>
-                </Link>
-                <Link href="/notifications" role="menuitem" className="account-menu__item" onClick={() => setMenuOpen(false)}>
-                  <Bell className="account-menu__item-icon" size={16} strokeWidth={1.75} aria-hidden />
-                  <span>{m.social.nav.notifications}</span>
-                  {unread > 0 ? <span className="account-menu__count">{unread > 99 ? '99+' : unread}</span> : null}
                 </Link>
                 <Link href="/automations" role="menuitem" className="account-menu__item" onClick={() => setMenuOpen(false)}>
                   <Zap className="account-menu__item-icon" size={16} strokeWidth={1.75} aria-hidden />

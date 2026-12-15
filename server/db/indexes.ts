@@ -1,3 +1,4 @@
+import { ensureMessageStore } from './messageStore'
 import type { Db } from 'mongodb'
 
 export async function ensureDbIndexes(db: Db) {
@@ -16,8 +17,6 @@ await db.collection('users').createIndex({ phone: 1 })
   await db.collection('connections').createIndex({ userLow: 1, userHigh: 1 }, { unique: true })
   await db.collection('connections').createIndex({ userLow: 1 })
   await db.collection('connections').createIndex({ userHigh: 1 })
-  await db.collection('dm_messages').createIndex({ userLow: 1, userHigh: 1, createdAt: -1 })
-  await db.collection('dm_messages').createIndex({ createdAt: -1 })
   await db.collection('dm_reads').createIndex({ userId: 1, peerId: 1 }, { unique: true })
   await db.collection('dm_requests').createIndex({ userLow: 1, userHigh: 1 }, { unique: true })
   await db.collection('dm_requests').createIndex({ toId: 1, status: 1, updatedAt: -1 })
@@ -33,8 +32,7 @@ await db.collection('users').createIndex({ phone: 1 })
   await db.collection('user_blocks').createIndex({ blockedId: 1 })
   await db.collection('follows').createIndex({ followerId: 1, followeeId: 1 }, { unique: true })
   await db.collection('follows').createIndex({ followeeId: 1, createdAt: -1 })
-  await db.collection('notifications').createIndex({ userId: 1, createdAt: -1 })
-  await db.collection('notifications').createIndex({ userId: 1, readAt: 1 })
+  await ensureMessageStore(db)
   await db.collection('uploads').createIndex({ id: 1 }, { unique: true })
   await db.collection('uploads').createIndex({ ownerId: 1, createdAt: -1 })
   await db.collection('posts').createIndex({ id: 1 }, { unique: true })
@@ -75,9 +73,6 @@ await db.collection('users').createIndex({ phone: 1 })
     { unique: true, partialFilterExpression: { actorId: { $exists: true } } },
   )
   await db.collection('reports').createIndex({ status: 1, createdAt: -1 })
-  await db.collection('friend_requests').createIndex({ fromId: 1, toId: 1, status: 1 })
-  await db.collection('friend_requests').createIndex({ toId: 1, status: 1, createdAt: -1 })
-  await db.collection('friend_requests').createIndex({ expiresAt: 1 })
   await db.collection('posts').createIndex({ authorId: 1, contentHash: 1, createdAt: -1 })
   await db.collection('push_devices').createIndex({ token: 1 }, { unique: true })
   await db.collection('push_devices').createIndex({ userId: 1, updatedAt: -1 })

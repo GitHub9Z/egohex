@@ -1,13 +1,14 @@
 .invite-join {
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(2rem, env(safe-area-inset-bottom));
   box-sizing: border-box;
   background:
-    radial-gradient(120% 80% at 50% -15%, rgba(234, 103, 106, 0.09), transparent 55%),
+    radial-gradient(120% 80% at 50% -15%, rgba(51, 136, 94, 0.16), transparent 55%),
     var(--bg);
 }
 
@@ -41,7 +42,9 @@
 
 .invite-join__shell--wide {
   width: min(28rem, 100%);
-  min-height: min(72dvh, 34rem);
+  flex-shrink: 0;
+  padding: clamp(1.4rem, 6vw, 2rem);
+  box-shadow: 0 12px 42px #22493612;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -66,7 +69,7 @@
 }
 
 .invite-join__dot.is-active {
-  background: linear-gradient(90deg, #ea676a, #e83038);
+  background: linear-gradient(90deg, #75b18f, var(--eh-brand));
 }
 
 .invite-join__kicker {
@@ -93,39 +96,6 @@
   color: var(--text-secondary);
 }
 
-.invite-join__field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin-bottom: 0.75rem;
-  font-size: var(--eh-text-xs);
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
-.invite-join__field input,
-.invite-join__field textarea {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 0.65rem 0.75rem;
-  border-radius: 0.75rem;
-  border: 1px solid rgba(15, 15, 15, 0.1);
-  font-size: var(--eh-text-base);
-  color: var(--text-primary);
-  background: #fff;
-}
-
-.invite-join__field input:focus-visible {
-  outline: 2px solid rgba(234, 103, 106, 0.35);
-  outline-offset: 1px;
-  border-color: rgba(234, 103, 106, 0.45);
-}
-
-.invite-join__field textarea {
-  min-height: 4.5rem;
-  resize: vertical;
-}
-
 .invite-join__chips {
   display: flex;
   flex-wrap: wrap;
@@ -136,13 +106,13 @@
 .invite-join__primary {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   gap: 0.4rem;
   width: 100%;
   padding: 0.7rem 1.1rem;
   border: none;
   border-radius: 999px;
-  background: #0f0f0f;
+  background: var(--eh-brand);
   color: #fff;
   font-size: var(--eh-text-sm);
   font-weight: 600;
@@ -172,13 +142,6 @@
   text-align: center;
 }
 
-.invite-join__actions {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin-top: 0.75rem;
-}
-
 .invite-join__error {
   margin: 0.65rem 0 0;
   font-size: var(--eh-text-sm);
@@ -187,57 +150,4 @@
 
 .invite-join__invalid {
   text-align: center;
-}
-
-.invite-join__field .sms-code-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.invite-join__field .sms-code-field__boxes {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.35rem;
-}
-
-.invite-join__field .sms-code-field__boxes input {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  padding: 0.6rem 0;
-  border: 1px solid rgba(15, 15, 15, 0.1);
-  border-radius: 0.65rem;
-  text-align: center;
-  font-size: var(--eh-text-lg);
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  background: #fff;
-}
-
-.invite-join__field .sms-code-field__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-height: 1.35rem;
-}
-
-.invite-join__field .sms-code-field__send {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-size: var(--eh-text-xs);
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.invite-join__field .sms-code-field__send:disabled {
-  color: var(--text-muted);
-  cursor: default;
-}
-
-.invite-join__field .sms-code-field__note {
-  font-size: var(--eh-text-xs);
-  color: var(--text-secondary);
 }

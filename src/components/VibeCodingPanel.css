@@ -1,5 +1,5 @@
 .vibe-page {
-  min-height: 100dvh;
+  height: 100dvh;
   padding: max(0.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
     max(1.25rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
   max-width: 32rem;
@@ -169,3 +169,19 @@
   color: var(--text-muted);
   white-space: nowrap;
 }
+.vibe-page {
+  overflow: auto;
+  max-width: 42rem;
+  padding-block: max(1.5rem, env(safe-area-inset-top)) max(2rem, env(safe-area-inset-bottom));
+}
+.vibe-page .vibe-top { border-bottom: 1px solid var(--border); padding-bottom: 1.25rem; }
+.vibe-page .vibe-muted, .vibe-page .vibe-card {
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--eh-radius-lg);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: var(--eh-text-base);
+}
+.vibe-page .vibe-btn--primary { background: var(--eh-brand); color: white; }
+.vibe-page :is(.vibe-input, .vibe-textarea) { background: var(--surface); font-size: 1rem; }

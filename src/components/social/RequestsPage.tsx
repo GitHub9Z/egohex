@@ -8,6 +8,7 @@ import { useToast } from '@/components/Toast'
 import { fetchFriendRequests, respondFriendRequest, withdrawFriendRequest, type FriendRequestItem } from '@/api/friendRequests'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EmptyState } from '@/components/EmptyState'
+import { ListRowsSkeleton } from '@/components/skeletons/PageSkeletons'
 import { PageShell } from './PageShell'
 import './RequestsPage.css'
 
@@ -36,17 +37,24 @@ function ReferralTimeline({ item, selfId }: { item: FriendRequestItem; selfId: s
 }
 
 export function RequestsPage() {
-  const { user, loading: authLoading } = useAuth()
+  const { user } = useAuth()
+  return <RequestsList key={user?.id} />
+}
+
+function RequestsList() {
+  const { user, loading: authLoading, requestSignIn } = useAuth()
   const { m } = useLocale()
   const { toast } = useToast()
   const [items, setItems] = useState<FriendRequestItem[] | null>(null)
+  const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     try {
+      setFailed(false)
       setItems(await fetchFriendRequests())
     } catch {
-      setItems([])
+      setFailed(true)
     }
   }, [])
 
@@ -59,6 +67,7 @@ export function RequestsPage() {
     setBusy(id)
     try {
       await respondFriendRequest(id, action)
+      window.dispatchEvent(new Event('egohex:messages-updated'))
       toast(action === 'accept' ? m.profile.friendAccepted : m.profile.friendRejected)
       await load()
     } catch (e) {
@@ -73,16 +82,20 @@ export function RequestsPage() {
   const history = (items ?? []).filter((x) => x.status !== 'pending')
 
   return (
-    <PageShell title={m.profile.friendRequestsTitle}>
+    <PageShell backFallback="/messages" title={m.profile.friendRequestsTitle}>
       {!user && !authLoading ? (
         <EmptyState inCard description={m.social.common.signInRequired}>
-          <a className="s-btn s-btn--primary" href="/?auth=1">
+          <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn()}>
             {m.social.common.signIn}
-          </a>
+          </button>
         </EmptyState>
       ) : null}
 
-      {user ? (
+      {(authLoading || (user && !items && !failed)) && <ListRowsSkeleton />}
+      {user && failed && <EmptyState inCard description={m.social.common.loadFailed}>
+        <button className="s-btn" type="button" onClick={() => void load()}>{m.social.common.retry}</button>
+      </EmptyState>}
+      {user && items && !failed ? (
         <>
           <section className="requests-section">
             <h2>{m.profile.incomingRequests}</h2>
@@ -96,7 +109,7 @@ export function RequestsPage() {
                         <strong>{r.person.name}</strong>
                         <span className="requests-item__meta">
                           {r.referral
-                            ? '人脉引荐 · 通过后继续传递'
+                            ? r.referralPath?.at(-1)?.id === user.id ? '经人脉引荐的好友申请' : '人脉引荐 · 通过后继续传递'
                             : r.type === 'paid' && r.amount
                               ? <>{m.profile.paidConnect}</>
                               : m.profile.friendRequest}

@@ -103,7 +103,7 @@ function LinkCardList({ cards }: { cards: NonNullable<ClientPost['linkCards']> }
 
 export function PostCard({ post, onChange, onDeleted, full = false, flat = false }: PostCardProps) {
   const router = useRouter()
-  const { user } = useAuth()
+  const { user, requestSignIn } = useAuth()
   const { toast } = useToast()
   const { locale, m } = useLocale()
   const s = m.social
@@ -128,7 +128,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
 
   const requireLogin = () => {
     if (user) return true
-    window.location.assign('/?auth=1')
+    requestSignIn()
     return false
   }
 
@@ -336,7 +336,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
                   className={`find-match-box__person find-match-box__person--add${full ? ' find-match-box__person--full' : ''}`}
                   onClick={() => {
                     if (!user) {
-                      window.location.assign('/?auth=1')
+                      requestSignIn()
                       return
                     }
                     setPickerOpen(true)

@@ -1,5 +1,6 @@
 /* 桌面：外壳不占布局；H5 底栏主路径见下方 @media */
-.h5-app-shell--tab-root {
+.h5-app-shell--tab-root,
+.h5-app-shell__main {
   display: contents;
 }
 
@@ -23,7 +24,7 @@
     flex-direction: column;
     overflow: hidden;
     box-sizing: border-box;
-    padding-bottom: calc(3.35rem + env(safe-area-inset-bottom));
+    padding-bottom: var(--eh-tab-height);
   }
 
   /* 搜索首页：填满主栏，勿用 flex:1+min-height:0 盖掉 100dvh */

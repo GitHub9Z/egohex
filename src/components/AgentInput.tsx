@@ -9,7 +9,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from 'react'
-import { Attachment, type AttachmentStatus } from '@/components/ui/motif/attachment'
+import { Attachment } from '@/components/ui/motif/attachment'
 import { useToast } from '@/components/Toast'
 import { api } from '@/api/http'
 import { startVoiceRecording, type VoiceRecorder } from '@/lib/voiceRecorder'
@@ -17,41 +17,19 @@ import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { focusInputSmooth } from '@/lib/focusInputSmooth'
 import { cn } from '@/lib/utils'
-import type { SearchContext, SearchFlowPhase } from '@/types/person'
+import type { SearchContext } from '@/types/person'
 
 type ComposerAttachment = {
   id: string
   name: string
   src?: string
-  progress?: number
-  status?: AttachmentStatus
 }
 
 type AgentInputProps = {
-  onSubmit?: (query: string, context: SearchContext) => void | Promise<void>
+  onSubmit: (query: string, context: SearchContext) => Promise<boolean>
   onRequireAuth?: () => void
   statusMessage?: string | null
   busy?: boolean
-  flowPhase?: SearchFlowPhase
-}
-
-function mockUpload(
-  id: string,
-  onProgress: (id: string, progress: number) => void,
-  onDone: (id: string) => void,
-) {
-  let p = 0
-  const tick = () => {
-    p += 8 + Math.random() * 14
-    if (p >= 100) {
-      onProgress(id, 100)
-      onDone(id)
-      return
-    }
-    onProgress(id, Math.round(p))
-    window.setTimeout(tick, 120)
-  }
-  window.setTimeout(tick, 80)
 }
 
 export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = false }: AgentInputProps) {
@@ -70,6 +48,16 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
   const voiceTimer = useRef<number | null>(null)
 
   const thinking = busy
+  const recorderSession = useRef(0)
+  useEffect(() => {
+    const session = recorderSession
+    return () => {
+      session.current++
+      if (voiceTimer.current !== null) window.clearTimeout(voiceTimer.current)
+      recorderRef.current?.cancel()
+      recorderRef.current = null
+    }
+  }, [])
 
   // 登录后、以及每次检索完成后刷新「最近搜索」
   useEffect(() => {
@@ -77,7 +65,7 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
     let active = true
     void fetchSearchHistory()
       .then((list) => {
-        if (active) setRecent(list)
+        if (active) setRecent(list ?? [])
       })
       .catch(() => {})
     return () => {
@@ -114,57 +102,35 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
         src = URL.createObjectURL(file)
         objectUrls.current.add(src)
       }
-      setAttachments((list) => [
-        ...list,
-        { id, name: file.name, src, progress: 0, status: 'uploading' },
-      ])
-      mockUpload(
-        id,
-        (aid, progress) => {
-          setAttachments((list) =>
-            list.map((a) => (a.id === aid ? { ...a, progress, status: 'uploading' as const } : a)),
-          )
-        },
-        (aid) => {
-          setAttachments((list) =>
-            list.map((a) =>
-              a.id === aid ? { ...a, progress: 100, status: 'ready' as const } : a,
-            ),
-          )
-        },
-      )
+      setAttachments((list) => [...list, { id, name: file.name, src }])
     })
     if (fileRef.current) fileRef.current.value = ''
   }
 
   const submitQuery = async (raw: string) => {
     const q = raw.trim()
-    if (!q || thinking) return
+    if (!q || thinking || voice !== 'idle') return
     if (!user) {
       onRequireAuth?.()
       return
     }
-    const attachmentNames = attachments
-      .filter((a) => a.status !== 'uploading' && a.status !== 'error')
-      .map((a) => a.name)
-    await onSubmit?.(q, { attachmentNames })
+    const attachmentNames = attachments.map((a) => a.name)
+    if (!(await onSubmit(q, { attachmentNames }))) return
     setValue('')
-  }
-
-  const submit = async () => {
-    if (attachments.some((a) => a.status === 'uploading')) return
-    await submitQuery(value)
+    objectUrls.current.forEach((url) => URL.revokeObjectURL(url))
+    objectUrls.current.clear()
+    setAttachments([])
   }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    await submit()
+    await submitQuery(value)
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()
-      void submit()
+      void submitQuery(value)
     }
   }
 
@@ -194,14 +160,19 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
   const startVoice = useCallback(async () => {
     if (voice !== 'idle' || thinking) return
     try {
+      const session = ++recorderSession.current
       const recorder = await startVoiceRecording()
+      if (session !== recorderSession.current) {
+        recorder.cancel()
+        return
+      }
       recorderRef.current = recorder
       setVoice('recording')
       voiceTimer.current = window.setTimeout(() => void stopVoice(), 30_000)
     } catch {
       toast(m.agentInput.voiceFailed)
     }
-  }, [m.agentInput.voiceFailed, stopVoice, thinking, voice])
+  }, [m.agentInput.voiceFailed, stopVoice, thinking, toast, voice])
 
   useEffect(() => {
     const onVoice = () => void startVoice()
@@ -232,9 +203,9 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
       window.removeEventListener('egohex:voice-search', onVoice)
       window.removeEventListener('egohex:voice-submit', onTabText)
     }
-  }, [startVoice, submitQuery])
+  }, [startVoice])
 
-  const canSend = Boolean(value.trim()) && !thinking && !attachments.some((a) => a.status === 'uploading')
+  const canSend = Boolean(value.trim()) && !thinking && voice === 'idle'
 
   return (
     <footer className="agent-input w-full shrink-0">
@@ -250,18 +221,18 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
         >
           {attachments.length > 0 && (
             <div
-              className="flex flex-wrap gap-2 border-b border-neutral-100 px-3.5 pt-3.5 pb-2.5"
+              className="agent-input__attachments flex flex-wrap gap-2 border-b border-neutral-100 px-3.5 pt-3.5 pb-2.5"
               role="list"
               aria-label={m.agentInput.attach}
             >
+              <span className="agent-input__file-hint">{m.agentInput.fileHint}</span>
               {attachments.map((file) => (
                 <Attachment
                   key={file.id}
                   className="rounded-2xl"
                   name={file.name}
-                  progress={file.progress}
                   src={file.src}
-                  status={file.status}
+                  status="ready"
                   onRemove={() => removeAttachment(file.id)}
                 />
               ))}
@@ -368,7 +339,7 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
             <span className="agent-input__recent-label">{m.social.search.recent}</span>
             {recent.map((q) => (
               <span key={q} className="agent-input__recent-chip">
-                <button type="button" className="agent-input__recent-text" onClick={() => setValue(q)} title={q}>
+                <button type="button" className="agent-input__recent-text" onClick={() => { setValue(q); textareaRef.current?.focus() }} title={q}>
                   {q}
                 </button>
                 <button
@@ -377,7 +348,10 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
                   aria-label={m.social.search.removeRecent}
                   onClick={() => {
                     setRecent((list) => list.filter((x) => x !== q))
-                    void deleteSearchHistory(q).catch(() => {})
+                    void deleteSearchHistory(q).catch(() => {
+                      setRecent((list) => list.includes(q) ? list : [q, ...list])
+                      toast(m.social.common.loadFailed)
+                    })
                   }}
                 >
                   <X size={11} aria-hidden />

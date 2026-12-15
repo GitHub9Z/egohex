@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -9,7 +9,9 @@ import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useH5Stack } from '@/hooks/useH5Stack'
 import { h5StackEnterTransition, h5StackExitTransition } from '@/lib/h5StackMotion'
 import { AnimatePresence, motion } from 'framer-motion'
+import type { SearchContext } from '@/types/person'
 import { findPeopleClient } from '@/api/findPeople'
+import { inSearchScope } from '@/lib/searchScope'
 import { searchPostsClient } from '@/api/searchPosts'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -45,6 +47,7 @@ export function SearchResultsPage({ result, onClose, dmEligibleIds, onOpenDm }: 
   const [selected, setSelected] = useState<Person | null>(null)
   const [portalReady, setPortalReady] = useState(false)
   const [onlyNetwork, setOnlyNetwork] = useState(false)
+  const revision = useRef(0)
   const [liveResult, setLiveResult] = useState(result)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [busy, setBusy] = useState(false)
@@ -56,6 +59,8 @@ export function SearchResultsPage({ result, onClose, dmEligibleIds, onOpenDm }: 
   useBodyScrollLock(true)
 
   useEffect(() => {
+    const current = ++revision.current
+    setPostHits([])
     setLiveResult(result)
     const userCount = result.matchedIds.length
     setMessages([
@@ -65,10 +70,11 @@ export function SearchResultsPage({ result, onClose, dmEligibleIds, onOpenDm }: 
     if (result.query) {
       void searchPostsClient(result.query)
         .then((posts) => {
+          if (revision.current !== current) return
           setPostHits(posts)
           setMessages((prev) => [...prev.filter((m) => m.role === 'user'), { role: 'assistant', text: answerText(userCount, posts.length) }])
         })
-        .catch(() => setPostHits([]))
+        .catch(() => {})
     }
   }, [result])
 
@@ -82,27 +88,32 @@ export function SearchResultsPage({ result, onClose, dmEligibleIds, onOpenDm }: 
     const byId = new Map(liveResult.people.map((p) => [p.id, p]))
     return liveResult.matchedIds.map((id) => byId.get(id)).filter((p): p is Person => Boolean(p))
   }, [liveResult])
-  const visibleMatches = onlyNetwork ? matches.filter((p) => p.degree != null) : matches
+  const visibleMatches = onlyNetwork ? matches.filter((p) => inSearchScope(p, 1)) : matches
 
-  const refine = async (queryArg?: string) => {
+  const refine = async (queryArg: string, context: SearchContext) => {
     const query = (queryArg ?? '').trim()
-    if (!query || busy) return
+    if (!query || busy) return false
+    const current = ++revision.current
     setBusy(true)
     const nextMessages: ChatMessage[] = [...messages, { role: 'user', text: query }]
     setMessages(nextMessages)
-    const history: SearchTurn[] = nextMessages.map((m) => ({ role: m.role, text: m.text }))
+    const history: SearchTurn[] = messages.map((m) => ({ role: m.role, text: m.text }))
     try {
       const [next, posts] = await Promise.all([
-        findPeopleClient(query, {}, history),
+        findPeopleClient(query, context, history),
         searchPostsClient(query).catch(() => []),
       ])
+      if (current !== revision.current) return false
       setLiveResult(next)
       setPostHits(posts)
       setMessages([...nextMessages, { role: 'assistant', text: answerText(next.matchedIds.length, posts.length) }])
+      return true
     } catch (e) {
+      if (current !== revision.current) return false
       setMessages([...nextMessages, { role: 'assistant', text: e instanceof Error ? e.message : '检索失败' }])
+      return false
     } finally {
-      setBusy(false)
+      if (current === revision.current) setBusy(false)
     }
   }
 
@@ -170,16 +181,16 @@ export function SearchResultsPage({ result, onClose, dmEligibleIds, onOpenDm }: 
           </div>
 
           <div className="search-results__filters" role="group" aria-label={m.searchResults.title}>
-            <button type="button" className={`s-chip${onlyNetwork ? '' : ' is-active'}`} onClick={() => setOnlyNetwork(false)}>
+            <button type="button" className={`s-chip${onlyNetwork ? '' : ' is-active'}`} aria-pressed={!onlyNetwork} onClick={() => setOnlyNetwork(false)}>
               {m.searchResults.all}
             </button>
-            <button type="button" className={`s-chip${onlyNetwork ? ' is-active' : ''}`} onClick={() => setOnlyNetwork(true)}>
+            <button type="button" className={`s-chip${onlyNetwork ? ' is-active' : ''}`} aria-pressed={onlyNetwork} onClick={() => setOnlyNetwork(true)}>
               {m.searchResults.networkOnly}
             </button>
           </div>
 
           {visibleMatches.length ? (
-            <div className="search-results__people" aria-label={m.searchResults.matches(matches.length)}>
+            <div className="search-results__people" aria-label={m.searchResults.matches(visibleMatches.length)}>
               {visibleMatches.map((person) => (
                 <button key={person.id} type="button" className="search-results__person" onClick={() => router.push(`/u/${person.id}`)}>
                   <AvatarImage src={person.image} alt={person.name} className="search-results__avatar" />
@@ -189,7 +200,9 @@ export function SearchResultsPage({ result, onClose, dmEligibleIds, onOpenDm }: 
                 </button>
               ))}
             </div>
-          ) : null}
+          ) : (
+            <p className="search-results__empty" role="status">{m.searchResults.empty}</p>
+          )}
 
           {postHits.length ? (
             <section className="search-results__posts" aria-label="相关博客">
@@ -209,7 +222,7 @@ export function SearchResultsPage({ result, onClose, dmEligibleIds, onOpenDm }: 
         </div>
 
         <AgentInput
-          onSubmit={(query: string) => void refine(query)}
+          onSubmit={refine}
           busy={busy}
         />
 

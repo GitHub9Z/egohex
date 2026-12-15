@@ -1,5 +1,5 @@
 import { getDb } from '@server/db/mongo'
-import { fail } from '@server/http'
+import { fail } from '@server/errors'
 import { chatJsonCompletion } from '@server/llm/chatJson'
 import { embedTexts } from '@server/search/embedding'
 import { getPost } from '@server/social/posts'

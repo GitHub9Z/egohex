@@ -84,7 +84,7 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
     db.collection('users').countDocuments(),
     db.collection('user_cards').countDocuments(),
     db.collection('connections').countDocuments(),
-    db.collection('dm_messages').countDocuments(),
+    db.collection('dm_messages').countDocuments({ kind: 'direct' }),
     db.collection('searches').countDocuments(),
     db.collection('network_purchases').countDocuments(),
     db.collection('user_cards').countDocuments({ isPublicAccount: true }),
@@ -151,7 +151,7 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
   const [registrationsToday, postsToday, dmsToday, eventsToday, activeAgg, pathAgg] = await Promise.all([
     db.collection('users').countDocuments({ createdAt: todayStart }),
     db.collection('posts').countDocuments({ createdAt: todayStart, deletedAt: { $exists: false } }),
-    db.collection('dm_messages').countDocuments({ createdAt: todayStart }),
+    db.collection('dm_messages').countDocuments({ kind: 'direct', createdAt: todayStart }),
     db.collection('analytics_events').countDocuments({ createdAt: todayStart }),
     db
       .collection('analytics_events')

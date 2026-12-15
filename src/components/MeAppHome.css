@@ -88,12 +88,9 @@
 }
 
 .me-app-home__group {
-  margin: 0 var(--eh-pad-inline-start) 0.65rem;
-  padding: 0.15rem 0;
+  padding: 0.3rem 0;
+  border-top: 1px solid var(--border);
   background: var(--surface);
-  border-radius: var(--eh-radius-md);
-  border: 1px solid rgba(15, 15, 15, 0.05);
-  overflow: hidden;
 }
 
 .me-app-home__group--last {
@@ -109,7 +106,7 @@
   padding: 0.65rem 0.85rem 0.65rem 1rem;
   box-sizing: border-box;
   border: none;
-  border-bottom: 0.5px solid rgba(15, 15, 15, 0.06);
+  border-radius: var(--eh-radius-md);
   font: inherit;
   text-align: left;
   text-decoration: none;
@@ -119,11 +116,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.me-app-home__group .me-app-home__row:last-child {
-  border-bottom: none;
-}
-
-.me-app-home__row:active {
+.me-app-home__row:hover, .me-app-home__row:active {
   background: var(--surface-hover);
 }
 
@@ -148,7 +141,7 @@
   flex: 1;
   min-width: 0;
   font-size: var(--eh-text-base);
-  font-weight: 450;
+  font-weight: 500;
   letter-spacing: -0.02em;
 }
 

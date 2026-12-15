@@ -18,7 +18,7 @@ import { syncTagMeta } from '@/lib/tagMeta'
 import type { Locale } from '@/i18n'
 import { getMessages } from '@/i18n'
 import { formatTotalValue } from '@/types/value'
-import { migrateLegacyRegion, normalizeRegion, uniqueRegionTokens } from '@/lib/userRegion'
+import { formatUserRegion, migrateLegacyRegion, normalizeRegion } from '@/lib/userRegion'
 import {
   resolveValuePanelStyle,
   VALUE_PANEL_STYLES,
@@ -26,6 +26,8 @@ import {
 } from '@/types/valuePanelStyle'
 import { fetchUserCardRemote, saveUserCardRemote } from '@/api/profileCard'
 import { mongoEnabledClient } from '@/lib/runtimeFlags'
+
+export { formatUserRegion }
 
 const CARDS_KEY = 'egohex.user.cards'
 
@@ -58,15 +60,6 @@ function loadAllCards(): Record<string, UserCard> {
 
 function saveAllCards(map: Record<string, UserCard>) {
   localStorage.setItem(CARDS_KEY, JSON.stringify(map))
-}
-
-export function formatUserRegion(
-  card: Pick<UserCard, 'country' | 'province' | 'location'>,
-  emptyLabel = '—',
-): string {
-  const normalized = normalizeRegion(migrateLegacyRegion(card))
-  const parts = uniqueRegionTokens(normalized.country, normalized.province, normalized.location)
-  return parts.length ? parts.join(' · ') : emptyLabel
 }
 
 export function defaultUserCard(user: UserProfile, locale: Locale = 'en'): UserCard {

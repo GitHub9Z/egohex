@@ -23,17 +23,34 @@ npm run build
 npm run start
 ```
 
+## 代码组织与回归检查
+
+- 动态服务对外继续使用 `@server/social/posts`，实现按读取、发布、互动和搜索拆到 `server/social/posts/`。内部直接引用对应模块，避免循环依赖。
+- `src/components/messages/` 下的 `useInbox` 管理收件箱请求和未读数，`DmPanel` 管理会话和草稿，`DmInbox`、`DmTimeline` 和 `DmComposer` 负责展示和输入。
+- `src/styles/social.css` 是共享样式入口。修改对应功能的样式时保留现有加载顺序。
+- 个人报告使用 `server/career/ranking.ts` 按综合分计算同行排名，同分并列。行业影响力榜保留独立的排序规则。
+
+使用 Node.js 22.18 及以上的 22.x 或 Node.js 24 运行测试。
+
+```bash
+npm run check:lock
+npm run lint
+npm run test:core   # 核心功能、静态循环依赖、前后端模块边界
+npm run test:db     # 需本机 MongoDB 7，仅使用独立临时库
+npm run build
+```
+
 ## CI/CD（阿里云 ECS）
 
 | Workflow | 触发 | 作用 |
 |----------|------|------|
-| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | push / PR | `npm ci` → lint → build |
-| [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) | push `main` | SSH 到 ECS → `git pull` → `docker compose up -d --build` |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | PR、推送 `master`、发布流程调用 | 安装依赖、检查锁文件、lint、核心和数据库测试、构建 |
+| [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) | 推送 `main`、Vibe Code 在 `main` 成功完成、手动运行 | 等待同一提交的检查通过，再同步源码到 ECS 并构建、启动容器 |
 
 ECS 首次安装、Nginx、GitHub Secrets 见 **[`deploy/ECS.md`](deploy/ECS.md)**。
 
 ```bash
-# ECS 上本地运行（与 CI 相同）
+# ECS 上本地运行
 docker compose up -d --build
 ```
 
@@ -52,6 +69,16 @@ docker compose up -d --build
 - `GET /api/health`
 
 博客统一存在 `posts` 集合，用 `type` 区分：`note`（图文）、`tag_verify`（标签认证，好友背书通过后升级）、`service_offer` / `service_request`（服务提供 / 招募）。新注册账号必须短信验证码验证手机号。
+
+## 消息列表与数据升级
+
+`GET /api/messages?view=inbox` 返回 `items` 和 `unreadCount`。通知和好友申请各聚合为一行，随后是按最近消息时间排序的私信。`GET /api/messages?count=1` 用于导航角标。未带参数的接口保留旧版私信响应。
+
+三类消息都写入 MongoDB 的 `dm_messages`，按 `kind` 区分。`direct` 是私信，`notification` 是通知，`friend_request` 是好友申请。`type` 保留通知子类型或申请付费方式。`dm_reads` 保存私信已读位置，`dm_requests` 保存陌生人私信权限。好友申请在当前接收方处理或过期前计为待办。打开通知页仅标记通知已读。
+
+首次切换前备份数据库，停止旧版写入后再启动新版。首次连接 MongoDB 时会为旧私信补充类型，从 `notifications` 和 `friend_requests` 复制历史记录，并跳过申请生成的重复提醒。旧集合保留原样。迁移可重试，成功后通过 `schema_migrations` 中的 `typed-inbox-v1` 标记跳过。升级无需运行 `db:reset`。
+
+本地运行 MongoDB 7 后执行 `npm run test:inbox` 验证迁移。测试仅连接回环地址，默认端口 27017，可用 `INBOX_TEST_PORT` 指定其他端口。测试结束时删除本次随机创建的测试库。
 
 ## 结构
 

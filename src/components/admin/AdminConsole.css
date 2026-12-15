@@ -207,3 +207,42 @@ tbody tr:hover { background: #fafafa; }
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.console { background: var(--surface-subtle); color: var(--text-primary); }
+.console .console-side { background: #123b2b; overflow-y: auto; }
+.console-side nav button.is-active { background: #28614c; }
+.console .console-btn, .console-login button { background: var(--eh-brand); }
+.console .panel { min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+.console table { min-width: max-content; }
+.console th, .console td { padding: 0.8rem; }
+.console.console--login {
+  background: radial-gradient(ellipse at top, #d9eee4, transparent 65%), var(--surface-subtle);
+  padding: 1.15rem;
+  overflow-y: auto;
+  align-items: safe center;
+}
+.console-login { box-shadow: 0 12px 36px #1b48351a; border: 1px solid var(--border); border-radius: var(--eh-radius-lg); }
+.console-login__brand { color: var(--eh-brand); font-size: var(--eh-text-base); font-weight: 600; }
+.console-login h1 { font-weight: 650; }
+.console-login :is(input, button) { min-height: 2.85rem; font-size: var(--eh-text-base); border-radius: var(--eh-radius-md); }
+.console-login input:focus { border-color: var(--eh-brand); box-shadow: 0 0 0 3px var(--eh-brand-soft); }
+.console-login button:disabled { opacity: 0.55; cursor: default; }
+@media (max-width: 980px) {
+  .console .console-grid { grid-template-columns: minmax(0, 1fr); }
+  .console .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .console .toolbar { flex-wrap: wrap; }
+  .console .search-box, .console .search-box input { min-width: 0; }
+}
+@media (max-width: 720px) {
+  .console:not(.console--login) { display: flex; flex-direction: column; }
+  .console .console-side { height: auto; flex-shrink: 0; padding: max(0.7rem, env(safe-area-inset-top)) 0.9rem 0.65rem; }
+  .console .console-side__eyebrow { display: none; }
+  .console .console-side nav { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+  .console .console-side nav button { flex: none; min-height: 2.5rem; }
+  .console .console-side__foot { position: absolute; right: 1rem; top: max(0.65rem, env(safe-area-inset-top)); padding: 0; border: none; }
+  .console .console-main { min-height: 0; height: auto; flex: 1; padding: 1rem; }
+  .console .path-bar { grid-template-columns: minmax(0, 1fr) 25% 2.3rem; overflow-wrap: anywhere; }
+  .console .console-top { flex-wrap: wrap; }
+  .console .kpi strong { overflow-wrap: anywhere; }
+  .console-login input { font-size: 1rem; }
+}

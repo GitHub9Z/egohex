@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 126" preserveAspectRatio="none" fill="none">
+  <defs>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#84ffcb" stop-opacity=".58"/>
+      <stop offset=".3" stop-color="#5bffc3" stop-opacity=".1"/>
+      <stop offset=".58" stop-color="#77ffb1" stop-opacity=".74"/>
+      <stop offset=".8" stop-color="#9affcd" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#86ffce" stop-opacity=".8"/>
+    </linearGradient>
+  </defs>
+  <g stroke="url(#edge)" stroke-width=".9">
+    <path d="M-5 92C108 115 175 140 287 83S430 130 545 6"/>
+    <path d="M-5 87C110 118 178 137 287 85S430 125 545 12"/>
+    <path d="M-5 82C112 121 181 134 287 87S430 120 545 18"/>
+    <path d="M-5 77C114 124 184 131 287 89S430 115 545 24"/>
+    <path d="M-5 72C116 127 187 128 287 91S430 110 545 30"/>
+    <path d="M-5 67C118 130 190 125 287 93S430 105 545 36"/>
+    <path d="M-5 62C120 133 193 122 287 95S430 100 545 42"/>
+    <path d="M-5 57C122 136 196 119 287 97S430 95 545 48"/>
+    <path d="M-5 52C124 139 199 116 287 99S430 90 545 54"/>
+    <path d="M-5 47C126 142 202 113 287 101S430 85 545 60"/>
+    <path d="M-5 42C128 145 205 110 287 103S430 80 545 66"/>
+    <path d="M-5 37C130 148 208 107 287 105S430 75 545 72"/>
+  </g>
+</svg>

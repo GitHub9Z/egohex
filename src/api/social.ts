@@ -1,4 +1,3 @@
-import type { DmIncomingRequest } from '@/types/messages'
 import type { ClientNotification } from '@/types/notification'
 import type { Person } from '@/types/person'
 import type { ClientComment, ClientPost, CreatePostInput, FeedMode, PostType } from '@/types/post'
@@ -258,9 +257,6 @@ export const deleteComment = (postId: string, commentId: string) =>
 export const fetchNotifications = () =>
   api<{ notifications: ClientNotification[] }>('/api/notifications').then((d) => d.notifications)
 
-export const fetchUnreadCount = () =>
-  api<{ unread: number }>('/api/notifications?count=1').then((d) => d.unread)
-
 export const markNotificationsRead = () => api('/api/notifications/read', { method: 'POST' })
 
 export const fetchLedger = () => api<{ balance: number; items: LedgerItem[] }>('/api/wallet/ledger')
@@ -270,9 +266,6 @@ export const fetchSearchHistory = () =>
 
 export const deleteSearchHistory = (query: string) =>
   api('/api/search/history', { method: 'DELETE', body: { query } })
-
-export const fetchDmRequests = () =>
-  api<{ requests: DmIncomingRequest[] }>('/api/messages/requests').then((d) => d.requests)
 
 export const respondDmRequest = (peerId: string, action: 'accept' | 'ignore') =>
   api(`/api/messages/requests/${encodeURIComponent(peerId)}`, { body: { action } })

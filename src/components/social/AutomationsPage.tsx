@@ -19,6 +19,7 @@ import { AutomationsPageSkeleton } from '@/components/skeletons/PageSkeletons'
 import { useToast } from '@/components/Toast'
 import { track } from '@/lib/analytics'
 import { PageShell } from './PageShell'
+import './AutomationsPage.css'
 
 type FormState = {
   prompt: string
@@ -43,7 +44,7 @@ function minutesToTime(m: number): string {
 }
 
 export function AutomationsPage() {
-  const { user, loading: authLoading } = useAuth()
+  const { user, loading: authLoading, requestSignIn } = useAuth()
   const { locale, m } = useLocale()
   const { toast } = useToast()
   const s = m.social.automation
@@ -72,12 +73,15 @@ export function AutomationsPage() {
   }, [authLoading, user, load])
 
   const openCreate = () => {
+    setTagDraft('')
+    setError(null)
     setEditingId(null)
     setForm(EMPTY_FORM)
     setShowForm(true)
   }
 
   const openEdit = (task: ClientAutomationTask) => {
+    setTagDraft('')
     setEditingId(task.id)
     setForm({
       prompt: task.prompt,
@@ -92,6 +96,7 @@ export function AutomationsPage() {
   }
 
   const closeForm = () => {
+    setTagDraft('')
     setShowForm(false)
     setEditingId(null)
     setForm(EMPTY_FORM)
@@ -199,9 +204,9 @@ export function AutomationsPage() {
     return (
       <PageShell title={s.title}>
         <EmptyState inCard description={m.social.common.signInRequired}>
-          <a className="s-btn s-btn--primary" href="/?auth=1">
+          <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn()}>
             {m.social.common.signIn}
-          </a>
+          </button>
         </EmptyState>
       </PageShell>
     )
@@ -214,16 +219,24 @@ export function AutomationsPage() {
         !user || (tasks && tasks.length >= AUTOMATION_LIMITS.tasksPerUser) ? undefined : (
           <button
             type="button"
-            className="s-btn s-btn--primary s-btn--sm"
+            className="s-btn s-btn--primary s-btn--sm automations__toggle"
+            aria-label={showForm ? s.cancel : s.create}
+            aria-expanded={showForm}
+            disabled={busy === 'save'}
             onClick={() => (showForm ? closeForm() : openCreate())}
           >
-            <Plus size={14} aria-hidden />
-            {s.create}
+            {showForm ? <X size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
+            <span>{showForm ? s.cancel : s.create}</span>
           </button>
         )
       }
     >
-      {error ? <p className="s-error" role="alert">{error}</p> : null}
+      {error && (
+        <p className="s-error" role="alert">
+          {error}{' '}
+          {!tasks && <button type="button" className="s-btn s-btn--ghost" onClick={() => void load()}>{m.social.common.retry}</button>}
+        </p>
+      )}
 
       {showForm ? (
         <section className="s-card automations__form">
@@ -331,7 +344,7 @@ export function AutomationsPage() {
             >
               {busy === 'save' ? s.saving : s.save}
             </button>
-            <button type="button" className="s-btn s-btn--ghost" onClick={closeForm}>
+            <button type="button" className="s-btn s-btn--ghost" disabled={busy === 'save'} onClick={closeForm}>
               {s.cancel}
             </button>
           </div>

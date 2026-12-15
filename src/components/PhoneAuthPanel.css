@@ -1,387 +1,346 @@
-.phone-auth-backdrop {
+/* 原生模态层负责焦点约束和返回焦点，内容在短屏或多账号时独立滚动。 */
+.phone-auth {
   position: fixed;
   inset: 0;
-  z-index: var(--eh-z-hub);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
-  background: radial-gradient(ellipse at 15% 10%, #e1eee6, transparent 60%), #f3f5f1;
-}
-
-.phone-auth-dialog {
-  position: relative;
-  display: grid;
-  grid-template-columns: 44% minmax(0, 1fr);
-  width: min(54rem, 100%);
-  max-height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
+  width: min(28rem, 100% - 2rem);
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  border: 0;
   border-radius: 1.65rem;
   background: #fff;
-  color: #152e25;
-  box-shadow: 0 24px 72px -24px #12382840, 0 2px 8px #1238280a;
-  text-align: left;
+  color: var(--text-primary);
+  box-shadow: 0 12px 60px -12px #0f141935;
+  overflow: auto;
+  overscroll-behavior: contain;
+  text-align: center;
 }
 
-.phone-auth-brand {
+.phone-auth::backdrop {
+  background: rgba(15, 20, 25, 0.42);
+}
+
+.phone-auth__panel {
   position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 32rem;
-  padding: 2.25rem;
-  overflow: hidden;
-  color: #f6fff8;
-  background: radial-gradient(ellipse at 92% 0%, #32785f, transparent 68%), #0a352d;
+  padding: 0 2.5rem 2.5rem;
+  background: var(--surface);
 }
 
-.phone-auth-wordmark {
-  display: flex;
+.phone-auth button {
+  display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  font: 600 var(--eh-text-xl)/1 var(--eh-brand-font);
-  letter-spacing: -0.035em;
-}
-
-.phone-auth-orbit {
-  position: absolute;
-  z-index: -1;
-  width: 101%;
-  top: 47%;
-  left: 52%;
-  transform: translate(-50%, -50%);
-  color: #a4ebbd70;
-  background: radial-gradient(closest-side circle, #91f8b922, #89f2b20a 76%, transparent);
-}
-
-.phone-auth-orbit svg {
-  width: 100%;
-  display: block;
-  overflow: visible;
-}
-
-.phone-auth-brand p {
-  margin: 0;
-  font: 500 var(--eh-text-xl)/1.45 var(--eh-brand-font);
-  text-wrap: balance;
-}
-
-.phone-auth-close,
-.phone-auth-dialog .phone-auth-back {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 50%;
-  color: #546961;
-  background: transparent;
+  justify-content: center;
   cursor: pointer;
-}
-
-.phone-auth-close:hover {
-  background: #f0f5f2;
-}
-
-.phone-auth-form {
-  align-self: center;
-  min-width: 0;
-  padding: 4rem clamp(1.75rem, 5vw, 4rem);
-}
-
-.phone-auth-form h2 {
-  margin: 0;
-  font-size: var(--eh-text-2xl);
-  line-height: var(--eh-leading-tight);
-  font-weight: 650;
-  letter-spacing: -0.025em;
-}
-
-.phone-auth-desc {
-  margin: 0.65rem 0 2rem;
-  font-size: var(--eh-text-base);
-  line-height: 1.65;
-  color: #596c65;
-}
-
-.phone-auth-field {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  touch-action: manipulation;
   gap: 0.55rem;
-  font-size: var(--eh-text-sm);
-  font-weight: 550;
 }
 
-.phone-auth-number,
-.phone-auth-form .sms-code-field__boxes input {
-  width: 100%;
-  min-width: 0;
-  height: 3.25rem;
-  border: 1px solid #baccc3;
-  border-radius: 0.85rem;
-  background: #fff;
-  transition: border-color 150ms, box-shadow 150ms;
+.phone-auth button:disabled {
+  cursor: default;
 }
 
-.phone-auth-number {
-  display: flex;
-  align-items: center;
-  padding-inline: 1rem;
-  font-size: var(--eh-text-base);
-}
-
-.phone-auth-number > span {
-  padding-right: 0.85rem;
-  border-right: 1px solid #d6e2dc;
-}
-
-.phone-auth-number input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding-left: 0.85rem;
-  border: none;
-  outline: none;
-  background: transparent;
-  font-size: var(--eh-text-md);
-  font-weight: 450;
-  font-variant-numeric: tabular-nums;
-}
-
-.phone-auth-number input::placeholder {
-  color: #74837c;
-  font-size: var(--eh-text-base);
-}
-
-.phone-auth-number:focus-within,
-.phone-auth-form .sms-code-field__boxes input:focus {
-  outline: none;
-  border-color: var(--eh-brand);
-  box-shadow: 0 0 0 3px var(--eh-brand-soft);
-}
-
-.phone-auth-number:has([aria-invalid='true']) {
-  border-color: #b42318;
-  box-shadow: 0 0 0 3px #b4231810;
-}
-
-.phone-auth-dialog button:focus-visible {
+.phone-auth button:focus-visible {
   outline: 2px solid var(--eh-brand);
   outline-offset: 3px;
 }
 
-.phone-auth-dialog .phone-auth-primary {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  width: 100%;
-  min-height: 3.25rem;
-  margin-top: 1.4rem;
-  border-radius: 0.85rem;
-  background: var(--eh-brand);
-  color: #fff;
-  font-weight: 600;
+.phone-auth__close,
+.phone-auth__back {
+  position: absolute;
+  z-index: 1;
+  top: 0.65rem;
+  right: 0.65rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--text-secondary);
+  border-radius: 50%;
+}
+
+.phone-auth__close {
+  background: #ffffffb8;
+  border: 1px solid var(--border);
+  width: 2.25rem;
+  height: 2.25rem;
+  top: 0.95rem;
+  right: 0.95rem;
+}
+
+.phone-auth .phone-auth__back {
+  display: none;
+}
+
+.phone-auth__art {
+  display: grid;
+  place-items: center;
+  height: 8.75rem;
+  padding-top: 1rem;
+  margin: 0 -2.5rem -0.45rem;
+  pointer-events: none;
+}
+
+.phone-auth h2 {
+  font: 600 var(--eh-text-2xl)/var(--eh-leading-tight) var(--eh-brand-font);
+  letter-spacing: -0.025em;
+}
+
+.phone-auth__description {
+  margin: 0.55rem auto 0;
   font-size: var(--eh-text-base);
-  cursor: pointer;
-  transition: background 150ms;
+  color: var(--text-secondary);
+  text-wrap: balance;
 }
 
-.phone-auth-primary:hover:not(:disabled) {
-  background: var(--eh-brand-hover);
-}
-
-.phone-auth-primary:disabled:not([aria-busy='true']) {
-  color: #426657;
-  background: #dceae3;
-}
-
-.phone-auth-dialog button:disabled {
-  cursor: default;
-}
-
-.phone-auth-phone-readonly,
-.phone-auth-form .sms-code-field__foot {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.phone-auth-phone-readonly {
-  margin: -1.1rem 0 1rem;
-  font-weight: 600;
+.phone-auth__description span {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.phone-auth-change,
-.phone-auth-form .sms-code-field__send {
-  min-height: 2.5rem;
+.phone-auth__description button {
+  margin: -0.5rem 0 -0.5rem 0.75rem;
+  padding-block: 0.5rem;
+  color: var(--eh-brand);
   font-weight: 550;
   font-size: var(--eh-text-sm);
-  color: var(--eh-brand);
-  cursor: pointer;
 }
 
-.phone-auth-form .sms-code-field__boxes {
+.phone-auth form,
+.phone-auth__accounts {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.45rem;
+  margin-top: 1.85rem;
+  gap: 1.25rem;
+  text-align: left;
 }
 
-.phone-auth-form .sms-code-field__boxes input {
+.phone-auth form:has(.sms-code-field) {
+  margin-top: 1rem;
+}
+
+.phone-auth__field {
+  display: grid;
+  gap: 0.5rem;
+  font-size: var(--eh-text-sm);
+  font-weight: 550;
+  color: var(--text-primary);
+}
+
+.phone-auth__control {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  height: 3.4rem;
+  border: 1px solid #cfd9de;
+  border-radius: 0.85rem;
+  padding: 0 1rem;
+  background: #fff;
+  transition: border-color 150ms, box-shadow 150ms;
+}
+
+.phone-auth__control:focus-within {
+  border-color: var(--eh-brand);
+  box-shadow: 0 0 0 3px var(--eh-brand-soft);
+}
+
+.phone-auth__control[data-invalid='true'] {
+  border-color: #b42318;
+  box-shadow: 0 0 0 3px #b423180e;
+}
+
+.phone-auth__control > span {
+  padding-right: 0.9rem;
+  border-right: 1px solid var(--border);
+  font-size: var(--eh-text-base);
+}
+
+.phone-auth__control input {
   padding: 0;
-  text-align: center;
-  font-size: var(--eh-text-lg);
-  font-weight: 600;
-}
-
-.phone-auth-form .sms-code-field__foot {
-  margin-top: 0.35rem;
-  font-size: var(--eh-text-sm);
-  color: #63746d;
-}
-
-.phone-auth-form .sms-code-field__send:disabled {
-  margin-left: auto;
-  color: inherit;
-}
-
-.phone-auth-error,
-.phone-auth-hint--error,
-.sms-code-field__note--error {
-  color: #b42318;
-  font-size: var(--eh-text-sm);
+  width: 0;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  outline: none;
+  background: none;
+  font-size: var(--eh-text-md);
   font-weight: 450;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+  caret-color: var(--eh-brand);
 }
 
-.phone-auth-error {
-  margin-top: 0.75rem;
+.phone-auth__control input::placeholder {
+  font-size: var(--eh-text-base);
+  letter-spacing: normal;
+  font-weight: 400;
+  color: var(--text-muted);
 }
 
-.phone-auth-accounts {
-  display: grid;
+.phone-auth__control svg {
+  color: var(--eh-brand);
+}
+
+.phone-auth__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin-block: -0.55rem -0.25rem;
+  font-size: var(--eh-text-sm);
+  color: #b42318;
+  overflow-wrap: anywhere;
+}
+
+.phone-auth__error svg {
+  flex-shrink: 0;
+  margin-top: 0.12rem;
+}
+
+.phone-auth__primary {
+  width: 100%;
+  min-height: 3.3rem;
+  padding: 0.65rem 1rem;
+  border-radius: var(--eh-radius-pill);
+  color: white;
+  background: var(--text-primary);
+  font-size: var(--eh-text-base);
+  font-weight: 600;
+  transition: background 150ms, transform 150ms;
+}
+
+.phone-auth__primary:disabled:not([aria-busy='true']) {
+  background: #eff3f4;
+  color: var(--text-muted);
+}
+
+.phone-auth__primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.phone-auth__accounts {
   gap: 0.65rem;
 }
 
-.phone-auth-account {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  padding: 0.75rem;
+.phone-auth .phone-auth__account {
+  gap: 0.9rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  width: 100%;
   min-width: 0;
-  min-height: 3.25rem;
-  border: 1px solid #d6e2dc;
-  border-radius: 0.85rem;
-  cursor: pointer;
-}
-
-.phone-auth-account:hover:not(:disabled) {
-  border-color: #94b7a6;
-  background: #f4faf6;
-}
-
-.phone-auth-account strong {
-  margin-right: auto;
-  overflow-wrap: anywhere;
   text-align: left;
-  font-weight: 550;
 }
 
-.phone-auth-account img,
-.phone-auth-account__ph {
+.phone-auth__account img,
+.phone-auth__account span {
   display: grid;
   place-items: center;
   flex: none;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 50%;
+  width: 2.5rem;
+  height: 2.5rem;
   object-fit: cover;
-  color: var(--eh-brand);
+  border-radius: 50%;
   background: var(--eh-brand-soft);
-}
-
-.phone-auth-account--new {
-  justify-content: center;
   color: var(--eh-brand);
-  border-style: dashed;
+  font-weight: 600;
 }
 
-.auth-spinner {
-  animation: auth-spin 0.8s linear infinite;
+.phone-auth__account strong {
+  flex: 1;
+  font-weight: 550;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-@keyframes auth-spin {
-  to { transform: rotate(360deg); }
+.phone-auth__account svg {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.phone-auth__new {
+  color: var(--eh-brand);
+  min-height: 2.85rem;
+  font-weight: 550;
+  border-radius: 0.75rem;
+}
+
+@media (hover: hover) {
+  .phone-auth__close:hover,
+  .phone-auth__new:hover,
+  .phone-auth__account:hover {
+    background: var(--eh-brand-soft);
+  }
+
+  .phone-auth__primary:hover:not(:disabled) {
+    background: var(--eh-ink-hover);
+  }
 }
 
 @media (max-width: 640px) {
-  .phone-auth-backdrop {
-    padding: 0;
+  .phone-auth {
     top: var(--eh-vv-offset-top, 0px);
     bottom: auto;
+    width: 100%;
     height: var(--eh-vv-height, 100dvh);
-  }
-
-  .phone-auth-dialog {
-    --auth-pad: clamp(1.25rem, 6vw, 2rem);
-    display: block;
-    height: 100%;
+    max-height: 100dvh;
+    margin: 0;
     border-radius: 0;
     box-shadow: none;
   }
 
-  .phone-auth-dialog .phone-auth-back {
-    top: calc(env(safe-area-inset-top) + 0.5rem);
-    left: calc(var(--auth-pad) - 0.65rem);
-    color: #fff;
-    outline-color: #fff;
+  .phone-auth__panel {
+    --gutter: clamp(1.2rem, 7vw, 2rem);
+    min-height: 100%;
+    padding: calc(env(safe-area-inset-top) + 7dvh) var(--gutter) max(1.5rem, env(safe-area-inset-bottom));
   }
 
-  .phone-auth-brand {
-    justify-content: flex-end;
-    gap: 0.85rem;
-    min-height: calc(env(safe-area-inset-top) + clamp(12rem, 27dvh, 16rem));
-    padding: calc(env(safe-area-inset-top) + 3.5rem) var(--auth-pad) 1.8rem;
+  .phone-auth__art {
+    height: clamp(9rem, 23dvh, 13rem);
+    margin-inline: calc(-1 * var(--gutter));
+    background-size: max(100%, 24rem) auto;
   }
 
-  .phone-auth-orbit {
-    mask-image: linear-gradient(to right, transparent, #000 30%);
-    width: min(74%, 20rem);
-    left: 92%;
-    top: 58%;
-  }
-
-  .phone-auth-brand p {
-    font-size: var(--eh-text-md);
-    max-width: 57%;
-  }
-
-  .phone-auth-form {
-    max-width: 30rem;
+  .phone-auth form,
+  .phone-auth__accounts {
+    max-width: 23rem;
     margin-inline: auto;
-    padding: 2.4rem var(--auth-pad) calc(2rem + env(safe-area-inset-bottom));
   }
 
-  html[data-keyboard-open] .phone-auth-brand {
-    min-height: 0;
-    padding: calc(env(safe-area-inset-top) + 0.75rem) 0 0.75rem 4rem;
-  }
-
-  html[data-keyboard-open] .phone-auth-brand p {
+  .phone-auth .phone-auth__close {
     display: none;
   }
 
-  html[data-keyboard-open] .phone-auth-form {
-    padding-block: 1.25rem;
+  .phone-auth .phone-auth__back {
+    display: inline-flex;
+    left: max(0.5rem, env(safe-area-inset-left));
+    top: calc(env(safe-area-inset-top) + 0.35rem);
+    right: auto;
   }
 
-  html[data-keyboard-open] .phone-auth-desc {
-    margin-bottom: 1.25rem;
+  html[data-keyboard-open] .phone-auth__panel {
+    padding-block: env(safe-area-inset-top) 1rem;
+  }
+
+  html[data-keyboard-open] .phone-auth__art {
+    height: 5rem;
+    padding-top: 0;
+    margin-bottom: 0;
+  }
+
+  html[data-keyboard-open] .phone-auth__art svg {
+    width: 2.75rem;
+  }
+
+  html[data-keyboard-open] .phone-auth form {
+    margin-top: 1rem;
+    gap: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .phone-auth[open] {
+    animation: auth-appear 200ms ease-out;
+  }
+
+  @keyframes auth-appear {
+    from { opacity: 0; transform: translateY(8px); }
   }
 }

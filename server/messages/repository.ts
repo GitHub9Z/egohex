@@ -3,8 +3,9 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { MESSAGE_COLLECTION, pairKey, readDirectSummaries, type DirectSummary } from '@server/db/messageStore'
 import { getDb, mongoEnabled } from '@server/db/mongo'
-import { fail } from '@server/http'
+import { fail } from '@server/errors'
 import { listPeerIds } from '@server/network/repository'
 import { findUserById } from '@server/auth/store'
 import { getUserCard, getUserCardsByIds } from '@server/profile/cardRepository'
@@ -13,6 +14,7 @@ import type { DmAccess } from '@/types/messages'
 import { authorizeDmSend, dmAccess, listIncomingRequests, listRequestPeerIds } from './requests'
 
 export type DmMessage = {
+  kind: 'direct'
   id: string
   userLow: string
   userHigh: string
@@ -48,10 +50,6 @@ export type DmThread = DmPeerSummary & {
 const DATA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '../data')
 const MESSAGES_FILE = path.join(DATA_DIR, 'dm_messages.json')
 const READS_FILE = path.join(DATA_DIR, 'dm_reads.json')
-
-function pairKey(a: string, b: string): { userLow: string; userHigh: string } {
-  return a < b ? { userLow: a, userHigh: b } : { userLow: b, userHigh: a }
-}
 
 function avatarForUser(userId: string, displayName: string): string {
   return defaultAvatar(`${userId}-${displayName}`)
@@ -102,7 +100,7 @@ async function resolvePeerSummaries(peerIds: string[]): Promise<Map<string, DmPe
   await Promise.all(
     ids.map(async (id) => {
       const card = cards.get(id) ?? null
-      const user = await findUserById(id)
+      const user = card?.displayName ? null : await findUserById(id)
       if (!card && !user) return
       const name = (card?.displayName || user?.displayName || '用户').trim() || '用户'
       map.set(id, {
@@ -120,7 +118,7 @@ async function resolvePeerSummaries(peerIds: string[]): Promise<Map<string, DmPe
 async function readAllMessages(): Promise<DmMessage[]> {
   if (mongoEnabled()) {
     const db = await getDb()
-    return db.collection<DmMessage>('dm_messages').find({}).sort({ createdAt: 1 }).toArray()
+    return db.collection<DmMessage>(MESSAGE_COLLECTION).find({ kind: 'direct' }).sort({ createdAt: 1 }).toArray()
   }
   return readJsonFile<DmMessage[]>(MESSAGES_FILE, [])
 }
@@ -128,7 +126,7 @@ async function readAllMessages(): Promise<DmMessage[]> {
 async function appendMessage(row: DmMessage): Promise<DmMessage> {
   if (mongoEnabled()) {
     const db = await getDb()
-    await db.collection<DmMessage>('dm_messages').insertOne(row)
+    await db.collection<DmMessage>(MESSAGE_COLLECTION).insertOne(row)
     return row
   }
   const list = await readAllMessages()
@@ -195,6 +193,7 @@ export async function sendDirectMessage(
 
   const { userLow, userHigh } = pairKey(senderId, peerId)
   const row: DmMessage = {
+    kind: 'direct',
     id: randomUUID(),
     userLow,
     userHigh,
@@ -217,8 +216,8 @@ export async function listThreadMessages(
   if (mongoEnabled()) {
     const db = await getDb()
     const rows = await db
-      .collection<DmMessage>('dm_messages')
-      .find({ userLow, userHigh })
+      .collection<DmMessage>(MESSAGE_COLLECTION)
+      .find({ kind: 'direct', userLow, userHigh })
       .sort({ createdAt: -1 })
       .limit(cap)
       .toArray()
@@ -230,68 +229,44 @@ export async function listThreadMessages(
   return thread.slice(-cap)
 }
 
-/** 账号切换列表用：直接统计所有私信未读，不依赖好友/请求过滤 */
-export async function unreadDmCount(userId: string): Promise<number> {
-  if (!mongoEnabled()) return 0
-  try {
-    const db = await getDb()
-    const [messages, reads] = await Promise.all([
-      db
-        .collection<DmMessage>('dm_messages')
-        .find({ $or: [{ userLow: userId }, { userHigh: userId }], senderId: { $ne: userId } })
-        .toArray(),
-      db.collection<DmReadState>('dm_reads').find({ userId }).toArray(),
-    ])
-    const readAt = new Map(reads.map((r) => [r.peerId, r.readAt]))
-    return messages.reduce((count, message) => {
-      const peerId = message.userLow === userId ? message.userHigh : message.userLow
-      const seen = readAt.get(peerId)
-      return count + (!seen || message.createdAt > seen ? 1 : 0)
-    }, 0)
-  } catch (e) {
-    console.warn('[accounts] unread count failed', e)
-    return 0
+// The list, navigation badge and account switcher must agree about visibility.
+// A pending DM counts once until handled, even after opening its first message.
+async function readDirectInbox(userId: string, countOnly = false) {
+  const [friends, requests, hidden, reads] = await Promise.all([
+    listPeerIds(userId), listRequestPeerIds(userId), hiddenUserIds(userId), readReadStates(userId),
+  ])
+  const open = new Set([...friends, ...requests.open])
+  const incoming = new Map(requests.incoming.filter((r) => !open.has(r.fromId)).map((r) => [r.fromId, r]))
+  const peers = new Set([...open, ...requests.outgoing, ...incoming.keys()].filter((id) => !hidden.has(id)))
+  const byPeer = new Map<string, DirectSummary>()
+  for (const [id, request] of incoming) {
+    if (peers.has(id)) byPeer.set(id, { lastBody: request.firstBody, lastAt: request.updatedAt, unread: 1 })
   }
+  const conversationIds = [...peers].filter((id) => !incoming.has(id))
+  if (conversationIds.length && mongoEnabled()) {
+    const direct = await readDirectSummaries(await getDb(), userId, conversationIds, reads, countOnly)
+    for (const [id, summary] of direct) byPeer.set(id, summary)
+  } else if (conversationIds.length) {
+    for (const msg of await readAllMessages()) {
+      if (msg.userLow !== userId && msg.userHigh !== userId) continue
+      const id = msg.userLow === userId ? msg.userHigh : msg.userLow
+      if (!peers.has(id)) continue
+      const last = byPeer.get(id)
+      const unread = (last?.unread ?? 0) + Number(msg.senderId !== userId && msg.createdAt > (reads.get(id) ?? ''))
+      byPeer.set(id, { lastBody: msg.body, lastAt: msg.createdAt, unread })
+    }
+  }
+  return { peerIds: [...peers], byPeer, open, incoming }
+}
+
+export async function unreadDmCount(userId: string): Promise<number> {
+  const { byPeer } = await readDirectInbox(userId, true)
+  return [...byPeer.values()].reduce((sum, row) => sum + row.unread, 0)
 }
 
 export async function listInboxThreads(userId: string): Promise<DmThread[]> {
-  const friendIds = await listPeerIds(userId)
-  const { open: acceptedIds, outgoing: outgoingIds } = await listRequestPeerIds(userId)
-  const hidden = await hiddenUserIds(userId)
-  const outgoingSet = new Set(outgoingIds)
-  const peerIds = [...new Set([...friendIds, ...acceptedIds, ...outgoingIds])].filter((id) => !hidden.has(id))
-  if (!peerIds.length) return []
-
-  const reads = await readReadStates(userId)
+  const { peerIds, byPeer, open, incoming } = await readDirectInbox(userId)
   const summaries = await resolvePeerSummaries(peerIds)
-
-  const byPeer = new Map<string, { lastBody: string; lastAt: string; unread: number }>()
-
-  const allRelevant = mongoEnabled()
-    ? await (async () => {
-        const db = await getDb()
-        return db
-          .collection<DmMessage>('dm_messages')
-          .find({ $or: [{ userLow: userId }, { userHigh: userId }] })
-          .sort({ createdAt: 1 })
-          .toArray()
-      })()
-    : (await readAllMessages()).filter((m) => m.userLow === userId || m.userHigh === userId)
-
-  for (const peerId of peerIds) {
-    const readAt = reads.get(peerId) ?? ''
-    const peerMsgs = allRelevant.filter((m) => {
-      const peer = m.userLow === userId ? m.userHigh : m.userLow
-      return peer === peerId
-    })
-    if (!peerMsgs.length) continue
-    const last = peerMsgs[peerMsgs.length - 1]!
-    const unread = peerMsgs.filter(
-      (m) => m.senderId !== userId && (!readAt || m.createdAt > readAt),
-    ).length
-    byPeer.set(peerId, { lastBody: last.body, lastAt: last.createdAt, unread })
-  }
-
   const threads: DmThread[] = peerIds.map((peerId) => {
     const summary = summaries.get(peerId) ?? {
       peerId,
@@ -305,7 +280,7 @@ export async function listInboxThreads(userId: string): Promise<DmThread[]> {
       lastBody: last?.lastBody ?? '',
       lastAt: last?.lastAt ?? null,
       unreadCount: last?.unread ?? 0,
-      access: (outgoingSet.has(peerId) ? 'outgoing_pending' : 'open') as DmAccess,
+      access: open.has(peerId) ? 'open' : incoming.has(peerId) ? 'incoming_pending' : 'outgoing_pending',
     }
   })
 

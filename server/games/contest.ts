@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { getDb } from '@server/db/mongo'
-import { fail } from '@server/http'
+import { fail } from '@server/errors'
 import { appendPurchaseLedger, applyWalletDelta } from '@server/ecoin/wallet'
 import { getUserCardsByIds } from '@server/profile/cardRepository'
 import type { GameType } from '@/types/post'

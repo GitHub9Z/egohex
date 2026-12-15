@@ -59,3 +59,21 @@
     scroll-padding-bottom: 4.5rem;
   }
 }
+@media (max-width: 640px) {
+  html[data-keyboard-open] .h5-tab-bar, body:has(.eh-hub-page .profile-hub--dm-detail) .h5-tab-bar {
+    display: none;
+  }
+  html[data-keyboard-open] .h5-app-shell--tab-root .h5-app-shell__main,
+  .h5-app-shell--tab-root .h5-app-shell__main:has(.profile-hub--dm-detail) {
+    padding-bottom: 0;
+  }
+  html[data-keyboard-open] .h5-app-shell--tab-root {
+    position: fixed;
+    inset: var(--eh-vv-offset-top) 0 auto;
+    height: var(--eh-vv-height);
+  }
+  html[data-keyboard-open] .h5-app-shell__main .app-center { transform: none; }
+  html[data-keyboard-open] .h5-app-shell__main .app-input-stack,
+  html[data-keyboard-open] .eh-hub-page .dm-shell .dm-composer { padding-bottom: 0.5rem; }
+  html[data-keyboard-open] .app-center :is(.app-sphere-slot, .recommend-strip, .egohex-slogan) { display: none; }
+}

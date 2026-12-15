@@ -184,8 +184,8 @@ export function AdminConsole() {
             sessionStorage.setItem(STORAGE_KEY, t)
             setToken(t)
           }}>
-            <input type="password" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="运维令牌" autoFocus />
-            <button type="submit">进入后台</button>
+            <input type="password" aria-label="运维令牌" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="运维令牌" autoFocus />
+            <button type="submit" disabled={!draft.trim()}>进入后台</button>
           </form>
         </div>
       </main>

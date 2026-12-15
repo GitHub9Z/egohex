@@ -22,6 +22,9 @@ export const socialEn: SocialMessages = {
   },
   visibility: { public: 'Public', friends: 'Direct friends only' },
   feed: {
+    industry: 'Industry',
+    emptyIndustry: 'No industry posts yet. Switch to All to see other posts.',
+    signInIndustry: 'Sign in to see industry posts',
     title: 'Feed',
     following: 'Following',
     discover: 'All',
@@ -289,7 +292,6 @@ export const socialEn: SocialMessages = {
     resendIn: (s: number) => `Resend in ${s}s`,
     codeSent: 'Code sent',
     devCode: (code: string) => `Dev code: ${code}`,
-    descRegisterVerify: 'Enter the 6-digit code to verify your phone and create your account.',
     codeRequired: 'Get and enter the SMS code first',
   },
   invite: {
@@ -298,8 +300,6 @@ export const socialEn: SocialMessages = {
     retry: 'Retry',
     alreadyFriends: (name: string) => `You and ${name} are already friends`,
     connected: (name: string) => `You and ${name} are now direct friends`,
-    phoneTitle: 'Enter your phone number',
-    phoneLead: 'Existing accounts sign in; new ones set a password to join.',
   },
   onboarding: {
     skip: 'Later',

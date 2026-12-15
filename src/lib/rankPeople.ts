@@ -1,4 +1,5 @@
 import { parseFindIntentLocal, type FindIntent } from './findIntent'
+import { inSearchScope } from './searchScope'
 import { withPersonValue } from './personValue'
 import type { FindPeopleResponse, Person } from '../types/person'
 
@@ -46,7 +47,7 @@ function scorePerson(
   labels: string[],
   degree: number,
 ): { score: number; hits: number } {
-  const hay = `${person.name} ${person.role} ${person.bio} ${(person.highlights ?? []).join(' ')}`.toLowerCase()
+  const hay = `${person.name} ${person.role} ${person.bio} ${person.location ?? ''} ${(person.highlights ?? []).join(' ')}`.toLowerCase()
   let score = 38
   let hits = 0
 
@@ -101,7 +102,7 @@ export function rankPeopleInPool(
   if (pool.length === 0) {
     const attachNote =
       attachmentNames.length > 0
-        ? `已参考附件 ${attachmentNames.slice(0, 2).join('、')}${attachmentNames.length > 2 ? ' 等' : ''}。`
+        ? `已参考文件名 ${attachmentNames.slice(0, 2).join('、')}${attachmentNames.length > 2 ? ' 等' : ''}。`
         : ''
     return {
       people: [],
@@ -124,7 +125,7 @@ export function rankPeopleInPool(
           source: 'local' as const,
           matchScore: 0,
           _hits: 0,
-          degree: reach.degree,
+          degree: reach.isPublic ? undefined : reach.degree,
           pathNames: reach.pathNames,
           visibility: p.visibility,
           matchReason: '',
@@ -138,7 +139,7 @@ export function rankPeopleInPool(
         ...p,
         source: 'local' as const,
         matchScore,
-        degree: reach.degree,
+        degree: reach.isPublic ? undefined : reach.degree,
         pathNames: reach.pathNames,
         matchReason:
           matchScore > 0 ? buildReason(labels, matchScore, reach.degree, reach.isPublic) : '',
@@ -147,8 +148,7 @@ export function rankPeopleInPool(
     })
     .sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0))
 
-  const inReach = (p: Person) =>
-    p.visibility === 'public' || (p.degree ?? 3) <= intent.maxDegree
+  const inReach = (p: Person) => inSearchScope(p, intent.maxDegree)
 
   let matches = scored.filter((p) => (p.matchScore ?? 0) >= 58 && inReach(p) && p._hits > 0)
   if (matches.length === 0) {
@@ -176,7 +176,7 @@ export function rankPeopleInPool(
 
   const attachNote =
     attachmentNames.length > 0
-      ? `已参考附件 ${attachmentNames.slice(0, 2).join('、')}${attachmentNames.length > 2 ? ' 等' : ''}。`
+      ? `已参考文件名 ${attachmentNames.slice(0, 2).join('、')}${attachmentNames.length > 2 ? ' 等' : ''}。`
       : ''
 
   const intentLine =
@@ -209,7 +209,7 @@ export function attachScores(people: Person[], query: string): Person[] {
     return withPersonValue({
       ...p,
       matchScore,
-      degree: reach.degree,
+      degree: reach.isPublic ? undefined : reach.degree,
       pathNames: reach.pathNames,
       matchReason: buildReason(labels, matchScore, reach.degree, reach.isPublic),
     })

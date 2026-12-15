@@ -14,6 +14,7 @@
   /* 西文走 Geist，中文显式指定，避免 Windows 落到宋体 */
   --eh-font-cjk: 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
   --eh-brand-font: 'Outfit Variable', 'Outfit', var(--eh-font-cjk);
+  --eh-tab-height: calc(3.5rem + env(safe-area-inset-bottom));
   --eh-z-header: 50;
   --eh-z-search: 110;
   --eh-z-search-detail: 112;
@@ -23,22 +24,22 @@
   --bg: #ffffff;
   --surface: #ffffff;
   --surface-elevated: #ffffff;
-  --surface-hover: #f5f5f5;
-  --surface-subtle: #f6f6f7;
-  /* 白底对比度：primary 18.9:1，secondary 7.5:1，muted 4.7:1（均达 WCAG AA） */
-  --text-primary: #111111;
-  --text-secondary: #555555;
-  --text-muted: #737373;
-  --border: oklch(0.922 0 0);
-  --border-strong: #111111;
-  --accent: #111111;
-  --accent-border: rgba(0, 0, 0, 0.35);
-  --accent-glow: rgba(0, 0, 0, 0.06);
+  --surface-hover: #f3f5f7;
+  --surface-subtle: #f7f9f9;
+  --text-primary: #0f1419;
+  --text-secondary: #536471;
+  --text-muted: #536471;
+  --border: #e8edf1;
+  --border-strong: #0f1419;
+  --accent: var(--eh-brand);
+  --accent-border: rgba(15, 20, 25, 0.35);
+  --accent-glow: rgba(31, 92, 69, 0.12);
 
-  /* 品牌墨绿取自 logo 主色；只用于主操作和选中态 */
+  /* 品牌墨绿取自 EgoHex 标志，统一用于链接、操作和选中态。 */
   --eh-brand: #1f5c45;
   --eh-brand-hover: #184a38;
-  --eh-brand-soft: rgba(31, 92, 69, 0.08);
+  --eh-brand-soft: #eaf4ef;
+  --eh-ink-hover: #272c30;
 
   --eh-radius-sm: 0.5rem;
   --eh-radius-md: 0.75rem;
@@ -46,7 +47,7 @@
   --eh-radius-pill: 999px;
 
   --eh-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --eh-shadow-md: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --eh-shadow-md: 0 4px 18px rgba(15, 20, 25, 0.05);
   --eh-shadow-lg: 0 2px 10px rgba(0, 0, 0, 0.06);
 
   font-family: 'Geist Variable', var(--eh-font-cjk);
@@ -209,3 +210,45 @@ textarea,
   -webkit-user-select: text;
   user-select: text;
 }
+
+/* Keyboard and touch affordances shared by route and overlay variants. */
+:is(button, a, [role="button"], [role="tab"]):focus-visible {
+  outline: 3px solid #398962;
+  outline-offset: 2px;
+}
+:where(button, [role="button"]):not(:disabled) { cursor: pointer; }
+:where(button, a, label) { -webkit-tap-highlight-color: transparent; }
+:where(input, textarea) { accent-color: var(--eh-brand); }
+:where(p, h1, h2, h3, .s-card, .dm-bubble, .requests-item, .profile-hub) { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Both responsive navigation bars use the same selected icons. */
+:is(.app-header__nav, .h5-tab-bar) a[aria-current] svg { stroke-width: 2.35; }
+:is(.app-header__nav, .h5-tab-bar) a[aria-current] :is(.lucide-house, .lucide-user-round, .lucide-users circle) {
+  fill: currentColor;
+}
+/* Lucide draws the flap before the frame, so paint the fill behind both. */
+:is(.app-header__nav, .h5-tab-bar) a[aria-current] .lucide-mail {
+  background: linear-gradient(currentColor, currentColor) center / 80% 65% no-repeat;
+}
+:is(.app-header__nav, .h5-tab-bar) a[aria-current] .lucide-mail path { stroke: white; stroke-width: 1.7; }
+:is(.app-header__nav, .h5-tab-bar) a[aria-current] .lucide-search { stroke-width: 2.8; }
+.app-header__nav a[href='/app']::after,
+.h5-tab-bar__item--primary .h5-tab-bar__icon::before {
+  content: '';
+  position: absolute;
+  width: 0.6rem;
+  height: 0.6rem;
+  top: calc(50% - 0.97rem);
+  left: 2.12rem;
+  background: currentColor;
+  clip-path: polygon(50% 0, 63% 35%, 100% 50%, 63% 64%, 50% 100%, 37% 64%, 0 50%, 37% 35%);
+}
+.h5-tab-bar__item--primary .h5-tab-bar__icon::before { left: 1.2rem; }

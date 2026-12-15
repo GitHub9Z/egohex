@@ -21,7 +21,7 @@ import { api } from '@/api/http'
 import { startVoiceRecording, type VoiceRecorder } from '@/lib/voiceRecorder'
 
 export function PostPage({ postId }: { postId: string }) {
-  const { user, loading: authLoading } = useAuth()
+  const { user, loading: authLoading, requestSignIn } = useAuth()
   const { locale, m } = useLocale()
   const s = m.social
   const router = useRouter()
@@ -129,7 +129,7 @@ export function PostPage({ postId }: { postId: string }) {
     const body = draft.trim()
     if (!body || sending) return
     if (!user) {
-      window.location.assign('/?auth=1')
+      requestSignIn()
       return
     }
     setSending(true)
@@ -149,7 +149,7 @@ export function PostPage({ postId }: { postId: string }) {
 
   const likeComment = async (c: ClientComment) => {
     if (!user) {
-      window.location.assign('/?auth=1')
+      requestSignIn()
       return
     }
     try {

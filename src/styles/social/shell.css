@@ -1,0 +1,152 @@
+/* 动态、个人主页、博客详情、通知、收支等独立页面共用样式 */
+
+.page-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.page-shell__bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--eh-z-header);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding: max(0.5rem, env(safe-area-inset-top)) max(0.85rem, env(safe-area-inset-right)) 0.5rem
+    max(0.85rem, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+}
+
+.page-shell__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  border-radius: 50%;
+  color: var(--text-primary);
+  background: transparent;
+  cursor: pointer;
+}
+
+.page-shell__back:hover {
+  background: var(--surface-hover);
+}
+
+.page-shell__title {
+  margin: 0;
+  font-size: var(--eh-text-md);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.page-shell__spacer {
+  flex: 1;
+}
+
+.page-shell__nav-link {
+  font-size: var(--eh-text-sm);
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  padding: 0.3rem 0.55rem;
+  border-radius: var(--eh-radius-pill);
+}
+
+.page-shell__nav-link:hover,
+.page-shell__nav-link.is-active {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+
+.page-shell__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.page-shell__main {
+  width: min(40rem, 100%);
+  margin: 0 auto;
+  padding: 1rem max(0.85rem, env(safe-area-inset-left)) calc(5.5rem + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+.page-shell__h5-title {
+  margin: 0;
+  font-size: var(--eh-text-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+
+.page-shell__bar--h5 {
+  display: grid;
+  grid-template-columns: 2.75rem 1fr 2.75rem;
+  align-items: center;
+  justify-items: center;
+  min-height: 2.75rem;
+  padding-bottom: 0.35rem;
+}
+
+.page-shell__h5-edge {
+  justify-self: stretch;
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+.page-shell__h5-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 0.15rem;
+}
+
+.page-shell__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  color: var(--text-primary);
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.page-shell__icon-btn:active {
+  opacity: 0.65;
+}
+
+.page-shell__icon-btn:focus-visible {
+  outline: 2px solid var(--eh-brand);
+  outline-offset: 2px;
+}
+
+.page-shell--h5-app .page-shell__main {
+  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+}
+
+.page-shell--paper {
+  background: #fff;
+}
+
+.page-shell--paper .page-shell__scroll,
+.page-shell--paper .page-shell__main {
+  background: #fff;
+}

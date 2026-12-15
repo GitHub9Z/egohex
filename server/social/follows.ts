@@ -1,5 +1,5 @@
 import { getDb } from '@server/db/mongo'
-import { fail } from '@server/http'
+import { fail } from '@server/errors'
 import { findUserById } from '@server/auth/store'
 import { resolvePeople } from '@server/network/people'
 import { DAY, rateLimit } from '@server/rateLimit'
@@ -15,7 +15,7 @@ async function col() {
   return db.collection<FollowDoc>('follows')
 }
 
-export async function followUser(followerId: string, followeeId: string): Promise<void> {
+export async function followUser(followerId: string, followeeId: string, options?: { silent?: boolean }): Promise<void> {
   if (followerId === followeeId) fail(400, '不能关注自己')
   if (!(await findUserById(followeeId))) fail(404, '用户不存在')
   if (await isBlockedEitherWay(followerId, followeeId)) fail(403, '当前无法关注对方')
@@ -27,6 +27,7 @@ export async function followUser(followerId: string, followeeId: string): Promis
     if ((e as { code?: number }).code === 11000) return
     throw e
   }
+  if (options?.silent) return
   void notify({
     userId: followeeId,
     type: 'follow',

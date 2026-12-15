@@ -43,7 +43,6 @@
 
   .spotlight-backdrop[data-h5-stack],
   .profile-hub-backdrop[data-h5-stack],
-  .phone-auth-backdrop[data-h5-stack],
   .ecoin-confirm-backdrop[data-h5-stack],
   .search-results[data-h5-stack] {
     align-items: stretch;
@@ -132,10 +131,6 @@
 
   .profile-hub-backdrop[data-h5-stack] .profile-hub.profile-hub--messaging {
     height: 100dvh;
-  }
-
-  .phone-auth-backdrop[data-h5-stack] {
-    align-items: stretch;
   }
 
   .ecoin-confirm__stack-bar,

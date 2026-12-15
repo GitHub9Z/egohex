@@ -3,7 +3,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { fetchHomePeople } from '@/api/home'
-import { PhoneAuthPanel } from '@/components/PhoneAuthPanel'
 import { HubTabRouteSkeleton } from '@/components/skeletons/PageSkeletons'
 import { UserProfileHub } from '@/components/UserProfileHub'
 import { useAuth } from '@/context/AuthContext'
@@ -25,10 +24,9 @@ type HubTabPageProps = {
 function HubTabPageInner({ tab, edit = false }: HubTabPageProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { user, loading: authLoading } = useAuth()
+  const { user, loading: authLoading, requestSignIn } = useAuth()
   const [homePeople, setHomePeople] = useState<Person[]>([])
   const [peopleLoading, setPeopleLoading] = useState(true)
-  const [authOpen, setAuthOpen] = useState(false)
   const [profileSetupRequired, setProfileSetupRequired] = useState(false)
 
   const queryTab = searchParams.get('tab') as HubTab | null
@@ -57,8 +55,8 @@ function HubTabPageInner({ tab, edit = false }: HubTabPageProps) {
   useEffect(() => {
     if (authLoading) return
     if (user || resolvedTab === 'settings') return
-    setAuthOpen(true)
-  }, [authLoading, user, resolvedTab])
+    requestSignIn({ onCancel: () => router.push('/app') })
+  }, [authLoading, user, resolvedTab, requestSignIn, router])
 
   const networkPeople = useMemo(
     () => homePeople.filter((p) => p.visibility !== 'public'),
@@ -67,21 +65,7 @@ function HubTabPageInner({ tab, edit = false }: HubTabPageProps) {
 
   if (authLoading) return <HubTabRouteSkeleton tab={resolvedTab} />
 
-  if (!user && resolvedTab !== 'settings') {
-    return (
-      <PhoneAuthPanel
-        open={authOpen}
-        onClose={() => {
-          setAuthOpen(false)
-          if (!user) router.push('/app')
-        }}
-        onRegistered={() => {
-          setAuthOpen(false)
-          refreshHome()
-        }}
-      />
-    )
-  }
+  if (!user && resolvedTab !== 'settings') return null
 
   return (
     <UserProfileHub

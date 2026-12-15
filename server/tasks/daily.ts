@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { getDb } from '@server/db/mongo'
-import { fail } from '@server/http'
+import { fail } from '@server/errors'
 import { appendPurchaseLedger, applyWalletDelta, getWalletBalance } from '@server/ecoin/wallet'
 
 export type DailyTaskId = 'checkin' | 'publish' | 'play' | 'interact'

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
-import { fail } from '@server/http'
+import { fail } from '@server/errors'
 import type { UserCardDoc } from '@server/profile/cardRepository'
 import { industryOf } from '@server/news/digest'
 import { cleanCustomTag, TAG_CATEGORIES, type TagCategory } from '@/data/presetTags'

@@ -13,7 +13,7 @@ export function H5AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="h5-app-shell h5-app-shell--tab-root">
-      <main className="h5-app-shell__main">{children}</main>
+      <div className="h5-app-shell__main">{children}</div>
     </div>
   )
 }

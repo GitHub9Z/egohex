@@ -68,3 +68,50 @@ test('细分行业识别与 AI 替代比例', () => {
   assert.equal(inferIndustry({ role: '幼儿园老师', bio: '儿童教育' }).id, 'education')
   assert.equal(inferIndustry({ role: 'Trip Frontend Engineer', bio: 'React / TypeScript / Web' }).id, 'web-frontend')
 })
+
+test('登录输入支持带区号、空格、分隔符及全角数字的手机号', async () => {
+  const { mobileDigits, formatMobile, isMainlandMobile } = await import('../src/lib/phoneInput.ts')
+  for (const raw of ['+86 138 0000 0000', '0086-138-0000-0000', '１３８００００００００', '13800000000']) {
+    const digits = mobileDigits(raw)
+    assert.equal(digits, '13800000000')
+    assert.equal(formatMobile(digits), '138 0000 0000')
+    assert.ok(isMainlandMobile(digits))
+    assert.equal(digits, normalizePhone(digits))
+  }
+  for (const raw of ['', '12800000000', '138000', '138000000001']) {
+    assert.equal(isMainlandMobile(mobileDigits(raw)), false)
+  }
+})
+
+test('短信验证码粘贴保留前导零，支持分组和全角数字', async () => {
+  const { smsDigits } = await import('../src/lib/phoneInput.ts')
+  assert.equal(smsDigits('０１２ ３４５'), '012345')
+  assert.equal(smsDigits('验证码 023-456'), '023456')
+  assert.equal(smsDigits('123456789'), '123456')
+  assert.equal(smsDigits('abc'), '')
+})
+
+test('底栏仅在一级页面出现，编辑与切换账号保留返回入口', async () => {
+  const { isH5TabRoute } = await import('../src/lib/h5Nav.ts')
+  for (const path of ['/app', '/messages', '/network', '/feed', '/me']) assert.ok(isH5TabRoute(path))
+  for (const path of ['/', '/me/edit', '/me/accounts', '/requests']) assert.equal(isH5TabRoute(path), false)
+})
+
+test('找人范围区分直接好友、间接人脉和公开账号', async () => {
+  const { inSearchScope } = await import('../src/lib/searchScope.ts')
+  const people = [{ degree: 1 }, { degree: 2 }, { degree: 3 }, {}]
+  assert.deepEqual(people.filter((p) => inSearchScope(p, 1)), people.slice(0, 1))
+  assert.deepEqual(people.filter((p) => inSearchScope(p, 2)), people.slice(0, 2))
+  assert.deepEqual(people.filter((p) => inSearchScope(p, 3)), people)
+})
+
+test('私信轮询保留待发送消息，数据不变时不触发重复滚动', async () => {
+  const { mergeThreadMessages } = await import('../src/lib/dmTimeline.ts')
+  const first = { id: '1', senderId: 'a', body: '你好', createdAt: '2026-08-01T12:00:00Z' }
+  const pending = { ...first, id: 'opt-2', senderId: 'b', createdAt: '2026-08-01T12:02:00Z' }
+  const next = { ...first, id: '3', createdAt: '2026-08-01T12:03:00Z' }
+  const current = [first]
+  assert.equal(mergeThreadMessages([{ ...first }], current), current)
+  assert.deepEqual(mergeThreadMessages([first, next], [first, pending]), [first, pending, next])
+  assert.equal(mergeThreadMessages([{ ...first, body: '更新' }], current)[0].body, '更新')
+})

@@ -88,6 +88,7 @@ export function draftAiMessage(aiPeerId: string, pair: { userLow: string; userHi
     id: randomUUID(),
     userLow: pair.userLow,
     userHigh: pair.userHigh,
+    kind: 'direct',
     senderId: aiPeerId,
     body,
     createdAt: new Date().toISOString(),

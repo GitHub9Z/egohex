@@ -1,3 +1,4 @@
+import { MESSAGE_COLLECTION } from '@server/db/messageStore'
 import { randomUUID } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { getUserCardsByIds } from '@server/profile/cardRepository'
@@ -6,6 +7,7 @@ import { sendPushToUser } from '@server/push/send'
 import type { ClientNotification, NotificationType } from '@/types/notification'
 
 type NotificationDoc = {
+  kind: 'notification'
   id: string
   userId: string
   type: NotificationType
@@ -20,7 +22,7 @@ type NotificationDoc = {
 
 async function col() {
   const db = await getDb()
-  return db.collection<NotificationDoc>('notifications')
+  return db.collection<NotificationDoc>(MESSAGE_COLLECTION)
 }
 
 async function actorName(actorId?: string): Promise<string> {
@@ -32,7 +34,7 @@ async function actorName(actorId?: string): Promise<string> {
 }
 
 /** 推送只发需要及时处理的事件；点赞、关注只进站内通知，避免打扰 */
-function pushCopy(type: NotificationType, name: string, n: Omit<NotificationDoc, 'id' | 'createdAt'>) {
+function pushCopy(type: NotificationType, name: string, n: Omit<NotificationDoc, 'kind' | 'id' | 'createdAt'>) {
   switch (type) {
     case 'friend_request':
       return { title: name, body: n.text || '想加你为好友' }
@@ -56,10 +58,13 @@ function pushCopy(type: NotificationType, name: string, n: Omit<NotificationDoc,
 }
 
 /** 通知是附带效果，失败只记日志，绝不影响主流程 */
-export async function notify(n: Omit<NotificationDoc, 'id' | 'createdAt'>): Promise<void> {
+export async function notify(n: Omit<NotificationDoc, 'kind' | 'id' | 'createdAt'>): Promise<void> {
   if (!mongoEnabled() || !n.userId || n.userId === n.actorId) return
   try {
-    await (await col()).insertOne({ ...n, id: randomUUID(), createdAt: new Date().toISOString() })
+    // Requests already have a message of their own. Only deliver their push.
+    if (n.type !== 'friend_request' && n.type !== 'dm_request') {
+      await (await col()).insertOne({ ...n, kind: 'notification', id: randomUUID(), createdAt: new Date().toISOString() })
+    }
     const copy = pushCopy(n.type, await actorName(n.actorId), n)
     if (copy) {
       await sendPushToUser(n.userId, {
@@ -74,7 +79,7 @@ export async function notify(n: Omit<NotificationDoc, 'id' | 'createdAt'>): Prom
 }
 
 export async function listNotifications(userId: string, limit = 50): Promise<ClientNotification[]> {
-  const rows = await (await col()).find({ userId }).sort({ createdAt: -1 }).limit(limit).toArray()
+  const rows = await (await col()).find({ kind: 'notification', userId }).sort({ createdAt: -1 }).limit(limit).toArray()
   const actorIds = [...new Set(rows.map((r) => r.actorId).filter((x): x is string => Boolean(x)))]
   const cards = await getUserCardsByIds(actorIds)
   return rows.map((r) => {
@@ -96,12 +101,12 @@ export async function listNotifications(userId: string, limit = 50): Promise<Cli
 
 export async function unreadNotificationCount(userId: string): Promise<number> {
   if (!mongoEnabled()) return 0
-  return (await col()).countDocuments({ userId, readAt: { $exists: false } })
+  return (await col()).countDocuments({ kind: 'notification', userId, readAt: { $exists: false } })
 }
 
 export async function markAllNotificationsRead(userId: string): Promise<void> {
   await (await col()).updateMany(
-    { userId, readAt: { $exists: false } },
+    { kind: 'notification', userId, readAt: { $exists: false } },
     { $set: { readAt: new Date().toISOString() } },
   )
 }
