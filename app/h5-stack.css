@@ -138,19 +138,6 @@
     align-items: stretch;
   }
 
-  .phone-auth-backdrop[data-h5-stack] .phone-auth-card {
-    width: 100%;
-    max-width: 100%;
-    height: 100%;
-    max-height: 100dvh;
-    min-height: 100dvh;
-    margin: 0;
-    border-radius: 0;
-    box-shadow: none;
-    padding-top: 0;
-  }
-
-  .phone-auth-stack-bar,
   .ecoin-confirm__stack-bar,
   .profile-hub__head--h5,
   .search-results__head--h5,
@@ -161,10 +148,6 @@
     min-height: calc(env(safe-area-inset-top, 0px) + var(--eh-h5-nav-row-h));
     padding-top: env(safe-area-inset-top, 0px);
     border-bottom: 1px solid rgba(15, 15, 15, 0.06);
-  }
-
-  .phone-auth-stack-bar {
-    flex-shrink: 0;
   }
 
   .ecoin-confirm__stack-bar {
@@ -301,18 +284,5 @@
     justify-content: center;
     padding-top: 0.62rem;
     padding-bottom: 0.62rem;
-  }
-
-  .phone-auth-backdrop[data-h5-stack] .phone-auth-card {
-    padding-bottom: 0;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .phone-auth-backdrop[data-h5-stack] .phone-auth-actions {
-    flex-shrink: 0;
-    margin-top: auto;
-    padding: var(--eh-pad-footer-y) var(--eh-pad-inline-end)
-      calc(var(--eh-pad-block-end) + var(--eh-keyboard-inset, 0px)) var(--eh-pad-inline-start);
   }
 }

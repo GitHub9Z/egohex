@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence, motion } from 'framer-motion'
-import { Loader2, X } from 'lucide-react'
+import { ArrowRight, ChevronRight, Loader2, Plus, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { H5StackBack } from '@/components/H5StackBack'
 import { EgohexLogo } from '@/components/EgohexLogo'
@@ -30,11 +30,11 @@ type PhoneAuthPanelProps = {
 type Step = 'phone' | 'code' | 'accounts'
 
 function phoneDigits(raw: string) {
-  return raw.replace(/\D/g, '')
+  return raw.replace(/\D/g, '').replace(/^86(?=1)/, '')
 }
 
 function validPhone(raw: string) {
-  return /^1[3-9]\d{9}$/.test(phoneDigits(raw))
+  return /^1[3-9]\d{9}$/.test(raw)
 }
 
 export function PhoneAuthPanel({ open, onClose, onRegistered, onLoggedIn }: PhoneAuthPanelProps) {
@@ -152,7 +152,7 @@ export function PhoneAuthPanel({ open, onClose, onRegistered, onLoggedIn }: Phon
 
   const title =
     step === 'accounts'
-      ? '选择账号'
+      ? m.auth.chooseAccount
       : step === 'phone'
         ? m.auth.title
         : mode === 'register'
@@ -160,12 +160,12 @@ export function PhoneAuthPanel({ open, onClose, onRegistered, onLoggedIn }: Phon
           : m.auth.titleLogin
   const desc =
     step === 'accounts'
-      ? '这个手机号绑定了多个账号，选择一个继续。'
+      ? m.auth.accountHint
       : step === 'phone'
         ? m.auth.descPhone
-      : mode === 'register'
-        ? m.social.auth.descRegisterVerify
-        : m.auth.descLogin
+        : mode === 'register'
+          ? m.social.auth.descRegisterVerify
+          : m.auth.descLogin
 
   const tryClose = useCallback(() => {
     if (!busy) onClose()
@@ -176,7 +176,7 @@ export function PhoneAuthPanel({ open, onClose, onRegistered, onLoggedIn }: Phon
   const h5Stack = useH5Stack()
 
   const submitLabel =
-    step === 'phone' ? m.auth.next : mode === 'register' ? m.auth.submitRegister : m.auth.submitLogin
+    step === 'phone' ? m.social.auth.sendCode : mode === 'register' ? m.auth.submitRegister : m.auth.submitLogin
   const busyLabel = step === 'phone' ? m.auth.checking : m.auth.submitting
   const canSubmit = step === 'phone' ? phoneOk : codeOk
 
@@ -193,7 +193,7 @@ export function PhoneAuthPanel({ open, onClose, onRegistered, onLoggedIn }: Phon
           onClick={h5Stack ? undefined : tryClose}
         >
           <motion.div
-            className="phone-auth-card"
+            className="phone-auth-dialog"
             initial={h5Stack ? false : { opacity: 0, y: 16, scale: 0.97 }}
             animate={h5Stack ? undefined : { opacity: 1, y: 0, scale: 1 }}
             exit={h5Stack ? undefined : { opacity: 0, y: 10, scale: 0.98 }}
@@ -202,69 +202,76 @@ export function PhoneAuthPanel({ open, onClose, onRegistered, onLoggedIn }: Phon
             aria-modal="true"
             aria-labelledby="phone-auth-title"
           >
+            <div className="phone-auth-brand">
+              <div className="phone-auth-wordmark">
+                <span aria-hidden="true"><EgohexLogo size={34} /></span> EgoHex
+              </div>
+              <div className="phone-auth-orbit" aria-hidden="true">
+                <svg viewBox="0 0 360 320" fill="none">
+                  <g transform="rotate(-28 180 160)" stroke="currentColor" strokeWidth=".8">
+                    <circle cx="180" cy="160" r="122" />
+                    {[28, 55, 79, 99, 114].map((radius) => (
+                      <g key={radius}>
+                        <ellipse cx="180" cy="160" rx={radius} ry="122" />
+                        <ellipse cx="180" cy="160" rx="122" ry={radius} />
+                      </g>
+                    ))}
+                    <ellipse cx="180" cy="160" rx="192" ry="57" stroke="#aff5ca" />
+                    <ellipse cx="180" cy="160" rx="164" ry="85" transform="rotate(64 180 160)" />
+                    {[[30, 196], [112, 107], [236, 214], [346, 131], [180, 38], [302, 160]].map(([cx, cy]) => (
+                      <g key={cx} fill="#d7ffb5" stroke="none">
+                        <circle cx={cx} cy={cy} r="10" opacity=".15" />
+                        <circle cx={cx} cy={cy} r="4" />
+                      </g>
+                    ))}
+                  </g>
+                </svg>
+              </div>
+              <p>{m.auth.brandLead}<br />{m.auth.brandEnd}</p>
+            </div>
             {h5Stack ? (
-              <div className="phone-auth-stack-bar">
-                <H5StackBack onClick={tryClose} label={m.nav.back} />
-                <h2 id="phone-auth-title" className="h5-stack-nav-title">
-                  {title}
-                </h2>
-              </div>
+              <H5StackBack className="phone-auth-back" onClick={tryClose} label={m.nav.back} disabled={busy} />
             ) : (
-              <div className={`phone-auth-head${step === 'phone' ? ' phone-auth-head--phone' : ''}`}>
-                <h2 id="phone-auth-title" className="phone-auth-title">
-                  {title}
-                </h2>
-                <button
-                  type="button"
-                  className="phone-auth-close"
-                  aria-label={m.auth.cancel}
-                  onClick={tryClose}
-                  disabled={busy}
-                >
-                  <X size={18} aria-hidden />
-                </button>
-              </div>
+              <button type="button" className="phone-auth-close" aria-label={m.auth.cancel} onClick={tryClose} disabled={busy}>
+                <X size={19} aria-hidden />
+              </button>
             )}
-            {step === 'phone' ? (
-              <div className="phone-auth-brand">
-                <div className="phone-auth-brand__mark">
-                  <EgohexLogo size={38} />
-                  <div>
-                    <strong>EgoHex</strong>
-                    <span>把专业关系变成长期资产</span>
-                  </div>
-                </div>
-                <p className="phone-auth-brand__tagline">AI 时代的高信任职业网络</p>
-              </div>
-            ) : null}
-            <p className="phone-auth-desc">{desc}</p>
-
             <form
+              className="phone-auth-form"
               noValidate
               onSubmit={(e) => {
                 e.preventDefault()
+                if (step === 'accounts') return
                 void (step === 'phone' ? handleNext() : handleSubmit())
               }}
             >
+              <h2 id="phone-auth-title" aria-live="polite">{title}</h2>
+              <p className="phone-auth-desc">{desc}</p>
               {step === 'phone' ? (
                 <label className="phone-auth-field">
                   <span>{m.auth.phone}</span>
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    autoComplete="tel"
-                    placeholder={m.auth.phonePlaceholder}
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    onBlur={() => setPhoneTouched(true)}
-                    onFocus={(e) => focusInputSmooth(e.currentTarget)}
-                    maxLength={13}
-                    autoFocus
-                    aria-invalid={Boolean(phoneHint)}
-                    aria-describedby={phoneHint ? 'phone-auth-phone-hint' : undefined}
-                  />
+                  <span className="phone-auth-number">
+                    <span>+86</span>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      placeholder={m.auth.phonePlaceholder}
+                      value={phone}
+                      readOnly={busy}
+                      onChange={(e) => {
+                        setPhone(phoneDigits(e.target.value))
+                        setError(null)
+                      }}
+                      onBlur={() => setPhoneTouched(true)}
+                      onFocus={(e) => focusInputSmooth(e.currentTarget)}
+                      autoFocus={!h5Stack}
+                      aria-invalid={Boolean(phoneHint)}
+                      aria-describedby={phoneHint ? 'phone-auth-phone-hint' : undefined}
+                    />
+                  </span>
                   {phoneHint ? (
-                    <span id="phone-auth-phone-hint" className="phone-auth-hint phone-auth-hint--error">
+                    <span id="phone-auth-phone-hint" className="phone-auth-hint--error" role="alert">
                       {phoneHint}
                     </span>
                   ) : null}
@@ -272,7 +279,7 @@ export function PhoneAuthPanel({ open, onClose, onRegistered, onLoggedIn }: Phon
               ) : (
                 <>
                   <p className="phone-auth-phone-readonly" aria-live="polite">
-                    <span>{phone.replace(/\D/g, '').replace(/(\d{3})(\d{4})(\d{4})/, '$1 $2 $3').trim() || phone}</span>
+                    <span>+86 {phone.replace(/(\d{3})(\d{4})(\d{4})/, '$1 $2 $3')}</span>
                     <button
                       type="button"
                       className="phone-auth-change"
@@ -280,19 +287,23 @@ export function PhoneAuthPanel({ open, onClose, onRegistered, onLoggedIn }: Phon
                       onClick={() => {
                         setStep('phone')
                         setCode('')
+                        setTicket('')
+                        setAccounts([])
                         setError(null)
                       }}
                     >
                       {m.auth.changePhone}
                     </button>
                   </p>
-                  <SmsCodeField
-                    phone={phone}
-                    value={code}
-                    onChange={setCode}
-                    fieldClassName="phone-auth-field"
-                    disabled={busy}
-                  />
+                  {step === 'code' ? (
+                    <SmsCodeField
+                      phone={phone}
+                      value={code}
+                      onChange={setCode}
+                      fieldClassName="phone-auth-field"
+                      disabled={busy}
+                    />
+                  ) : null}
                 </>
               )}
 
@@ -306,12 +317,19 @@ export function PhoneAuthPanel({ open, onClose, onRegistered, onLoggedIn }: Phon
                       disabled={busy}
                       onClick={() => void chooseAccount(a.id)}
                     >
-                      {a.image ? <img src={a.image} alt="" /> : <span className="phone-auth-account__ph" />}
+                      {a.image ? (
+                        <img src={a.image} alt="" />
+                      ) : (
+                        <span className="phone-auth-account__ph" aria-hidden="true">
+                          {Array.from(a.displayName)[0]}
+                        </span>
+                      )}
                       <strong>{a.displayName}</strong>
+                      <ChevronRight size={18} aria-hidden />
                     </button>
                   ))}
                   <button type="button" className="phone-auth-account phone-auth-account--new" disabled={busy} onClick={() => void createAccount()}>
-                    ＋ 新建账号
+                    <Plus size={18} aria-hidden /> {m.auth.newAccount}
                   </button>
                 </div>
               ) : null}
@@ -322,7 +340,7 @@ export function PhoneAuthPanel({ open, onClose, onRegistered, onLoggedIn }: Phon
                 </p>
               ) : null}
 
-              <div className={`phone-auth-actions${step === 'accounts' ? ' is-hidden' : ''}`}>
+              {step !== 'accounts' ? (
                 <button
                   type="submit"
                   className="phone-auth-primary"
@@ -335,10 +353,13 @@ export function PhoneAuthPanel({ open, onClose, onRegistered, onLoggedIn }: Phon
                       <span className="sr-only">{busyLabel}</span>
                     </>
                   ) : (
-                    submitLabel
+                    <>
+                      {submitLabel}
+                      <ArrowRight size={18} aria-hidden />
+                    </>
                   )}
                 </button>
-              </div>
+              ) : null}
             </form>
           </motion.div>
         </motion.div>
