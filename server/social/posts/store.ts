@@ -6,8 +6,6 @@ type LikeDoc = { postId: string; userId: string; createdAt: string }
 
 type EndorseDoc = { postId: string; userId: string; createdAt: string }
 
-export type CommentLikeDoc = { commentId: string; userId: string; createdAt: string }
-
 export type PostViewDoc = { postId: string; userId: string | null; viewerKey: string; createdAt: string }
 
 export type CommentDoc = {

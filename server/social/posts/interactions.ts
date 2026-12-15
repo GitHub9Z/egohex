@@ -11,7 +11,8 @@ import { notify } from '../notifications'
 import { creditSponsorRevenue } from '@server/sponsors/store'
 import { recordCareerEvent } from '@server/career'
 import { inferIndustry } from '@/data/industryTaxonomy'
-import { type CommentLikeDoc, type CommentDoc, collections, isDup } from './store'
+import { countLikes, toggleLike, type CommentLikeDoc } from './commentLikes'
+import { type CommentDoc, collections, isDup } from './store'
 import { claimExpired } from './rules'
 import { authorMap } from './hydrate'
 import { loadVisiblePost, getPost } from './read'
@@ -101,11 +102,11 @@ async function hydrateComments(
   const likeRows = ids.length
     ? await db.collection<CommentLikeDoc>('comment_likes').find({ commentId: { $in: ids } }).toArray()
     : []
-  const likeCount = new Map<string, number>()
-  const likedSet = new Set<string>()
-  for (const l of likeRows) {
-    likeCount.set(l.commentId, (likeCount.get(l.commentId) ?? 0) + 1)
-    if (viewerId && l.userId === viewerId) likedSet.add(l.commentId)
+  const likers = new Map<string, Set<string>>()
+  for (const { commentId, userId } of likeRows) {
+    const ids = likers.get(commentId) ?? new Set<string>()
+    ids.add(userId)
+    likers.set(commentId, ids)
   }
   return rows
     .map((r) => {
@@ -121,8 +122,8 @@ async function hydrateComments(
         body: r.body,
         createdAt: r.createdAt,
         canDelete: Boolean(viewerId && (viewerId === r.authorId || viewerId === postAuthorId)),
-        likeCount: likeCount.get(r.id) ?? 0,
-        liked: likedSet.has(r.id),
+        likeCount: likers.get(r.id)?.size ?? 0,
+        liked: Boolean(viewerId && likers.get(r.id)?.has(viewerId)),
       }
     })
     .filter((c): c is ClientComment => c !== null)
@@ -152,20 +153,10 @@ export async function toggleCommentLike(
   if (!row) fail(404, '评论不存在')
   const db = await getDb()
   const col = db.collection<CommentLikeDoc>('comment_likes')
-  let liked = false
-  try {
-    await col.insertOne({ commentId, userId, createdAt: new Date().toISOString() })
-    liked = true
-  } catch (e) {
-    if (!isDup(e)) throw e
-    await col.deleteOne({ commentId, userId })
-  }
-  await comments.updateOne(
-    { id: commentId },
-    { $inc: { likeCount: liked ? 1 : -1 } },
-  )
-  const fresh = await comments.findOne({ id: commentId })
-  return { liked, likeCount: Math.max(0, fresh?.likeCount ?? 0) }
+  const liked = await toggleLike(col, commentId, userId)
+  const likeCount = await countLikes(col, commentId)
+  await comments.updateOne({ id: commentId }, { $set: { likeCount } })
+  return { liked, likeCount }
 }
 
 export async function deleteComment(postId: string, commentId: string, userId: string): Promise<void> {
