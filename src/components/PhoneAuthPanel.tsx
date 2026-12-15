@@ -7,6 +7,7 @@ import { ApiError } from '@/api/http'
 import { useLocale } from '@/context/LocaleContext'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useSmsCode } from '@/hooks/useSmsCode'
+import { canStoreLogin } from '@/lib/authStorage'
 import { formatMobile, isMainlandMobile, mobileDigits } from '@/lib/phoneInput'
 import type { AccountSelectionResult, PhoneAuthResult } from '@/types/auth'
 import { EgohexLogo } from './EgohexLogo'
@@ -65,7 +66,9 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
       await work()
     } catch (e) {
       let message: string = action === 'send' ? a.sendFailed : a.verifyFailed
-      if (e instanceof ApiError) {
+      if (e instanceof DOMException && (e.name === 'SecurityError' || e.name === 'QuotaExceededError')) {
+        message = a.storageUnavailable
+      } else if (e instanceof ApiError) {
         if (e.status === 429) message = a.errTooMany
         else if (e.status === 401 && action === 'verify') message = a.errCode
         else if (e.status < 500) message = e.message
@@ -85,6 +88,10 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
     if (!phoneOk) {
       setError(a.phoneInvalid)
       phoneInput.current?.focus()
+      return
+    }
+    if (!canStoreLogin()) {
+      setError(a.storageUnavailable)
       return
     }
     void run('send', async () => {

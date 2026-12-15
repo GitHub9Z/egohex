@@ -22,13 +22,14 @@ type BeforeInstallPromptEvent = Event & {
 
 export function PwaInstallHint() {
   const { m } = useLocale()
-  const { authOpen } = useAuth()
+  const { authOpen, loading } = useAuth()
   const dialog = useRef<HTMLDialogElement>(null)
   const [prompt, setPrompt] = useState<'ios-safari' | BeforeInstallPromptEvent | null>(null)
   const [ready, setReady] = useState(false)
   const dismissed = useRef(false)
-  const open = ready && !!prompt && !authOpen
-  useBodyScrollLock(open)
+  const installing = useRef(false)
+  const open = ready && !!prompt && !authOpen && !loading
+  useBodyScrollLock(open, 'hint')
 
   const dismiss = useCallback(() => {
     if (dismissed.current) return
@@ -69,23 +70,21 @@ export function PwaInstallHint() {
     return () => window.removeEventListener('storage', syncDismissal)
   }, [prompt])
 
-  // 不抢占已有弹窗或软键盘。开始展示前停止监听，避免自身的滚动锁触发重入。
+  // 登录恢复或分享跳转可能稍后才挂载业务弹窗。让出顶层，退出后再显示提示。
   useEffect(() => {
-    if (!prompt || authOpen || ready) return
+    if (!prompt || loading) return
     const root = document.documentElement
-    const showWhenIdle = () => {
-      if (root.classList.contains('egohex-scroll-lock') || root.hasAttribute('data-keyboard-open')) return
-      observer.disconnect()
-      setReady(true)
+    const update = () => {
+      setReady(!root.hasAttribute('data-modal-open') && !root.hasAttribute('data-keyboard-open'))
     }
-    const observer = new MutationObserver(showWhenIdle)
-    observer.observe(root, { attributes: true, attributeFilter: ['class', 'data-keyboard-open'] })
-    const frame = requestAnimationFrame(showWhenIdle)
+    const observer = new MutationObserver(update)
+    observer.observe(root, { attributes: true, attributeFilter: ['data-modal-open', 'data-keyboard-open'] })
+    const frame = requestAnimationFrame(update)
     return () => {
       cancelAnimationFrame(frame)
       observer.disconnect()
     }
-  }, [prompt, authOpen, ready])
+  }, [prompt, loading])
 
   useLayoutEffect(() => {
     if (!open || !dialog.current) return
@@ -95,7 +94,8 @@ export function PwaInstallHint() {
   }, [open])
 
   async function installChromium() {
-    if (!prompt || prompt === 'ios-safari') return
+    if (!prompt || prompt === 'ios-safari' || installing.current || dismissed.current) return
+    installing.current = true
     try {
       await prompt.prompt()
       await prompt.userChoice

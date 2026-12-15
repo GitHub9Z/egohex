@@ -135,6 +135,7 @@ export const zhMessages = {
     errCredentials: '手机号或密码不正确',
     errTooMany: '尝试次数过多，请稍后再试',
     errCode: '验证码不正确或已过期',
+    storageUnavailable: '浏览器无法保存登录状态。请允许本站使用网站存储，或清理存储空间后重试。',
     checking: '正在校验手机号',
     submitting: '正在登录',
   },

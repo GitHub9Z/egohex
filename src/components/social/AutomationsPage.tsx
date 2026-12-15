@@ -18,6 +18,7 @@ import { Select } from '@/components/ui/Select'
 import { AutomationsPageSkeleton } from '@/components/skeletons/PageSkeletons'
 import { useToast } from '@/components/Toast'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
+import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { track } from '@/lib/analytics'
 import { PageShell } from './PageShell'
 import './AutomationsPage.css'
@@ -58,7 +59,9 @@ export function AutomationsPage() {
   const [tagDraft, setTagDraft] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [preview, setPreview] = useState<{ title: string; body: string } | null>(null)
-  useBodyScrollLock(Boolean(preview))
+  const previewOpen = Boolean(user && preview)
+  useBodyScrollLock(previewOpen)
+  useEscapeKey(previewOpen, () => setPreview(null))
 
   const load = useCallback(async () => {
     setError(null)

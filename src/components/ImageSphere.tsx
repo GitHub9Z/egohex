@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { AnimatePresence, motion } from 'framer-motion'
 import { useAuth } from '@/context/AuthContext'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
+import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useH5Stack } from '@/hooks/useH5Stack'
 import { h5StackEnterTransition, h5StackExitTransition } from '@/lib/h5StackMotion'
 import type { Person } from '../types/person'
@@ -87,6 +88,7 @@ export function ImageSphere({
   const h5Stack = useH5Stack()
 
   useBodyScrollLock(Boolean(selected))
+  useEscapeKey(Boolean(selected), () => setSelected(null))
 
   useEffect(() => {
     if (hideSpotlight || dimmed) setSelected(null)

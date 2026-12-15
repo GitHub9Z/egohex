@@ -1,3 +1,4 @@
+import { uiSession } from '@/lib/uiSession'
 import { isH5Viewport } from '@/lib/h5Nav'
 import type { HubTab } from '@/types/profileHub'
 
@@ -16,19 +17,19 @@ function preferHubRoutes(): boolean {
 
 export function queueProfileSetup(): void {
   if (typeof window === 'undefined') return
-  sessionStorage.setItem(PROFILE_SETUP_KEY, '1')
+  uiSession.setItem(PROFILE_SETUP_KEY, '1')
 }
 
 export function consumeProfileSetup(): boolean {
   if (typeof window === 'undefined') return false
-  const v = sessionStorage.getItem(PROFILE_SETUP_KEY) === '1'
-  sessionStorage.removeItem(PROFILE_SETUP_KEY)
+  const v = uiSession.getItem(PROFILE_SETUP_KEY) === '1'
+  uiSession.removeItem(PROFILE_SETUP_KEY)
   return v
 }
 
 export function peekProfileSetup(): boolean {
   if (typeof window === 'undefined') return false
-  return sessionStorage.getItem(PROFILE_SETUP_KEY) === '1'
+  return uiSession.getItem(PROFILE_SETUP_KEY) === '1'
 }
 
 export function hubPath(tab: HubTab, opts: { edit?: boolean; peer?: string } = {}): string {
@@ -70,7 +71,7 @@ export function captureDmDeepLinkFromUrl(replace: (href: string) => void): boole
   if (hub && HUB_TABS.includes(hub)) {
     if (preferHubRoutes() || window.location.pathname !== '/app') {
       const next = hubPath(hub, { peer: peer ?? undefined, edit })
-      if (wantsAuth) sessionStorage.setItem(AUTH_REQUEST_KEY, '1')
+      if (wantsAuth) uiSession.setItem(AUTH_REQUEST_KEY, '1')
       replace(next)
       return true
     }
@@ -79,11 +80,11 @@ export function captureDmDeepLinkFromUrl(replace: (href: string) => void): boole
       peer,
       ...(edit ? { edit: true } : {}),
     }
-    sessionStorage.setItem(DEEP_LINK_KEY, JSON.stringify(payload))
+    uiSession.setItem(DEEP_LINK_KEY, JSON.stringify(payload))
     captured = true
   }
   if (wantsAuth) {
-    sessionStorage.setItem(AUTH_REQUEST_KEY, '1')
+    uiSession.setItem(AUTH_REQUEST_KEY, '1')
     captured = true
   }
   window.history.replaceState({}, '', window.location.pathname)
@@ -94,7 +95,7 @@ export function captureDmDeepLinkFromUrl(replace: (href: string) => void): boole
 export function readDmDeepLink(): DmDeepLink | null {
   if (typeof window === 'undefined') return null
   try {
-    const raw = sessionStorage.getItem(DEEP_LINK_KEY)
+    const raw = uiSession.getItem(DEEP_LINK_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as DmDeepLink
     if (!HUB_TABS.includes(parsed?.hub)) return null
@@ -106,33 +107,33 @@ export function readDmDeepLink(): DmDeepLink | null {
 
 export function clearDmDeepLink(): void {
   if (typeof window === 'undefined') return
-  sessionStorage.removeItem(DEEP_LINK_KEY)
+  uiSession.removeItem(DEEP_LINK_KEY)
 }
 
 export function consumeAuthRequest(): boolean {
   if (typeof window === 'undefined') return false
-  const v = sessionStorage.getItem(AUTH_REQUEST_KEY) === '1'
-  sessionStorage.removeItem(AUTH_REQUEST_KEY)
+  const v = uiSession.getItem(AUTH_REQUEST_KEY) === '1'
+  uiSession.removeItem(AUTH_REQUEST_KEY)
   return v
 }
 
 export function queueMessagesAfterSetup(peerId: string | null): void {
   if (typeof window === 'undefined') return
   if (!peerId) return
-  sessionStorage.setItem(AFTER_SETUP_KEY, peerId)
+  uiSession.setItem(AFTER_SETUP_KEY, peerId)
 }
 
 export function consumeMessagesAfterSetup(): string | null {
   if (typeof window === 'undefined') return null
-  const peer = sessionStorage.getItem(AFTER_SETUP_KEY)
-  sessionStorage.removeItem(AFTER_SETUP_KEY)
+  const peer = uiSession.getItem(AFTER_SETUP_KEY)
+  uiSession.removeItem(AFTER_SETUP_KEY)
   return peer?.trim() || null
 }
 
 /** 从博客「咨询/应征」等入口打开私信，可带一段预填文字 */
 export function openDmWith(peerId: string, draft?: string): void {
   if (typeof window === 'undefined') return
-  if (draft) sessionStorage.setItem(DRAFT_PREFIX + peerId, draft)
+  if (draft) uiSession.setItem(DRAFT_PREFIX + peerId, draft)
   window.location.assign(
     preferHubRoutes()
       ? hubPath('messages', { peer: peerId })
@@ -143,8 +144,8 @@ export function openDmWith(peerId: string, draft?: string): void {
 export function consumeDmDraft(peerId: string): string | null {
   if (typeof window === 'undefined') return null
   const key = DRAFT_PREFIX + peerId
-  const v = sessionStorage.getItem(key)
-  sessionStorage.removeItem(key)
+  const v = uiSession.getItem(key)
+  uiSession.removeItem(key)
   return v
 }
 

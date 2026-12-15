@@ -114,6 +114,27 @@ test('关闭安装提示后到下月同一时间才恢复，短月取月底', as
   }
 })
 
+test('浏览器拒绝会话存储时，页面跳转仍可传递并消费一次性标记', async () => {
+  const { createUiSession } = await import('../src/lib/uiSession.ts')
+  const session = createUiSession(() => { throw new Error('Storage unavailable') })
+  assert.equal(session.getItem('open'), null)
+  session.setItem('open', '1')
+  assert.equal(session.getItem('open'), '1')
+  session.removeItem('open')
+  assert.equal(session.getItem('open'), null)
+})
+
+test('存储空间不足时，新的页面状态和已删除标记不会被旧值覆盖', async () => {
+  const { createUiSession } = await import('../src/lib/uiSession.ts')
+  const reject = () => { throw new Error('Storage full') }
+  const session = createUiSession(() => ({ getItem: () => 'old', setItem: reject, removeItem: reject }))
+  assert.equal(session.getItem('open'), 'old')
+  session.setItem('open', 'new')
+  assert.equal(session.getItem('open'), 'new')
+  session.removeItem('open')
+  assert.equal(session.getItem('open'), null)
+})
+
 test('底栏仅在一级页面出现，编辑与切换账号保留返回入口', async () => {
   const { isH5TabRoute } = await import('../src/lib/h5Nav.ts')
   for (const path of ['/app', '/messages', '/network', '/feed', '/me']) assert.ok(isH5TabRoute(path))

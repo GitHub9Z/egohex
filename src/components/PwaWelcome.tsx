@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { EgohexLogo } from '@/components/EgohexLogo'
-import { isStandaloneDisplay } from '@/lib/pwa/platform'
 import './PwaWelcome.css'
 
 const SESSION_KEY = 'egohex.pwa.welcome.done'
@@ -13,47 +12,36 @@ const EXIT_MS = 500
 type Phase = 'hidden' | 'show' | 'exit'
 
 export function PwaWelcome() {
-  const [ready, setReady] = useState(false)
   const [phase, setPhase] = useState<Phase>('hidden')
   useBodyScrollLock(phase !== 'hidden')
 
   useEffect(() => {
-    setReady(true)
-  }, [])
-
-  useEffect(() => {
-    if (!ready) return
+    // 根布局已在首屏判断独立模式和会话标记，存储不可读时不会设置启动类。
     const boot = document.documentElement
-    if (!isStandaloneDisplay()) {
+    if (!boot.classList.contains('egohex-pwa-welcome-boot')) return
+    let hold: number
+    let exit: number
+    const frame = requestAnimationFrame(() => {
       boot.classList.remove('egohex-pwa-welcome-boot')
-      return
+      try {
+        sessionStorage.setItem(SESSION_KEY, '1')
+      } catch {
+        // 存储不可写时跳过动画，不能让启动遮罩锁住页面。
+        return
+      }
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      setPhase('show')
+      hold = window.setTimeout(() => {
+        setPhase('exit')
+        exit = window.setTimeout(() => setPhase('hidden'), EXIT_MS)
+      }, HOLD_MS)
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(hold)
+      clearTimeout(exit)
     }
-    if (sessionStorage.getItem(SESSION_KEY) === '1') {
-      boot.classList.remove('egohex-pwa-welcome-boot')
-      return
-    }
-
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduced) {
-      sessionStorage.setItem(SESSION_KEY, '1')
-      boot.classList.remove('egohex-pwa-welcome-boot')
-      return
-    }
-
-    setPhase('show')
-    requestAnimationFrame(() => document.documentElement.classList.remove('egohex-pwa-welcome-boot'))
-    const hold = window.setTimeout(() => setPhase('exit'), HOLD_MS)
-    return () => clearTimeout(hold)
-  }, [ready])
-
-  useEffect(() => {
-    if (phase !== 'exit') return
-    const done = window.setTimeout(() => {
-      sessionStorage.setItem(SESSION_KEY, '1')
-      setPhase('hidden')
-    }, EXIT_MS)
-    return () => clearTimeout(done)
-  }, [phase])
+  }, [])
 
   if (phase === 'hidden') return null
 

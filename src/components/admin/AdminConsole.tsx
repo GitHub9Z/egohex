@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { EhcUnit } from '@/components/EhcAmount'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
+import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { Activity, BadgeDollarSign, BarChart3, Database, LogOut, RefreshCw, Search, Users, X } from 'lucide-react'
 
 const STORAGE_KEY = 'egohex.admin.opsToken'
@@ -97,7 +98,12 @@ export function AdminConsole() {
   const [selectedEvent, setSelectedEvent] = useState<EventRow | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  useBodyScrollLock(Boolean(token && (selectedEvent || detail)))
+  const drawerOpen = Boolean(token && (selectedEvent || detail))
+  useBodyScrollLock(drawerOpen)
+  useEscapeKey(drawerOpen, () => {
+    if (detail) setDetail(null)
+    else setSelectedEvent(null)
+  })
 
   useEffect(() => {
     const saved = sessionStorage.getItem(STORAGE_KEY)

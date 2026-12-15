@@ -68,9 +68,10 @@ export function SmsCodeField({ value, onChange, countdown, mockCode, onResend, d
             onChange(next)
           }}
           onPaste={(e) => {
+            e.preventDefault()
+            if (disabled) return
             const pasted = smsDigits(e.clipboardData.getData('text'))
             if (!pasted) return
-            e.preventDefault()
             setCursor(pasted.length)
             onChange(pasted)
           }}

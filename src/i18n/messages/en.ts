@@ -135,6 +135,7 @@ export const enMessages = {
     errCredentials: 'Phone number or password is incorrect',
     errTooMany: 'Too many attempts — please wait a moment',
     errCode: 'The code is incorrect or expired',
+    storageUnavailable: 'Your browser can’t save your sign-in. Allow storage for this site or free up space, then try again.',
     checking: 'Checking phone number',
     submitting: 'Signing in',
   },

@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { Attachment } from '@/components/ui/motif/attachment'
 import { useToast } from '@/components/Toast'
+import { uiSession } from '@/lib/uiSession'
 import { api } from '@/api/http'
 import { startVoiceRecording, type VoiceRecorder } from '@/lib/voiceRecorder'
 import { useAuth } from '@/context/AuthContext'
@@ -191,9 +192,9 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
       window.history.replaceState({}, '', url.pathname + url.search + url.hash)
       window.setTimeout(onVoice, 250)
     }
-    const pending = sessionStorage.getItem('egohex:voice-query')
+    const pending = uiSession.getItem('egohex:voice-query')
     if (pending) {
-      sessionStorage.removeItem('egohex:voice-query')
+      uiSession.removeItem('egohex:voice-query')
       window.setTimeout(() => {
         setValue((prev) => (prev ? `${prev} ${pending}` : pending))
         textareaRef.current?.focus()

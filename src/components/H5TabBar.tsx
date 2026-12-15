@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import { uiSession } from '@/lib/uiSession'
 import { api } from '@/api/http'
 import { startVoiceRecording, type VoiceRecorder } from '@/lib/voiceRecorder'
 import { House, Mail, Search, UserRound, Users } from 'lucide-react'
@@ -81,7 +82,7 @@ export function H5TabBar() {
         if (pathname === '/app') {
           window.dispatchEvent(new CustomEvent('egohex:voice-submit', { detail: text }))
         } else {
-          sessionStorage.setItem('egohex:voice-query', text)
+          uiSession.setItem('egohex:voice-query', text)
           router.push('/app')
         }
       } catch {

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
+import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { Loader2 } from 'lucide-react'
 import './RepostDialog.css'
 
@@ -19,6 +20,7 @@ export function RepostDialog({
 }) {
   const [text, setText] = useState('')
   useBodyScrollLock(open)
+  useEscapeKey(open, () => { if (!busy) onClose() })
   if (!open) return null
   return createPortal(
     <div className="repost-dialog" role="presentation" onClick={() => !busy && onClose()}>
