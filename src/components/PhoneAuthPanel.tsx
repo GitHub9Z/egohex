@@ -235,11 +235,6 @@ export function PhoneAuthPanel({ open, onClose, onRegistered, onLoggedIn }: Phon
                   </div>
                 </div>
                 <p className="phone-auth-brand__tagline">AI 时代的高信任职业网络</p>
-                <div className="phone-auth-brand__chips">
-                  <span>真实人脉</span>
-                  <span>行业影响力</span>
-                  <span>职业续航</span>
-                </div>
               </div>
             ) : null}
             <p className="phone-auth-desc">{desc}</p>

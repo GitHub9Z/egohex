@@ -500,3 +500,157 @@
   background: rgba(15, 15, 15, 0.045);
   font-size: 9px;
 }
+
+
+/* 登录首屏：参考 Google 的居中单列布局 */
+.phone-auth-backdrop {
+  background: #f2f4f2;
+  backdrop-filter: none;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+}
+
+.phone-auth-card {
+  width: min(25rem, 100%);
+  max-height: min(88dvh, 40rem);
+  padding: 2rem 1.5rem 1.5rem;
+  border: 1px solid #e1e6e2;
+  border-radius: 1.35rem;
+  background: #fff;
+  box-shadow: 0 16px 48px rgba(16, 19, 16, 0.09);
+  text-align: center;
+}
+
+.phone-auth-card::before {
+  display: none;
+}
+
+.phone-auth-head {
+  min-height: 1.75rem;
+  justify-content: center;
+  text-align: center;
+}
+
+.phone-auth-head--phone {
+  min-height: 1.75rem;
+  justify-content: center;
+}
+
+.phone-auth-title {
+  font-size: var(--eh-text-lg);
+  text-align: center;
+}
+
+.phone-auth-close {
+  top: 0.8rem;
+  right: 0.8rem;
+}
+
+.phone-auth-brand {
+  gap: 0.4rem;
+  margin: 0.1rem 0 0.9rem;
+}
+
+.phone-auth-brand__mark {
+  gap: 0.5rem;
+}
+
+.phone-auth-brand__mark strong {
+  font-size: 1.2rem;
+  letter-spacing: -0.03em;
+}
+
+.phone-auth-brand__mark span {
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+}
+
+.phone-auth-brand__tagline {
+  margin-top: 0.15rem;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.phone-auth-desc {
+  max-width: 19rem;
+  margin: 0 auto 1.15rem;
+  color: #5f6b63;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.phone-auth-field {
+  width: 100%;
+  max-width: none;
+  margin: 0 0 1rem;
+  align-items: stretch;
+  text-align: left;
+}
+
+.phone-auth-field > span {
+  padding-left: 0.1rem;
+  font-size: 0.72rem;
+  color: #5f6b63;
+}
+
+.phone-auth-field input {
+  padding: 0.78rem 0.9rem;
+  border: 1px solid #d9dfda;
+  border-radius: 0.75rem;
+  background: #fff;
+  text-align: left;
+  font-size: 0.95rem;
+}
+
+.phone-auth-field input:focus {
+  border-color: #1f5c45;
+  box-shadow: 0 0 0 1px #1f5c45;
+}
+
+.phone-auth-actions {
+  width: 100%;
+  max-width: none;
+  margin-top: 0.2rem;
+}
+
+.phone-auth-primary {
+  min-height: 3rem;
+  border-radius: 0.75rem;
+  background: #0f0f0f;
+  font-size: 0.84rem;
+}
+
+.phone-auth-primary:hover:not(:disabled) {
+  background: #262a27;
+}
+
+.phone-auth-phone-readonly {
+  justify-content: center;
+  margin-bottom: 1rem;
+  font-size: 0.95rem;
+}
+
+.phone-auth-error {
+  margin: 0 auto 0.8rem;
+  text-align: center;
+}
+
+.phone-auth-field .sms-code-field__boxes input {
+  border: 1px solid #d9dfda;
+  border-radius: 0.65rem;
+  background: #fff;
+  text-align: center;
+}
+
+.phone-auth-field .sms-code-field__boxes input:focus {
+  border-color: #1f5c45;
+  box-shadow: 0 0 0 1px #1f5c45;
+}
+
+.sms-code-field__send {
+  color: #1f5c45;
+}
+
+.phone-auth-accounts {
+  width: 100%;
+}
