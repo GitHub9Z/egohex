@@ -285,7 +285,7 @@ export async function getAdminUserDetail(id: string): Promise<AdminUserDetail | 
         .limit(20)
         .toArray(),
       listLedger(id, 30).catch(() => [] as LedgerItem[]),
-      db.collection('dm_messages').countDocuments({ $or: [{ userLow: id }, { userHigh: id }] }),
+      db.collection('dm_messages').countDocuments({ kind: 'direct', $or: [{ userLow: id }, { userHigh: id }] }),
       db.collection('network_purchases').countDocuments({ $or: [{ buyerId: id }, { targetUserId: id }] }),
       db.collection('searches').countDocuments({ userId: id }),
       db

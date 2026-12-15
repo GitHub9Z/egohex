@@ -82,7 +82,7 @@ function RequestsList() {
   const history = (items ?? []).filter((x) => x.status !== 'pending')
 
   return (
-    <PageShell title={m.profile.friendRequestsTitle}>
+    <PageShell backFallback="/messages" title={m.profile.friendRequestsTitle}>
       {!user && !authLoading ? (
         <EmptyState inCard description={m.social.common.signInRequired}>
           <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn()}>

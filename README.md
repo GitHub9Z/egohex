@@ -53,6 +53,16 @@ docker compose up -d --build
 
 博客统一存在 `posts` 集合，用 `type` 区分：`note`（图文）、`tag_verify`（标签认证，好友背书通过后升级）、`service_offer` / `service_request`（服务提供 / 招募）。新注册账号必须短信验证码验证手机号。
 
+## 消息列表与数据升级
+
+`GET /api/messages?view=inbox` 返回 `items` 和 `unreadCount`。通知和好友申请各聚合为一行，随后是按最近消息时间排序的私信。`GET /api/messages?count=1` 用于导航角标。未带参数的接口保留旧版私信响应。
+
+三类消息都写入 MongoDB 的 `dm_messages`，按 `kind` 区分。`direct` 是私信，`notification` 是通知，`friend_request` 是好友申请。`type` 保留通知子类型或申请付费方式。`dm_reads` 保存私信已读位置，`dm_requests` 保存陌生人私信权限。好友申请在当前接收方处理或过期前计为待办。打开通知页仅标记通知已读。
+
+首次切换前备份数据库，停止旧版写入后再启动新版。首次连接 MongoDB 时会为旧私信补充类型，从 `notifications` 和 `friend_requests` 复制历史记录，并跳过申请生成的重复提醒。旧集合保留原样。迁移可重试，成功后通过 `schema_migrations` 中的 `typed-inbox-v1` 标记跳过。升级无需运行 `db:reset`。
+
+本地运行 MongoDB 7 后执行 `npm run test:inbox` 验证迁移。测试仅连接回环地址，默认端口 27017，可用 `INBOX_TEST_PORT` 指定其他端口。测试结束时删除本次随机创建的测试库。
+
 ## 结构
 
 - `app/` — Next 页面与 Route Handlers（首页、`/feed`、`/u/[id]`、`/p/[id]`、`/notifications`、`/wallet`、`/invite`）

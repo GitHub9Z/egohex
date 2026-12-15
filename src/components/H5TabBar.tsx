@@ -7,10 +7,7 @@ import { api } from '@/api/http'
 import { startVoiceRecording, type VoiceRecorder } from '@/lib/voiceRecorder'
 import { House, MessageCircle, UserRound, Users } from 'lucide-react'
 import { useLocale } from '@/context/LocaleContext'
-import { useAuth } from '@/context/AuthContext'
-import { fetchNotifications } from '@/api/social'
-import { fetchFriendRequests } from '@/api/friendRequests'
-import { fetchDmThreads } from '@/api/messages'
+import { useInboxUnread } from '@/hooks/useInboxUnread'
 import { useToast } from '@/components/Toast'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import { useH5Stack } from '@/hooks/useH5Stack'
@@ -23,43 +20,13 @@ export function H5TabBar() {
   const router = useRouter()
   const { m, locale } = useLocale()
   const { toast } = useToast()
-  const { user } = useAuth()
-  const [unread, setUnread] = useState(0)
+  const unread = useInboxUnread(h5 && isH5TabRoute(pathname))
   const holdTimer = useRef<number | null>(null)
   const longPressed = useRef(false)
   const recorderRef = useRef<VoiceRecorder | null>(null)
   const releasedRef = useRef(false)
   const [holding, setHolding] = useState(false)
   const [transcribing, setTranscribing] = useState(false)
-
-  useEffect(() => {
-    if (!h5 || !isH5TabRoute(pathname) || !user) { setUnread(0); return }
-    let active = true
-    const load = () => {
-      void Promise.all([
-        fetchDmThreads().catch(() => ({ threads: [], requestCount: 0 })),
-        fetchFriendRequests().catch(() => []),
-        fetchNotifications().catch(() => []),
-      ]).then(([dm, friendReqs, notices]) => {
-        if (!active) return
-        const dmUnread = dm.threads.reduce((n, t) => n + (t.unreadCount > 0 ? t.unreadCount : 0), 0)
-        const friendPending = friendReqs.filter((r) => r.direction === 'incoming' && r.status === 'pending').length
-        const noticeUnread = notices.filter((n) => !n.read && (n.type === 'post_like' || n.type === 'post_comment')).length
-        setUnread(dmUnread + friendPending + noticeUnread)
-      })
-    }
-    load()
-    const timer = window.setInterval(load, 10_000)
-    window.addEventListener('egohex:messages-updated', load)
-    const onVisible = () => { if (document.visibilityState === 'visible') load() }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => {
-      active = false
-      window.clearInterval(timer)
-      window.removeEventListener('egohex:messages-updated', load)
-      document.removeEventListener('visibilitychange', onVisible)
-    }
-  }, [user, pathname, h5])
 
   const clearHold = () => {
     if (holdTimer.current) {
@@ -175,7 +142,7 @@ export function H5TabBar() {
           <span className="h5-tab-bar__voice-pill">{transcribing ? (locale === 'zh' ? '识别中…' : 'Listening…') : (locale === 'zh' ? '松开填入' : 'Release to fill')}</span>
         ) : null}
       </Link>
-      <Link href="/messages" aria-current={messagesActive ? 'page' : undefined} prefetch className={`h5-tab-bar__item${messagesActive ? ' is-active' : ''}`}>
+      <Link href="/messages" aria-label={unread ? `${tabs.messages} · ${m.messages.unread(unread)}` : tabs.messages} aria-current={messagesActive ? 'page' : undefined} prefetch className={`h5-tab-bar__item${messagesActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
           <MessageCircle size={22} strokeWidth={1.5} />
         </span>

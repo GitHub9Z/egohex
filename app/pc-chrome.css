@@ -49,7 +49,6 @@
     margin: 0;
     border: none;
     border-radius: 0;
-    grid-template-columns: clamp(15rem, 30%, 20rem) minmax(0, 1fr);
   }
   .eh-hub-page .dm-inbox { background: white; }
   .eh-hub-page .dm-chat__feed { padding: 1.25rem; background: #f8fbfa; }

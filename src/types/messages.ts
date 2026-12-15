@@ -1,3 +1,5 @@
+import type { ClientNotification } from './notification'
+
 /**
  * open：好友或已接受消息请求，可正常私信
  * none：还没有联系，可以发一条消息请求
@@ -30,7 +32,14 @@ export type DmMessage = {
   ai?: boolean
 }
 
-export type DmIncomingRequest = DmPeer & {
-  body: string
-  createdAt: string
-}
+export type InboxGroup =
+  | { kind: 'notification'; unreadCount: number; latest: ClientNotification | null }
+  | {
+      kind: 'friend_request'
+      unreadCount: number
+      latest: { name: string; note: string; referral: boolean; createdAt: string } | null
+    }
+
+export type InboxThread = { kind: 'direct' } & DmThread
+export type InboxItem = InboxGroup | InboxThread
+export type Inbox = { items: InboxItem[]; unreadCount: number }

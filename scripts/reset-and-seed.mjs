@@ -44,7 +44,8 @@ const COLLECTIONS = [
   'rate_limits',
   'user_blocks',
   'follows',
-  'notifications',
+  'notifications', // legacy collections, cleared only by this full reset
+  'friend_requests',
   'uploads',
   'posts',
   'post_likes',
@@ -452,6 +453,7 @@ async function seedSocial(db, phoneToId) {
     updatedAt: hoursAgo(5),
   })
   await db.collection('dm_messages').insertOne({
+    kind: 'direct',
     id: randomUUID(),
     ...pk,
     senderId: he,
@@ -459,10 +461,9 @@ async function seedSocial(db, phoneToId) {
     createdAt: hoursAgo(5),
   })
 
-  await db.collection('notifications').insertMany([
-    { id: randomUUID(), userId: zhou, type: 'follow', actorId: id('13800001002'), link: `/u/${id('13800001002')}`, createdAt: hoursAgo(29) },
-    { id: randomUUID(), userId: zhou, type: 'tag_upgraded', text: '增长', link: `/p/${approved.id}`, createdAt: hoursAgo(40) },
-    { id: randomUUID(), userId: zhou, type: 'dm_request', actorId: he, text: '你好，看到你在做 AI 社交…', link: `/?hub=messages&peer=${he}`, createdAt: hoursAgo(5) },
+  await db.collection('dm_messages').insertMany([
+    { kind: 'notification', id: randomUUID(), userId: zhou, type: 'follow', actorId: id('13800001002'), link: `/u/${id('13800001002')}`, createdAt: hoursAgo(29) },
+    { kind: 'notification', id: randomUUID(), userId: zhou, type: 'tag_upgraded', text: '增长', link: `/p/${approved.id}`, createdAt: hoursAgo(40) },
   ])
 
   return { posts: posts.length, pendingClaimId: pending.id }

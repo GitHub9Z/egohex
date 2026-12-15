@@ -1,3 +1,4 @@
+import { MESSAGE_COLLECTION } from '@server/db/messageStore'
 import { randomUUID } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { fail } from '@server/http'
@@ -15,6 +16,7 @@ export type FriendRequestType = 'free' | 'paid'
 export type FriendRequestStatus = 'pending' | 'accepted' | 'rejected' | 'expired' | 'withdrawn'
 
 export type FriendRequestDoc = {
+  kind: 'friend_request'
   id: string
   fromId: string
   toId: string
@@ -63,7 +65,7 @@ async function shortestPath(fromId: string, toId: string): Promise<string[] | nu
 
 async function col() {
   const db = await getDb()
-  return db.collection<FriendRequestDoc>('friend_requests')
+  return db.collection<FriendRequestDoc>(MESSAGE_COLLECTION)
 }
 
 /** 付费直连价格：12% 人脉价值，最低 88 EHC */
@@ -87,6 +89,7 @@ export async function sendFriendRequest(
 
   const rows = await col()
   const existing = await rows.findOne({
+    kind: 'friend_request',
     fromId,
     toId,
     status: 'pending',
@@ -94,6 +97,7 @@ export async function sendFriendRequest(
   })
   if (existing) return existing
   const reverse = await rows.findOne({
+    kind: 'friend_request',
     fromId: toId,
     toId: fromId,
     status: 'pending',
@@ -120,6 +124,7 @@ export async function sendFriendRequest(
   }
   const now = new Date()
   const doc: FriendRequestDoc = {
+    kind: 'friend_request',
     id: randomUUID(),
     fromId,
     toId: deliverTo,
@@ -168,25 +173,50 @@ export type ClientFriendRequest = {
   referralWaitingId?: string
 }
 
+function pendingFor(userId: string) {
+  return { kind: 'friend_request', toId: userId, status: 'pending', expiresAt: { $gt: new Date().toISOString() } } as const
+}
+
+export async function pendingFriendCount(userId: string) {
+  if (!mongoEnabled()) return 0
+  return (await col()).countDocuments(pendingFor(userId))
+}
+
+// Inbox polling must never trigger expiry settlement or load a referral graph.
+export async function latestPendingFriend(userId: string) {
+  if (!mongoEnabled()) return null
+  const request = await (await col()).findOne(pendingFor(userId), { sort: { createdAt: -1 } })
+  if (!request) return null
+  const card = await getUserCard(request.fromId)
+  return {
+    name: card?.displayName?.trim() || '用户',
+    note: request.note || '',
+    referral: Boolean(request.referralPath?.length),
+    createdAt: request.createdAt,
+  }
+}
+
 export async function listFriendRequests(userId: string): Promise<ClientFriendRequest[]> {
   if (!mongoEnabled()) return []
   const rows = await col()
   const expired = await rows
-    .find({ status: 'pending', expiresAt: { $lte: new Date().toISOString() } })
+    .find({ kind: 'friend_request', status: 'pending', expiresAt: { $lte: new Date().toISOString() } })
     .toArray()
   for (const d of expired) {
     if (d.type === 'paid' && d.amount && d.escrowed) {
       await applyWalletDelta(ESCROW_WALLET_ID, -d.amount).catch(() => {})
       await applyWalletDelta(d.fromId, d.amount).catch(() => {})
-      await rows.updateOne({ id: d.id }, { $set: { escrowed: false } })
+      await rows.updateOne({ kind: 'friend_request', id: d.id }, { $set: { escrowed: false } })
     }
-    await rows.updateOne({ id: d.id }, { $set: { status: 'expired' } })
+    await rows.updateOne({ kind: 'friend_request', id: d.id }, { $set: { status: 'expired' } })
   }
-  const docs = await rows
-    .find({ $or: [{ fromId: userId }, { toId: userId }], status: { $in: ['pending', 'accepted', 'rejected'] } })
-    .sort({ createdAt: -1 })
-    .limit(50)
-    .toArray()
+  // Don't bury pending requests under the history limit.
+  const scope = { kind: 'friend_request' as const, $or: [{ fromId: userId }, { toId: userId }] }
+  const [pending, history] = await Promise.all([
+    rows.find({ ...scope, status: 'pending' }).sort({ createdAt: -1 }).toArray(),
+    rows.find({ ...scope, status: { $in: ['accepted', 'rejected'] } }).sort({ createdAt: -1 }).limit(50).toArray(),
+  ])
+  const docs = [...pending, ...history]
   const others = docs.map((d) =>
     d.fromId === userId ? (d.finalToId ?? d.toId) : d.fromId,
   )
@@ -233,7 +263,7 @@ export async function respondFriendRequest(
 ): Promise<{ ok: true; amountCharged?: number }> {
   if (!mongoEnabled()) fail(503, '未启用数据库')
   const rows = await col()
-  const doc = await rows.findOne({ id })
+  const doc = await rows.findOne({ kind: 'friend_request', id })
   if (!doc) fail(404, '申请不存在')
   if (doc.toId !== userId) fail(403, '无权处理这条申请')
   if (doc.status !== 'pending') fail(409, '这条申请已处理')
@@ -242,7 +272,7 @@ export async function respondFriendRequest(
       await applyWalletDelta(ESCROW_WALLET_ID, -doc.amount).catch(() => {})
       await applyWalletDelta(doc.fromId, doc.amount).catch(() => {})
     }
-    await rows.updateOne({ id }, { $set: { status: 'expired', escrowed: false } })
+    await rows.updateOne({ kind: 'friend_request', id }, { $set: { status: 'expired', escrowed: false } })
     fail(409, '申请已过期')
   }
   if (await isBlockedEitherWay(doc.fromId, userId)) fail(403, '当前无法与对方建立联系')
@@ -253,7 +283,7 @@ export async function respondFriendRequest(
       await applyWalletDelta(doc.fromId, doc.amount)
     }
     await rows.updateOne(
-      { id, status: 'pending' },
+      { kind: 'friend_request', id, toId: userId, status: 'pending' },
       { $set: { status: 'rejected', respondedAt: new Date().toISOString(), escrowed: false } },
     )
     return { ok: true }
@@ -268,7 +298,7 @@ export async function respondFriendRequest(
     if (!next) fail(409, '引荐链路异常')
     if (next === doc.finalToId) {
       await rows.updateOne(
-        { id, status: 'pending' },
+        { kind: 'friend_request', id, toId: userId, status: 'pending' },
         { $set: { toId: next, approvedBy, respondedAt: new Date().toISOString() } },
       )
       void notify({
@@ -281,7 +311,7 @@ export async function respondFriendRequest(
       return { ok: true }
     }
     await rows.updateOne(
-      { id, status: 'pending' },
+      { kind: 'friend_request', id, toId: userId, status: 'pending' },
       { $set: { toId: next, approvedBy, respondedAt: new Date().toISOString() } },
     )
     void notify({
@@ -325,11 +355,12 @@ export async function respondFriendRequest(
 
   await connectUsers(doc.fromId, userId)
   await Promise.all([
-    followUser(doc.fromId, userId).catch(() => {}),
-    followUser(userId, doc.fromId).catch(() => {}),
+    // Mutual follows are automatic. Only send the acceptance notice.
+    followUser(doc.fromId, userId, { silent: true }).catch(() => {}),
+    followUser(userId, doc.fromId, { silent: true }).catch(() => {}),
   ])
   await rows.updateOne(
-    { id, status: 'pending' },
+    { kind: 'friend_request', id, toId: userId, status: 'pending' },
     { $set: { status: 'accepted', respondedAt: new Date().toISOString(), escrowed: false } },
   )
   return { ok: true, ...(charged ? { amountCharged: charged } : {}) }
@@ -338,7 +369,7 @@ export async function respondFriendRequest(
 
 export async function withdrawFriendRequest(id: string, userId: string): Promise<{ ok: true }> {
   const rows = await col()
-  const doc = await rows.findOne({ id })
+  const doc = await rows.findOne({ kind: 'friend_request', id })
   if (!doc) fail(404, '申请不存在')
   if (doc.fromId !== userId) fail(403, '无权撤回')
   if (doc.status !== 'pending') fail(409, '这条申请已处理')
@@ -346,6 +377,6 @@ export async function withdrawFriendRequest(id: string, userId: string): Promise
     await applyWalletDelta(ESCROW_WALLET_ID, -doc.amount)
     await applyWalletDelta(doc.fromId, doc.amount)
   }
-  await rows.updateOne({ id }, { $set: { status: 'withdrawn', escrowed: false, respondedAt: new Date().toISOString() } })
+  await rows.updateOne({ kind: 'friend_request', id }, { $set: { status: 'withdrawn', escrowed: false, respondedAt: new Date().toISOString() } })
   return { ok: true }
 }

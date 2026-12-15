@@ -1,4 +1,5 @@
 import type { AppMessages, Locale } from '@/i18n'
+import type { ClientNotification } from '@/types/notification'
 import type { ServiceInfo } from '@/types/post'
 
 export function formatRelative(iso: string, locale: Locale, m: AppMessages): string {
@@ -17,6 +18,14 @@ export function formatRelative(iso: string, locale: Locale, m: AppMessages): str
 
 export function formatNumber(n: number, locale: Locale): string {
   return new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US').format(n)
+}
+
+export function formatNotification(n: ClientNotification, locale: Locale, m: AppMessages): string {
+  const extra = n.type === 'unlock' || n.type === 'income'
+    ? n.amount ? formatNumber(n.amount, locale) : ''
+    : n.text
+  const labels = m.social.notifications
+  return labels.text[n.type]?.(n.actor?.name ?? '', extra) || n.text || labels.title
 }
 
 export function formatServicePrice(s: ServiceInfo, locale: Locale, m: AppMessages): string {

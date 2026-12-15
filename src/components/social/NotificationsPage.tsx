@@ -6,7 +6,7 @@ import { fetchNotifications, markNotificationsRead } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
-import { formatNumber, formatRelative } from '@/lib/socialFormat'
+import { formatNotification, formatRelative } from '@/lib/socialFormat'
 import type { ClientNotification } from '@/types/notification'
 import { EmptyState } from '@/components/EmptyState'
 import { ListRowsSkeleton } from '@/components/skeletons/PageSkeletons'
@@ -41,19 +41,8 @@ function NotificationsList() {
     return () => { active = false }
   }, [authLoading, user, s.common.loadFailed, attempt])
 
-  const text = (n: ClientNotification) => {
-    const name = n.actor?.name ?? ''
-    const extra =
-      n.type === 'unlock' || n.type === 'income'
-        ? n.amount
-          ? formatNumber(n.amount, locale)
-          : ''
-        : n.text
-    return s.notifications.text[n.type]?.(name, extra) || n.text || s.notifications.title
-  }
-
   return (
-    <PageShell title={s.notifications.title}>
+    <PageShell backFallback="/messages" title={s.notifications.title}>
       {!authLoading && !user ? (
         <EmptyState inCard description={s.common.signInRequired}>
           <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn()}>
@@ -77,7 +66,7 @@ function NotificationsList() {
                   <span className="s-list__avatar" aria-hidden />
                 )}
                 <span className="s-list__main">
-                  {text(n)}
+                  {formatNotification(n, locale, m)}
                   <span className="s-list__time">{formatRelative(n.createdAt, locale, m)}</span>
                 </span>
               </>

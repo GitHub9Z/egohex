@@ -1,6 +1,6 @@
 .dm-shell {
   display: grid;
-  grid-template-columns: minmax(9.5rem, 12.5rem) minmax(0, 1fr);
+  grid-template-columns: clamp(17.5rem, 34%, 21rem) minmax(0, 1fr);
   gap: 0;
   flex: 1;
   min-height: min(58vh, 22rem);
@@ -24,50 +24,6 @@
   box-sizing: border-box;
 }
 
-.dm-inbox__head {
-  padding: 0.55rem 0.55rem 0.35rem;
-  border-bottom: 1px solid rgba(15, 15, 15, 0.05);
-}
-
-.dm-inbox__title {
-  margin: 0;
-  font-size: var(--eh-text-sm);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.dm-inbox__hint {
-  margin: 0.2rem 0 0;
-  font-size: var(--eh-text-xs);
-  line-height: 1.35;
-  color: var(--text-muted);
-}
-
-.dm-inbox__meta {
-  margin: 0.5rem 0.55rem;
-  font-size: var(--eh-text-xs);
-  color: var(--text-muted);
-}
-
-.dm-inbox__empty {
-  margin: 0.65rem 0.45rem;
-  padding: 0.65rem 0.45rem;
-  text-align: center;
-}
-
-.dm-inbox__empty-title {
-  margin: 0 0 0.35rem;
-  font-size: var(--eh-text-xs);
-  font-weight: 600;
-}
-
-.dm-inbox__empty-lead {
-  margin: 0;
-  font-size: var(--eh-text-xs);
-  line-height: 1.45;
-  color: var(--text-muted);
-}
-
 .dm-inbox__list {
   list-style: none;
   margin: 0;
@@ -89,14 +45,16 @@
 
 .dm-inbox__row {
   display: flex;
-  align-items: flex-start;
-  gap: 0.45rem;
+  align-items: center;
+  gap: 0.7rem;
+  text-decoration: none;
+  color: inherit;
   width: 100%;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
   overflow: hidden;
-  padding: 0.45rem 0.4rem;
+  padding: 0.7rem 0.65rem;
   border: none;
   border-radius: 0.55rem;
   background: transparent;
@@ -110,30 +68,16 @@
 }
 
 .dm-inbox__row.is-active {
-  background: rgba(234, 179, 8, 0.14);
-}
-
-.dm-inbox__avatar-wrap {
-  position: relative;
-  flex-shrink: 0;
+  background: var(--eh-brand-soft);
 }
 
 .dm-inbox__avatar {
-  width: 2rem;
-  height: 2rem;
+  display: block;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: 50%;
   object-fit: cover;
-}
-
-.dm-inbox__dot {
-  position: absolute;
-  top: -1px;
-  right: -1px;
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: #eab308;
-  box-shadow: 0 0 0 2px #fff;
 }
 
 .dm-inbox__row-body {
@@ -153,7 +97,7 @@
 .dm-inbox__name {
   flex: 1;
   min-width: 0;
-  font-size: var(--eh-text-xs);
+  font-size: var(--eh-text-sm);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -505,7 +449,7 @@
 }
 
 /* H5：列表 / 详情二选一（宽屏仍左右分栏） */
-@media (max-width: 639px) {
+@media (max-width: 640px) {
   .dm-shell {
     grid-template-columns: 1fr;
     min-height: 0;
@@ -536,16 +480,12 @@
     display: flex;
   }
 
-  .dm-inbox__head {
-    padding: 0.45rem 0.5rem 0.35rem;
-  }
-
   .dm-inbox__list {
     padding: 0.2rem 0.35rem 0.35rem;
   }
 
   .dm-inbox__row {
-    padding: 0.55rem 0.45rem;
+    padding: 0.8rem 0.65rem;
   }
 
   .dm-inbox__avatar {
@@ -586,24 +526,11 @@
   }
 }
 
-@media (min-width: 640px) {
+@media (min-width: 641px) {
   .dm-chat__back {
     display: none !important;
   }
 }
-.dm-requests {
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 0.35rem;
-  margin-bottom: 0.35rem;
-}
-
-.dm-requests__title {
-  margin: 0.35rem 0.85rem;
-  font-size: var(--eh-text-xs);
-  font-weight: 600;
-  color: var(--eh-brand);
-}
-
 .dm-inbox__pending {
   flex-shrink: 1;
   min-width: 0;
@@ -675,45 +602,47 @@
 }
 
 
-.dm-inbox__actions {
+.dm-inbox__group-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--eh-brand);
+  background: var(--eh-brand-soft);
+}
+
+.dm-inbox__group--friend_request {
+  padding-bottom: 0.35rem;
+  margin-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.dm-inbox__group--friend_request .dm-inbox__group-icon {
+  color: #995410;
+  background: #fff0d9;
+}
+
+.dm-inbox__summary {
   display: flex;
-  gap: 0.35rem;
-  margin-top: 0.3rem;
-}
-
-.dm-inbox__actions button {
-  padding: 0.2rem 0.5rem;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  font-size: 0.68rem;
-  cursor: pointer;
-}
-
-
-.dm-inbox__notice-icon {
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 2.4rem;
-  height: 2.4rem;
-  border-radius: 50%;
-  background: #fdecec;
-  color: #d33c30;
-  font-size: 1rem;
+  gap: 0.5rem;
 }
 
-/* 私信列表为空时，空列表不要占据剩余高度 */
-.dm-inbox__list:empty {
-  display: none;
+.dm-inbox__summary .dm-inbox__preview { flex: 1; }
+
+.dm-inbox__badge {
+  flex: none;
+  min-width: 1.1rem;
+  padding-inline: 0.28rem;
+  border-radius: 999px;
+  color: white;
+  background: #bc4538;
+  font-size: 0.68rem;
+  font-weight: 650;
+  line-height: 1.1rem;
+  text-align: center;
 }
 
-.dm-inbox > .dm-inbox__empty {
-  flex: 1 1 auto;
-  margin: 0;
-  min-height: 0;
-  border-radius: 0;
-}
+.dm-inbox__list:empty { display: none; }
 
 /* 会话详情使用与独立页面一致的 H5 导航栏 */
 .dm-chat__app-nav {

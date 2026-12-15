@@ -3,7 +3,6 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import {
-  Bell,
   Clock3,
   ChevronRight,
   CreditCard,
@@ -126,12 +125,6 @@ export function MeAppHome({
       </section>
 
       <section className="me-app-home__group">
-        <MeRow
-          href="/notifications"
-          icon={<Bell size={22} strokeWidth={1.5} />}
-          label={m.social.nav.notifications}
-        />
-        <MeRow href="/requests" icon={<UserPlus size={22} strokeWidth={1.5} />} label={m.profile.friendRequestsTitle} />
         <MeRow
           href="/me?tab=settings"
           icon={<Settings size={22} strokeWidth={1.5} />}

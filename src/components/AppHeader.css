@@ -59,3 +59,20 @@
 @media (max-width: 640px) {
   .app-header { display: none; }
 }
+
+.app-header__nav a { position: relative; }
+.app-header__badge {
+  position: absolute;
+  top: -0.25rem;
+  right: -0.3rem;
+  padding: 0 0.28rem;
+  min-width: 1.15rem;
+  line-height: 1.15rem;
+  font-size: 0.68rem;
+  text-align: center;
+  font-weight: 650;
+  border-radius: 999px;
+  color: #fff;
+  background: #bc4538;
+  box-shadow: 0 0 0 2px var(--surface);
+}

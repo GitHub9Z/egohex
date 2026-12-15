@@ -14,6 +14,7 @@
     "pwa:vapid": "node scripts/generate-vapid-keys.mjs",
     "check:lock": "node scripts/check-lockfile.mjs",
     "test:core": "node --test tests/core.test.mjs",
+    "test:inbox": "node --test tests/inbox.test.mjs",
     "cap:sync": "cap sync",
     "cap:add:ios": "cap add ios",
     "cap:add:android": "cap add android",

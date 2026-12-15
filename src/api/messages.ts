@@ -1,10 +1,10 @@
-import type { DmAccess, DmMessage, DmPeer, DmThread } from '@/types/messages'
+import type { DmAccess, DmMessage, DmPeer, Inbox } from '@/types/messages'
 import { api } from './http'
 
-export async function fetchDmThreads(): Promise<{ threads: DmThread[]; requestCount: number }> {
-  const data = await api<{ threads?: DmThread[]; requestCount?: number }>('/api/messages')
-  return { threads: data.threads ?? [], requestCount: data.requestCount ?? 0 }
-}
+export const fetchInbox = () => api<Inbox>('/api/messages?view=inbox')
+
+export const fetchInboxUnread = () =>
+  api<{ unreadCount: number }>('/api/messages?count=1').then((data) => data.unreadCount)
 
 export async function fetchDmThread(
   peerId: string,

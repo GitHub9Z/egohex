@@ -1,3 +1,4 @@
+import { pairKey } from '@server/db/messageStore'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { fail } from '@server/http'
 import { isAiPersonaUser } from '@server/auth/store'
@@ -19,10 +20,6 @@ export type DmRequestDoc = {
   firstBody: string
   createdAt: string
   updatedAt: string
-}
-
-function pairKey(a: string, b: string) {
-  return a < b ? { userLow: a, userHigh: b } : { userLow: b, userHigh: a }
 }
 
 async function col() {
@@ -126,8 +123,9 @@ export async function listIncomingRequests(userId: string): Promise<DmRequestDoc
 }
 
 /** 私信列表里除了好友，还要包含已接受的请求和我发出、等待对方处理的请求 */
-export async function listRequestPeerIds(userId: string): Promise<{ open: string[]; outgoing: string[] }> {
-  if (!mongoEnabled()) return { open: [], outgoing: [] }
+export async function listRequestPeerIds(userId: string) {
+  const incoming: DmRequestDoc[] = []
+  if (!mongoEnabled()) return { open: [], outgoing: [], incoming }
   const rows = await (await col())
     .find({ $or: [{ userLow: userId }, { userHigh: userId }], status: { $in: ['accepted', 'pending'] } })
     .toArray()
@@ -137,6 +135,7 @@ export async function listRequestPeerIds(userId: string): Promise<{ open: string
     const peer = r.userLow === userId ? r.userHigh : r.userLow
     if (r.status === 'accepted') open.push(peer)
     else if (r.fromId === userId) outgoing.push(peer)
+    else incoming.push(r)
   }
-  return { open, outgoing }
+  return { open, outgoing, incoming }
 }

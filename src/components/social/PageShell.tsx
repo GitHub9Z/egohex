@@ -12,6 +12,7 @@ import '@/styles/social.css'
 
 type PageShellProps = {
   title?: string
+  backFallback?: string
   /** 顶栏「动态」入口高亮 */
   active?: 'feed'
   actions?: ReactNode
@@ -27,14 +28,14 @@ type PageShellProps = {
 }
 
 /** 独立页面外壳：body 全局禁止滚动，这里自建滚动容器 */
-export function PageShell({ title, active, actions, children, overlay, bleed, flushTop, paper }: PageShellProps) {
+export function PageShell({ title, backFallback = '/feed', active, actions, children, overlay, bleed, flushTop, paper }: PageShellProps) {
   const router = useRouter()
   const { m } = useLocale()
   const h5 = useH5Stack()
 
   const goBack = () => {
     if (window.history.length > 1) router.back()
-    else router.push('/feed')
+    else router.push(backFallback)
   }
 
   return (

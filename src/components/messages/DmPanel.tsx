@@ -1,13 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { ArrowUp, ChevronLeft, Loader2, Mic } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowUp, Bell, ChevronLeft, Loader2, Mic, UserRoundPlus } from 'lucide-react'
 import { api } from '@/api/http'
-import { fetchDmThread, fetchDmThreads, sendDmMessage } from '@/api/messages'
+import { fetchDmThread, fetchInbox, sendDmMessage } from '@/api/messages'
 import { track } from '@/lib/analytics'
-import { fetchDmRequests, respondDmRequest, setBlocked, fetchNotifications } from '@/api/social'
-import type { ClientNotification } from '@/types/notification'
-import { fetchFriendRequests, respondFriendRequest, type FriendRequestItem } from '@/api/friendRequests'
+import { respondDmRequest, setBlocked } from '@/api/social'
+import { publishInboxUnread } from '@/hooks/useInboxUnread'
+import { formatNotification, formatRelative } from '@/lib/socialFormat'
 import { consumeDmDraft } from '@/lib/dmDeepLink'
 import { H5StackBack } from '@/components/H5StackBack'
 import { AvatarImage } from '@/components/AvatarImage'
@@ -20,7 +21,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { DmChatHeadSkeleton, DmInboxSkeleton, DmThreadSkeleton } from '@/components/messages/DmSkeletons'
 import { mergeThreadMessages } from '@/lib/dmTimeline'
 import { dmInboxPreview } from '@/lib/dmInboxPreview'
-import type { DmAccess, DmIncomingRequest, DmMessage, DmThread } from '@/types/messages'
+import type { DmAccess, DmMessage, InboxGroup, InboxItem, InboxThread } from '@/types/messages'
 import './DmPanel.css'
 
 const DM_TYPING_DELAY_MS = 450
@@ -71,10 +72,97 @@ function formatDaySeparator(iso: string, locale: string, labels: { today: string
   })
 }
 
+function InboxSummary({ text, item }: { text: string; item: InboxItem }) {
+  const { m } = useLocale()
+  const { unreadCount } = item
+  const label = item.kind === 'friend_request' ? m.messages.pendingFriends(unreadCount) : m.messages.unread(unreadCount)
+  return (
+    <span className="dm-inbox__summary">
+      <span className="dm-inbox__preview">{dmInboxPreview(text)}</span>
+      {unreadCount > 0 && (
+        <span className="dm-inbox__badge" aria-label={label}>{unreadCount > 99 ? '99+' : unreadCount}</span>
+      )}
+    </span>
+  )
+}
+
+function InboxGroupRow({ item }: { item: InboxGroup }) {
+  const { locale, m } = useLocale()
+  const notice = item.kind === 'notification'
+  const Icon = notice ? Bell : UserRoundPlus
+  const preview = () => {
+    if (notice) return item.latest ? formatNotification(item.latest, locale, m) : m.social.notifications.empty
+    if (!item.latest) return m.profile.noIncomingRequests
+    if (item.latest.referral) return m.messages.referralFrom(item.latest.name)
+    return m.social.notifications.text.friend_request(item.latest.name, item.latest.note)
+  }
+
+  return (
+    <li className={`dm-inbox__group dm-inbox__group--${item.kind}`}>
+      <Link className="dm-inbox__row" href={notice ? '/notifications' : '/requests'}>
+        <span className="dm-inbox__avatar dm-inbox__group-icon" aria-hidden><Icon size={20} /></span>
+        <span className="dm-inbox__row-body">
+          <span className="dm-inbox__row-top">
+            <span className="dm-inbox__name">{notice ? m.social.nav.notifications : m.profile.friendRequestsTitle}</span>
+            {item.latest && <time className="dm-inbox__time" dateTime={item.latest.createdAt}>
+              {formatRelative(item.latest.createdAt, locale, m)}
+            </time>}
+          </span>
+          <InboxSummary text={preview()} item={item} />
+        </span>
+      </Link>
+    </li>
+  )
+}
+
 export function DmPanel(props: DmPanelProps) {
   const { user } = useAuth()
+  return user ? <UserInbox key={user.id} {...props} userId={user.id} /> : null
+}
+
+function UserInbox({ userId, ...props }: DmPanelProps & { userId: string }) {
+  const { m } = useLocale()
+  const [items, setItems] = useState<InboxItem[] | null>(null)
+  const [inboxError, setInboxError] = useState<string | null>(null)
+  const latest = useRef<ReturnType<typeof fetchInbox> | null>(null)
+  const mounted = useRef(false)
+  const loadInbox = useCallback((silent = false) => {
+    if (!mounted.current) return
+    const current = fetchInbox()
+    latest.current = current
+    if (!silent) setInboxError(null)
+    void current.then((result) => {
+      if (latest.current !== current) return
+      setItems(result.items)
+      setInboxError(null)
+      publishInboxUnread(userId, result.unreadCount)
+    }).catch((e) => {
+      if (latest.current === current) setInboxError(e instanceof Error ? e.message : m.messages.loadFailed)
+    }).finally(() => {
+      if (latest.current === current) latest.current = null
+    })
+  }, [userId, m.messages.loadFailed])
+
+  const h5 = useH5Stack()
+  const active = Boolean(props.activePeerId)
+  useEffect(() => {
+    mounted.current = true
+    if (!active) loadInbox(true)
+    const refresh = () => {
+      if (!latest.current && document.visibilityState === 'visible') loadInbox(true)
+    }
+    const timer = active && h5 ? undefined : window.setInterval(refresh, active ? 15_000 : 5_000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      mounted.current = false
+      latest.current = null
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [active, h5, loadInbox])
+
   const [drafts, setDrafts] = useState<Record<string, string>>({})
-  const key = JSON.stringify([user?.id, props.activePeerId])
+  const key = JSON.stringify(props.activePeerId)
   // Each conversation owns its pending requests and optimistic messages.
   const setInput = useCallback((value: string | ((old: string) => string)) => {
     setDrafts((prev) => ({
@@ -82,10 +170,16 @@ export function DmPanel(props: DmPanelProps) {
       [key]: typeof value === 'function' ? value(prev[key] ?? '') : value,
     }))
   }, [key])
-  return <Conversation key={key} {...props} input={drafts[key] ?? ''} setInput={setInput} />
+  return (
+    <Conversation key={key} {...props} input={drafts[key] ?? ''} setInput={setInput}
+      items={items} loadInbox={loadInbox} inboxError={inboxError} />
+  )
 }
 
-function Conversation({ activePeerId, onActivePeerChange, input, setInput }: DmPanelProps & {
+function Conversation({ activePeerId, onActivePeerChange, input, setInput, items, loadInbox, inboxError }: DmPanelProps & {
+  items: InboxItem[] | null
+  loadInbox: (silent?: boolean) => void
+  inboxError: string | null
   input: string
   setInput: (value: string | ((old: string) => string)) => void
 }) {
@@ -93,16 +187,11 @@ function Conversation({ activePeerId, onActivePeerChange, input, setInput }: DmP
   const { locale, m } = useLocale()
   const dm = m.messages
 
-  const [threads, setThreads] = useState<DmThread[]>([])
-  const [requests, setRequests] = useState<DmIncomingRequest[]>([])
-  const [friendRequests, setFriendRequests] = useState<FriendRequestItem[]>([])
-  const [socialNotices, setSocialNotices] = useState<ClientNotification[]>([])
   const [access, setAccess] = useState<DmAccess>('open')
   const [responding, setResponding] = useState(false)
   const [messages, setMessages] = useState<DmMessage[]>([])
   const [peerName, setPeerName] = useState('')
   const [peerImage, setPeerImage] = useState('')
-  const [loadingInbox, setLoadingInbox] = useState(true)
   const [threadError, setThreadError] = useState<string | null>(null)
   const [loadingThread, setLoadingThread] = useState(Boolean(activePeerId))
   const [peerTyping, setPeerTyping] = useState(false)
@@ -132,31 +221,6 @@ function Conversation({ activePeerId, onActivePeerChange, input, setInput }: DmP
     setPeerTyping(true)
   }, [])
 
-  const loadInbox = useCallback((silent = false) => {
-    if (!silent) setLoadingInbox(true)
-    void fetchFriendRequests()
-      .then((list) => setFriendRequests(list.filter((r) => r.direction === 'incoming' && r.status === 'pending')))
-      .catch(() => {})
-    void fetchNotifications()
-      .then((list) => setSocialNotices(list.filter((n) => n.type === 'post_like' || n.type === 'post_comment').slice(0, 20)))
-      .catch(() => {})
-    void fetchDmThreads()
-      .then(({ threads: list, requestCount }) => {
-        setThreads(list)
-        if (requestCount > 0) {
-          void fetchDmRequests().then(setRequests).catch(() => {})
-        } else {
-          setRequests([])
-        }
-      })
-      .catch((e) => {
-        if (!silent) setError(e instanceof Error ? e.message : dm.loadFailed)
-      })
-      .finally(() => {
-        if (!silent) setLoadingInbox(false)
-      })
-  }, [dm.loadFailed])
-
   const loadThread = useCallback(
     (peerId: string, silent = false) => {
       if (silent && threadPollingRef.current) return
@@ -177,7 +241,6 @@ function Conversation({ activePeerId, onActivePeerChange, input, setInput }: DmP
           if (!silent || lastMessageId.current !== last) {
             lastMessageId.current = last
             loadInbox(true)
-            window.dispatchEvent(new Event('egohex:messages-updated'))
           }
         })
         .catch((e) => {
@@ -193,16 +256,6 @@ function Conversation({ activePeerId, onActivePeerChange, input, setInput }: DmP
     },
     [dm.loadFailed, loadInbox],
   )
-
-  useEffect(() => {
-    if (!user) return
-    if (activePeerId) return
-    loadInbox()
-    const poll = window.setInterval(() => {
-      if (document.visibilityState === 'visible') loadInbox(true)
-    }, 4_000)
-    return () => window.clearInterval(poll)
-  }, [user, loadInbox, activePeerId])
 
   useEffect(() => {
     if (!activePeerId) return
@@ -325,21 +378,7 @@ function Conversation({ activePeerId, onActivePeerChange, input, setInput }: DmP
       })
   }
 
-  const respondToFriend = async (id: string, action: 'accept' | 'reject') => {
-    setResponding(true)
-    setError(null)
-    try {
-      await respondFriendRequest(id, action)
-      window.dispatchEvent(new Event('egohex:messages-updated'))
-      loadInbox(true)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : dm.loadFailed)
-    } finally {
-      setResponding(false)
-    }
-  }
-
-  const activeThread = threads.find((t) => t.peerId === activePeerId)
+  const activeThread = items?.find((t): t is InboxThread => t.kind === 'direct' && t.peerId === activePeerId)
   const sd = m.social.dm
 
   const respond = async (action: 'accept' | 'ignore' | 'block') => {
@@ -349,7 +388,6 @@ function Conversation({ activePeerId, onActivePeerChange, input, setInput }: DmP
     try {
       if (action === 'block') await setBlocked(activePeerId, true)
       else await respondDmRequest(activePeerId, action)
-      setRequests((list) => list.filter((r) => r.peerId !== activePeerId))
       if (action === 'accept') {
         setAccess('open')
         loadInbox(true)
@@ -380,106 +418,41 @@ function Conversation({ activePeerId, onActivePeerChange, input, setInput }: DmP
     <div className={`dm-shell${activePeerId ? ' dm-shell--detail' : ''}`}>
       <aside className="dm-inbox" aria-label={dm.inboxAria}>
 
-        {error && !activePeerId ? (
-          <p className="dm-panel__error" role="alert">
-            {error}
-          </p>
+        {inboxError && !items ? (
+          <EmptyState compact description={inboxError}>
+            <button type="button" className="s-btn" onClick={() => loadInbox()}>{m.social.common.retry}</button>
+          </EmptyState>
         ) : null}
-        {loadingInbox && threads.length === 0 ? <DmInboxSkeleton /> : null}
+        {!items && !inboxError ? <DmInboxSkeleton /> : null}
         <ul className="dm-inbox__list">
-          {socialNotices.length ? (
-            <li>
-              <a className="dm-inbox__row" href="/notifications">
-                <span className="dm-inbox__avatar-wrap">
-                  <span className="dm-inbox__notice-icon">♥</span>
-                  {socialNotices.some((n) => !n.read) ? <span className="dm-inbox__dot" aria-hidden /> : null}
-                </span>
-                <span className="dm-inbox__row-body">
-                  <span className="dm-inbox__row-top">
-                    <span className="dm-inbox__name">赞和评论</span>
-                    <span className="dm-inbox__time">{socialNotices.filter((n) => !n.read).length || ''}</span>
-                  </span>
-                  <span className="dm-inbox__preview">{socialNotices[0]?.text || '有人赞了或评论了你的博客'}</span>
-                </span>
-              </a>
-            </li>
-          ) : null}
-
-          {friendRequests.map((r) => (
-            <li key={r.id}>
-              <div className="dm-inbox__row">
-                <span className="dm-inbox__avatar-wrap">
-                  <AvatarImage src={r.person.image} alt="" className="dm-inbox__avatar" />
-                  <span className="dm-inbox__dot" aria-hidden />
-                </span>
-                <span className="dm-inbox__row-body">
-                  <span className="dm-inbox__row-top"><span className="dm-inbox__name">{r.person.name}</span></span>
-                  <span className="dm-inbox__preview">{r.referral ? '人脉引荐申请' : '请求添加你为好友'}</span>
-                  <span className="dm-inbox__actions">
-                    <button type="button" disabled={responding} onClick={() => void respondToFriend(r.id, 'accept')}>通过</button>
-                    <button type="button" disabled={responding} onClick={() => void respondToFriend(r.id, 'reject')}>婉拒</button>
-                  </span>
-                </span>
-              </div>
-            </li>
-          ))}
-
-          {requests.map((r) => (
-            <li key={r.peerId}>
-              <button
-                type="button"
-                className={`dm-inbox__row${r.peerId === activePeerId ? ' is-active' : ''}`}
-                onClick={() => onActivePeerChange(r.peerId)}
-              >
-                <span className="dm-inbox__avatar-wrap">
-                  <AvatarImage src={r.image} alt="" className="dm-inbox__avatar" />
-                  <span className="dm-inbox__dot" aria-hidden />
-                </span>
-                <span className="dm-inbox__row-body">
-                  <span className="dm-inbox__row-top"><span className="dm-inbox__name">{r.name}</span></span>
-                  <span className="dm-inbox__preview">{dmInboxPreview(r.body)}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-
-          {threads.map((t) => {
+          {items?.map((t) => {
+            if (t.kind !== 'direct') return <InboxGroupRow key={t.kind} item={t} />
             const active = t.peerId === activePeerId
             return (
-              <li key={t.peerId}>
+              <li key={`direct:${t.peerId}`}>
                 <button
                   type="button"
                   className={`dm-inbox__row${active ? ' is-active' : ''}`}
                   onClick={() => onActivePeerChange(t.peerId)}
                 >
-                  <span className="dm-inbox__avatar-wrap">
-                    <AvatarImage src={t.image} alt="" className="dm-inbox__avatar" />
-                    {t.unreadCount > 0 ? <span className="dm-inbox__dot" aria-hidden /> : null}
-                  </span>
+                  <AvatarImage src={t.image} alt="" className="dm-inbox__avatar" />
                   <span className="dm-inbox__row-body">
                     <span className="dm-inbox__row-top">
                       <span className="dm-inbox__name">{t.name}</span>
+                      {t.access === 'incoming_pending' ? <span className="dm-inbox__pending">{dm.incomingTag}</span> : null}
                       {t.access === 'outgoing_pending' ? <span className="dm-inbox__pending">{sd.pendingTag}</span> : null}
-                      {t.lastAt ? <span className="dm-inbox__time">{formatClock(t.lastAt, locale)}</span> : null}
+                      {t.lastAt ? <span className="dm-inbox__time">{formatRelative(t.lastAt, locale, m)}</span> : null}
                     </span>
-                    <span className="dm-inbox__preview">
-                      {t.lastBody ? dmInboxPreview(t.lastBody) : dm.noMessagesYet}
-                    </span>
+                    <InboxSummary text={t.lastBody || dm.noMessagesYet} item={t} />
                   </span>
                 </button>
               </li>
             )
           })}
+          {items && !items.some((t) => t.kind === 'direct') && (
+            <li><EmptyState compact description={dm.emptyLead || dm.emptyTitle} /></li>
+          )}
         </ul>
-
-        {!loadingInbox && threads.length === 0 && requests.length === 0 && friendRequests.length === 0 && socialNotices.length === 0 ? (
-          <EmptyState
-            compact
-            className="dm-inbox__empty"
-            title={dm.emptyLead ? dm.emptyTitle : undefined}
-            description={dm.emptyLead || dm.emptyTitle}
-          />
-        ) : null}
       </aside>
 
       <main className={`dm-chat${activePeerId ? ' dm-chat--open' : ''}`}>
