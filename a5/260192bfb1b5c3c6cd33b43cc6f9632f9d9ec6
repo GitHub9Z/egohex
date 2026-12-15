@@ -1,0 +1,23 @@
+deploy/nginx-egohex.com.docker.conf
+  s_d8fcfc25bc7776::t_8b1ba4760f59bd 14-19,62-66
+public/landing.html
+  s_d8fcfc25bc7776::t_8b1ba4760f59bd 1-69
+docker-compose.yml
+  s_d8fcfc25bc7776::t_8b1ba4760f59bd 39,46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "a5260192bfb1b5c3c6cd33b43cc6f9632f9d9ec6",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
