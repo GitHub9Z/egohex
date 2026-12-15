@@ -497,7 +497,7 @@ export const zhMessages = {
     iosStepAdd: '向下滑动，点「添加到主屏幕」→ 添加',
     chromiumLead: '可安装为桌面应用，离线也能快速打开首页。',
     install: '安装应用',
-    dismiss: '暂不',
+    dismiss: '不再提醒',
   },
   vibe: {
     openFromSettings: '打开手机远程改代码 →',

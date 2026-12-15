@@ -6,10 +6,21 @@ export function isIosDevice(): boolean {
   return /iPad|iPhone|iPod/.test(ua) || iPadOs
 }
 
+/** 微信、QQ、微博、支付宝等第三方内置浏览器 / WebView */
+export function isInAppBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false
+  const ua = navigator.userAgent
+  if (/MicroMessenger|WeChat|QQ\/|MQQBrowser|Weibo|AlipayClient|DingTalk|Dingtalk|Lark|Feishu|BytedanceWebview|aweme|musical_ly|UCBrowser|UCWEB|Quark|baiduboxapp|FBAN|FBAV|Instagram|Line\/|Twitter/i.test(ua)) {
+    return true
+  }
+  // Android WebView：Chrome 版本号带 wv，通常也不应显示 PWA 安装引导
+  return /Android/i.test(ua) && /\bwv\b/i.test(ua)
+}
+
 /** iOS 上的 Chrome / 微信等内置浏览器 */
 export function isIosInAppBrowser(): boolean {
   if (!isIosDevice()) return false
-  return /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|MicroMessenger|WeChat/i.test(navigator.userAgent)
+  return isInAppBrowser() || /CriOS|FxiOS|EdgiOS|OPiOS|GSA\//i.test(navigator.userAgent)
 }
 
 export function isIosSafari(): boolean {
@@ -25,7 +36,7 @@ export function isStandaloneDisplay(): boolean {
 }
 
 export function canShowChromiumInstallPrompt(): boolean {
-  return typeof window !== 'undefined' && !isIosDevice()
+  return typeof window !== 'undefined' && !isIosDevice() && !isInAppBrowser()
 }
 /** Capacitor 原生壳内不展示 PWA 安装引导 */
 export function isNativeApp(): boolean {

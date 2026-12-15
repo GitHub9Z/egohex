@@ -499,7 +499,7 @@ export const enMessages = {
     iosStepAdd: 'Scroll down, tap “Add to Home Screen”, then Add',
     chromiumLead: 'Install as an app for a quicker launch from your desktop.',
     install: 'Install app',
-    dismiss: 'Not now',
+    dismiss: "Don't show again",
   },
   vibe: {
     openFromSettings: 'Open mobile vibe coding →',

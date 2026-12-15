@@ -5,7 +5,7 @@ import { useLocale } from '@/context/LocaleContext'
 import {
   canShowChromiumInstallPrompt,
   isIosDevice,
-  isIosInAppBrowser,
+  isInAppBrowser,
   isIosSafari,
   isNativeApp,
   isStandaloneDisplay,
@@ -13,6 +13,32 @@ import {
 import './PwaInstallHint.css'
 
 const DISMISS_KEY = 'egohex.pwa.hint.dismissed'
+const DISMISS_COOKIE = 'egohex_pwa_hint_dismissed'
+
+function isPwaHintDismissed(): boolean {
+  try {
+    if (localStorage.getItem(DISMISS_KEY) === '1') return true
+    if (sessionStorage.getItem(DISMISS_KEY) === '1') return true
+  } catch {
+    /* 隐私模式可能禁用存储 */
+  }
+  return document.cookie.split(';').some((part) => part.trim() === `${DISMISS_COOKIE}=1`)
+}
+
+function persistPwaHintDismissed(): void {
+  try {
+    localStorage.setItem(DISMISS_KEY, '1')
+  } catch {
+    /* ignore */
+  }
+  try {
+    sessionStorage.setItem(DISMISS_KEY, '1')
+  } catch {
+    /* ignore */
+  }
+  const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = `${DISMISS_COOKIE}=1; Max-Age=31536000; Path=/; SameSite=Lax${secure}`
+}
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>
@@ -28,10 +54,13 @@ export function PwaInstallHint() {
   useEffect(() => {
     if (typeof window === 'undefined') return
     if (isStandaloneDisplay() || isNativeApp()) return
-    if (localStorage.getItem(DISMISS_KEY) === '1') return
+    if (isInAppBrowser()) return
+    if (isPwaHintDismissed()) return
 
     if (isIosDevice()) {
-      setMode(isIosInAppBrowser() ? 'ios-inapp' : isIosSafari() ? 'ios-safari' : 'ios-safari')
+      // 只有 Safari 才展示 iOS 安装步骤；Chrome/微信等内置浏览器直接不打扰
+      if (!isIosSafari()) return
+      setMode('ios-safari')
       setVisible(true)
       return
     }
@@ -50,7 +79,7 @@ export function PwaInstallHint() {
   }, [])
 
   const dismiss = useCallback(() => {
-    localStorage.setItem(DISMISS_KEY, '1')
+    persistPwaHintDismissed()
     setVisible(false)
   }, [])
 
