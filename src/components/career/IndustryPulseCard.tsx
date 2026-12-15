@@ -19,6 +19,7 @@ export function IndustryPulseCard({ overview }: { overview: IndustryOverview }) 
       <div className="industry-pulse__title">
         <strong>{overview.industryName}</strong>
         <span>AI 替代 {overview.replacementPct}%</span>
+        <Link href="/career" className="industry-pulse__report">职业体检 →</Link>
       </div>
       <div className="industry-pulse__hero">
         <span>行业基准续航</span>
@@ -27,7 +28,7 @@ export function IndustryPulseCard({ overview }: { overview: IndustryOverview }) 
       </div>
       <p className="industry-pulse__rank-hint">
         {overview.viewerRank ? (
-          <>行业排名 <b>#{overview.viewerRank} of {overview.userCount}</b> 同行</>
+          <>行业排名 <b>{overview.viewerRank} / {overview.userCount}</b></>
         ) : (
           <>{overview.userCount} 位同行已参与测算</>
         )}

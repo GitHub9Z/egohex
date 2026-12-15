@@ -1,32 +1,20 @@
 'use client'
 
-export default function Error({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string }
-  reset: () => void
-}) {
+import { EgohexLogo } from '@/components/EgohexLogo'
+
+export default function Error({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <main style={{ padding: '2rem', textAlign: 'center', fontFamily: 'system-ui, sans-serif' }}>
-      <h1 style={{ fontSize: '1.125rem', fontWeight: 600 }}>页面加载失败</h1>
-      <p style={{ color: '#666', fontSize: '0.875rem', marginTop: '0.5rem' }}>
-        {error.message || '请稍后重试'}
-      </p>
-      <button
-        type="button"
-        onClick={() => reset()}
-        style={{
-          marginTop: '1.25rem',
-          padding: '0.5rem 1rem',
-          borderRadius: '0.5rem',
-          border: '1px solid #ddd',
-          background: '#fff',
-          cursor: 'pointer',
-        }}
-      >
-        重试
-      </button>
+    <main className="grid h-dvh place-items-center overflow-auto bg-[var(--surface-subtle)] p-6 text-center">
+      <div role="alert">
+        <div className="mx-auto mb-6 grid size-24 place-items-center rounded-full bg-[var(--eh-brand-soft)]">
+          <EgohexLogo size={52} />
+        </div>
+        <h1 className="text-2xl font-semibold">页面加载失败</h1>
+        <p className="mt-2 text-[var(--text-secondary)]">请检查网络连接，或稍后重试。</p>
+        <button type="button" onClick={reset} className="mt-7 rounded-full bg-[var(--eh-brand)] px-6 py-3 text-white">
+          重新加载
+        </button>
+      </div>
     </main>
   )
 }

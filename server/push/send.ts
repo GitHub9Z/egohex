@@ -60,7 +60,7 @@ export async function notifyUserDmPush(recipientUserId: string, payload: DmPushP
   await sendPushToUser(recipientUserId, {
     title: `${payload.fromName} · 私信`,
     body: payload.body,
-    url: `/?hub=messages&peer=${encodeURIComponent(payload.peerId)}`,
+    url: `/messages?peer=${encodeURIComponent(payload.peerId)}`,
     tag: `dm-${payload.peerId}`,
   })
 }

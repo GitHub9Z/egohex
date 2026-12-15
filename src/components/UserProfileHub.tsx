@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronRight, Search } from 'lucide-react'
+import { AppHeader } from '@/components/AppHeader'
 import { BackButton } from '@/components/BackButton'
 import { H5StackBack } from '@/components/H5StackBack'
 import Link from 'next/link'
@@ -132,13 +133,14 @@ export function UserProfileHub({
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<UserCard | null>(null)
   const [setupError, setSetupError] = useState<string | null>(null)
-  const [activeDmPeerId, setActiveDmPeerId] = useState<string | null>(null)
+  const [overlayPeerId, setActiveDmPeerId] = useState<string | null>(null)
   const [networkQuery, setNetworkQuery] = useState('')
   const [saving, setSaving] = useState(false)
   const wasOpenRef = useRef(false)
 
   const settingsOnly = tab === 'settings' && !user
   const isPage = variant === 'page'
+  const activeDmPeerId = isPage ? initialDmPeerId : overlayPeerId
   const showHub = isPage ? settingsOnly || Boolean(user) : open && (settingsOnly || Boolean(user))
   const h5Stack = useH5Stack()
   const showSectionTabs = !profileSetupRequired && !isPage
@@ -149,6 +151,16 @@ export function UserProfileHub({
       : isPage
         ? hubTabTitle(tab, m.profile)
         : m.profile.title
+
+  const changePeer = useCallback((peer: string | null) => {
+    if (isPage) {
+      const href = peer ? '/messages?peer=' + encodeURIComponent(peer) : '/messages'
+      if (peer && !initialDmPeerId) router.push(href)
+      else router.replace(href)
+    } else {
+      setActiveDmPeerId(peer)
+    }
+  }, [initialDmPeerId, isPage, router])
 
   const handleClose = useCallback(() => {
     setActiveDmPeerId(null)
@@ -187,7 +199,7 @@ export function UserProfileHub({
   }, [isPage, initialEditing, profileSetupRequired])
 
   useEffect(() => {
-    if ((!isPage && !open) || !initialDmPeerId) return
+    if (isPage || !open || !initialDmPeerId) return
     setTab('messages')
     setActiveDmPeerId(initialDmPeerId)
     onDmPeerConsumed?.()
@@ -267,14 +279,14 @@ export function UserProfileHub({
           }
           setDraft(saved)
           onProfileSetupComplete?.()
-          handleClose()
+          if (!isPage) handleClose()
         })
         .catch((e) => {
           setSetupError(e instanceof Error ? e.message : m.profile.saveFailed)
           throw e
         })
     },
-    [draft, user, updateProfile, onProfileSetupComplete, handleClose, m.profile.saveFailed],
+    [draft, user, updateProfile, onProfileSetupComplete, handleClose, isPage, m.profile.saveFailed],
   )
 
   const handleSave = useCallback(() => {
@@ -293,7 +305,7 @@ export function UserProfileHub({
         setDraft(saved)
         if (profileSetupRequired) {
           onProfileSetupComplete?.()
-          handleClose()
+          if (!isPage) handleClose()
           return
         }
         setEditing(false)
@@ -347,26 +359,14 @@ export function UserProfileHub({
               <SettingsPanel onClose={handleClose} h5Stack={h5Stack} />
             ) : (
               <>
-                {isPage && tab === 'messages' && activeDmPeerId ? null : isPage && tab === 'messages' ? (
-                  <header className="page-shell__bar page-shell__bar--h5">
-                    <span className="page-shell__h5-edge">
-                      {h5Stack ? (
-                        <H5StackBack onClick={handleClose} label={m.nav.back} />
-                      ) : (
-                        <BackButton onClick={handleClose} label={m.nav.back} />
-                      )}
-                    </span>
-                    <h2 className="page-shell__h5-title">{hubTitle}</h2>
-                    <span className="page-shell__h5-edge" />
-                  </header>
-                ) : (
+                {isPage && h5Stack && tab === 'messages' && activeDmPeerId ? null : (
                 <header
                   className={`profile-hub__head${
                     h5Stack && !profileSetupRequired && !isPage ? ' profile-hub__head--h5' : ''
                   }${isPage && h5Stack ? ' profile-hub__head--route' : ''}`}
                 >
                   {isPage ? (
-                    h5Stack && tab !== 'settings' && !editing ? null : (
+                    (tab !== 'settings' && !editing) || profileSetupRequired ? null : (
                       <BackButton
                         onClick={
                           editing
@@ -498,7 +498,7 @@ export function UserProfileHub({
                       view={view}
                       avatarSrc={draft.image}
                       incomplete={!isProfileSetupComplete(draft)}
-                      onCompleteProfile={() => setEditing(true)}
+                      onCompleteProfile={() => router.push('/me/edit')}
                       onInvite={() => void handleInvite()}
                       onShare={() => void handleShare()}
                     />
@@ -530,6 +530,7 @@ export function UserProfileHub({
                         {editing ? (
                           <input
                             className="profile-hub__input profile-hub__input--title"
+                            aria-label={m.profile.displayNameLabel}
                             value={draft.displayName}
                             onChange={(e) => setDraft({ ...draft, displayName: e.target.value })}
                             maxLength={24}
@@ -556,9 +557,22 @@ export function UserProfileHub({
                     {editing || profileSetupRequired ? (
                       <div className="profile-hub__form">
                         <section className="profile-hub__form-section">
+                          <p className="profile-hub__form-title">{m.profile.roleLabel}</p>
+                          <label>
+                            <input
+                              aria-label={m.profile.roleLabel}
+                              placeholder={m.profile.rolePlaceholder}
+                              value={draft.role}
+                              maxLength={48}
+                              onChange={(e) => setDraft({ ...draft, role: e.target.value })}
+                            />
+                          </label>
+                        </section>
+                        <section className="profile-hub__form-section">
                           <p className="profile-hub__form-title">{m.profile.bio}</p>
                           <label>
                             <textarea
+                              aria-label={m.profile.bio}
                               value={draft.bio}
                               onChange={(e) => setDraft({ ...draft, bio: e.target.value })}
                               rows={3}
@@ -618,7 +632,7 @@ export function UserProfileHub({
                           <button
                             type="button"
                             className="profile-hub__primary"
-                            disabled={saving}
+                            disabled={saving || !draft.displayName.trim()}
                             onClick={handleSave}
                           >
                             {profileSetupRequired ? m.profile.finishSetup : m.profile.save}
@@ -627,7 +641,11 @@ export function UserProfileHub({
                             <button
                               type="button"
                               className="profile-hub__ghost"
-                              onClick={cancelEditing}
+                              disabled={saving}
+                              onClick={() => {
+                                cancelEditing()
+                                if (isPage) router.replace('/me')
+                              }}
                             >
                               {m.profile.cancel}
                             </button>
@@ -660,7 +678,7 @@ export function UserProfileHub({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                   >
-                    <DmPanel activePeerId={activeDmPeerId} onActivePeerChange={setActiveDmPeerId} />
+                    <DmPanel activePeerId={activeDmPeerId} onActivePeerChange={changePeer} />
                   </motion.div>
                 ) : null}
 
@@ -718,6 +736,7 @@ export function UserProfileHub({
                                           </span>
                                         ) : null}
                                       </span>
+                                      {link.role && <span className="profile-hub__network-card-role">{link.role}</span>}
                                     </span>
                                     <span className="profile-hub__network-card-aside">
                                       <ChevronRight
@@ -746,6 +765,7 @@ export function UserProfileHub({
     if (!showHub) return null
     return (
       <div className="eh-hub-page">
+        {!h5Stack && <AppHeader />}
         <div className={hubClassName} aria-labelledby="profile-hub-title">
           {hubInner}
         </div>

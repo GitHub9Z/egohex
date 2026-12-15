@@ -11,6 +11,7 @@ import { useAuth } from '@/context/AuthContext'
 import { fetchNotifications } from '@/api/social'
 import { fetchFriendRequests } from '@/api/friendRequests'
 import { fetchDmThreads } from '@/api/messages'
+import { useToast } from '@/components/Toast'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import { useH5Stack } from '@/hooks/useH5Stack'
 import { isH5TabRoute } from '@/lib/h5Nav'
@@ -20,7 +21,8 @@ export function H5TabBar() {
   const h5 = useH5Stack()
   const pathname = usePathname() ?? '/'
   const router = useRouter()
-  const { m } = useLocale()
+  const { m, locale } = useLocale()
+  const { toast } = useToast()
   const { user } = useAuth()
   const [unread, setUnread] = useState(0)
   const holdTimer = useRef<number | null>(null)
@@ -31,7 +33,7 @@ export function H5TabBar() {
   const [transcribing, setTranscribing] = useState(false)
 
   useEffect(() => {
-    if (!user) { setUnread(0); return }
+    if (!h5 || !isH5TabRoute(pathname) || !user) { setUnread(0); return }
     let active = true
     const load = () => {
       void Promise.all([
@@ -57,7 +59,7 @@ export function H5TabBar() {
       window.removeEventListener('egohex:messages-updated', load)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [user, pathname])
+  }, [user, pathname, h5])
 
   const clearHold = () => {
     if (holdTimer.current) {
@@ -66,7 +68,15 @@ export function H5TabBar() {
     }
   }
 
+  useEffect(() => () => {
+    if (holdTimer.current !== null) window.clearTimeout(holdTimer.current)
+    releasedRef.current = true
+    recorderRef.current?.cancel()
+    recorderRef.current = null
+  }, [pathname])
+
   const startHold = () => {
+    if (transcribing || holding) return
     longPressed.current = false
     releasedRef.current = false
     setHolding(true)
@@ -79,7 +89,7 @@ export function H5TabBar() {
           else recorderRef.current = recorder
         })
         .catch(() => {
-          longPressed.current = false
+          toast(m.agentInput.voiceFailed)
           setHolding(false)
         })
     }, 300)
@@ -90,7 +100,6 @@ export function H5TabBar() {
     releasedRef.current = true
     setHolding(false)
     if (!longPressed.current) return
-    longPressed.current = false
     const recorder = recorderRef.current
     recorderRef.current = null
     if (!recorder) return
@@ -110,7 +119,7 @@ export function H5TabBar() {
           router.push('/app')
         }
       } catch {
-        // 识别失败静默收起，不打断当前页面
+        toast(m.agentInput.voiceFailed)
       } finally {
         setTranscribing(false)
       }
@@ -128,13 +137,13 @@ export function H5TabBar() {
 
   return (
     <nav className="h5-tab-bar" aria-label={tabs.aria}>
-      <Link href="/feed" prefetch className={`h5-tab-bar__item${feedActive ? ' is-active' : ''}`}>
+      <Link href="/feed" aria-current={feedActive ? 'page' : undefined} prefetch className={`h5-tab-bar__item${feedActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
           <House size={22} strokeWidth={1.5} />
         </span>
         <span className="h5-tab-bar__label">{tabs.feed}</span>
       </Link>
-      <Link href="/network" prefetch className={`h5-tab-bar__item${networkActive ? ' is-active' : ''}`}>
+      <Link href="/network" aria-current={networkActive ? 'page' : undefined} prefetch className={`h5-tab-bar__item${networkActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
           <Users size={22} strokeWidth={1.5} />
         </span>
@@ -159,20 +168,21 @@ export function H5TabBar() {
         }}
       >
         <span className="h5-tab-bar__icon" aria-hidden>
-          <EgohexLogo size={34} />
+          <EgohexLogo size={26} />
         </span>
+        <span className="h5-tab-bar__label">{tabs.search}</span>
         {holding || transcribing ? (
-          <span className="h5-tab-bar__voice-pill">{transcribing ? '识别中…' : '松开填入'}</span>
+          <span className="h5-tab-bar__voice-pill">{transcribing ? (locale === 'zh' ? '识别中…' : 'Listening…') : (locale === 'zh' ? '松开填入' : 'Release to fill')}</span>
         ) : null}
       </Link>
-      <Link href="/messages" prefetch className={`h5-tab-bar__item${messagesActive ? ' is-active' : ''}`}>
+      <Link href="/messages" aria-current={messagesActive ? 'page' : undefined} prefetch className={`h5-tab-bar__item${messagesActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
           <MessageCircle size={22} strokeWidth={1.5} />
         </span>
         <span className="h5-tab-bar__label">{tabs.messages}</span>
         {unread > 0 ? <span className="h5-tab-bar__badge">{unread > 99 ? '99+' : unread}</span> : null}
       </Link>
-      <Link href="/me" prefetch className={`h5-tab-bar__item${meActive ? ' is-active' : ''}`}>
+      <Link href="/me" aria-current={meActive ? 'page' : undefined} prefetch className={`h5-tab-bar__item${meActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
           <UserRound size={22} strokeWidth={1.5} />
         </span>

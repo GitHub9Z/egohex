@@ -4,6 +4,7 @@
   left: 0;
   right: 0;
   bottom: 0;
+  height: var(--eh-tab-height);
   display: none;
   grid-template-columns: repeat(5, 1fr);
   align-items: stretch;
@@ -50,45 +51,45 @@
   width: 1.55rem;
   height: 1.55rem;
   flex-shrink: 0;
-  color: #b0b0b0;
+  color: inherit;
   transition: color 0.15s ease;
 }
 
 .h5-tab-bar__label {
-  max-width: 3.25rem;
+  max-width: 100%;
   font-size: 0.66rem;
   line-height: 1.1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  opacity: 0.72;
+  opacity: 1;
   transition: opacity 0.15s ease;
 }
 
-.h5-tab-bar__item.is-active .h5-tab-bar__icon {
-  color: var(--text-primary);
+.h5-tab-bar__item.is-active {
+  color: var(--eh-brand);
 }
 
-.h5-tab-bar__item.is-active .h5-tab-bar__item.is-active .h5-tab-bar__label {
-  color: var(--text-primary);
+.h5-tab-bar__item.is-active .h5-tab-bar__label {
+  color: var(--eh-brand);
   opacity: 1;
   font-weight: 500;
 }
 /* 中间「AI找人」：扁平品牌 logo，与普通 tab 区分但不做浮起按钮 */
 .h5-tab-bar__item--primary {
   justify-content: center;
-  padding-bottom: 0.35rem;
+  padding-bottom: 0.12rem;
 }
 
 .h5-tab-bar__item--primary .h5-tab-bar__icon {
   width: 2.3rem;
-  height: 2.3rem;
+  height: 1.55rem;
   color: inherit;
 }
 
 .h5-tab-bar__item--primary .h5-tab-bar__label {
-  color: var(--text-primary);
-  font-weight: 600;
+  color: inherit;
+  font-weight: 550;
   opacity: 1;
 }
 

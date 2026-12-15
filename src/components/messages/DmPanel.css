@@ -755,3 +755,32 @@
 @keyframes dm-voice-pulse {
   50% { transform: scale(1.06); }
 }
+
+/* The inbox can load directly, without the social PageShell stylesheet. */
+@media (max-width: 640px) {
+  .eh-hub-page .dm-shell { margin: 0; border: none; border-radius: 0; }
+  .dm-chat .dm-chat__app-nav {
+    display: grid;
+    flex-shrink: 0;
+    grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: calc(3.5rem + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) var(--eh-pad-inline-end) 0 var(--eh-pad-inline-start);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .dm-chat__app-nav .page-shell__h5-title {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-align: center;
+    font-size: var(--eh-text-md);
+    font-weight: 600;
+  }
+  .dm-chat__app-nav .page-shell__h5-edge { display: flex; align-items: center; }
+  .dm-chat .dm-composer__input { font-size: 1rem; }
+  .dm-chat .dm-chat__feed { background: #fafcfb; }
+}

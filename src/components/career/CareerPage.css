@@ -985,3 +985,8 @@
     padding-left: 0.45rem;
   }
 }
+
+.career-page .career-report { border: 1px solid var(--border); box-shadow: var(--eh-shadow-md); }
+.career-page .career-hero__hint { font-size: var(--eh-text-sm); line-height: 1.65; color: #d3ecdf; }
+.career-page .career-hero__chips { flex-wrap: wrap; }
+.career-page .career-hero__chips span, .career-page .career-hero__identity span { font-size: var(--eh-text-xs); }

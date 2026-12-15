@@ -1,13 +1,14 @@
 .invite-join {
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(2rem, env(safe-area-inset-bottom));
   box-sizing: border-box;
   background:
-    radial-gradient(120% 80% at 50% -15%, rgba(234, 103, 106, 0.09), transparent 55%),
+    radial-gradient(120% 80% at 50% -15%, rgba(51, 136, 94, 0.16), transparent 55%),
     var(--bg);
 }
 
@@ -41,7 +42,9 @@
 
 .invite-join__shell--wide {
   width: min(28rem, 100%);
-  min-height: min(72dvh, 34rem);
+  flex-shrink: 0;
+  padding: clamp(1.4rem, 6vw, 2rem);
+  box-shadow: 0 12px 42px #22493612;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -66,7 +69,7 @@
 }
 
 .invite-join__dot.is-active {
-  background: linear-gradient(90deg, #ea676a, #e83038);
+  background: linear-gradient(90deg, #75b18f, var(--eh-brand));
 }
 
 .invite-join__kicker {
@@ -103,13 +106,13 @@
 .invite-join__primary {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   gap: 0.4rem;
   width: 100%;
   padding: 0.7rem 1.1rem;
   border: none;
   border-radius: 999px;
-  background: #0f0f0f;
+  background: var(--eh-brand);
   color: #fff;
   font-size: var(--eh-text-sm);
   font-weight: 600;

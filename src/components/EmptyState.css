@@ -108,3 +108,18 @@
   filter: grayscale(1);
   opacity: 0.45;
 }
+
+.eh-empty--card:not(.eh-empty--compact) {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--eh-radius-lg);
+}
+.eh-empty:not(.eh-empty--compact) .eh-empty__logo-wrap {
+  width: 5rem;
+  height: 5rem;
+  border-radius: 50%;
+  background: var(--eh-brand-soft);
+  margin-bottom: 0.6rem;
+}
+.eh-empty .eh-empty__logo-wrap svg { filter: none; opacity: 0.8; width: 55%; }
+.eh-empty .eh-empty__actions button { background: var(--eh-brand); border-color: var(--eh-brand); }

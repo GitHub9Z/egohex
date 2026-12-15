@@ -6,6 +6,7 @@ import { listPeerIds } from '@server/network/repository'
 import { hiddenUserIds } from '@server/social/blocks'
 import { searchOpenServicePosts } from '@server/social/posts'
 import type { FindIntent } from '@/lib/findIntent'
+import { inSearchScope } from '@/lib/searchScope'
 import { rankPeopleInPool } from '@/lib/rankPeople'
 import type { FindPeopleResponse, Person, SearchTurn } from '@/types/person'
 import { resolveFindIntent } from './findPeople/llmIntent'
@@ -173,7 +174,8 @@ export async function findPeople(
   }
 
   const { intent, llmUsed } = await resolveFindIntent(trimmed, attachmentNames, history)
-  const ranked = rankPeopleInPool(pool, trimmed, attachmentNames, intent)
+  const candidatesInScope = pool.filter((p) => inSearchScope(p, intent.maxDegree))
+  const ranked = rankPeopleInPool(candidatesInScope, trimmed, attachmentNames, intent)
   let result: FindPeopleResponse = {
     ...ranked,
     people: annotateCanDm(ranked.people, peerIds),
@@ -185,7 +187,7 @@ export async function findPeople(
   const semantic =
     result.matchedIds.length >= 5
       ? []
-      : (await semanticMatches(pool, trimmed)).filter((h) => h.similarity >= 0.45).slice(0, 10)
+      : (await semanticMatches(candidatesInScope, trimmed)).filter((h) => h.similarity >= 0.45).slice(0, 10)
   if (!semantic.length && result.matchedIds.length === 0) {
     result = {
       ...result,
@@ -219,7 +221,8 @@ export async function findPeople(
   }
 
   result = await mergeServiceMatches(result, trimmed, intent, userId, peerIds)
-  result = { ...result, people: await annotateDegrees(result.people, userId, records) }
-
-  return result
+  const people = (await annotateDegrees(result.people, userId, records))
+    .filter((p) => inSearchScope(p, intent.maxDegree))
+  const allowed = new Set(people.map((p) => p.id))
+  return { ...result, people, matchedIds: result.matchedIds.filter((id) => allowed.has(id)) }
 }

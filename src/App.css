@@ -203,3 +203,48 @@
   font-size: 0.78rem;
   pointer-events: none;
 }
+
+.app {
+  background: radial-gradient(ellipse at 50% 38%, #e8f5ee 0%, transparent 67%), #fafcfb;
+}
+.app .app-h5-head { background: transparent; min-height: calc(3.5rem + env(safe-area-inset-top)); }
+.app .app-h5-head h2 { font-size: 1.15rem; }
+.app .egohex-slogan { margin-bottom: 0.5rem; color: #143c2c; letter-spacing: 0; }
+.app .sphere-stage {
+  background: url('/orbits.svg') center / contain no-repeat;
+  min-width: 0;
+  min-height: 0;
+}
+.app .sphere-tile { border: 2px solid white; box-shadow: 0 4px 12px #18452c16; cursor: grab; }
+.app .sphere-stage--dragging .sphere-tile { cursor: grabbing; }
+.app .recommend-panel__tab, .app .recommend-panel__shuffle { min-height: 2rem; font-weight: 550; }
+.app .recommend-panel__tab.is-active { background: var(--eh-brand); color: white; }
+.app .recommend-panel__shuffle { color: var(--eh-brand); }
+.app .recommend-panel--strip .recommend-panel__card { border-color: var(--border); padding: 0.6rem; }
+.app .recommend-panel--strip .recommend-panel__card:hover { border-color: #81ad97; }
+.agent-input .agent-input__card { border-color: #cadcd2; box-shadow: 0 4px 18px #1e513912; }
+.agent-input .agent-input__card:focus-within { border-color: var(--eh-brand); box-shadow: 0 0 0 3px var(--eh-brand-soft); }
+.agent-input .agent-input__toolbar button { min-width: 2.5rem; min-height: 2.5rem; }
+.agent-input__file-hint { width: 100%; font-size: var(--eh-text-xs); color: var(--text-secondary); }
+.agent-input__attachments { max-height: 16dvh; overflow: auto; }
+.app .app-center { overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; padding-inline: 0.3rem; }
+.app .app-input-stack { padding-bottom: 0.3rem; }
+@media (min-width: 641px) {
+  .app { padding: 0 0 clamp(1rem, 3vh, 2rem); }
+  .app .app-center { padding-top: clamp(1rem, 4dvh, 3rem); max-width: min(45rem, 100% - 2rem); }
+  .app .egohex-slogan { font-size: clamp(1.5rem, 3.8vh, 2.15rem); font-weight: 650; }
+}
+@media (max-width: 640px) {
+  .app .app-center { padding-top: clamp(0.5rem, 2.6dvh, 1.8rem); }
+  .app .egohex-slogan { font-size: clamp(1.2rem, 5.8vw, 1.55rem); }
+  .app .app-input-stack { gap: 0.25rem; }
+  .agent-input .agent-input__field textarea { font-size: 1rem; }
+}
+@media (max-height: 570px) {
+  .app .app-center { padding-top: 0.2rem; }
+  .app .egohex-slogan { font-size: 1.1rem; }
+  .app .app-input-stack { padding-top: 0.25rem; }
+}
+@media (max-height: 640px) {
+  .agent-input .agent-input__field textarea { min-height: 3.2rem; }
+}

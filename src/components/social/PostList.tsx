@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { useLocale } from '@/context/LocaleContext'
 import type { ClientPost } from '@/types/post'
 import { EmptyState } from '@/components/EmptyState'
 import { FeedListSkeleton, PostListSkeleton } from '@/components/skeletons/PageSkeletons'
@@ -18,13 +19,14 @@ type PostListProps = {
 }
 
 export function PostList({ posts, loading, error, hasMore, emptyText, onLoadMore, onChange, onDeleted }: PostListProps) {
+  const { m } = useLocale()
   const sentinel = useRef<HTMLDivElement>(null)
   const loadingRef = useRef(loading)
   loadingRef.current = loading
 
   useEffect(() => {
     const el = sentinel.current
-    if (!el || !hasMore) return
+    if (!el || !hasMore || error) return
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting && !loadingRef.current) onLoadMore()
@@ -33,7 +35,7 @@ export function PostList({ posts, loading, error, hasMore, emptyText, onLoadMore
     )
     observer.observe(el)
     return () => observer.disconnect()
-  }, [hasMore, onLoadMore])
+  }, [hasMore, onLoadMore, error])
   return (
     <>
       {posts.length ? (
@@ -47,7 +49,10 @@ export function PostList({ posts, loading, error, hasMore, emptyText, onLoadMore
       ) : null}
       {error ? (
         <p className="s-error" role="alert">
-          {error}
+          {error}{' '}
+          <button type="button" className="s-btn s-btn--ghost" disabled={loading} onClick={onLoadMore}>
+            {m.social.common.retry}
+          </button>
         </p>
       ) : null}
       {loading && !posts.length ? <FeedListSkeleton count={3} /> : null}

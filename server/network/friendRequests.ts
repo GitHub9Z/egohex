@@ -194,7 +194,7 @@ export async function listFriendRequests(userId: string): Promise<ClientFriendRe
   const people = await resolvePeople([...new Set([...others, ...pathIds])])
   return docs.map((d) => {
     const incoming = d.toId === userId
-    const otherId = incoming ? d.fromId : d.toId
+    const otherId = incoming ? d.fromId : (d.finalToId ?? d.toId)
     const p = people.get(otherId)
     return {
       id: d.id,
@@ -260,7 +260,7 @@ export async function respondFriendRequest(
   }
 
   // 非公开账号：申请沿人脉链路逐级传递，中间人通过后继续往前，不建立好友关系
-  if (doc.referralPath?.length && doc.finalToId) {
+  if (doc.referralPath?.length && doc.finalToId && userId !== doc.finalToId) {
     const path = doc.referralPath
     const idx = path.indexOf(userId)
     const next = path[idx + 1]

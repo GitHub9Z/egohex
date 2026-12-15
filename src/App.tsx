@@ -24,12 +24,11 @@ import { AgentInput } from './components/AgentInput'
 import { RecommendDock } from './components/RecommendDock'
 import { findPeopleClient } from './api/findPeople'
 import { fetchHomePeople } from './api/home'
-import { runMockFlowSteps } from './lib/searchFlow'
 import { buildRecommendations } from './lib/recommendations'
 import { useH5Stack } from './hooks/useH5Stack'
 import { useAuth } from './context/AuthContext'
 import { useLocale } from './context/LocaleContext'
-import type { FindPeopleResponse, Person, SearchContext, SearchFlowPhase } from './types/person'
+import type { FindPeopleResponse, Person, SearchContext } from './types/person'
 import type { HubTab } from './types/profileHub'
 import './App.css'
 
@@ -43,7 +42,6 @@ function App() {
   const layoutSeed = 1
   const [searchResults, setSearchResults] = useState<FindPeopleResponse | null>(null)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
-  const [, setFlowPhase] = useState<SearchFlowPhase>('idle')
   const [isSearching, setIsSearching] = useState(false)
   const [openPersonId, setOpenPersonId] = useState<string | null>(null)
   const [recommendBatch, setRecommendBatch] = useState(0)
@@ -195,18 +193,14 @@ function App() {
       setSearchResults(null)
       setStatusMessage(null)
 
-      await runMockFlowSteps((phase) => {
-        setFlowPhase(phase)
-      }, m.search.flow)
-
       try {
         const result = await findPeopleClient(query, context)
         setSearchResults(result)
         setStatusMessage(null)
-        setFlowPhase('done')
+        return true
       } catch (err) {
         setStatusMessage(err instanceof Error ? err.message : m.search.failed)
-        setFlowPhase('idle')
+        return false
       } finally {
         setIsSearching(false)
       }
@@ -316,7 +310,7 @@ function App() {
             <ImageSphere
               people={SPHERE_MOCK_PEOPLE}
               decorative
-              ariaLabel={m.sphere.ariaPublic}
+              ariaLabel={m.sphere.ariaShowcase}
               autoRotate={!searchResults}
               layoutSeed={layoutSeed}
               dimmed={isSearching}

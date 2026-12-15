@@ -22,6 +22,9 @@ export const socialEn: SocialMessages = {
   },
   visibility: { public: 'Public', friends: 'Direct friends only' },
   feed: {
+    industry: 'Industry',
+    emptyIndustry: 'No industry posts yet. Switch to All to see other posts.',
+    signInIndustry: 'Sign in to see industry posts',
     title: 'Feed',
     following: 'Following',
     discover: 'All',

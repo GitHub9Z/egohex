@@ -233,3 +233,19 @@
   color: rgba(255, 255, 255, 0.5);
   font-size: 10px;
 }
+
+.industry-pulse .industry-pulse__title { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.industry-pulse .industry-pulse__title span,
+.industry-pulse .industry-pulse__rank, .industry-pulse .industry-pulse__hero small,
+.industry-pulse .industry-pulse__score, .industry-pulse .industry-pulse__rank-hint {
+  font-size: var(--eh-text-xs);
+  color: #d3ecdf;
+}
+.industry-pulse .industry-pulse__name { font-size: var(--eh-text-sm); }
+.industry-pulse .industry-pulse__person { padding: 0.65rem; flex-basis: 8.6rem; }
+.industry-pulse .industry-pulse__person:hover { background: #ffffff22; }
+.industry-pulse__report { margin-left: auto; color: white; font-size: var(--eh-text-sm); text-decoration: none; }
+.industry-pulse__report:hover { text-decoration: underline; }
+@media (min-width: 641px) {
+  .page-shell .industry-pulse.s-card { margin-inline: 0; padding: 1.25rem; }
+}

@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { fetchUnreadCount } from '@/api/social'
 import { useH5Stack } from '@/hooks/useH5Stack'
-import { hubHref, hubPath } from '@/lib/dmDeepLink'
+import { hubPath } from '@/lib/dmDeepLink'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { AvatarImage } from '@/components/AvatarImage'
@@ -148,7 +148,7 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
       return
     }
     if (onOpenProfileHub) onOpenProfileHub(tab)
-    else router.push(hubHref(tab))
+    else router.push(hubPath(tab))
   }
 
   const closeAndOpen = (tab: HubTab) => {

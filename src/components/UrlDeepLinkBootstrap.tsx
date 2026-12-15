@@ -1,17 +1,18 @@
 'use client'
 
 import { Suspense, useLayoutEffect } from 'react'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { captureDmDeepLinkFromUrl } from '@/lib/dmDeepLink'
 
 function UrlDeepLinkBootstrapInner() {
+  const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const query = searchParams.toString()
 
   useLayoutEffect(() => {
-    captureDmDeepLinkFromUrl()
-  }, [pathname, query])
+    captureDmDeepLinkFromUrl(router.replace)
+  }, [pathname, query, router])
 
   return null
 }

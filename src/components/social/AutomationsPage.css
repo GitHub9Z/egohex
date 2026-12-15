@@ -6,3 +6,12 @@
   color: #1d7a4b;
   font-size: 0.68rem;
 }
+
+.automations__form .s-row { flex-wrap: wrap; gap: 0.75rem; }
+.automations__form .s-row .s-field { flex: 1 1 9rem; min-width: 0; }
+.automations__form .s-field :is(input, textarea) { font-size: 1rem; }
+.automations__form .automations__form-actions button { flex: 1; min-height: 2.75rem; }
+@media (max-width: 360px) {
+  .page-shell .automations__toggle { width: 2.5rem; height: 2.5rem; padding: 0; }
+  .automations__toggle span { display: none; }
+}

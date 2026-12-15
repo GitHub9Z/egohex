@@ -20,3 +20,7 @@
   line-height: 1.55;
   color: var(--text-muted);
 }
+.automation-hub .me-app-home__row { min-height: 3.5rem; }
+.automation-hub .me-app-home__row:hover { background: var(--surface-hover); }
+.automation-hub .automation-hub__hint { color: var(--eh-brand); font-size: var(--eh-text-sm); }
+.automation-hub .automation-hub__note { font-size: var(--eh-text-sm); line-height: 1.8; }

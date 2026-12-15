@@ -84,3 +84,21 @@
   opacity: 0.4;
   cursor: default;
 }
+
+:is(.profile-hub__form, .automations__form, .composer) .eh-select { width: 100%; }
+:is(.profile-hub__form, .automations__form, .composer) .eh-select__trigger {
+  width: 100%;
+  min-height: 2.7rem;
+  justify-content: space-between;
+  padding-inline: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--eh-radius-md);
+  background: #f9fbfa;
+  font-size: var(--eh-text-base);
+}
+:is(.profile-hub__form, .automations__form, .composer) .eh-select__menu {
+  width: 100%;
+  min-width: min(100%, 10rem);
+  max-height: min(35dvh, 16rem);
+}
+.eh-select__menu li button { min-height: 2.6rem; }

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { EgohexLogo } from '@/components/EgohexLogo'
-import './landing.css'
+import '../public/landing.css'
 
 export const metadata = {
   title: 'EgoHex · 个人主页',
@@ -18,18 +18,22 @@ export default function LandingPage() {
       </header>
 
       <section className="landing__hero">
-        <p className="landing__eyebrow">EgoHex · 个人主页</p>
-        <h1>
-          把专业关系
-          <br />
-          变成长期资产
-        </h1>
-        <p className="landing__lead">
-          EgoHex 是 AI 时代的高信任职业网络。用真实人脉、行业影响力和职业续航，
-          记录你正在积累的专业价值。
-        </p>
-        <div className="landing__actions">
-          <a href="mailto:hello@egohex.com" className="landing__secondary">联系我们</a>
+        <div>
+          <p className="landing__eyebrow">AI 时代的高信任职业网络</p>
+          <h1>
+            把专业关系
+            <br />
+            <span>变成长期资产</span>
+          </h1>
+          <p className="landing__lead">
+            在 EgoHex，通过熟人引荐认识同行，分享行业见解，记录自己的职业成长。
+          </p>
+          <div className="landing__actions">
+            <a href="mailto:hello@egohex.com" className="landing__secondary">联系我们</a>
+          </div>
+        </div>
+        <div className="landing__art" aria-hidden="true">
+          <img src="/logo.svg" alt="" width="130" height="130" />
         </div>
       </section>
 

@@ -90,7 +90,7 @@ export async function notifyDmRequest(senderId: string, peerId: string, body: st
     type: 'dm_request',
     actorId: senderId,
     text: body.slice(0, 80),
-    link: `/?hub=messages&peer=${encodeURIComponent(senderId)}`,
+    link: `/messages?peer=${encodeURIComponent(senderId)}`,
   })
 }
 
@@ -109,7 +109,7 @@ export async function respondDmRequest(
       userId: peerId,
       type: 'dm_request_accepted',
       actorId: userId,
-      link: `/?hub=messages&peer=${encodeURIComponent(userId)}`,
+      link: `/messages?peer=${encodeURIComponent(userId)}`,
     })
   }
 }

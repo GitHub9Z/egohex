@@ -34,19 +34,23 @@ export function FeedPage() {
   const pullStart = useRef<number | null>(null)
   const pullDistance = useRef(0)
   const modeTouched = useRef(false)
+  const requestId = useRef(0)
 
   const load = useCallback(
     async (reset: boolean, nextCursor: string | null, silent = false) => {
+      const id = ++requestId.current
       if (!silent) setLoading(true)
       setError(null)
       try {
         const res = await fetchFeed({ mode, cursor: reset ? null : nextCursor })
+        if (id !== requestId.current) return
         setPosts((prev) => (reset ? res.posts : [...prev, ...res.posts]))
         setCursor(res.nextCursor)
       } catch (e) {
+        if (id !== requestId.current) return
         setError(e instanceof Error ? e.message : s.common.loadFailed)
       } finally {
-        if (!silent) setLoading(false)
+        if (id === requestId.current) setLoading(false)
       }
     },
     [mode, s.common.loadFailed],
@@ -54,7 +58,9 @@ export function FeedPage() {
 
   useEffect(() => {
     if (authLoading) return
-    if (mode === 'following' && !user) {
+    if (mode !== 'discover' && !user) {
+      modeTouched.current = false
+      setMode('discover')
       setPosts([])
       setCursor(null)
       setLoading(false)
@@ -70,11 +76,11 @@ export function FeedPage() {
   useEffect(() => {
     if (!user || modeTouched.current) return
     const requested = new URLSearchParams(window.location.search).get('mode')
-    if (requested === 'industry') {
-      setMode('industry')
+    if (requested === 'following' || requested === 'discover') {
+      setMode(requested)
       return
     }
-    // 登录用户默认先看本行业；没有行业内容时服务端会回退到公开内容
+    // 已登录用户默认进入本行业，手动切换后保留选择。
     setMode('industry')
   }, [user])
 
@@ -111,20 +117,27 @@ export function FeedPage() {
     const scroller = document.querySelector('.page-shell__scroll')
     if (!(scroller instanceof HTMLElement)) return
     const onTouchStart = (e: TouchEvent) => {
-      if (scroller.scrollTop <= 0 && !refreshing) pullStart.current = e.touches[0]?.clientY ?? null
+      pullStart.current = scroller.scrollTop <= 0 && !refreshing && e.touches.length === 1
+        ? e.touches[0]?.clientY ?? null : null
     }
     const onTouchMove = (e: TouchEvent) => {
       if (pullStart.current == null) return
       const dy = (e.touches[0]?.clientY ?? 0) - pullStart.current
-      if (dy <= 0) return
+      if (dy <= 0 || scroller.scrollTop > 0 || e.touches.length !== 1) {
+        pullStart.current = null
+        pullDistance.current = 0
+        setPull(0)
+        return
+      }
       if (e.cancelable) e.preventDefault()
       const next = Math.min(76, dy * 0.45)
       pullDistance.current = next
       setPull(next)
     }
-    const finish = async () => {
+    const finish = async (event: TouchEvent) => {
+      if (pullStart.current === null) return
       pullStart.current = null
-      if (pullDistance.current >= 46) {
+      if (event.type === 'touchend' && pullDistance.current >= 46) {
         setRefreshing(true)
         setPull(44)
         await load(true, null, true)
@@ -186,14 +199,10 @@ export function FeedPage() {
       onClick={openComposer}
       aria-label={s.feed.compose}
     >
-      <Plus size={20} strokeWidth={1.5} aria-hidden />
+      <Plus size={20} strokeWidth={1.75} aria-hidden />
+      <span>{s.feed.compose}</span>
     </button>
   )
-
-  const listedPosts =
-    mode === 'industry' && industryPulse
-      ? posts.filter((post) => post.industryIds?.includes(industryPulse.industryId))
-      : posts
 
   return (
     <PageShell
@@ -249,25 +258,25 @@ export function FeedPage() {
               setMode(md)
             }}
           >
-            {md === 'industry' ? '本行业' : md === 'following' ? s.feed.following : s.feed.discover}
+            {md === 'industry' ? s.feed.industry : md === 'following' ? s.feed.following : s.feed.discover}
           </button>
         ))}
       </div>
       {mode === 'industry' && industryPulse ? <IndustryPulseCard overview={industryPulse} /> : null}
       {(mode === 'following' || mode === 'industry') && !user && !authLoading ? (
-        <EmptyState inCard description={mode === 'industry' ? '登录后查看本行业内容' : s.feed.signInForFollowing}>
+        <EmptyState inCard description={mode === 'industry' ? s.feed.signInIndustry : s.feed.signInForFollowing}>
           <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn()}>
             {s.common.signIn}
           </button>
         </EmptyState>
       ) : (
         <PostList
-          posts={listedPosts}
+          posts={posts}
           loading={loading}
           error={error}
           hasMore={Boolean(cursor)}
-          emptyText={mode === 'following' ? s.feed.emptyFollowing : mode === 'industry' ? '本行业暂时还没有内容，去「全部」看看' : s.feed.empty}
-          onLoadMore={() => void load(false, cursor)}
+          emptyText={mode === 'following' ? s.feed.emptyFollowing : mode === 'industry' ? s.feed.emptyIndustry : s.feed.empty}
+          onLoadMore={() => void load(!cursor, cursor)}
           onChange={(p) => setPosts((list) => list.map((x) => (x.id === p.id ? p : x)))}
           onDeleted={(id) => setPosts((list) => list.filter((x) => x.id !== id))}
         />

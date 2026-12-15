@@ -18,22 +18,13 @@ import { focusInputSmooth } from '@/lib/focusInputSmooth'
 import { startVoiceRecording, type VoiceRecorder } from '@/lib/voiceRecorder'
 import { EmptyState } from '@/components/EmptyState'
 import { DmChatHeadSkeleton, DmInboxSkeleton, DmThreadSkeleton } from '@/components/messages/DmSkeletons'
+import { mergeThreadMessages } from '@/lib/dmTimeline'
 import { dmInboxPreview } from '@/lib/dmInboxPreview'
 import type { DmAccess, DmIncomingRequest, DmMessage, DmThread } from '@/types/messages'
 import './DmPanel.css'
 
-function isOptimisticId(id: string) {
-  return id.startsWith('opt-')
-}
-
 const DM_TYPING_DELAY_MS = 450
 const DM_POLL_MS = 3_000
-
-function mergeThreadMessages(server: DmMessage[], prev: DmMessage[]) {
-  const pending = prev.filter((m) => isOptimisticId(m.id))
-  if (pending.length === 0) return server
-  return [...server, ...pending].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-}
 
 type DmPanelProps = {
   activePeerId: string | null
@@ -80,7 +71,24 @@ function formatDaySeparator(iso: string, locale: string, labels: { today: string
   })
 }
 
-export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
+export function DmPanel(props: DmPanelProps) {
+  const { user } = useAuth()
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const key = JSON.stringify([user?.id, props.activePeerId])
+  // Each conversation owns its pending requests and optimistic messages.
+  const setInput = useCallback((value: string | ((old: string) => string)) => {
+    setDrafts((prev) => ({
+      ...prev,
+      [key]: typeof value === 'function' ? value(prev[key] ?? '') : value,
+    }))
+  }, [key])
+  return <Conversation key={key} {...props} input={drafts[key] ?? ''} setInput={setInput} />
+}
+
+function Conversation({ activePeerId, onActivePeerChange, input, setInput }: DmPanelProps & {
+  input: string
+  setInput: (value: string | ((old: string) => string)) => void
+}) {
   const { user } = useAuth()
   const { locale, m } = useLocale()
   const dm = m.messages
@@ -94,20 +102,22 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
   const [messages, setMessages] = useState<DmMessage[]>([])
   const [peerName, setPeerName] = useState('')
   const [peerImage, setPeerImage] = useState('')
-  const [input, setInput] = useState('')
   const [loadingInbox, setLoadingInbox] = useState(true)
-  const [loadingThread, setLoadingThread] = useState(false)
+  const [threadError, setThreadError] = useState<string | null>(null)
+  const [loadingThread, setLoadingThread] = useState(Boolean(activePeerId))
   const [peerTyping, setPeerTyping] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const feedRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const threadPollingRef = useRef(false)
+  // Polling must not replace an in-flight send or a newer send response.
+  const sendVersion = useRef(0)
+  const sendingRef = useRef(false)
+  const lastMessageId = useRef<string | null>(null)
   const aiReplyPendingRef = useRef(0)
-  const activePeerRef = useRef<string | null>(activePeerId)
   const [sending, setSending] = useState(false)
   const h5Stack = useH5Stack()
 
-  activePeerRef.current = activePeerId
 
   const finishAiReplyWait = useCallback(() => {
     if (aiReplyPendingRef.current > 0) aiReplyPendingRef.current -= 1
@@ -150,25 +160,33 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
   const loadThread = useCallback(
     (peerId: string, silent = false) => {
       if (silent && threadPollingRef.current) return
+      const version = sendVersion.current
+      if (sendingRef.current) return
       threadPollingRef.current = true
       if (!silent) setLoadingThread(true)
       if (!silent) setError(null)
       void fetchDmThread(peerId)
         .then(({ peer, messages: list, access: nextAccess }) => {
-          if (activePeerRef.current !== peerId) return
+          if (version !== sendVersion.current) return
+          setThreadError(null)
           setAccess(nextAccess)
           setPeerName(peer.name)
           setPeerImage(peer.image)
           setMessages((prev) => mergeThreadMessages(list, prev))
-          loadInbox(true)
-          window.dispatchEvent(new Event('egohex:messages-updated'))
+          const last = list.at(-1)?.id ?? null
+          if (!silent || lastMessageId.current !== last) {
+            lastMessageId.current = last
+            loadInbox(true)
+            window.dispatchEvent(new Event('egohex:messages-updated'))
+          }
         })
         .catch((e) => {
-          if (activePeerRef.current !== peerId) return
-          setError(e instanceof Error ? e.message : dm.loadFailed)
+          if (silent) return
+          loadInbox(true)
+          setThreadError(e instanceof Error ? e.message : dm.loadFailed)
         })
         .finally(() => {
-          if (activePeerRef.current !== peerId) return
+          threadPollingRef.current = false
           if (!silent) setLoadingThread(false)
           if (!silent) setPeerTyping(false)
         })
@@ -178,8 +196,8 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
 
   useEffect(() => {
     if (!user) return
-    loadInbox()
     if (activePeerId) return
+    loadInbox()
     const poll = window.setInterval(() => {
       if (document.visibilityState === 'visible') loadInbox(true)
     }, 4_000)
@@ -187,12 +205,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
   }, [user, loadInbox, activePeerId])
 
   useEffect(() => {
-    if (!activePeerId) {
-      setMessages([])
-      aiReplyPendingRef.current = 0
-      setPeerTyping(false)
-      return
-    }
+    if (!activePeerId) return
     loadThread(activePeerId)
     // 从博客「咨询/应征」跳来时带了预填文字
     const draft = consumeDmDraft(activePeerId)
@@ -210,7 +223,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
       window.removeEventListener('focus', refresh)
       document.removeEventListener('visibilitychange', refresh)
     }
-  }, [activePeerId, loadThread])
+  }, [activePeerId, loadThread, setInput])
 
   useEffect(() => {
     if (activePeerId && !h5Stack) inputRef.current?.focus()
@@ -266,7 +279,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
   }, [messages, locale, dm.today, dm.yesterday])
 
   const handleSend = () => {
-    if (!activePeerId || !input.trim() || !user || sending) return
+    if (!activePeerId || !input.trim() || !user || sending || loadingThread || composerLocked) return
     const text = input.trim()
     const optId = `opt-${Date.now()}`
     const optimistic: DmMessage = {
@@ -277,6 +290,8 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
     }
 
     setError(null)
+    sendVersion.current++
+    sendingRef.current = true
     setSending(true)
     setInput('')
     setMessages((prev) => [...prev, optimistic])
@@ -305,8 +320,23 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
       .finally(() => {
         window.clearTimeout(typingTimer)
         if (typingShown) finishAiReplyWait()
+        sendingRef.current = false
         setSending(false)
       })
+  }
+
+  const respondToFriend = async (id: string, action: 'accept' | 'reject') => {
+    setResponding(true)
+    setError(null)
+    try {
+      await respondFriendRequest(id, action)
+      window.dispatchEvent(new Event('egohex:messages-updated'))
+      loadInbox(true)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : dm.loadFailed)
+    } finally {
+      setResponding(false)
+    }
   }
 
   const activeThread = threads.find((t) => t.peerId === activePeerId)
@@ -344,7 +374,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
           : access === 'blocked'
             ? sd.blockedHint
             : null
-  const composerLocked = access === 'incoming_pending' || access === 'outgoing_pending' || access === 'blocked'
+  const composerLocked = Boolean(threadError) || access === 'incoming_pending' || access === 'outgoing_pending' || access === 'blocked'
 
   return (
     <div className={`dm-shell${activePeerId ? ' dm-shell--detail' : ''}`}>
@@ -386,8 +416,8 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
                   <span className="dm-inbox__row-top"><span className="dm-inbox__name">{r.person.name}</span></span>
                   <span className="dm-inbox__preview">{r.referral ? '人脉引荐申请' : '请求添加你为好友'}</span>
                   <span className="dm-inbox__actions">
-                    <button type="button" onClick={() => void respondFriendRequest(r.id, 'accept').then(() => { window.dispatchEvent(new Event('egohex:messages-updated')); loadInbox(true) })}>通过</button>
-                    <button type="button" onClick={() => void respondFriendRequest(r.id, 'reject').then(() => { window.dispatchEvent(new Event('egohex:messages-updated')); loadInbox(true) })}>婉拒</button>
+                    <button type="button" disabled={responding} onClick={() => void respondToFriend(r.id, 'accept')}>通过</button>
+                    <button type="button" disabled={responding} onClick={() => void respondToFriend(r.id, 'reject')}>婉拒</button>
                   </span>
                 </span>
               </div>
@@ -496,7 +526,12 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
 
             <div className="dm-chat__feed" ref={feedRef} aria-live="polite">
               {loadingThread && messages.length === 0 ? <DmThreadSkeleton /> : null}
-              {!loadingThread && messages.length === 0 ? (
+              {threadError && !loadingThread && (
+                <EmptyState compact description={threadError}>
+                  <button type="button" onClick={() => loadThread(activePeerId)}>{m.social.common.retry}</button>
+                </EmptyState>
+              )}
+              {!threadError && !loadingThread && messages.length === 0 ? (
                 <EmptyState compact description={dm.noMessagesYet} />
               ) : null}
               {timeline.map((item) =>
@@ -556,7 +591,7 @@ export function DmPanel({ activePeerId, onActivePeerChange }: DmPanelProps) {
               input={input}
               setInput={setInput}
               onSend={handleSend}
-              sendDisabled={sending || composerLocked}
+              sendDisabled={sending || loadingThread || composerLocked}
               placeholder={activeThread?.lastBody ? dm.inputPlaceholder : dm.inputPlaceholderCold(peerName)}
               sendAria={dm.sendAria}
               inputRef={inputRef}
