@@ -1,0 +1,57 @@
+server/social/posts/feed.ts
+  s_d8fcfc25bc7776::t_4dfd97129fbedf 9,22,57
+src/components/career/IndustryTrendChart.tsx
+  s_d8fcfc25bc7776::t_5b5b670dba7d07 1-52
+server/social/posts/write.ts
+  s_d8fcfc25bc7776::t_bafc3a3947d37b 30,225-227
+src/components/social/FeedPage.tsx
+  s_d8fcfc25bc7776::t_3ee51d5c47dc57 8-9,34-35,49,60,100,118-127,287-309,311-316
+src/components/career/IndustryTimeline.tsx
+  s_d8fcfc25bc7776::t_5b5b670dba7d07 1-85
+server/career/index.ts
+  s_d8fcfc25bc7776::t_bafc3a3947d37b 126,136-144,231,295
+src/api/social.ts
+  s_d8fcfc25bc7776::t_4dfd97129fbedf 188,195
+app/api/career/industry-trend/route.ts
+  s_d8fcfc25bc7776::t_48d67e1fd197d3 1-21
+src/types/events.ts
+  s_d8fcfc25bc7776::t_48d67e1fd197d3 1-53
+src/types/career.ts
+  s_d8fcfc25bc7776::t_bafc3a3947d37b 15-16
+server/db/indexes.ts
+  s_d8fcfc25bc7776::t_640a127eaeda39 40-44
+docker-compose.yml
+  s_d8fcfc25bc7776::t_e85c7ecb147bda 20
+src/styles/social.css
+  s_d8fcfc25bc7776::t_3ee51d5c47dc57 20-46
+app/api/industry/events/[id]/route.ts
+  s_d8fcfc25bc7776::t_48d67e1fd197d3 1-18
+server/industry/events.ts
+  s_d8fcfc25bc7776::t_7bdf7f20b00809 5,89
+  s_d8fcfc25bc7776::t_48d67e1fd197d3 1-2,4,6-88,90-255
+  s_d8fcfc25bc7776::t_5c670480650fbf 3
+app/api/feed/route.ts
+  s_d8fcfc25bc7776::t_4dfd97129fbedf 23
+app/api/industry/events/route.ts
+  s_d8fcfc25bc7776::t_48d67e1fd197d3 1-17
+src/components/career/IndustryTrendChart.css
+  s_d8fcfc25bc7776::t_5b5b670dba7d07 1-5
+src/components/career/IndustryTimeline.css
+  s_d8fcfc25bc7776::t_5b5b670dba7d07 1-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "a2b745ee0a5d843519cebe2d7af896fab93c0fca",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
