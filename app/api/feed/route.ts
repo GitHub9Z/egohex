@@ -20,6 +20,7 @@ export async function GET(req: Request) {
       serviceOpenOnly: url.searchParams.get('open') === '1',
       cursor: url.searchParams.get('cursor') ?? undefined,
       limit: Number(url.searchParams.get('limit')) || undefined,
+      industryId: url.searchParams.get('industryId') ?? undefined,
     })
     return NextResponse.json(result)
   } catch (e) {

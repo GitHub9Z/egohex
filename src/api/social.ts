@@ -185,12 +185,14 @@ export function fetchFeed(params: {
   type?: PostType | 'all'
   open?: boolean
   cursor?: string | null
+  industryId?: string | null
 }) {
   const q = new URLSearchParams({ mode: params.mode })
   if (params.author) q.set('author', params.author)
   if (params.type && params.type !== 'all') q.set('type', params.type)
   if (params.open) q.set('open', '1')
   if (params.cursor) q.set('cursor', params.cursor)
+  if (params.industryId) q.set('industryId', params.industryId)
   return api<{ posts: ClientPost[]; nextCursor: string | null }>(`/api/feed?${q}`)
 }
 

@@ -123,7 +123,7 @@ export async function recordCareerEvent(
 async function activityFor(userId: string, industryId = ''): Promise<CareerActivity> {
   const empty: CareerActivity = {
     reads: 0, likes: 0, posts: 0, similarPosts: 0, mediumPosts: 0,
-    qualityPosts: 0, peerLikes: 0, peerComments: 0, endorsements: 0,
+    qualityPosts: 0, peerLikes: 0, peerComments: 0, endorsements: 0, witnessInfluence: 0,
   }
   if (!mongoEnabled()) return empty
   const { db, events } = await careerCollections()
@@ -133,6 +133,15 @@ async function activityFor(userId: string, industryId = ''): Promise<CareerActiv
     .project<{ type: CareerEventType }>({ type: 1 })
     .toArray()
   const activity = { ...empty }
+  const witnessRows = await db
+    .collection<{ evidenceCount?: number; viewCount?: number }>('industry_events')
+    .find({ firstWitnessId: userId, deletedAt: { $exists: false } })
+    .project<{ evidenceCount?: number; viewCount?: number }>({ evidenceCount: 1, viewCount: 1 })
+    .toArray()
+  activity.witnessInfluence = Math.min(
+    40,
+    witnessRows.reduce((sum, row) => sum + 5 + Math.min(40, Math.max(0, (row.evidenceCount ?? 1) - 1) * 1.5 + (row.viewCount ?? 0) * 0.5), 0),
+  )
   for (const row of rows) {
     if (row.type === 'read') activity.reads += 1
     else if (row.type === 'like') activity.likes += 1
@@ -219,7 +228,7 @@ function authorityFor(card: UserCardDoc, activity: CareerActivity, taskBonus = 0
   const avgLevel = levels.length ? levels.reduce((sum, n) => sum + n, 0) / levels.length : 1
   const qualityBoost = Math.min(25, activity.qualityPosts * 3 + activity.peerLikes * 0.35 + activity.peerComments * 1.2 + activity.endorsements * 2)
   const learningBoost = Math.min(3, activity.reads * 0.03 + activity.likes * 0.05)
-  const activityBoost = qualityBoost + learningBoost
+  const activityBoost = qualityBoost + learningBoost + Math.min(12, activity.witnessInfluence * 0.3)
   return Math.round(clamp(18 + completeness(card) * 28 + (avgLevel - 1) * 8 + activityBoost + Math.min(20, taskBonus), 0, 100))
 }
 
@@ -283,7 +292,7 @@ export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
   )
   // 阅读/点赞只作为少量学习修正，不能靠刷阅读量堆续航
   const learningBoost = Math.min(8, activity.reads * 0.1 + activity.likes * 0.2)
-  const activityBoost = qualityBoost + learningBoost
+  const activityBoost = qualityBoost + learningBoost + Math.min(60, activity.witnessInfluence * 1.5)
   const profileBoost = completeness(card) * PROFILE_SCORE_WEIGHT
   const score = Math.round(clamp(baseScore(replacementPct) + activityBoost + profileBoost, 100, 980))
   const authority = authorityFor(card, activity, taskBonus)

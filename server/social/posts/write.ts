@@ -27,6 +27,7 @@ import { matchFindPost } from '@server/search/findPostMatches'
 import { recordCareerEvent } from '@server/career'
 import { inferIndustry } from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
+import { extractAndRecordEvent } from '@server/industry/events'
 import { collections } from './store'
 import { cleanLinkCards } from './rules'
 import { hydratePosts } from './hydrate'
@@ -221,6 +222,9 @@ export async function createPost(
 
   await posts.insertOne(doc)
   schedulePostEmbedding(doc)
+  if (kind === 'blog' && !opts.automation) {
+    void extractAndRecordEvent(doc).catch((e) => console.error('[events] extract failed', e))
+  }
   if (inferredIndustry.id !== 'other') {
     void recordCareerEvent(
       authorId,

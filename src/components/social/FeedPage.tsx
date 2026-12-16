@@ -5,6 +5,8 @@ import { Feather, Loader2 } from 'lucide-react'
 import { fetchFeed } from '@/api/social'
 import { api } from '@/api/http'
 import { IndustryPulseCard } from '@/components/career/IndustryPulseCard'
+import { IndustryTimeline } from '@/components/career/IndustryTimeline'
+import { IndustryTrendChart } from '@/components/career/IndustryTrendChart'
 import type { IndustryOverview } from '@/types/career'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -29,6 +31,8 @@ export function FeedPage() {
   const [composerOpen, setComposerOpen] = useState(false)
   const [sharedDraft, setSharedDraft] = useState<string | null>(null)
   const [industryPulse, setIndustryPulse] = useState<IndustryOverview | null>(null)
+  const [selectedIndustry, setSelectedIndustry] = useState('')
+  const [industryOptions, setIndustryOptions] = useState<{ industryId: string; name: string; path: string[]; isMine: boolean }[]>([])
   const [pull, setPull] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
   const pullStart = useRef<number | null>(null)
@@ -42,7 +46,7 @@ export function FeedPage() {
       if (!silent) setLoading(true)
       setError(null)
       try {
-        const res = await fetchFeed({ mode, cursor: reset ? null : nextCursor })
+        const res = await fetchFeed({ mode, cursor: reset ? null : nextCursor, industryId: selectedIndustry || undefined })
         if (id !== requestId.current) return
         setPosts((prev) => (reset ? res.posts : [...prev, ...res.posts]))
         setCursor(res.nextCursor)
@@ -53,7 +57,7 @@ export function FeedPage() {
         if (id === requestId.current) setLoading(false)
       }
     },
-    [mode, s.common.loadFailed],
+    [mode, selectedIndustry, s.common.loadFailed],
   )
 
   useEffect(() => {
@@ -93,7 +97,7 @@ export function FeedPage() {
     const loadOverview = async () => {
       try {
         const data = await api<{ overview: IndustryOverview | null }>(
-          `/api/career/industry-overview?t=${Date.now()}`,
+          `/api/career/industry-overview?t=${Date.now()}${selectedIndustry ? `&industryId=${encodeURIComponent(selectedIndustry)}` : ''}`,
         )
         if (!cancelled) setIndustryPulse(data.overview)
       } catch {
@@ -111,7 +115,16 @@ export function FeedPage() {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', tick)
     }
-  }, [mode, user])
+  }, [mode, user, selectedIndustry])
+
+  useEffect(() => {
+    if (!user) return
+    let active = true
+    void api<{ industries: { industryId: string; name: string; path: string[]; isMine: boolean }[] }>('/api/career/industries')
+      .then((data) => { if (active) setIndustryOptions(data.industries ?? []) })
+      .catch(() => {})
+    return () => { active = false }
+  }, [user])
 
   useEffect(() => {
     const scroller = document.querySelector('.page-shell__scroll')
@@ -271,7 +284,36 @@ export function FeedPage() {
                 <strong>{s.feed.compose}</strong>
               </button>
             </div>
+            {mode === 'industry' && user ? (
+              <label className="feed-industry-switch">
+                <span>{selectedIndustry && selectedIndustry !== industryPulse?.industryId ? '浏览行业' : '我的行业'}</span>
+                <select
+                  value={selectedIndustry || industryPulse?.industryId || ''}
+                  onChange={(e) => {
+                    modeTouched.current = true
+                    setSelectedIndustry(e.target.value)
+                    setMode('industry')
+                  }}
+                  aria-label="切换行业"
+                >
+                  {selectedIndustry === '' && industryPulse ? (
+                    <option value={industryPulse.industryId}>{industryPulse.industryName}（我的行业）</option>
+                  ) : null}
+                  {industryOptions.map((item) => (
+                    <option key={item.industryId} value={item.industryId}>
+                      {item.path.join(' / ')}{item.isMine ? '（我的行业）' : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             {mode === 'industry' && industryPulse ? <IndustryPulseCard overview={industryPulse} /> : null}
+            {mode === 'industry' && industryPulse ? (
+              <>
+                <IndustryTrendChart industryId={industryPulse.industryId} />
+                <IndustryTimeline industryId={industryPulse.industryId} />
+              </>
+            ) : null}
             <div className="feed-stream">
               {(mode === 'following' || mode === 'industry') && !user && !authLoading ? (
                 <EmptyState inCard description={mode === 'industry' ? s.feed.signInIndustry : s.feed.signInForFollowing}>

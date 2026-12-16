@@ -1,0 +1,28 @@
+.industry-timeline {
+  margin: 0.65rem 0.9rem 0.9rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: var(--eh-radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.industry-timeline__head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--text-primary); }
+.industry-timeline__head em { color: var(--text-secondary); font-style: normal; font-weight: 400; font-size: 10px; }
+.industry-timeline__empty { margin: 0.75rem 0 0.2rem; color: var(--text-secondary); font-size: 11px; line-height: 1.55; }
+.industry-timeline__list { margin-top: 0.5rem; }
+.industry-event { border-top: 1px solid var(--border); }
+.industry-event:first-child { border-top: 0; }
+.industry-event__main { display: grid; grid-template-columns: 3.9rem minmax(0, 1fr); gap: 0.55rem; width: 100%; padding: 0.65rem 0; border: 0; background: transparent; text-align: left; color: inherit; cursor: pointer; }
+.industry-event__date { color: var(--text-secondary); font-size: 10px; font-variant-numeric: tabular-nums; padding-top: 0.15rem; }
+.industry-event__body { display: flex; min-width: 0; flex-direction: column; gap: 0.2rem; }
+.industry-event__meta { display: flex; align-items: center; gap: 0.4rem; color: var(--text-secondary); font-size: 9px; }
+.industry-event__meta b { color: var(--eh-brand); font-weight: 600; }
+.industry-event__body strong { font-size: 12px; font-weight: 600; line-height: 1.4; }
+.industry-event__summary { color: var(--text-secondary); font-size: 10px; line-height: 1.5; }
+.industry-event__witness { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--text-secondary); font-size: 9px; }
+.industry-event__avatar { width: 1.05rem; height: 1.05rem; border-radius: 50%; object-fit: cover; }
+.industry-event__detail { margin: 0 0 0.65rem 4.45rem; padding: 0.55rem 0.65rem; border-radius: 0.55rem; background: var(--surface-subtle); }
+.industry-event__evidence { padding: 0.35rem 0; border-top: 1px solid var(--border); }
+.industry-event__evidence:first-child { border-top: 0; padding-top: 0; }
+.industry-event__evidence b { display: block; font-size: 9px; color: var(--eh-brand); }
+.industry-event__evidence p { margin: 0.2rem 0 0; color: var(--text-secondary); font-size: 10px; line-height: 1.5; }
+.industry-event__influence { display: block; margin-top: 0.25rem; color: var(--text-secondary); font-size: 9px; }

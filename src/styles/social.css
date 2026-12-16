@@ -17,3 +17,30 @@
 @import './social/industry.css';
 @import './social/upload.css';
 @import './social/timeline.css';
+
+
+.feed-industry-switch {
+  display: flex;
+  margin: 0.65rem 0.9rem 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.feed-industry-switch select {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  text-align: right;
+}

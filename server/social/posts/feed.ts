@@ -6,7 +6,7 @@ import { POST_TYPES, type ClientPost, type FeedMode, type PostDoc, type PostType
 import { hiddenUserIds } from '../blocks'
 import { listFolloweeIds } from '../follows'
 import { careerForCard } from '@server/career'
-import { INDUSTRY_MODEL_VERSION, inferIndustry } from '@/data/industryTaxonomy'
+import { INDUSTRY_MODEL_VERSION, inferIndustry, isIndustryId } from '@/data/industryTaxonomy'
 import { collections } from './store'
 import { hydratePosts } from './hydrate'
 
@@ -19,6 +19,7 @@ export async function listFeed(opts: {
   serviceOpenOnly?: boolean
   cursor?: string
   limit?: number
+  industryId?: string
 }): Promise<{ posts: ClientPost[]; nextCursor: string | null }> {
   const { posts, cards } = await collections()
   const limit = Math.min(Math.max(opts.limit ?? 20, 1), 50)
@@ -53,7 +54,7 @@ export async function listFeed(opts: {
   } else if (opts.mode === 'industry') {
     if (!viewerId) fail(401, '登录后查看本行业内容')
     const card = await getUserCard(viewerId)
-    let industryId = card?.industryId || (card
+    let industryId = opts.industryId && isIndustryId(opts.industryId) ? opts.industryId : card?.industryId || (card
       ? inferIndustry({
           role: card.role,
           bio: card.bio,

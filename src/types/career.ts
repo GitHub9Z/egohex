@@ -12,6 +12,8 @@ export type CareerActivity = {
   peerComments: number
   /** 同行背书数 */
   endorsements: number
+  /** 行业见证带来的持续影响力加分 */
+  witnessInfluence: number
 }
 
 export type CareerView = {
