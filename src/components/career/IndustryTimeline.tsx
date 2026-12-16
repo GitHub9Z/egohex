@@ -11,6 +11,15 @@ const TYPE_LABEL: Record<string, string> = {
   organization: '组织', regulation: '监管', market: '市场', other: '事件',
 }
 
+function eventDateParts(event: IndustryEvent): { main: string; sub: string } {
+  const [year, month, day] = event.eventDate.slice(0, 10).split('-')
+  if (event.timePrecision === 'day') return { main: `${month}.${day}`, sub: year ?? '' }
+  if (event.timePrecision === 'month') return { main: `${year}.${month}`, sub: '' }
+  if (event.timePrecision === 'quarter') return { main: `${year}.${month}`, sub: 'Q' }
+  if (event.timePrecision === 'year') return { main: year ?? '', sub: '' }
+  return { main: `${month}.${day}`, sub: `${year} · 推断` }
+}
+
 export function IndustryTimeline({ industryId }: { industryId: string }) {
   const [events, setEvents] = useState<IndustryEvent[]>([])
   const [loading, setLoading] = useState(true)
@@ -49,7 +58,11 @@ export function IndustryTimeline({ industryId }: { industryId: string }) {
           {events.map((event) => (
             <article key={event.id} className="industry-event">
               <button type="button" className="industry-event__main" onClick={() => void openEvent(event.id)}>
-                <span className="industry-event__date">{event.eventDate.slice(0, 10)}</span>
+                <span className="industry-event__date">
+                  <strong>{(() => { const p = eventDateParts(event); return p.main })()}</strong>
+                  <small>{eventDateParts(event).sub}</small>
+                </span>
+                <span className="industry-event__dot" aria-hidden />
                 <span className="industry-event__body">
                   <span className="industry-event__meta">
                     <b>{TYPE_LABEL[event.eventType] ?? '事件'}</b>
