@@ -1,0 +1,104 @@
+src/components/career/IndustryEventPage.css
+  s_41385164b77d14::t_b6e185c243a667 48,51-53,57
+  s_41385164b77d14::t_945ef98471a0f7 1-47,49-50,54-56,58-67
+src/i18n/messages/social.zh.ts
+  s_41385164b77d14::t_39ae43425c6cfe 28-30
+src/components/career/IndustryEventPage.tsx
+  s_41385164b77d14::t_5cfd34c69c23a4 1-96,98-112
+  s_41385164b77d14::t_b6e185c243a667 97
+server/industry/events.ts
+  s_41385164b77d14::t_4d22a4cb736582 202-204,212
+  s_41385164b77d14::t_faba6afda8e619 192
+  s_41385164b77d14::t_a53453582458b3 255-277
+  s_41385164b77d14::t_0cac4ea203e730 149-164,166-167,169,172-174,176
+  s_41385164b77d14::t_d24466bbe09560 6-8,10
+  s_41385164b77d14::t_8cfee7e1bfa376 32-33,38-47
+  s_41385164b77d14::t_835cf4935dfe1c 240-241
+  s_41385164b77d14::t_94391c5c3ce36c 107-109
+  s_41385164b77d14::t_370626cd3aa285 287-290,297,302-304,306-312,314-326,329,331,333,336-337,340,342-343,348,351-352
+  s_41385164b77d14::t_b99402a8b2047a 219
+server/db/indexes.ts
+  s_41385164b77d14::t_f861a4a9818e9e 42-43
+src/components/social/FeedPage.tsx
+  s_41385164b77d14::t_c765adb51818e0 9,21,312-313
+  s_41385164b77d14::t_7d56dd050755af 22
+  s_41385164b77d14::t_00e46caca1fa49 308-311,314-316
+  s_41385164b77d14::t_04782a363d1021 127
+  s_41385164b77d14::t_d9730409257ad2 37
+  s_41385164b77d14::t_19180fd910dfef 218
+  s_41385164b77d14::t_7b650fa67e764a 204-217
+src/components/career/IndustryTimeline.tsx
+  s_41385164b77d14::t_99c986f920721b 4,7-8,54-55,62,64-65,68-69
+  s_41385164b77d14::t_8b80ac1514393e 11,16,22,30,33,35-38,40-47,49-53,56-61,63,66,70-79
+server/career/index.ts
+  s_41385164b77d14::t_cbe279f10d87c0 358-359,379,384
+  s_41385164b77d14::t_8b86aabde418e6 7
+  s_41385164b77d14::t_6684f073c388d9 354
+  s_41385164b77d14::t_8851cdfbb2c6fd 383
+  s_41385164b77d14::t_a37796eb651bdd 137
+src/components/career/IndustryPickerSheet.tsx
+  s_41385164b77d14::t_a4713bee6ecb04 40
+  s_41385164b77d14::t_b1ce702faf003a 16-17
+  s_41385164b77d14::t_e44bb1381f1d08 1-15,18-39,41-172
+src/components/career/IndustryTimeline.css
+  s_41385164b77d14::t_0a62e0a426e871 21,26,38,41-43,45,47-54,61,65-66,74,78-79,81,83-92,94-96
+  s_41385164b77d14::t_7cd5a19a43edd0 32-33
+  s_41385164b77d14::t_e8c70daf50e44d 1,4-5,8-11,14-15
+  s_41385164b77d14::t_23f3e4a27b4aa9 3
+  s_41385164b77d14::t_131faaa5d6fe2f 13,16-20,30,34-35,39,46,56,67,72-73,82,98-111
+src/types/events.ts
+  s_41385164b77d14::t_af4913a8620578 46-51,54-55
+  s_41385164b77d14::t_b7b9eb5dd46bbf 1-2
+src/components/career/WitnessPage.tsx
+  s_41385164b77d14::t_fec0a3ae669228 13,15-16,23,25-30,33,41,45-48,50-51,54-83
+src/components/career/IndustryTrendSparkline.tsx
+  s_41385164b77d14::t_5096349121425d 50
+  s_41385164b77d14::t_bd9072f23d8943 1-41,43-49,51-58
+  s_41385164b77d14::t_9b2bb35202b0dd 42
+app/api/industry/witnesses/route.ts
+  s_41385164b77d14::t_94aeb01cd8df60 12
+src/styles/social.css
+  s_41385164b77d14::t_ce44d7c80546c6 21-24
+  s_41385164b77d14::t_aa71be2d141686 25-33,35-40,42
+src/components/career/IndustryPulseCard.css
+  s_41385164b77d14::t_fe972fa4d70f7e 47
+  s_41385164b77d14::t_4970d7a31c5ffb 56-58,60-64
+  s_41385164b77d14::t_f6358322f91b68 109,114-116,120-125
+  s_41385164b77d14::t_a1024d3d177934 127
+  s_41385164b77d14::t_df8eee6e89df2a 83-85
+  s_41385164b77d14::t_4febcf383685d6 12,20,23-34,36,38-39,44-46,48-55,59,65,70,72-82
+  s_41385164b77d14::t_2739c991df2639 185
+src/components/career/IndustryPulseCard.tsx
+  s_41385164b77d14::t_bce973618093f7 35-43,46-57
+  s_41385164b77d14::t_5c5f7ab91b3889 3,5
+  s_41385164b77d14::t_1eced791104059 9
+  s_41385164b77d14::t_d56bcc65e0ec02 15-16,21-22
+  s_41385164b77d14::t_f9e9088a8ad0f5 10,13-14,17-20,23-29,32,44-45,58-60,63,72-74,76,88,101-102
+src/components/career/CareerVisual.css
+  s_41385164b77d14::t_e3ef381dbf042b 81,85
+src/components/career/IndustryPickerSheet.css
+  s_41385164b77d14::t_6b6722eea89000 1-120,122-142,154-170,172-180
+  s_41385164b77d14::t_700998c4bfbb26 121,143-153,171
+app/industry/events/[id]/page.tsx
+  s_41385164b77d14::t_fc0fa526414b51 1-10
+src/components/career/industryEventFormat.ts
+  s_41385164b77d14::t_fc0a019a895da3 1-28
+src/api/industry.ts
+  s_41385164b77d14::t_2f38aef19c79da 8,14-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "c7ba173defe4dc7ec6d2e6aff6f773afa0bcc290",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
