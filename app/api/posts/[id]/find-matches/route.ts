@@ -46,24 +46,28 @@ export async function POST(req: Request, ctx: Ctx) {
       createdAt: string
     }>('find_match_events')
     const now = new Date().toISOString()
+    const added: string[] = []
     for (const targetId of validIds) {
+      const signup = { actorId: user.id, source: targetId === user.id ? 'self' : 'referral', createdAt: now } as const
       try {
-        await events.insertOne({
-          postId: id,
-          userId: targetId,
-          actorId: user.id,
-          source: targetId === user.id ? 'self' : 'referral',
-          createdAt: now,
-        })
+        await events.insertOne({ postId: id, userId: targetId, ...signup })
+        added.push(targetId)
       } catch (e) {
         if ((e as { code?: number }).code !== 11000) throw e
+        // 系统推荐过的人再报名，转成报名并按这次时间排队
+        const upgraded = await events.updateOne(
+          { postId: id, userId: targetId, actorId: { $exists: false } },
+          { $set: signup },
+        )
+        if (upgraded.modifiedCount) added.push(targetId)
       }
     }
+    if (!added.length) return NextResponse.json({ added })
 
     await db.collection('posts').updateOne(
       { id },
       {
-        $addToSet: { findMatchIds: { $each: validIds } },
+        $addToSet: { findMatchIds: { $each: added } },
         $set: { findMatchesAt: now, updatedAt: now },
       },
     )
@@ -71,13 +75,13 @@ export async function POST(req: Request, ctx: Ctx) {
       userId: String(post.authorId),
       type: 'find_match',
       actorId: user.id,
-      text: validIds.includes(user.id)
+      text: added.includes(user.id)
         ? `有人报名你的找人帖：${String(post.title || post.body).slice(0, 40)}`
-        : `有人为你引荐了 ${validIds.length} 位人脉`,
+        : `有人为你引荐了 ${added.length} 位人脉`,
       link: `/p/${id}`,
     }).catch(() => {})
 
-    return NextResponse.json({ added: validIds })
+    return NextResponse.json({ added })
   } catch (e) {
     return errorResponse(e)
   }

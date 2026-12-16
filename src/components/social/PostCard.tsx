@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
 import { ArrowRight, ArrowUpRight, ChevronRight, Eye, Heart, MessageCircle, MoreHorizontal, Plus, Share2, Users } from 'lucide-react'
 import { deletePost, endorsePost, fetchPost, recordPostShare, setPostLiked, setServiceStatus } from '@/api/social'
@@ -46,6 +46,14 @@ function stripCardUrls(text: string, urls: Set<string>): string {
     .replace(/[：:，,、\-–—]\s*$/gm, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
+}
+
+function findHeadline(post: ClientPost): string {
+  const signups = post.findSignupCount ?? 0
+  const suggested = (post.findMatches?.length ?? 0) - signups
+  if (signups) return `${signups} 人报名${suggested > 0 ? ` · 系统推荐 ${suggested} 位` : ''}`
+  if (suggested > 0) return `找到 ${suggested} 位可能合适的人`
+  return post.viewer.isAuthor ? '还没有人报名' : '可以报名或引荐合适的人'
 }
 
 function AutomationBadge({ text }: { text: string }) {
@@ -328,11 +336,9 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         <div className="find-match-box">
           <div className="find-match-box__head">
             <Users size={15} strokeWidth={1.75} aria-hidden />
-            {post.findMatches?.length
-              ? `找到 ${post.findMatches.length} 位可能合适的人`
-              : '可以报名或引荐合适的人'}
+            {findHeadline(post)}
           </div>
-          {post.findMatches?.length ? (
+          {post.findMatches?.length || !post.viewer.isAuthor ? (
             <div className={`find-match-box__list${full ? ' find-match-box__list--full' : ''}`}>
               {!post.viewer.isAuthor ? (
                 <button
@@ -357,25 +363,29 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
                   )}
                 </button>
               ) : null}
-              {post.findMatches.map((person) => (
-                <Link
-                  key={person.id}
-                  href={`/u/${person.id}`}
-                  className={`find-match-box__person${full ? ' find-match-box__person--full' : ''}`}
-                  title={person.role || person.name}
-                >
-                  <AvatarImage src={person.image} alt="" className="find-match-box__avatar" />
-                  {full ? (
-                    <span className="find-match-box__info">
+              {(post.findMatches ?? []).map((person, index) => (
+                <Fragment key={person.id}>
+                  {index > 0 && index === post.findSignupCount ? (
+                    full ? <p className="find-match-box__group">系统推荐</p> : <span className="find-match-box__divider" aria-hidden />
+                  ) : null}
+                  <Link
+                    href={`/u/${person.id}`}
+                    className={`find-match-box__person${full ? ' find-match-box__person--full' : ''}`}
+                    title={person.role || person.name}
+                  >
+                    <AvatarImage src={person.image} alt="" className="find-match-box__avatar" />
+                    {full ? (
+                      <span className="find-match-box__info">
+                        <span className="find-match-box__name">{person.name}</span>
+                        {person.role ? <span className="find-match-box__role">{person.role}</span> : null}
+                        {person.bio ? <span className="find-match-box__bio">{bioFirstLine(person.bio)}</span> : null}
+                      </span>
+                    ) : (
                       <span className="find-match-box__name">{person.name}</span>
-                      {person.role ? <span className="find-match-box__role">{person.role}</span> : null}
-                      {person.bio ? <span className="find-match-box__bio">{bioFirstLine(person.bio)}</span> : null}
-                    </span>
-                  ) : (
-                    <span className="find-match-box__name">{person.name}</span>
-                  )}
-                  {full ? <ChevronRight size={15} className="find-match-box__chevron" aria-hidden /> : null}
-                </Link>
+                    )}
+                    {full ? <ChevronRight size={15} className="find-match-box__chevron" aria-hidden /> : null}
+                  </Link>
+                </Fragment>
               ))}
             </div>
           ) : null}
@@ -541,7 +551,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         <FindPeoplePicker
           postId={post.id}
           open={pickerOpen}
-          existingIds={post.findMatches?.map((person) => person.id) ?? []}
+          existingIds={(post.findMatches ?? []).slice(0, post.findSignupCount ?? 0).map((person) => person.id)}
           onClose={() => setPickerOpen(false)}
           onAdded={() => {
             void fetchPost(post.id).then((next) => onChange?.(next)).catch(() => {})

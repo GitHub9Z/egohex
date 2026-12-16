@@ -122,8 +122,9 @@ export type ClientPost = Omit<PostDoc, 'deletedAt' | 'game'> & {
   author: PostAuthor
   /** 转发原帖信息 */
   repost?: { id: string; body: string; format?: PostFormat; author: PostAuthor; relationDegree?: 1 | 2 | 3 }
-  /** 找人帖匹配到的人，按匹配度排序 */
+  /** 找人帖的人：前 findSignupCount 位是报名/引荐（按报名先后），其余是系统推荐 */
   findMatches?: PostAuthor[]
+  findSignupCount?: number
   /** 认证博客：需要多少位好友背书 */
   requiredEndorsements?: number
   endorsers?: PostAuthor[]

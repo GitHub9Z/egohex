@@ -321,6 +321,25 @@
   line-height: 1.35;
 }
 
+.find-match-box__divider {
+  flex: none;
+  width: 1px;
+  height: 2.4rem;
+  background: var(--border);
+}
+
+.find-match-box__group {
+  margin: 0.7rem 0 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+  font-size: var(--eh-text-xs);
+  color: var(--text-muted);
+}
+
+.find-match-box__group + .find-match-box__person--full {
+  border-top: 0;
+}
+
 .find-match-box__list--full {
   display: flex;
   flex-direction: column;

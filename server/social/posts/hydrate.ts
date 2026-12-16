@@ -65,6 +65,15 @@ async function hydrateMissingLinkCards(items: ClientPost[]): Promise<void> {
   )
 }
 
+function findPeopleView(
+  list: { signups: string[]; suggested: string[] } | undefined,
+  authors: Map<string, PostAuthor>,
+): Pick<ClientPost, 'findMatches' | 'findSignupCount'> {
+  const pick = (ids: string[]) => ids.map((id) => authors.get(id)).filter((a): a is PostAuthor => Boolean(a))
+  const signups = pick(list?.signups ?? [])
+  return { findMatches: [...signups, ...pick(list?.suggested ?? [])], findSignupCount: signups.length }
+}
+
 export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Promise<ClientPost[]> {
   if (!docs.length) return []
   const { posts, likes, endorsements } = await collections()
@@ -75,23 +84,27 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
 
   const findDocs = visible.filter((d) => d.kind === 'find_people')
   await ensureFindPostMatches(findDocs)
-  const findMatchIds = new Map<string, Set<string>>()
-  for (const doc of findDocs) {
-    if (doc.findMatchIds?.length) findMatchIds.set(doc.id, new Set(doc.findMatchIds))
-  }
+  // 有 actorId 的是用户报名/引荐，按报名先后排在前；其余是系统推荐
+  const findLists = new Map<string, { signups: string[]; suggested: string[] }>()
   if (findDocs.length) {
     const db = await getDb()
     const events = await db
-      .collection<{ postId: string; userId: string }>('find_match_events')
+      .collection<{ postId: string; userId: string; actorId?: string; createdAt: string }>('find_match_events')
       .find({ postId: { $in: findDocs.map((d) => d.id) } })
+      .sort({ createdAt: 1, _id: 1 })
       .toArray()
-    for (const event of events) {
-      const set = findMatchIds.get(event.postId) ?? new Set<string>()
-      set.add(event.userId)
-      findMatchIds.set(event.postId, set)
+    const byPost = new Map<string, typeof events>()
+    for (const event of events) byPost.set(event.postId, [...(byPost.get(event.postId) ?? []), event])
+    for (const doc of findDocs) {
+      const rows = byPost.get(doc.id) ?? []
+      const signups = [...new Set(rows.filter((e) => e.actorId).map((e) => e.userId))]
+      const signed = new Set(signups)
+      const suggested = [...new Set([...(doc.findMatchIds ?? []), ...rows.filter((e) => !e.actorId).map((e) => e.userId)])]
+        .filter((id) => !signed.has(id) && id !== doc.authorId)
+      findLists.set(doc.id, { signups, suggested })
     }
   }
-  const matchedAuthorIds = [...new Set([...findMatchIds.values()].flatMap((set) => [...set]))]
+  const matchedAuthorIds = [...new Set([...findLists.values()].flatMap((p) => [...p.signups, ...p.suggested]))]
     .filter((id) => !hidden.has(id))
 
   const [authors, myLikes, myEndorse, endorseRows, friends] = await Promise.all([
@@ -149,14 +162,7 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
       ...(inferred.length ? { industryIds: inferred } : {}),
       ...(game ? { game } : {}),
       ...(tagClaim ? { tagClaim } : {}),
-      ...(d.kind === 'find_people'
-        ? {
-            findMatches: [...(findMatchIds.get(d.id) ?? [])]
-              .map((id) => authors.get(id))
-              .filter((a): a is PostAuthor => Boolean(a))
-              .slice(0, 10),
-          }
-        : {}),
+      ...(d.kind === 'find_people' ? findPeopleView(findLists.get(d.id), authors) : {}),
       author,
       ...(careerValues.get(d.id) ? { careerValue: careerValues.get(d.id) } : {}),
       ...(tagClaim

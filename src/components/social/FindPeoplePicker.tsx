@@ -70,8 +70,9 @@ export function FindPeoplePicker({ postId, open, existingIds, onClose, onAdded }
     if (!selected.size || busy) return
     setBusy(true)
     try {
-      await addFindMatches(postId, [...selected])
-      toast(selected.has(user?.id ?? '') ? '已报名，发帖人会收到通知' : '已推荐给发帖人')
+      const { added } = await addFindMatches(postId, [...selected])
+      if (!added.length) toast('已经在报名名单里了')
+      else toast(added.includes(user?.id ?? '') ? '已报名，发帖人会收到通知' : '已推荐给发帖人')
       onAdded()
       onClose()
     } catch (e) {
