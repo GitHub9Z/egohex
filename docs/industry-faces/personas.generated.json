@@ -1,0 +1,3463 @@
+{
+  "count": 133,
+  "personas": [
+    {
+      "industryId": "telecom",
+      "industryName": "通信与运营商",
+      "displayName": "彭一诺",
+      "role": "通信与运营商一线实践者",
+      "bio": "在通信与运营商方向做了约 13 年，常驻广东深圳南山区。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "广东",
+      "location": "深圳南山区",
+      "scene": "线下交流",
+      "tagGroups": {
+        "career": [
+          "通信"
+        ],
+        "skill": [
+          "通信与运营商",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "internet-platform",
+      "industryName": "互联网平台",
+      "displayName": "姚念慈",
+      "role": "互联网平台独立从业者",
+      "bio": "在互联网平台方向做了约 3 年，常驻陕西西安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "陕西",
+      "location": "西安",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "互联网平台"
+        ],
+        "skill": [
+          "互联网平台",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "web-frontend",
+      "industryName": "前端开发",
+      "displayName": "邹梦琪",
+      "role": "前端开发从业者",
+      "bio": "在前端开发方向做了约 7 年，常驻四川成都。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "四川",
+      "location": "成都",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "前端开发"
+        ],
+        "skill": [
+          "前端开发",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "web-backend",
+      "industryName": "后端开发",
+      "displayName": "邹可凡",
+      "role": "后端开发独立从业者",
+      "bio": "在后端开发方向做了约 3 年，常驻陕西西安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "陕西",
+      "location": "西安",
+      "scene": "线下交流",
+      "tagGroups": {
+        "career": [
+          "后端开发"
+        ],
+        "skill": [
+          "后端开发",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "mobile-dev",
+      "industryName": "移动端开发",
+      "displayName": "黄清扬",
+      "role": "移动端开发从业者",
+      "bio": "在移动端开发方向做了约 12 年，常驻北京海淀。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "北京",
+      "location": "海淀",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "移动端开发"
+        ],
+        "skill": [
+          "移动端开发",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "fullstack",
+      "industryName": "全栈开发",
+      "displayName": "薛尔雅",
+      "role": "全栈开发从业者",
+      "bio": "在全栈开发方向做了约 11 年，常驻福建厦门。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "福建",
+      "location": "厦门",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "全栈开发"
+        ],
+        "skill": [
+          "全栈开发",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "qa-testing",
+      "industryName": "软件测试",
+      "displayName": "文书瑶",
+      "role": "软件测试咨询顾问",
+      "bio": "在软件测试方向做了约 13 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "云南",
+      "location": "昆明",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "软件测试"
+        ],
+        "skill": [
+          "软件测试",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "devops",
+      "industryName": "运维与 SRE",
+      "displayName": "姜今安",
+      "role": "运维与 SRE从业者",
+      "bio": "在运维与 SRE方向做了约 7 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "云南",
+      "location": "昆明",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "运维"
+        ],
+        "skill": [
+          "运维与 SR",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "data-eng",
+      "industryName": "数据开发",
+      "displayName": "阎念初",
+      "role": "数据开发独立从业者",
+      "bio": "在数据开发方向做了约 7 年，常驻广东深圳南山区。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "广东",
+      "location": "深圳南山区",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "数据开发"
+        ],
+        "skill": [
+          "数据开发",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "algorithm",
+      "industryName": "算法工程",
+      "displayName": "吕言蹊",
+      "role": "算法工程从业者",
+      "bio": "在算法工程方向做了约 9 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "上海",
+      "location": "浦东",
+      "scene": "线下交流",
+      "tagGroups": {
+        "career": [
+          "算法工程"
+        ],
+        "skill": [
+          "算法工程",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "it-services",
+      "industryName": "IT 服务与外包",
+      "displayName": "刘志强",
+      "role": "IT 服务与外包独立从业者",
+      "bio": "在IT 服务与外包方向做了约 10 年，常驻上海静安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "上海",
+      "location": "静安",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "IT 服务"
+        ],
+        "skill": [
+          "IT 服务与",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "ai-infra",
+      "industryName": "算力与 AI 基础设施",
+      "displayName": "蔡晓萱",
+      "role": "算力与 AI 基础设施咨询顾问",
+      "bio": "在算力与 AI 基础设施方向做了约 3 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "上海",
+      "location": "浦东",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "算力"
+        ],
+        "skill": [
+          "算力与 AI",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "ai-model",
+      "industryName": "基础大模型",
+      "displayName": "江清扬",
+      "role": "基础大模型从业者",
+      "bio": "在基础大模型方向做了约 6 年，常驻江苏苏州。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "江苏",
+      "location": "苏州",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "基础大模型"
+        ],
+        "skill": [
+          "基础大模型",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "ai-agent",
+      "industryName": "AI Agent",
+      "displayName": "邹望舒",
+      "role": "AI Agent · 项目负责人",
+      "bio": "在AI Agent方向做了约 14 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "广东",
+      "location": "广州天河",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "AI Agent"
+        ],
+        "skill": [
+          "AI Age",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "ai-rag",
+      "industryName": "企业知识库与 RAG",
+      "displayName": "潘诗涵",
+      "role": "企业知识库与 RAG · 项目负责人",
+      "bio": "在企业知识库与 RAG方向做了约 3 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "上海",
+      "location": "浦东",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "企业知识库"
+        ],
+        "skill": [
+          "企业知识库与",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "ai-coding",
+      "industryName": "AI 编程",
+      "displayName": "王念慈",
+      "role": "AI 编程从业者",
+      "bio": "在AI 编程方向做了约 11 年，常驻江苏南京。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "江苏",
+      "location": "南京",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "AI 编程"
+        ],
+        "skill": [
+          "AI 编程",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "ai-content",
+      "industryName": "AIGC 内容",
+      "displayName": "谭浩然",
+      "role": "AIGC 内容 · 项目负责人",
+      "bio": "在AIGC 内容方向做了约 14 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "广东",
+      "location": "广州天河",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "AIGC 内容"
+        ],
+        "skill": [
+          "AIGC 内",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "ai-marketing",
+      "industryName": "AI 营销",
+      "displayName": "吴梦琪",
+      "role": "AI 营销从业者",
+      "bio": "在AI 营销方向做了约 9 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "上海",
+      "location": "浦东",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "AI 营销"
+        ],
+        "skill": [
+          "AI 营销",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "ai-customer",
+      "industryName": "AI 客服",
+      "displayName": "段恬静",
+      "role": "AI 客服 · 项目负责人",
+      "bio": "在AI 客服方向做了约 9 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "上海",
+      "location": "浦东",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "AI 客服"
+        ],
+        "skill": [
+          "AI 客服",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "ai-search",
+      "industryName": "AI 搜索",
+      "displayName": "崔尔雅",
+      "role": "AI 搜索一线实践者",
+      "bio": "在AI 搜索方向做了约 13 年，常驻广东深圳南山区。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "广东",
+      "location": "深圳南山区",
+      "scene": "线下交流",
+      "tagGroups": {
+        "career": [
+          "AI 搜索"
+        ],
+        "skill": [
+          "AI 搜索",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "ai-legal",
+      "industryName": "法律 AI",
+      "displayName": "毛子墨",
+      "role": "法律 AI独立从业者",
+      "bio": "在法律 AI方向做了约 10 年，常驻上海静安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "上海",
+      "location": "静安",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "法律 AI"
+        ],
+        "skill": [
+          "法律 AI",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "ai-medical",
+      "industryName": "医疗 AI",
+      "displayName": "钟梓涵",
+      "role": "医疗 AI一线实践者",
+      "bio": "在医疗 AI方向做了约 12 年，常驻北京海淀。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "北京",
+      "location": "海淀",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "医疗 AI"
+        ],
+        "skill": [
+          "医疗 AI",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "ai-education",
+      "industryName": "教育 AI",
+      "displayName": "段言蹊",
+      "role": "教育 AI · 项目负责人",
+      "bio": "在教育 AI方向做了约 3 年，常驻浙江杭州西湖。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "浙江",
+      "location": "杭州西湖",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "教育 AI"
+        ],
+        "skill": [
+          "教育 AI",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "ai-finance",
+      "industryName": "金融 AI",
+      "displayName": "龙可凡",
+      "role": "金融 AI独立从业者",
+      "bio": "在金融 AI方向做了约 7 年，常驻广东深圳南山区。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "广东",
+      "location": "深圳南山区",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "金融 AI"
+        ],
+        "skill": [
+          "金融 AI",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "ai-manufacturing",
+      "industryName": "工业 AI",
+      "displayName": "贺诗涵",
+      "role": "工业 AI独立从业者",
+      "bio": "在工业 AI方向做了约 3 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "上海",
+      "location": "浦东",
+      "scene": "线下交流",
+      "tagGroups": {
+        "career": [
+          "工业 AI"
+        ],
+        "skill": [
+          "工业 AI",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "ai-global",
+      "industryName": "AI 出海",
+      "displayName": "万书白",
+      "role": "AI 出海从业者",
+      "bio": "在AI 出海方向做了约 8 年，常驻湖北武汉。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "湖北",
+      "location": "武汉",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "AI 出海"
+        ],
+        "skill": [
+          "AI 出海",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "embodied",
+      "industryName": "具身智能与机器人",
+      "displayName": "董恬静",
+      "role": "具身智能与机器人从业者",
+      "bio": "在具身智能与机器人方向做了约 13 年，常驻广东深圳南山区。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "广东",
+      "location": "深圳南山区",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "具身智能"
+        ],
+        "skill": [
+          "具身智能与机",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "autonomous",
+      "industryName": "自动驾驶",
+      "displayName": "萧承泽",
+      "role": "自动驾驶 · 项目负责人",
+      "bio": "在自动驾驶方向做了约 12 年，常驻北京海淀。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "北京",
+      "location": "海淀",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "自动驾驶"
+        ],
+        "skill": [
+          "自动驾驶",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "ai-hardware",
+      "industryName": "AI 硬件",
+      "displayName": "乔恬静",
+      "role": "AI 硬件咨询顾问",
+      "bio": "在AI 硬件方向做了约 13 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "云南",
+      "location": "昆明",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "AI 硬件"
+        ],
+        "skill": [
+          "AI 硬件",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "cybersecurity",
+      "industryName": "网络安全",
+      "displayName": "易若溪",
+      "role": "网络安全一线实践者",
+      "bio": "在网络安全方向做了约 7 年，常驻四川成都。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "四川",
+      "location": "成都",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "网络安全"
+        ],
+        "skill": [
+          "网络安全",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "gaming",
+      "industryName": "游戏与互动娱乐",
+      "displayName": "徐霁月",
+      "role": "游戏与互动娱乐 · 项目负责人",
+      "bio": "在游戏与互动娱乐方向做了约 11 年，常驻北京朝阳。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "北京",
+      "location": "朝阳",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "游戏"
+        ],
+        "skill": [
+          "游戏与互动娱",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "media",
+      "industryName": "内容与自媒体",
+      "displayName": "程以宁",
+      "role": "内容与自媒体 · 项目负责人",
+      "bio": "在内容与自媒体方向做了约 14 年，常驻重庆渝北。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "重庆",
+      "location": "渝北",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "内容"
+        ],
+        "skill": [
+          "内容与自媒体",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "banking",
+      "industryName": "银行",
+      "displayName": "常怀瑾",
+      "role": "银行咨询顾问",
+      "bio": "在银行方向做了约 8 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "广东",
+      "location": "广州天河",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "银行"
+        ],
+        "skill": [
+          "银行",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "securities",
+      "industryName": "证券与资管",
+      "displayName": "沈天佑",
+      "role": "证券与资管从业者",
+      "bio": "在证券与资管方向做了约 14 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "广东",
+      "location": "广州天河",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "证券"
+        ],
+        "skill": [
+          "证券与资管",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "vc-pe",
+      "industryName": "创投与私募",
+      "displayName": "万语嫣",
+      "role": "创投与私募独立从业者",
+      "bio": "在创投与私募方向做了约 9 年，常驻陕西西安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "陕西",
+      "location": "西安",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "创投"
+        ],
+        "skill": [
+          "创投与私募",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "insurance",
+      "industryName": "保险",
+      "displayName": "萧浩然",
+      "role": "保险从业者",
+      "bio": "在保险方向做了约 6 年，常驻江苏苏州。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "江苏",
+      "location": "苏州",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "保险"
+        ],
+        "skill": [
+          "保险",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "fintech",
+      "industryName": "金融科技与支付",
+      "displayName": "孟嘉怡",
+      "role": "金融科技与支付咨询顾问",
+      "bio": "在金融科技与支付方向做了约 5 年，常驻福建厦门。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "福建",
+      "location": "厦门",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "金融科技"
+        ],
+        "skill": [
+          "金融科技与支",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "ev",
+      "industryName": "新能源汽车",
+      "displayName": "赵欣然",
+      "role": "新能源汽车独立从业者",
+      "bio": "在新能源汽车方向做了约 13 年，常驻四川成都。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "四川",
+      "location": "成都",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "新能源汽车"
+        ],
+        "skill": [
+          "新能源汽车",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "auto-parts",
+      "industryName": "汽车零部件",
+      "displayName": "高以宁",
+      "role": "汽车零部件从业者",
+      "bio": "在汽车零部件方向做了约 4 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "山东",
+      "location": "青岛",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "汽车零部件"
+        ],
+        "skill": [
+          "汽车零部件",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "auto-aftermarket",
+      "industryName": "汽车后市场",
+      "displayName": "吴天佑",
+      "role": "汽车后市场从业者",
+      "bio": "在汽车后市场方向做了约 12 年，常驻江苏苏州。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "江苏",
+      "location": "苏州",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "汽车后市场"
+        ],
+        "skill": [
+          "汽车后市场",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "semiconductor",
+      "industryName": "半导体与集成电路",
+      "displayName": "彭星河",
+      "role": "半导体与集成电路从业者",
+      "bio": "在半导体与集成电路方向做了约 7 年，常驻广东深圳南山区。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "广东",
+      "location": "深圳南山区",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "半导体"
+        ],
+        "skill": [
+          "半导体与集成",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "machinery",
+      "industryName": "机械装备",
+      "displayName": "武弘毅",
+      "role": "机械装备独立从业者",
+      "bio": "在机械装备方向做了约 14 年，常驻湖北武汉。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "湖北",
+      "location": "武汉",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "机械装备"
+        ],
+        "skill": [
+          "机械装备",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "electrical",
+      "industryName": "电气设备与家电",
+      "displayName": "康承泽",
+      "role": "电气设备与家电 · 项目负责人",
+      "bio": "在电气设备与家电方向做了约 6 年，常驻江苏苏州。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "江苏",
+      "location": "苏州",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "电气设备"
+        ],
+        "skill": [
+          "电气设备与家",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "transport-equipment",
+      "industryName": "航空航天、船舶与轨交装备",
+      "displayName": "漕嘉诚",
+      "role": "航空航天、船舶与轨交装备咨询顾问",
+      "bio": "在航空航天、船舶与轨交装备方向做了约 14 年，常驻湖北武汉。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "湖北",
+      "location": "武汉",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "航空航天"
+        ],
+        "skill": [
+          "航空航天、船",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "instruments",
+      "industryName": "仪器仪表",
+      "displayName": "周文博",
+      "role": "仪器仪表一线实践者",
+      "bio": "在仪器仪表方向做了约 4 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "山东",
+      "location": "青岛",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "仪器仪表"
+        ],
+        "skill": [
+          "仪器仪表",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "chemical",
+      "industryName": "化工与材料",
+      "displayName": "江弘毅",
+      "role": "化工与材料从业者",
+      "bio": "在化工与材料方向做了约 12 年，常驻江苏苏州。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "江苏",
+      "location": "苏州",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "化工"
+        ],
+        "skill": [
+          "化工与材料",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "metals",
+      "industryName": "钢铁与有色金属",
+      "displayName": "方望舒",
+      "role": "钢铁与有色金属 · 项目负责人",
+      "bio": "在钢铁与有色金属方向做了约 8 年，常驻重庆渝北。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "重庆",
+      "location": "渝北",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "钢铁"
+        ],
+        "skill": [
+          "钢铁与有色金",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "building-materials",
+      "industryName": "建材",
+      "displayName": "龙今安",
+      "role": "建材咨询顾问",
+      "bio": "在建材方向做了约 9 年，常驻浙江杭州西湖。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "浙江",
+      "location": "杭州西湖",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "建材"
+        ],
+        "skill": [
+          "建材",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "food-mfg",
+      "industryName": "食品饮料制造",
+      "displayName": "蒋言蹊",
+      "role": "食品饮料制造咨询顾问",
+      "bio": "在食品饮料制造方向做了约 3 年，常驻浙江杭州西湖。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "浙江",
+      "location": "杭州西湖",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "食品饮料制造"
+        ],
+        "skill": [
+          "食品饮料制造",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "textile",
+      "industryName": "纺织服装",
+      "displayName": "董嘉怡",
+      "role": "纺织服装咨询顾问",
+      "bio": "在纺织服装方向做了约 13 年，常驻四川成都。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "四川",
+      "location": "成都",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "纺织服装"
+        ],
+        "skill": [
+          "纺织服装",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "wood-furniture",
+      "industryName": "家具与木材",
+      "displayName": "卢予安",
+      "role": "家具与木材独立从业者",
+      "bio": "在家具与木材方向做了约 6 年，常驻湖南长沙。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "湖南",
+      "location": "长沙",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "家具"
+        ],
+        "skill": [
+          "家具与木材",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "paper-printing",
+      "industryName": "造纸与印刷",
+      "displayName": "蔡明轩",
+      "role": "造纸与印刷从业者",
+      "bio": "在造纸与印刷方向做了约 8 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "广东",
+      "location": "广州天河",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "造纸"
+        ],
+        "skill": [
+          "造纸与印刷",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "culture-goods",
+      "industryName": "文体用品与玩具",
+      "displayName": "杨念慈",
+      "role": "文体用品与玩具咨询顾问",
+      "bio": "在文体用品与玩具方向做了约 5 年，常驻福建厦门。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "福建",
+      "location": "厦门",
+      "scene": "线下交流",
+      "tagGroups": {
+        "career": [
+          "文体用品"
+        ],
+        "skill": [
+          "文体用品与玩",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "ecommerce",
+      "industryName": "电商",
+      "displayName": "段景行",
+      "role": "电商独立从业者",
+      "bio": "在电商方向做了约 10 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "山东",
+      "location": "青岛",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "电商"
+        ],
+        "skill": [
+          "电商",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "retail",
+      "industryName": "零售与门店",
+      "displayName": "袁可凡",
+      "role": "零售与门店 · 项目负责人",
+      "bio": "在零售与门店方向做了约 13 年，常驻四川成都。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "四川",
+      "location": "成都",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "零售"
+        ],
+        "skill": [
+          "零售与门店",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "wholesale",
+      "industryName": "批发与分销",
+      "displayName": "范志强",
+      "role": "批发与分销独立从业者",
+      "bio": "在批发与分销方向做了约 10 年，常驻浙江宁波。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "浙江",
+      "location": "宁波",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "批发"
+        ],
+        "skill": [
+          "批发与分销",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "crossborder",
+      "industryName": "跨境贸易",
+      "displayName": "张宇航",
+      "role": "跨境贸易一线实践者",
+      "bio": "在跨境贸易方向做了约 12 年，常驻北京海淀。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "北京",
+      "location": "海淀",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "跨境贸易"
+        ],
+        "skill": [
+          "跨境贸易",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "cpg",
+      "industryName": "快消与品牌",
+      "displayName": "孟望舒",
+      "role": "快消与品牌 · 项目负责人",
+      "bio": "在快消与品牌方向做了约 10 年，常驻浙江宁波。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "浙江",
+      "location": "宁波",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "快消"
+        ],
+        "skill": [
+          "快消与品牌",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "beauty",
+      "industryName": "美妆个护",
+      "displayName": "郑安然",
+      "role": "美妆个护咨询顾问",
+      "bio": "在美妆个护方向做了约 4 年，常驻上海静安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "上海",
+      "location": "静安",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "美妆个护"
+        ],
+        "skill": [
+          "美妆个护",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "apparel",
+      "industryName": "服饰时尚",
+      "displayName": "萧可凡",
+      "role": "服饰时尚一线实践者",
+      "bio": "在服饰时尚方向做了约 5 年，常驻江苏南京。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "江苏",
+      "location": "南京",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "服饰时尚"
+        ],
+        "skill": [
+          "服饰时尚",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "hospital",
+      "industryName": "医院与临床",
+      "displayName": "杨清扬",
+      "role": "医院与临床 · 项目负责人",
+      "bio": "在医院与临床方向做了约 10 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "山东",
+      "location": "青岛",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "医院"
+        ],
+        "skill": [
+          "医院与临床",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "clinic",
+      "industryName": "诊所与专科",
+      "displayName": "杨一鸣",
+      "role": "诊所与专科 · 项目负责人",
+      "bio": "在诊所与专科方向做了约 8 年，常驻重庆渝北。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "重庆",
+      "location": "渝北",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "诊所"
+        ],
+        "skill": [
+          "诊所与专科",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "public-health",
+      "industryName": "疾控与公共卫生",
+      "displayName": "卢浩宇",
+      "role": "疾控与公共卫生独立从业者",
+      "bio": "在疾控与公共卫生方向做了约 4 年，常驻上海静安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "上海",
+      "location": "静安",
+      "scene": "线下交流",
+      "tagGroups": {
+        "career": [
+          "疾控"
+        ],
+        "skill": [
+          "疾控与公共卫",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "mental-health",
+      "industryName": "心理咨询",
+      "displayName": "梁天佑",
+      "role": "心理咨询一线实践者",
+      "bio": "在心理咨询方向做了约 8 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "广东",
+      "location": "广州天河",
+      "scene": "线下交流",
+      "tagGroups": {
+        "career": [
+          "心理咨询"
+        ],
+        "skill": [
+          "心理咨询",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "social-work",
+      "industryName": "养老与社会工作",
+      "displayName": "阎恬静",
+      "role": "养老与社会工作独立从业者",
+      "bio": "在养老与社会工作方向做了约 3 年，常驻陕西西安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "陕西",
+      "location": "西安",
+      "scene": "线下交流",
+      "tagGroups": {
+        "career": [
+          "养老"
+        ],
+        "skill": [
+          "养老与社会工",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "pharma",
+      "industryName": "医药与生物科技",
+      "displayName": "梁可凡",
+      "role": "医药与生物科技一线实践者",
+      "bio": "在医药与生物科技方向做了约 11 年，常驻北京朝阳。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "北京",
+      "location": "朝阳",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "医药"
+        ],
+        "skill": [
+          "医药与生物科",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "medical-device",
+      "industryName": "医疗器械",
+      "displayName": "苏嘉诚",
+      "role": "医疗器械 · 项目负责人",
+      "bio": "在医疗器械方向做了约 12 年，常驻湖南长沙。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "湖南",
+      "location": "长沙",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "医疗器械"
+        ],
+        "skill": [
+          "医疗器械",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "digital-health",
+      "industryName": "数字健康",
+      "displayName": "邵嘉怡",
+      "role": "数字健康从业者",
+      "bio": "在数字健康方向做了约 7 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "云南",
+      "location": "昆明",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "数字健康"
+        ],
+        "skill": [
+          "数字健康",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "preschool",
+      "industryName": "学前教育",
+      "displayName": "冯晚晴",
+      "role": "学前教育一线实践者",
+      "bio": "在学前教育方向做了约 5 年，常驻福建厦门。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "福建",
+      "location": "厦门",
+      "scene": "线下交流",
+      "tagGroups": {
+        "career": [
+          "学前教育"
+        ],
+        "skill": [
+          "学前教育",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "k12",
+      "industryName": "K12 教育",
+      "displayName": "沈怀瑾",
+      "role": "K12 教育从业者",
+      "bio": "在K12 教育方向做了约 4 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "山东",
+      "location": "青岛",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "K12 教育"
+        ],
+        "skill": [
+          "K12 教育",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "higher-ed",
+      "industryName": "高等教育",
+      "displayName": "姚梦琪",
+      "role": "高等教育咨询顾问",
+      "bio": "在高等教育方向做了约 7 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "云南",
+      "location": "昆明",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "高等教育"
+        ],
+        "skill": [
+          "高等教育",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "vocational",
+      "industryName": "职业教育",
+      "displayName": "萧天佑",
+      "role": "职业教育从业者",
+      "bio": "在职业教育方向做了约 12 年，常驻湖南长沙。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "湖南",
+      "location": "长沙",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "职业教育"
+        ],
+        "skill": [
+          "职业教育",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "edtech",
+      "industryName": "教育科技",
+      "displayName": "韩晓萱",
+      "role": "教育科技独立从业者",
+      "bio": "在教育科技方向做了约 11 年，常驻福建厦门。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "福建",
+      "location": "厦门",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "教育科技"
+        ],
+        "skill": [
+          "教育科技",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "consulting",
+      "industryName": "咨询与研究",
+      "displayName": "薛星澜",
+      "role": "咨询与研究咨询顾问",
+      "bio": "在咨询与研究方向做了约 8 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "广东",
+      "location": "广州天河",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "咨询"
+        ],
+        "skill": [
+          "咨询与研究",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "legal",
+      "industryName": "法律与合规",
+      "displayName": "钟安澜",
+      "role": "法律与合规从业者",
+      "bio": "在法律与合规方向做了约 5 年，常驻江苏南京。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "江苏",
+      "location": "南京",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "法律"
+        ],
+        "skill": [
+          "法律与合规",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "accounting",
+      "industryName": "会计与审计",
+      "displayName": "韩言蹊",
+      "role": "会计与审计 · 项目负责人",
+      "bio": "在会计与审计方向做了约 7 年，常驻广东深圳南山区。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "广东",
+      "location": "深圳南山区",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "会计"
+        ],
+        "skill": [
+          "会计与审计",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "hr",
+      "industryName": "人力资源",
+      "displayName": "林晟然",
+      "role": "人力资源一线实践者",
+      "bio": "在人力资源方向做了约 10 年，常驻上海静安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "上海",
+      "location": "静安",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "人力资源"
+        ],
+        "skill": [
+          "人力资源",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "advertising",
+      "industryName": "广告与创意",
+      "displayName": "曹天佑",
+      "role": "广告与创意一线实践者",
+      "bio": "在广告与创意方向做了约 4 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "山东",
+      "location": "青岛",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "广告"
+        ],
+        "skill": [
+          "广告与创意",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "exhibition",
+      "industryName": "会展与活动",
+      "displayName": "文诗涵",
+      "role": "会展与活动从业者",
+      "bio": "在会展与活动方向做了约 11 年，常驻北京朝阳。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "北京",
+      "location": "朝阳",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "会展"
+        ],
+        "skill": [
+          "会展与活动",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "leasing",
+      "industryName": "租赁",
+      "displayName": "朱晚晴",
+      "role": "租赁独立从业者",
+      "bio": "在租赁方向做了约 9 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "上海",
+      "location": "浦东",
+      "scene": "线下交流",
+      "tagGroups": {
+        "career": [
+          "租赁"
+        ],
+        "skill": [
+          "租赁",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "security-guard",
+      "industryName": "安保服务",
+      "displayName": "谢砚川",
+      "role": "安保服务一线实践者",
+      "bio": "在安保服务方向做了约 6 年，常驻江苏苏州。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "江苏",
+      "location": "苏州",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "安保服务"
+        ],
+        "skill": [
+          "安保服务",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "rnd",
+      "industryName": "科学研究",
+      "displayName": "蒋思远",
+      "role": "科学研究从业者",
+      "bio": "在科学研究方向做了约 14 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "广东",
+      "location": "广州天河",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "科学研究"
+        ],
+        "skill": [
+          "科学研究",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "engineering-services",
+      "industryName": "工程设计与检测认证",
+      "displayName": "孔承泽",
+      "role": "工程设计与检测认证从业者",
+      "bio": "在工程设计与检测认证方向做了约 14 年，常驻重庆渝北。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "重庆",
+      "location": "渝北",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "工程设计"
+        ],
+        "skill": [
+          "工程设计与检",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "design",
+      "industryName": "设计服务",
+      "displayName": "蒋俊杰",
+      "role": "设计服务咨询顾问",
+      "bio": "在设计服务方向做了约 14 年，常驻湖北武汉。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "湖北",
+      "location": "武汉",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "设计服务"
+        ],
+        "skill": [
+          "设计服务",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "tech-transfer",
+      "industryName": "科技推广与知识产权",
+      "displayName": "赖一鸣",
+      "role": "科技推广与知识产权一线实践者",
+      "bio": "在科技推广与知识产权方向做了约 10 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "山东",
+      "location": "青岛",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "科技推广"
+        ],
+        "skill": [
+          "科技推广与知",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "press-publishing",
+      "industryName": "新闻与出版",
+      "displayName": "龚恬静",
+      "role": "新闻与出版从业者",
+      "bio": "在新闻与出版方向做了约 5 年，常驻江苏南京。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "江苏",
+      "location": "南京",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "新闻"
+        ],
+        "skill": [
+          "新闻与出版",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "film-tv",
+      "industryName": "影视与音乐",
+      "displayName": "姚知微",
+      "role": "影视与音乐从业者",
+      "bio": "在影视与音乐方向做了约 3 年，常驻陕西西安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "陕西",
+      "location": "西安",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "影视"
+        ],
+        "skill": [
+          "影视与音乐",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "arts",
+      "industryName": "文化艺术",
+      "displayName": "郭宇航",
+      "role": "文化艺术独立从业者",
+      "bio": "在文化艺术方向做了约 10 年，常驻上海静安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "上海",
+      "location": "静安",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "文化艺术"
+        ],
+        "skill": [
+          "文化艺术",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "sports",
+      "industryName": "体育与健身",
+      "displayName": "黄雨桐",
+      "role": "体育与健身 · 项目负责人",
+      "bio": "在体育与健身方向做了约 5 年，常驻江苏南京。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "江苏",
+      "location": "南京",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "体育"
+        ],
+        "skill": [
+          "体育与健身",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "entertainment",
+      "industryName": "休闲娱乐",
+      "displayName": "金文博",
+      "role": "休闲娱乐咨询顾问",
+      "bio": "在休闲娱乐方向做了约 12 年，常驻江苏苏州。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "江苏",
+      "location": "苏州",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "休闲娱乐"
+        ],
+        "skill": [
+          "休闲娱乐",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "food",
+      "industryName": "餐饮",
+      "displayName": "袁致远",
+      "role": "餐饮咨询顾问",
+      "bio": "在餐饮方向做了约 12 年，常驻江苏苏州。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "江苏",
+      "location": "苏州",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "餐饮"
+        ],
+        "skill": [
+          "餐饮",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "hotel",
+      "industryName": "酒店与民宿",
+      "displayName": "郝明轩",
+      "role": "酒店与民宿独立从业者",
+      "bio": "在酒店与民宿方向做了约 4 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "山东",
+      "location": "青岛",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "酒店"
+        ],
+        "skill": [
+          "酒店与民宿",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "tourism",
+      "industryName": "旅游与在线旅行",
+      "displayName": "薛雨桐",
+      "role": "旅游与在线旅行 · 项目负责人",
+      "bio": "在旅游与在线旅行方向做了约 9 年，常驻陕西西安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "陕西",
+      "location": "西安",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "旅游"
+        ],
+        "skill": [
+          "旅游与在线旅",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "express",
+      "industryName": "快递与即时配送",
+      "displayName": "胡景行",
+      "role": "快递与即时配送咨询顾问",
+      "bio": "在快递与即时配送方向做了约 10 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "山东",
+      "location": "青岛",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "快递"
+        ],
+        "skill": [
+          "快递与即时配",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "warehousing",
+      "industryName": "仓储与供应链",
+      "displayName": "熊安然",
+      "role": "仓储与供应链从业者",
+      "bio": "在仓储与供应链方向做了约 6 年，常驻湖南长沙。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "湖南",
+      "location": "长沙",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "仓储"
+        ],
+        "skill": [
+          "仓储与供应链",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "freight-forwarding",
+      "industryName": "货代与国际物流",
+      "displayName": "龙可凡",
+      "role": "货代与国际物流 · 项目负责人",
+      "bio": "在货代与国际物流方向做了约 11 年，常驻福建厦门。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "福建",
+      "location": "厦门",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "货代"
+        ],
+        "skill": [
+          "货代与国际物",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "road-transport",
+      "industryName": "道路运输与出行",
+      "displayName": "邹志强",
+      "role": "道路运输与出行从业者",
+      "bio": "在道路运输与出行方向做了约 14 年，常驻湖北武汉。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "湖北",
+      "location": "武汉",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "道路运输"
+        ],
+        "skill": [
+          "道路运输与出",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "rail",
+      "industryName": "铁路运输",
+      "displayName": "郭书白",
+      "role": "铁路运输 · 项目负责人",
+      "bio": "在铁路运输方向做了约 8 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "广东",
+      "location": "广州天河",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "铁路运输"
+        ],
+        "skill": [
+          "铁路运输",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "aviation",
+      "industryName": "航空与机场",
+      "displayName": "董今安",
+      "role": "航空与机场从业者",
+      "bio": "在航空与机场方向做了约 13 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "云南",
+      "location": "昆明",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "航空"
+        ],
+        "skill": [
+          "航空与机场",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "shipping",
+      "industryName": "航运与港口",
+      "displayName": "夏子墨",
+      "role": "航运与港口一线实践者",
+      "bio": "在航运与港口方向做了约 6 年，常驻北京海淀。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "北京",
+      "location": "海淀",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "航运"
+        ],
+        "skill": [
+          "航运与港口",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "building-construction",
+      "industryName": "房屋建筑与施工",
+      "displayName": "方沐辰",
+      "role": "房屋建筑与施工独立从业者",
+      "bio": "在房屋建筑与施工方向做了约 8 年，常驻湖北武汉。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "湖北",
+      "location": "武汉",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "房屋建筑"
+        ],
+        "skill": [
+          "房屋建筑与施",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "civil-engineering",
+      "industryName": "基建与土木工程",
+      "displayName": "邱霁月",
+      "role": "基建与土木工程一线实践者",
+      "bio": "在基建与土木工程方向做了约 5 年，常驻江苏南京。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "江苏",
+      "location": "南京",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "基建"
+        ],
+        "skill": [
+          "基建与土木工",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "building-install",
+      "industryName": "建筑安装",
+      "displayName": "赵清扬",
+      "role": "建筑安装 · 项目负责人",
+      "bio": "在建筑安装方向做了约 14 年，常驻重庆渝北。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "重庆",
+      "location": "渝北",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "建筑安装"
+        ],
+        "skill": [
+          "建筑安装",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "decoration",
+      "industryName": "装修与装饰",
+      "displayName": "董以宁",
+      "role": "装修与装饰 · 项目负责人",
+      "bio": "在装修与装饰方向做了约 6 年，常驻湖南长沙。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "湖南",
+      "location": "长沙",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "装修"
+        ],
+        "skill": [
+          "装修与装饰",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "property-dev",
+      "industryName": "房地产开发",
+      "displayName": "邵诗涵",
+      "role": "房地产开发一线实践者",
+      "bio": "在房地产开发方向做了约 13 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "云南",
+      "location": "昆明",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "房地产开发"
+        ],
+        "skill": [
+          "房地产开发",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "property-mgmt",
+      "industryName": "物业管理",
+      "displayName": "邹今安",
+      "role": "物业管理一线实践者",
+      "bio": "在物业管理方向做了约 13 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "云南",
+      "location": "昆明",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "物业管理"
+        ],
+        "skill": [
+          "物业管理",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "property-agency",
+      "industryName": "房产经纪",
+      "displayName": "冯可凡",
+      "role": "房产经纪一线实践者",
+      "bio": "在房产经纪方向做了约 7 年，常驻四川成都。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "四川",
+      "location": "成都",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "房产经纪"
+        ],
+        "skill": [
+          "房产经纪",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "power",
+      "industryName": "电力与电网",
+      "displayName": "钟惜文",
+      "role": "电力与电网从业者",
+      "bio": "在电力与电网方向做了约 9 年，常驻陕西西安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "陕西",
+      "location": "西安",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "电力"
+        ],
+        "skill": [
+          "电力与电网",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "renewables",
+      "industryName": "新能源",
+      "displayName": "李志强",
+      "role": "新能源 · 项目负责人",
+      "bio": "在新能源方向做了约 10 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "山东",
+      "location": "青岛",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "新能源"
+        ],
+        "skill": [
+          "新能源",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "oil-gas",
+      "industryName": "石油天然气",
+      "displayName": "冯晟然",
+      "role": "石油天然气从业者",
+      "bio": "在石油天然气方向做了约 14 年，常驻湖北武汉。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "湖北",
+      "location": "武汉",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "石油天然气"
+        ],
+        "skill": [
+          "石油天然气",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "coal",
+      "industryName": "煤炭",
+      "displayName": "张书瑶",
+      "role": "煤炭一线实践者",
+      "bio": "在煤炭方向做了约 5 年，常驻江苏南京。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "江苏",
+      "location": "南京",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "煤炭"
+        ],
+        "skill": [
+          "煤炭",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "gas-heat",
+      "industryName": "燃气与供热",
+      "displayName": "王思远",
+      "role": "燃气与供热 · 项目负责人",
+      "bio": "在燃气与供热方向做了约 6 年，常驻北京海淀。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "北京",
+      "location": "海淀",
+      "scene": "线下交流",
+      "tagGroups": {
+        "career": [
+          "燃气"
+        ],
+        "skill": [
+          "燃气与供热",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "water-utility",
+      "industryName": "供水与水务",
+      "displayName": "韩致远",
+      "role": "供水与水务独立从业者",
+      "bio": "在供水与水务方向做了约 12 年，常驻北京海淀。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "北京",
+      "location": "海淀",
+      "scene": "线下交流",
+      "tagGroups": {
+        "career": [
+          "供水"
+        ],
+        "skill": [
+          "供水与水务",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "metal-mining",
+      "industryName": "金属矿",
+      "displayName": "何书白",
+      "role": "金属矿 · 项目负责人",
+      "bio": "在金属矿方向做了约 6 年，常驻江苏苏州。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "江苏",
+      "location": "苏州",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "金属矿"
+        ],
+        "skill": [
+          "金属矿",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "nonmetal-mining",
+      "industryName": "非金属矿与砂石",
+      "displayName": "夏诗涵",
+      "role": "非金属矿与砂石从业者",
+      "bio": "在非金属矿与砂石方向做了约 13 年，常驻四川成都。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "四川",
+      "location": "成都",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "非金属矿"
+        ],
+        "skill": [
+          "非金属矿与砂",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "farming",
+      "industryName": "种植业",
+      "displayName": "刘梓涵",
+      "role": "种植业独立从业者",
+      "bio": "在种植业方向做了约 14 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "广东",
+      "location": "广州天河",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "种植业"
+        ],
+        "skill": [
+          "种植业",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "forestry",
+      "industryName": "林业",
+      "displayName": "石清扬",
+      "role": "林业咨询顾问",
+      "bio": "在林业方向做了约 4 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "山东",
+      "location": "青岛",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "林业"
+        ],
+        "skill": [
+          "林业",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "livestock",
+      "industryName": "畜牧养殖",
+      "displayName": "曾天佑",
+      "role": "畜牧养殖独立从业者",
+      "bio": "在畜牧养殖方向做了约 14 年，常驻湖北武汉。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "湖北",
+      "location": "武汉",
+      "scene": "经验分享",
+      "tagGroups": {
+        "career": [
+          "畜牧养殖"
+        ],
+        "skill": [
+          "畜牧养殖",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "fishery",
+      "industryName": "渔业",
+      "displayName": "易景行",
+      "role": "渔业 · 项目负责人",
+      "bio": "在渔业方向做了约 10 年，常驻浙江宁波。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "浙江",
+      "location": "宁波",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "渔业"
+        ],
+        "skill": [
+          "渔业",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "agri-service",
+      "industryName": "农业服务与农技",
+      "displayName": "顾霁月",
+      "role": "农业服务与农技从业者",
+      "bio": "在农业服务与农技方向做了约 9 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "上海",
+      "location": "浦东",
+      "scene": "线下交流",
+      "tagGroups": {
+        "career": [
+          "农业服务"
+        ],
+        "skill": [
+          "农业服务与农",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "eco-environment",
+      "industryName": "环保与生态治理",
+      "displayName": "夏语嫣",
+      "role": "环保与生态治理独立从业者",
+      "bio": "在环保与生态治理方向做了约 13 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "云南",
+      "location": "昆明",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "环保"
+        ],
+        "skill": [
+          "环保与生态治",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "骑行",
+          "纪录片"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "water-conservancy",
+      "industryName": "水利管理",
+      "displayName": "赖诗涵",
+      "role": "水利管理 · 项目负责人",
+      "bio": "在水利管理方向做了约 9 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "上海",
+      "location": "浦东",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "水利管理"
+        ],
+        "skill": [
+          "水利管理",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "public-facilities",
+      "industryName": "市政与园林",
+      "displayName": "田晚晴",
+      "role": "市政与园林从业者",
+      "bio": "在市政与园林方向做了约 13 年，常驻四川成都。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "四川",
+      "location": "成都",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "市政"
+        ],
+        "skill": [
+          "市政与园林",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "home-services",
+      "industryName": "家政服务",
+      "displayName": "马浩然",
+      "role": "家政服务一线实践者",
+      "bio": "在家政服务方向做了约 4 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "山东",
+      "location": "青岛",
+      "scene": "线下交流",
+      "tagGroups": {
+        "career": [
+          "家政服务"
+        ],
+        "skill": [
+          "家政服务",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "salon",
+      "industryName": "美容美发",
+      "displayName": "邓安澜",
+      "role": "美容美发从业者",
+      "bio": "在美容美发方向做了约 13 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "云南",
+      "location": "昆明",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "美容美发"
+        ],
+        "skill": [
+          "美容美发",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "repair",
+      "industryName": "维修服务",
+      "displayName": "田惜文",
+      "role": "维修服务咨询顾问",
+      "bio": "在维修服务方向做了约 11 年，常驻福建厦门。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "福建",
+      "location": "厦门",
+      "scene": "资源对接",
+      "tagGroups": {
+        "career": [
+          "维修服务"
+        ],
+        "skill": [
+          "维修服务",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "pet",
+      "industryName": "宠物服务",
+      "displayName": "任欣然",
+      "role": "宠物服务一线实践者",
+      "bio": "在宠物服务方向做了约 13 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "云南",
+      "location": "昆明",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "宠物服务"
+        ],
+        "skill": [
+          "宠物服务",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "civil-service",
+      "industryName": "党政机关",
+      "displayName": "高屿川",
+      "role": "党政机关从业者",
+      "bio": "在党政机关方向做了约 5 年，常驻福建厦门。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "福建",
+      "location": "厦门",
+      "scene": "线下交流",
+      "tagGroups": {
+        "career": [
+          "党政机关"
+        ],
+        "skill": [
+          "党政机关",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "public-security-justice",
+      "industryName": "公检法",
+      "displayName": "钟思远",
+      "role": "公检法 · 项目负责人",
+      "bio": "在公检法方向做了约 8 年，常驻湖北武汉。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "湖北",
+      "location": "武汉",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "公检法"
+        ],
+        "skill": [
+          "公检法",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "social-security",
+      "industryName": "社会保障",
+      "displayName": "沈嘉树",
+      "role": "社会保障一线实践者",
+      "bio": "在社会保障方向做了约 10 年，常驻浙江宁波。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "浙江",
+      "location": "宁波",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "社会保障"
+        ],
+        "skill": [
+          "社会保障",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "围棋",
+          "旅行"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "community",
+      "industryName": "社区与基层",
+      "displayName": "郑恬静",
+      "role": "社区与基层从业者",
+      "bio": "在社区与基层方向做了约 9 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "上海",
+      "location": "浦东",
+      "scene": "项目合作",
+      "tagGroups": {
+        "career": [
+          "社区"
+        ],
+        "skill": [
+          "社区与基层",
+          "项目管理",
+          "客户沟通"
+        ],
+        "hobby": [
+          "徒步",
+          "咖啡"
+        ]
+      },
+      "female": true
+    },
+    {
+      "industryId": "ngo",
+      "industryName": "公益与社会组织",
+      "displayName": "朱子轩",
+      "role": "公益与社会组织 · 项目负责人",
+      "bio": "在公益与社会组织方向做了约 6 年，常驻北京海淀。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "北京",
+      "location": "海淀",
+      "scene": "行业研讨",
+      "tagGroups": {
+        "career": [
+          "公益"
+        ],
+        "skill": [
+          "公益与社会组",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "阅读",
+          "摄影"
+        ]
+      },
+      "female": false
+    },
+    {
+      "industryId": "other",
+      "industryName": "其他/综合",
+      "displayName": "郑子轩",
+      "role": "其他/综合咨询顾问",
+      "bio": "在其他/综合方向做了约 8 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "country": "中国",
+      "province": "广东",
+      "location": "广州天河",
+      "scene": "招投标咨询",
+      "tagGroups": {
+        "career": [
+          "其他/综合"
+        ],
+        "skill": [
+          "其他/综合",
+          "项目管理",
+          "方案落地"
+        ],
+        "hobby": [
+          "跑步",
+          "播客"
+        ]
+      },
+      "female": false
+    }
+  ]
+}

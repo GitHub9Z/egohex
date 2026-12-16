@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { userByApiKey } from '@server/apiKeys/store'
-import { createPost } from '@server/social/posts'
+import { createPost, parsePostCreatedAt } from '@server/social/posts'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -23,6 +23,9 @@ export async function POST(req: Request) {
     source?: string
     images?: string[]
     video?: { url?: string }
+    /** ISO 8601，指定发帖时间（造数回填）；也可用 publishedAt */
+    createdAt?: string
+    publishedAt?: string
   }
   const text = String(body.body ?? '').trim()
   const source = String(body.source ?? '').trim().slice(0, 40)
@@ -33,6 +36,19 @@ export async function POST(req: Request) {
   }
   if (!format) return NextResponse.json({ error: 'format 必填：text / markdown / html' }, { status: 400 })
 
+  const rawAt = body.createdAt ?? body.publishedAt
+  let createdAt: string | undefined
+  if (rawAt != null && String(rawAt).trim()) {
+    const parsed = parsePostCreatedAt(rawAt)
+    if (!parsed) {
+      return NextResponse.json(
+        { error: 'createdAt/publishedAt 须为 ISO 时间，且在 2000-01-01 至现在+1小时之间' },
+        { status: 400 },
+      )
+    }
+    createdAt = parsed
+  }
+
   try {
     const post = await createPost(auth.userId, {
       type: 'note',
@@ -42,7 +58,7 @@ export async function POST(req: Request) {
       images: Array.isArray(body.images) ? body.images : [],
       ...(body.video?.url ? { video: { url: String(body.video.url) } } : {}),
       visibility: body.visibility === 'friends' ? 'friends' : 'public',
-    }, { automation: { kind: 'api', source }, allowExternalImages: true })
+    }, { automation: { kind: 'api', source }, allowExternalImages: true, ...(createdAt ? { createdAt } : {}) })
     return NextResponse.json({ id: post.id, url: `/p/${post.id}`, createdAt: post.createdAt })
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : '发布失败' }, { status: 400 })

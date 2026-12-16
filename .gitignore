@@ -17,6 +17,10 @@ out
 .env
 .env.*
 !.env.example
+# 行业假账号本地覆盖 Key（仓库内用 access-keys.json 给 WorkBuddy）
+docs/industry-faces/access-keys.local.json
+docs/industry-faces/avatars/
+docs/industry-faces/daily-run-state.json
 # 本地与服务器上传的图片
 server/data/uploads/
 

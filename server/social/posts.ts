@@ -2,6 +2,6 @@
 export { hydratePosts } from './posts/hydrate'
 export { listFeed } from './posts/feed'
 export { getPost, countUserPosts, type PostReader, recordPostView, listPostReaders } from './posts/read'
-export { createPost, createRepost, deletePost, updatePost, setServiceStatus } from './posts/write'
+export { createPost, createRepost, deletePost, updatePost, setServiceStatus, parsePostCreatedAt } from './posts/write'
 export { likePost, unlikePost, addComment, listComments, toggleCommentLike, deleteComment, endorsePost } from './posts/interactions'
 export { searchOpenServicePosts, searchPostsForSearch } from './posts/search'

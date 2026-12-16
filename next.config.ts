@@ -2,7 +2,7 @@ import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  serverExternalPackages: ['sharp', 'detect-libc', 'heic-convert', 'heic-decode', 'libheif-js'],
+  serverExternalPackages: ['sharp', 'detect-libc', 'heic-convert', 'heic-decode', 'libheif-js', 'web-push'],
   async headers() {
     return [
       {

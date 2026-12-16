@@ -22,7 +22,8 @@
     "cap:open:ios": "cap open ios",
     "cap:open:android": "cap open android",
     "cap:run:ios": "cap run ios",
-    "cap:run:android": "cap run android"
+    "cap:run:android": "cap run android",
+    "seed:industry-accounts": "node scripts/seed-industry-accounts.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

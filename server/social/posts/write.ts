@@ -83,10 +83,29 @@ function cleanService(type: PostType, raw: Partial<ServiceInfo> | undefined): Se
   }
 }
 
+/** 解析可选发布时间；非法或超窗返回 null（由调用方决定报错文案） */
+export function parsePostCreatedAt(raw: unknown): string | null {
+  if (raw == null || raw === '') return null
+  const s = String(raw).trim()
+  const ts = Date.parse(s)
+  if (!Number.isFinite(ts)) return null
+  // 造数据可回填历史；允许轻微时钟误差；拒绝太远的未来
+  const min = Date.parse('2000-01-01T00:00:00.000Z')
+  const max = Date.now() + 60 * 60_000
+  if (ts < min || ts > max) return null
+  return new Date(ts).toISOString()
+}
+
 export async function createPost(
   authorId: string,
   input: Partial<CreatePostInput>,
-  opts: { automation?: PostDoc['automation']; linkCards?: PostDoc['linkCards']; allowExternalImages?: boolean } = {},
+  opts: {
+    automation?: PostDoc['automation']
+    linkCards?: PostDoc['linkCards']
+    allowExternalImages?: boolean
+    /** 指定发帖时间（ISO），用于造数回填；默认现在 */
+    createdAt?: string
+  } = {},
 ): Promise<ClientPost> {
   if (!(await rateLimit(`post:${authorId}`, 30, DAY))) fail(429, '今天发得太多了，明天再来')
   await assertCanPublish(authorId).catch((e) => fail(429, e instanceof Error ? e.message : '发布太快了'))
@@ -139,6 +158,7 @@ export async function createPost(
   const autoCards = await buildLinkCards(body).catch(() => [])
   const linkCards = cleanLinkCards([...(opts.linkCards ?? []), ...autoCards])
   const now = new Date().toISOString()
+  const createdAt = (opts.createdAt ? parsePostCreatedAt(opts.createdAt) : null) ?? now
   const postTags = cleanTagRefs(input.tags).map((t) => t.tag)
   const inferredIndustry = await classifyIndustry({
     bio: body.slice(0, 1500),
@@ -173,11 +193,11 @@ export async function createPost(
     ...(closest && closest.similarity >= 0.84
       ? { similarity: { postId: closest.postId, score: closest.similarity } }
       : {}),
-    ...(kind === 'find_people' ? { findMatchIds, findMatchesAt: now } : {}),
+    ...(kind === 'find_people' ? { findMatchIds, findMatchesAt: createdAt } : {}),
     likeCount: 0,
     commentCount: 0,
-    createdAt: now,
-    updatedAt: now,
+    createdAt,
+    updatedAt: createdAt,
   }
 
   if (type === 'note') {

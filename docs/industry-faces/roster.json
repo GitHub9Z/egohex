@@ -1,0 +1,1202 @@
+{
+  "count": 133,
+  "roster": [
+    {
+      "industryId": "accounting",
+      "industryName": "会计与审计",
+      "displayName": "韩言蹊",
+      "role": "会计与审计 · 项目负责人",
+      "bio": "在会计与审计方向做了约 7 年，常驻广东深圳南山区。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "广东",
+      "location": "深圳南山区"
+    },
+    {
+      "industryId": "advertising",
+      "industryName": "广告与创意",
+      "displayName": "曹天佑",
+      "role": "广告与创意一线实践者",
+      "bio": "在广告与创意方向做了约 4 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "山东",
+      "location": "青岛"
+    },
+    {
+      "industryId": "agri-service",
+      "industryName": "农业服务与农技",
+      "displayName": "顾霁月",
+      "role": "农业服务与农技从业者",
+      "bio": "在农业服务与农技方向做了约 9 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "上海",
+      "location": "浦东"
+    },
+    {
+      "industryId": "ai-agent",
+      "industryName": "AI Agent",
+      "displayName": "邹望舒",
+      "role": "AI Agent · 项目负责人",
+      "bio": "在AI Agent方向做了约 14 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "广东",
+      "location": "广州天河"
+    },
+    {
+      "industryId": "ai-coding",
+      "industryName": "AI 编程",
+      "displayName": "王念慈",
+      "role": "AI 编程从业者",
+      "bio": "在AI 编程方向做了约 11 年，常驻江苏南京。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "江苏",
+      "location": "南京"
+    },
+    {
+      "industryId": "ai-content",
+      "industryName": "AIGC 内容",
+      "displayName": "谭浩然",
+      "role": "AIGC 内容 · 项目负责人",
+      "bio": "在AIGC 内容方向做了约 14 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "广东",
+      "location": "广州天河"
+    },
+    {
+      "industryId": "ai-customer",
+      "industryName": "AI 客服",
+      "displayName": "段恬静",
+      "role": "AI 客服 · 项目负责人",
+      "bio": "在AI 客服方向做了约 9 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "上海",
+      "location": "浦东"
+    },
+    {
+      "industryId": "ai-education",
+      "industryName": "教育 AI",
+      "displayName": "段言蹊",
+      "role": "教育 AI · 项目负责人",
+      "bio": "在教育 AI方向做了约 3 年，常驻浙江杭州西湖。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "浙江",
+      "location": "杭州西湖"
+    },
+    {
+      "industryId": "ai-finance",
+      "industryName": "金融 AI",
+      "displayName": "龙可凡",
+      "role": "金融 AI独立从业者",
+      "bio": "在金融 AI方向做了约 7 年，常驻广东深圳南山区。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "广东",
+      "location": "深圳南山区"
+    },
+    {
+      "industryId": "ai-global",
+      "industryName": "AI 出海",
+      "displayName": "万书白",
+      "role": "AI 出海从业者",
+      "bio": "在AI 出海方向做了约 8 年，常驻湖北武汉。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "湖北",
+      "location": "武汉"
+    },
+    {
+      "industryId": "ai-hardware",
+      "industryName": "AI 硬件",
+      "displayName": "乔恬静",
+      "role": "AI 硬件咨询顾问",
+      "bio": "在AI 硬件方向做了约 13 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "云南",
+      "location": "昆明"
+    },
+    {
+      "industryId": "ai-infra",
+      "industryName": "算力与 AI 基础设施",
+      "displayName": "蔡晓萱",
+      "role": "算力与 AI 基础设施咨询顾问",
+      "bio": "在算力与 AI 基础设施方向做了约 3 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "上海",
+      "location": "浦东"
+    },
+    {
+      "industryId": "ai-legal",
+      "industryName": "法律 AI",
+      "displayName": "毛子墨",
+      "role": "法律 AI独立从业者",
+      "bio": "在法律 AI方向做了约 10 年，常驻上海静安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "上海",
+      "location": "静安"
+    },
+    {
+      "industryId": "ai-manufacturing",
+      "industryName": "工业 AI",
+      "displayName": "贺诗涵",
+      "role": "工业 AI独立从业者",
+      "bio": "在工业 AI方向做了约 3 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "上海",
+      "location": "浦东"
+    },
+    {
+      "industryId": "ai-marketing",
+      "industryName": "AI 营销",
+      "displayName": "吴梦琪",
+      "role": "AI 营销从业者",
+      "bio": "在AI 营销方向做了约 9 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "上海",
+      "location": "浦东"
+    },
+    {
+      "industryId": "ai-medical",
+      "industryName": "医疗 AI",
+      "displayName": "钟梓涵",
+      "role": "医疗 AI一线实践者",
+      "bio": "在医疗 AI方向做了约 12 年，常驻北京海淀。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "北京",
+      "location": "海淀"
+    },
+    {
+      "industryId": "ai-model",
+      "industryName": "基础大模型",
+      "displayName": "江清扬",
+      "role": "基础大模型从业者",
+      "bio": "在基础大模型方向做了约 6 年，常驻江苏苏州。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "江苏",
+      "location": "苏州"
+    },
+    {
+      "industryId": "ai-rag",
+      "industryName": "企业知识库与 RAG",
+      "displayName": "潘诗涵",
+      "role": "企业知识库与 RAG · 项目负责人",
+      "bio": "在企业知识库与 RAG方向做了约 3 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "上海",
+      "location": "浦东"
+    },
+    {
+      "industryId": "ai-search",
+      "industryName": "AI 搜索",
+      "displayName": "崔尔雅",
+      "role": "AI 搜索一线实践者",
+      "bio": "在AI 搜索方向做了约 13 年，常驻广东深圳南山区。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "广东",
+      "location": "深圳南山区"
+    },
+    {
+      "industryId": "algorithm",
+      "industryName": "算法工程",
+      "displayName": "吕言蹊",
+      "role": "算法工程从业者",
+      "bio": "在算法工程方向做了约 9 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "上海",
+      "location": "浦东"
+    },
+    {
+      "industryId": "apparel",
+      "industryName": "服饰时尚",
+      "displayName": "萧可凡",
+      "role": "服饰时尚一线实践者",
+      "bio": "在服饰时尚方向做了约 5 年，常驻江苏南京。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "江苏",
+      "location": "南京"
+    },
+    {
+      "industryId": "arts",
+      "industryName": "文化艺术",
+      "displayName": "郭宇航",
+      "role": "文化艺术独立从业者",
+      "bio": "在文化艺术方向做了约 10 年，常驻上海静安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "上海",
+      "location": "静安"
+    },
+    {
+      "industryId": "auto-aftermarket",
+      "industryName": "汽车后市场",
+      "displayName": "吴天佑",
+      "role": "汽车后市场从业者",
+      "bio": "在汽车后市场方向做了约 12 年，常驻江苏苏州。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "江苏",
+      "location": "苏州"
+    },
+    {
+      "industryId": "auto-parts",
+      "industryName": "汽车零部件",
+      "displayName": "高以宁",
+      "role": "汽车零部件从业者",
+      "bio": "在汽车零部件方向做了约 4 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "山东",
+      "location": "青岛"
+    },
+    {
+      "industryId": "autonomous",
+      "industryName": "自动驾驶",
+      "displayName": "萧承泽",
+      "role": "自动驾驶 · 项目负责人",
+      "bio": "在自动驾驶方向做了约 12 年，常驻北京海淀。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "北京",
+      "location": "海淀"
+    },
+    {
+      "industryId": "aviation",
+      "industryName": "航空与机场",
+      "displayName": "董今安",
+      "role": "航空与机场从业者",
+      "bio": "在航空与机场方向做了约 13 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "云南",
+      "location": "昆明"
+    },
+    {
+      "industryId": "banking",
+      "industryName": "银行",
+      "displayName": "常怀瑾",
+      "role": "银行咨询顾问",
+      "bio": "在银行方向做了约 8 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "广东",
+      "location": "广州天河"
+    },
+    {
+      "industryId": "beauty",
+      "industryName": "美妆个护",
+      "displayName": "郑安然",
+      "role": "美妆个护咨询顾问",
+      "bio": "在美妆个护方向做了约 4 年，常驻上海静安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "上海",
+      "location": "静安"
+    },
+    {
+      "industryId": "building-construction",
+      "industryName": "房屋建筑与施工",
+      "displayName": "方沐辰",
+      "role": "房屋建筑与施工独立从业者",
+      "bio": "在房屋建筑与施工方向做了约 8 年，常驻湖北武汉。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "湖北",
+      "location": "武汉"
+    },
+    {
+      "industryId": "building-install",
+      "industryName": "建筑安装",
+      "displayName": "赵清扬",
+      "role": "建筑安装 · 项目负责人",
+      "bio": "在建筑安装方向做了约 14 年，常驻重庆渝北。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "重庆",
+      "location": "渝北"
+    },
+    {
+      "industryId": "building-materials",
+      "industryName": "建材",
+      "displayName": "龙今安",
+      "role": "建材咨询顾问",
+      "bio": "在建材方向做了约 9 年，常驻浙江杭州西湖。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "浙江",
+      "location": "杭州西湖"
+    },
+    {
+      "industryId": "chemical",
+      "industryName": "化工与材料",
+      "displayName": "江弘毅",
+      "role": "化工与材料从业者",
+      "bio": "在化工与材料方向做了约 12 年，常驻江苏苏州。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "江苏",
+      "location": "苏州"
+    },
+    {
+      "industryId": "civil-engineering",
+      "industryName": "基建与土木工程",
+      "displayName": "邱霁月",
+      "role": "基建与土木工程一线实践者",
+      "bio": "在基建与土木工程方向做了约 5 年，常驻江苏南京。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "江苏",
+      "location": "南京"
+    },
+    {
+      "industryId": "civil-service",
+      "industryName": "党政机关",
+      "displayName": "高屿川",
+      "role": "党政机关从业者",
+      "bio": "在党政机关方向做了约 5 年，常驻福建厦门。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "福建",
+      "location": "厦门"
+    },
+    {
+      "industryId": "clinic",
+      "industryName": "诊所与专科",
+      "displayName": "杨一鸣",
+      "role": "诊所与专科 · 项目负责人",
+      "bio": "在诊所与专科方向做了约 8 年，常驻重庆渝北。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "重庆",
+      "location": "渝北"
+    },
+    {
+      "industryId": "coal",
+      "industryName": "煤炭",
+      "displayName": "张书瑶",
+      "role": "煤炭一线实践者",
+      "bio": "在煤炭方向做了约 5 年，常驻江苏南京。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "江苏",
+      "location": "南京"
+    },
+    {
+      "industryId": "community",
+      "industryName": "社区与基层",
+      "displayName": "郑恬静",
+      "role": "社区与基层从业者",
+      "bio": "在社区与基层方向做了约 9 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "上海",
+      "location": "浦东"
+    },
+    {
+      "industryId": "consulting",
+      "industryName": "咨询与研究",
+      "displayName": "薛星澜",
+      "role": "咨询与研究咨询顾问",
+      "bio": "在咨询与研究方向做了约 8 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "广东",
+      "location": "广州天河"
+    },
+    {
+      "industryId": "cpg",
+      "industryName": "快消与品牌",
+      "displayName": "孟望舒",
+      "role": "快消与品牌 · 项目负责人",
+      "bio": "在快消与品牌方向做了约 10 年，常驻浙江宁波。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "浙江",
+      "location": "宁波"
+    },
+    {
+      "industryId": "crossborder",
+      "industryName": "跨境贸易",
+      "displayName": "张宇航",
+      "role": "跨境贸易一线实践者",
+      "bio": "在跨境贸易方向做了约 12 年，常驻北京海淀。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "北京",
+      "location": "海淀"
+    },
+    {
+      "industryId": "culture-goods",
+      "industryName": "文体用品与玩具",
+      "displayName": "杨念慈",
+      "role": "文体用品与玩具咨询顾问",
+      "bio": "在文体用品与玩具方向做了约 5 年，常驻福建厦门。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "福建",
+      "location": "厦门"
+    },
+    {
+      "industryId": "cybersecurity",
+      "industryName": "网络安全",
+      "displayName": "易若溪",
+      "role": "网络安全一线实践者",
+      "bio": "在网络安全方向做了约 7 年，常驻四川成都。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "四川",
+      "location": "成都"
+    },
+    {
+      "industryId": "data-eng",
+      "industryName": "数据开发",
+      "displayName": "阎念初",
+      "role": "数据开发独立从业者",
+      "bio": "在数据开发方向做了约 7 年，常驻广东深圳南山区。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "广东",
+      "location": "深圳南山区"
+    },
+    {
+      "industryId": "decoration",
+      "industryName": "装修与装饰",
+      "displayName": "董以宁",
+      "role": "装修与装饰 · 项目负责人",
+      "bio": "在装修与装饰方向做了约 6 年，常驻湖南长沙。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "湖南",
+      "location": "长沙"
+    },
+    {
+      "industryId": "design",
+      "industryName": "设计服务",
+      "displayName": "蒋俊杰",
+      "role": "设计服务咨询顾问",
+      "bio": "在设计服务方向做了约 14 年，常驻湖北武汉。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "湖北",
+      "location": "武汉"
+    },
+    {
+      "industryId": "devops",
+      "industryName": "运维与 SRE",
+      "displayName": "姜今安",
+      "role": "运维与 SRE从业者",
+      "bio": "在运维与 SRE方向做了约 7 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "云南",
+      "location": "昆明"
+    },
+    {
+      "industryId": "digital-health",
+      "industryName": "数字健康",
+      "displayName": "邵嘉怡",
+      "role": "数字健康从业者",
+      "bio": "在数字健康方向做了约 7 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "云南",
+      "location": "昆明"
+    },
+    {
+      "industryId": "eco-environment",
+      "industryName": "环保与生态治理",
+      "displayName": "夏语嫣",
+      "role": "环保与生态治理独立从业者",
+      "bio": "在环保与生态治理方向做了约 13 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "云南",
+      "location": "昆明"
+    },
+    {
+      "industryId": "ecommerce",
+      "industryName": "电商",
+      "displayName": "段景行",
+      "role": "电商独立从业者",
+      "bio": "在电商方向做了约 10 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "山东",
+      "location": "青岛"
+    },
+    {
+      "industryId": "edtech",
+      "industryName": "教育科技",
+      "displayName": "韩晓萱",
+      "role": "教育科技独立从业者",
+      "bio": "在教育科技方向做了约 11 年，常驻福建厦门。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "福建",
+      "location": "厦门"
+    },
+    {
+      "industryId": "electrical",
+      "industryName": "电气设备与家电",
+      "displayName": "康承泽",
+      "role": "电气设备与家电 · 项目负责人",
+      "bio": "在电气设备与家电方向做了约 6 年，常驻江苏苏州。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "江苏",
+      "location": "苏州"
+    },
+    {
+      "industryId": "embodied",
+      "industryName": "具身智能与机器人",
+      "displayName": "董恬静",
+      "role": "具身智能与机器人从业者",
+      "bio": "在具身智能与机器人方向做了约 13 年，常驻广东深圳南山区。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "广东",
+      "location": "深圳南山区"
+    },
+    {
+      "industryId": "engineering-services",
+      "industryName": "工程设计与检测认证",
+      "displayName": "孔承泽",
+      "role": "工程设计与检测认证从业者",
+      "bio": "在工程设计与检测认证方向做了约 14 年，常驻重庆渝北。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "重庆",
+      "location": "渝北"
+    },
+    {
+      "industryId": "entertainment",
+      "industryName": "休闲娱乐",
+      "displayName": "金文博",
+      "role": "休闲娱乐咨询顾问",
+      "bio": "在休闲娱乐方向做了约 12 年，常驻江苏苏州。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "江苏",
+      "location": "苏州"
+    },
+    {
+      "industryId": "ev",
+      "industryName": "新能源汽车",
+      "displayName": "赵欣然",
+      "role": "新能源汽车独立从业者",
+      "bio": "在新能源汽车方向做了约 13 年，常驻四川成都。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "四川",
+      "location": "成都"
+    },
+    {
+      "industryId": "exhibition",
+      "industryName": "会展与活动",
+      "displayName": "文诗涵",
+      "role": "会展与活动从业者",
+      "bio": "在会展与活动方向做了约 11 年，常驻北京朝阳。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "北京",
+      "location": "朝阳"
+    },
+    {
+      "industryId": "express",
+      "industryName": "快递与即时配送",
+      "displayName": "胡景行",
+      "role": "快递与即时配送咨询顾问",
+      "bio": "在快递与即时配送方向做了约 10 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "山东",
+      "location": "青岛"
+    },
+    {
+      "industryId": "farming",
+      "industryName": "种植业",
+      "displayName": "刘梓涵",
+      "role": "种植业独立从业者",
+      "bio": "在种植业方向做了约 14 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "广东",
+      "location": "广州天河"
+    },
+    {
+      "industryId": "film-tv",
+      "industryName": "影视与音乐",
+      "displayName": "姚知微",
+      "role": "影视与音乐从业者",
+      "bio": "在影视与音乐方向做了约 3 年，常驻陕西西安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "陕西",
+      "location": "西安"
+    },
+    {
+      "industryId": "fintech",
+      "industryName": "金融科技与支付",
+      "displayName": "孟嘉怡",
+      "role": "金融科技与支付咨询顾问",
+      "bio": "在金融科技与支付方向做了约 5 年，常驻福建厦门。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "福建",
+      "location": "厦门"
+    },
+    {
+      "industryId": "fishery",
+      "industryName": "渔业",
+      "displayName": "易景行",
+      "role": "渔业 · 项目负责人",
+      "bio": "在渔业方向做了约 10 年，常驻浙江宁波。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "浙江",
+      "location": "宁波"
+    },
+    {
+      "industryId": "food",
+      "industryName": "餐饮",
+      "displayName": "袁致远",
+      "role": "餐饮咨询顾问",
+      "bio": "在餐饮方向做了约 12 年，常驻江苏苏州。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "江苏",
+      "location": "苏州"
+    },
+    {
+      "industryId": "food-mfg",
+      "industryName": "食品饮料制造",
+      "displayName": "蒋言蹊",
+      "role": "食品饮料制造咨询顾问",
+      "bio": "在食品饮料制造方向做了约 3 年，常驻浙江杭州西湖。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "浙江",
+      "location": "杭州西湖"
+    },
+    {
+      "industryId": "forestry",
+      "industryName": "林业",
+      "displayName": "石清扬",
+      "role": "林业咨询顾问",
+      "bio": "在林业方向做了约 4 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "山东",
+      "location": "青岛"
+    },
+    {
+      "industryId": "freight-forwarding",
+      "industryName": "货代与国际物流",
+      "displayName": "龙可凡",
+      "role": "货代与国际物流 · 项目负责人",
+      "bio": "在货代与国际物流方向做了约 11 年，常驻福建厦门。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "福建",
+      "location": "厦门"
+    },
+    {
+      "industryId": "fullstack",
+      "industryName": "全栈开发",
+      "displayName": "薛尔雅",
+      "role": "全栈开发从业者",
+      "bio": "在全栈开发方向做了约 11 年，常驻福建厦门。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "福建",
+      "location": "厦门"
+    },
+    {
+      "industryId": "gaming",
+      "industryName": "游戏与互动娱乐",
+      "displayName": "徐霁月",
+      "role": "游戏与互动娱乐 · 项目负责人",
+      "bio": "在游戏与互动娱乐方向做了约 11 年，常驻北京朝阳。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "北京",
+      "location": "朝阳"
+    },
+    {
+      "industryId": "gas-heat",
+      "industryName": "燃气与供热",
+      "displayName": "王思远",
+      "role": "燃气与供热 · 项目负责人",
+      "bio": "在燃气与供热方向做了约 6 年，常驻北京海淀。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "北京",
+      "location": "海淀"
+    },
+    {
+      "industryId": "higher-ed",
+      "industryName": "高等教育",
+      "displayName": "姚梦琪",
+      "role": "高等教育咨询顾问",
+      "bio": "在高等教育方向做了约 7 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "云南",
+      "location": "昆明"
+    },
+    {
+      "industryId": "home-services",
+      "industryName": "家政服务",
+      "displayName": "马浩然",
+      "role": "家政服务一线实践者",
+      "bio": "在家政服务方向做了约 4 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "山东",
+      "location": "青岛"
+    },
+    {
+      "industryId": "hospital",
+      "industryName": "医院与临床",
+      "displayName": "杨清扬",
+      "role": "医院与临床 · 项目负责人",
+      "bio": "在医院与临床方向做了约 10 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "山东",
+      "location": "青岛"
+    },
+    {
+      "industryId": "hotel",
+      "industryName": "酒店与民宿",
+      "displayName": "郝明轩",
+      "role": "酒店与民宿独立从业者",
+      "bio": "在酒店与民宿方向做了约 4 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "山东",
+      "location": "青岛"
+    },
+    {
+      "industryId": "hr",
+      "industryName": "人力资源",
+      "displayName": "林晟然",
+      "role": "人力资源一线实践者",
+      "bio": "在人力资源方向做了约 10 年，常驻上海静安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "上海",
+      "location": "静安"
+    },
+    {
+      "industryId": "instruments",
+      "industryName": "仪器仪表",
+      "displayName": "周文博",
+      "role": "仪器仪表一线实践者",
+      "bio": "在仪器仪表方向做了约 4 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "山东",
+      "location": "青岛"
+    },
+    {
+      "industryId": "insurance",
+      "industryName": "保险",
+      "displayName": "萧浩然",
+      "role": "保险从业者",
+      "bio": "在保险方向做了约 6 年，常驻江苏苏州。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "江苏",
+      "location": "苏州"
+    },
+    {
+      "industryId": "internet-platform",
+      "industryName": "互联网平台",
+      "displayName": "姚念慈",
+      "role": "互联网平台独立从业者",
+      "bio": "在互联网平台方向做了约 3 年，常驻陕西西安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "陕西",
+      "location": "西安"
+    },
+    {
+      "industryId": "it-services",
+      "industryName": "IT 服务与外包",
+      "displayName": "刘志强",
+      "role": "IT 服务与外包独立从业者",
+      "bio": "在IT 服务与外包方向做了约 10 年，常驻上海静安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "上海",
+      "location": "静安"
+    },
+    {
+      "industryId": "k12",
+      "industryName": "K12 教育",
+      "displayName": "沈怀瑾",
+      "role": "K12 教育从业者",
+      "bio": "在K12 教育方向做了约 4 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "山东",
+      "location": "青岛"
+    },
+    {
+      "industryId": "leasing",
+      "industryName": "租赁",
+      "displayName": "朱晚晴",
+      "role": "租赁独立从业者",
+      "bio": "在租赁方向做了约 9 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "上海",
+      "location": "浦东"
+    },
+    {
+      "industryId": "legal",
+      "industryName": "法律与合规",
+      "displayName": "钟安澜",
+      "role": "法律与合规从业者",
+      "bio": "在法律与合规方向做了约 5 年，常驻江苏南京。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "江苏",
+      "location": "南京"
+    },
+    {
+      "industryId": "livestock",
+      "industryName": "畜牧养殖",
+      "displayName": "曾天佑",
+      "role": "畜牧养殖独立从业者",
+      "bio": "在畜牧养殖方向做了约 14 年，常驻湖北武汉。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "湖北",
+      "location": "武汉"
+    },
+    {
+      "industryId": "machinery",
+      "industryName": "机械装备",
+      "displayName": "武弘毅",
+      "role": "机械装备独立从业者",
+      "bio": "在机械装备方向做了约 14 年，常驻湖北武汉。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "湖北",
+      "location": "武汉"
+    },
+    {
+      "industryId": "media",
+      "industryName": "内容与自媒体",
+      "displayName": "程以宁",
+      "role": "内容与自媒体 · 项目负责人",
+      "bio": "在内容与自媒体方向做了约 14 年，常驻重庆渝北。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "重庆",
+      "location": "渝北"
+    },
+    {
+      "industryId": "medical-device",
+      "industryName": "医疗器械",
+      "displayName": "苏嘉诚",
+      "role": "医疗器械 · 项目负责人",
+      "bio": "在医疗器械方向做了约 12 年，常驻湖南长沙。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "湖南",
+      "location": "长沙"
+    },
+    {
+      "industryId": "mental-health",
+      "industryName": "心理咨询",
+      "displayName": "梁天佑",
+      "role": "心理咨询一线实践者",
+      "bio": "在心理咨询方向做了约 8 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "广东",
+      "location": "广州天河"
+    },
+    {
+      "industryId": "metal-mining",
+      "industryName": "金属矿",
+      "displayName": "何书白",
+      "role": "金属矿 · 项目负责人",
+      "bio": "在金属矿方向做了约 6 年，常驻江苏苏州。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "江苏",
+      "location": "苏州"
+    },
+    {
+      "industryId": "metals",
+      "industryName": "钢铁与有色金属",
+      "displayName": "方望舒",
+      "role": "钢铁与有色金属 · 项目负责人",
+      "bio": "在钢铁与有色金属方向做了约 8 年，常驻重庆渝北。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "重庆",
+      "location": "渝北"
+    },
+    {
+      "industryId": "mobile-dev",
+      "industryName": "移动端开发",
+      "displayName": "黄清扬",
+      "role": "移动端开发从业者",
+      "bio": "在移动端开发方向做了约 12 年，常驻北京海淀。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "北京",
+      "location": "海淀"
+    },
+    {
+      "industryId": "ngo",
+      "industryName": "公益与社会组织",
+      "displayName": "朱子轩",
+      "role": "公益与社会组织 · 项目负责人",
+      "bio": "在公益与社会组织方向做了约 6 年，常驻北京海淀。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "北京",
+      "location": "海淀"
+    },
+    {
+      "industryId": "nonmetal-mining",
+      "industryName": "非金属矿与砂石",
+      "displayName": "夏诗涵",
+      "role": "非金属矿与砂石从业者",
+      "bio": "在非金属矿与砂石方向做了约 13 年，常驻四川成都。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "四川",
+      "location": "成都"
+    },
+    {
+      "industryId": "oil-gas",
+      "industryName": "石油天然气",
+      "displayName": "冯晟然",
+      "role": "石油天然气从业者",
+      "bio": "在石油天然气方向做了约 14 年，常驻湖北武汉。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "湖北",
+      "location": "武汉"
+    },
+    {
+      "industryId": "other",
+      "industryName": "其他/综合",
+      "displayName": "郑子轩",
+      "role": "其他/综合咨询顾问",
+      "bio": "在其他/综合方向做了约 8 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "广东",
+      "location": "广州天河"
+    },
+    {
+      "industryId": "paper-printing",
+      "industryName": "造纸与印刷",
+      "displayName": "蔡明轩",
+      "role": "造纸与印刷从业者",
+      "bio": "在造纸与印刷方向做了约 8 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "广东",
+      "location": "广州天河"
+    },
+    {
+      "industryId": "pet",
+      "industryName": "宠物服务",
+      "displayName": "任欣然",
+      "role": "宠物服务一线实践者",
+      "bio": "在宠物服务方向做了约 13 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "云南",
+      "location": "昆明"
+    },
+    {
+      "industryId": "pharma",
+      "industryName": "医药与生物科技",
+      "displayName": "梁可凡",
+      "role": "医药与生物科技一线实践者",
+      "bio": "在医药与生物科技方向做了约 11 年，常驻北京朝阳。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "北京",
+      "location": "朝阳"
+    },
+    {
+      "industryId": "power",
+      "industryName": "电力与电网",
+      "displayName": "钟惜文",
+      "role": "电力与电网从业者",
+      "bio": "在电力与电网方向做了约 9 年，常驻陕西西安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "陕西",
+      "location": "西安"
+    },
+    {
+      "industryId": "preschool",
+      "industryName": "学前教育",
+      "displayName": "冯晚晴",
+      "role": "学前教育一线实践者",
+      "bio": "在学前教育方向做了约 5 年，常驻福建厦门。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "福建",
+      "location": "厦门"
+    },
+    {
+      "industryId": "press-publishing",
+      "industryName": "新闻与出版",
+      "displayName": "龚恬静",
+      "role": "新闻与出版从业者",
+      "bio": "在新闻与出版方向做了约 5 年，常驻江苏南京。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "江苏",
+      "location": "南京"
+    },
+    {
+      "industryId": "property-agency",
+      "industryName": "房产经纪",
+      "displayName": "冯可凡",
+      "role": "房产经纪一线实践者",
+      "bio": "在房产经纪方向做了约 7 年，常驻四川成都。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "四川",
+      "location": "成都"
+    },
+    {
+      "industryId": "property-dev",
+      "industryName": "房地产开发",
+      "displayName": "邵诗涵",
+      "role": "房地产开发一线实践者",
+      "bio": "在房地产开发方向做了约 13 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "云南",
+      "location": "昆明"
+    },
+    {
+      "industryId": "property-mgmt",
+      "industryName": "物业管理",
+      "displayName": "邹今安",
+      "role": "物业管理一线实践者",
+      "bio": "在物业管理方向做了约 13 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "云南",
+      "location": "昆明"
+    },
+    {
+      "industryId": "public-facilities",
+      "industryName": "市政与园林",
+      "displayName": "田晚晴",
+      "role": "市政与园林从业者",
+      "bio": "在市政与园林方向做了约 13 年，常驻四川成都。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "四川",
+      "location": "成都"
+    },
+    {
+      "industryId": "public-health",
+      "industryName": "疾控与公共卫生",
+      "displayName": "卢浩宇",
+      "role": "疾控与公共卫生独立从业者",
+      "bio": "在疾控与公共卫生方向做了约 4 年，常驻上海静安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "上海",
+      "location": "静安"
+    },
+    {
+      "industryId": "public-security-justice",
+      "industryName": "公检法",
+      "displayName": "钟思远",
+      "role": "公检法 · 项目负责人",
+      "bio": "在公检法方向做了约 8 年，常驻湖北武汉。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "湖北",
+      "location": "武汉"
+    },
+    {
+      "industryId": "qa-testing",
+      "industryName": "软件测试",
+      "displayName": "文书瑶",
+      "role": "软件测试咨询顾问",
+      "bio": "在软件测试方向做了约 13 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "云南",
+      "location": "昆明"
+    },
+    {
+      "industryId": "rail",
+      "industryName": "铁路运输",
+      "displayName": "郭书白",
+      "role": "铁路运输 · 项目负责人",
+      "bio": "在铁路运输方向做了约 8 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "广东",
+      "location": "广州天河"
+    },
+    {
+      "industryId": "renewables",
+      "industryName": "新能源",
+      "displayName": "李志强",
+      "role": "新能源 · 项目负责人",
+      "bio": "在新能源方向做了约 10 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "山东",
+      "location": "青岛"
+    },
+    {
+      "industryId": "repair",
+      "industryName": "维修服务",
+      "displayName": "田惜文",
+      "role": "维修服务咨询顾问",
+      "bio": "在维修服务方向做了约 11 年，常驻福建厦门。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "福建",
+      "location": "厦门"
+    },
+    {
+      "industryId": "retail",
+      "industryName": "零售与门店",
+      "displayName": "袁可凡",
+      "role": "零售与门店 · 项目负责人",
+      "bio": "在零售与门店方向做了约 13 年，常驻四川成都。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "四川",
+      "location": "成都"
+    },
+    {
+      "industryId": "rnd",
+      "industryName": "科学研究",
+      "displayName": "蒋思远",
+      "role": "科学研究从业者",
+      "bio": "在科学研究方向做了约 14 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "广东",
+      "location": "广州天河"
+    },
+    {
+      "industryId": "road-transport",
+      "industryName": "道路运输与出行",
+      "displayName": "邹志强",
+      "role": "道路运输与出行从业者",
+      "bio": "在道路运输与出行方向做了约 14 年，常驻湖北武汉。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "湖北",
+      "location": "武汉"
+    },
+    {
+      "industryId": "salon",
+      "industryName": "美容美发",
+      "displayName": "邓安澜",
+      "role": "美容美发从业者",
+      "bio": "在美容美发方向做了约 13 年，常驻云南昆明。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "云南",
+      "location": "昆明"
+    },
+    {
+      "industryId": "securities",
+      "industryName": "证券与资管",
+      "displayName": "沈天佑",
+      "role": "证券与资管从业者",
+      "bio": "在证券与资管方向做了约 14 年，常驻广东广州天河。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "广东",
+      "location": "广州天河"
+    },
+    {
+      "industryId": "security-guard",
+      "industryName": "安保服务",
+      "displayName": "谢砚川",
+      "role": "安保服务一线实践者",
+      "bio": "在安保服务方向做了约 6 年，常驻江苏苏州。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "江苏",
+      "location": "苏州"
+    },
+    {
+      "industryId": "semiconductor",
+      "industryName": "半导体与集成电路",
+      "displayName": "彭星河",
+      "role": "半导体与集成电路从业者",
+      "bio": "在半导体与集成电路方向做了约 7 年，常驻广东深圳南山区。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "广东",
+      "location": "深圳南山区"
+    },
+    {
+      "industryId": "shipping",
+      "industryName": "航运与港口",
+      "displayName": "夏子墨",
+      "role": "航运与港口一线实践者",
+      "bio": "在航运与港口方向做了约 6 年，常驻北京海淀。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "北京",
+      "location": "海淀"
+    },
+    {
+      "industryId": "social-security",
+      "industryName": "社会保障",
+      "displayName": "沈嘉树",
+      "role": "社会保障一线实践者",
+      "bio": "在社会保障方向做了约 10 年，常驻浙江宁波。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "浙江",
+      "location": "宁波"
+    },
+    {
+      "industryId": "social-work",
+      "industryName": "养老与社会工作",
+      "displayName": "阎恬静",
+      "role": "养老与社会工作独立从业者",
+      "bio": "在养老与社会工作方向做了约 3 年，常驻陕西西安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "陕西",
+      "location": "西安"
+    },
+    {
+      "industryId": "sports",
+      "industryName": "体育与健身",
+      "displayName": "黄雨桐",
+      "role": "体育与健身 · 项目负责人",
+      "bio": "在体育与健身方向做了约 5 年，常驻江苏南京。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "江苏",
+      "location": "南京"
+    },
+    {
+      "industryId": "tech-transfer",
+      "industryName": "科技推广与知识产权",
+      "displayName": "赖一鸣",
+      "role": "科技推广与知识产权一线实践者",
+      "bio": "在科技推广与知识产权方向做了约 10 年，常驻山东青岛。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "山东",
+      "location": "青岛"
+    },
+    {
+      "industryId": "telecom",
+      "industryName": "通信与运营商",
+      "displayName": "彭一诺",
+      "role": "通信与运营商一线实践者",
+      "bio": "在通信与运营商方向做了约 13 年，常驻广东深圳南山区。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "广东",
+      "location": "深圳南山区"
+    },
+    {
+      "industryId": "textile",
+      "industryName": "纺织服装",
+      "displayName": "董嘉怡",
+      "role": "纺织服装咨询顾问",
+      "bio": "在纺织服装方向做了约 13 年，常驻四川成都。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "四川",
+      "location": "成都"
+    },
+    {
+      "industryId": "tourism",
+      "industryName": "旅游与在线旅行",
+      "displayName": "薛雨桐",
+      "role": "旅游与在线旅行 · 项目负责人",
+      "bio": "在旅游与在线旅行方向做了约 9 年，常驻陕西西安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "陕西",
+      "location": "西安"
+    },
+    {
+      "industryId": "transport-equipment",
+      "industryName": "航空航天、船舶与轨交装备",
+      "displayName": "漕嘉诚",
+      "role": "航空航天、船舶与轨交装备咨询顾问",
+      "bio": "在航空航天、船舶与轨交装备方向做了约 14 年，常驻湖北武汉。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "湖北",
+      "location": "武汉"
+    },
+    {
+      "industryId": "vc-pe",
+      "industryName": "创投与私募",
+      "displayName": "万语嫣",
+      "role": "创投与私募独立从业者",
+      "bio": "在创投与私募方向做了约 9 年，常驻陕西西安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "陕西",
+      "location": "西安"
+    },
+    {
+      "industryId": "vocational",
+      "industryName": "职业教育",
+      "displayName": "萧天佑",
+      "role": "职业教育从业者",
+      "bio": "在职业教育方向做了约 12 年，常驻湖南长沙。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "湖南",
+      "location": "长沙"
+    },
+    {
+      "industryId": "warehousing",
+      "industryName": "仓储与供应链",
+      "displayName": "熊安然",
+      "role": "仓储与供应链从业者",
+      "bio": "在仓储与供应链方向做了约 6 年，常驻湖南长沙。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "湖南",
+      "location": "长沙"
+    },
+    {
+      "industryId": "water-conservancy",
+      "industryName": "水利管理",
+      "displayName": "赖诗涵",
+      "role": "水利管理 · 项目负责人",
+      "bio": "在水利管理方向做了约 9 年，常驻上海浦东。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "上海",
+      "location": "浦东"
+    },
+    {
+      "industryId": "water-utility",
+      "industryName": "供水与水务",
+      "displayName": "韩致远",
+      "role": "供水与水务独立从业者",
+      "bio": "在供水与水务方向做了约 12 年，常驻北京海淀。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "北京",
+      "location": "海淀"
+    },
+    {
+      "industryId": "web-backend",
+      "industryName": "后端开发",
+      "displayName": "邹可凡",
+      "role": "后端开发独立从业者",
+      "bio": "在后端开发方向做了约 3 年，常驻陕西西安。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "陕西",
+      "location": "西安"
+    },
+    {
+      "industryId": "web-frontend",
+      "industryName": "前端开发",
+      "displayName": "邹梦琪",
+      "role": "前端开发从业者",
+      "bio": "在前端开发方向做了约 7 年，常驻四川成都。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "四川",
+      "location": "成都"
+    },
+    {
+      "industryId": "wholesale",
+      "industryName": "批发与分销",
+      "displayName": "范志强",
+      "role": "批发与分销独立从业者",
+      "bio": "在批发与分销方向做了约 10 年，常驻浙江宁波。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "浙江",
+      "location": "宁波"
+    },
+    {
+      "industryId": "wood-furniture",
+      "industryName": "家具与木材",
+      "displayName": "卢予安",
+      "role": "家具与木材独立从业者",
+      "bio": "在家具与木材方向做了约 6 年，常驻湖南长沙。更擅长把一线踩过的坑讲清楚，也愿意聊聊协作与资源对接。非机构官方账号，观点仅代表个人。",
+      "province": "湖南",
+      "location": "长沙"
+    }
+  ]
+}
