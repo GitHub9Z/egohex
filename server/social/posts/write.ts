@@ -222,7 +222,7 @@ export async function createPost(
 
   await posts.insertOne(doc)
   schedulePostEmbedding(doc)
-  if (kind === 'blog' && !opts.automation) {
+  if (kind === 'blog') {
     void extractAndRecordEvent(doc).catch((e) => console.error('[events] extract failed', e))
   }
   if (inferredIndustry.id !== 'other') {
