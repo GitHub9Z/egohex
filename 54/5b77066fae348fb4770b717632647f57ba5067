@@ -1,0 +1,27 @@
+docs/industry-faces/personas.generated.json
+  s_106a169079ab64::t_df345b8a406238 1-3463
+docs/industry-faces/WORKBUDDY_DAILY_DIGEST_PROMPT.md
+  s_106a169079ab64::t_5cca0bc2f69607 127-138
+  s_106a169079ab64::t_79ed5fb970edab 9-10
+  s_106a169079ab64::t_97adf66725704e 30
+docs/industry-faces/access-keys.json
+  s_106a169079ab64::t_c9fa443f5d29e0 1-1605
+docs/industry-faces/README.md
+  s_106a169079ab64::t_79552ecfdda1d5 23-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "545b77066fae348fb4770b717632647f57ba5067",
+  "prompts": {},
+  "sessions": {
+    "s_106a169079ab64": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "82181ef6-eef2-4e20-89c2-6026ff78b487",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
