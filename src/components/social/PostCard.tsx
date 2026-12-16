@@ -19,8 +19,8 @@ import { ImageGrid } from './ImageGrid'
 import { RichText } from '@/components/RichText'
 import { bioFirstLine } from '@/lib/bioDisplay'
 import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
-import { AgentPromptDialog } from '@/components/AgentPromptDialog'
-import { AGENT_BRANDS, isAgentSource, type AgentSource } from '@/lib/agentBrand'
+import { AutomationTaskDialog } from './AutomationTaskDialog'
+import { AGENT_BRANDS, isAgentSource, type TaskAgent } from '@/lib/agentBrand'
 import { GamepadIcon } from '@/components/GamepadIcon'
 import { FindPeoplePicker } from './FindPeoplePicker'
 import './GameCard.css'
@@ -108,7 +108,11 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
   const { locale, m } = useLocale()
   const s = m.social
   const [menuOpen, setMenuOpen] = useState(false)
-  const [promptSource, setPromptSource] = useState<AgentSource | null>(null)
+  const [taskAgent, setTaskAgent] = useState<TaskAgent | null>(null)
+  const openTaskDialog = (agent: TaskAgent) => {
+    if (user) setTaskAgent(agent)
+    else requestSignIn({ onSuccess: () => setTaskAgent(agent) })
+  }
   const menuRef = useRef<HTMLDivElement>(null)
   useClickOutside(menuRef, () => setMenuOpen(false), menuOpen)
   const [busy, setBusy] = useState(false)
@@ -441,26 +445,22 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           ) : (
             <AutomationBadge text={s.automation.badge} />
           )}
-          {post.automation.kind === 'api' ? (
-            isAgentSource(post.automation.source) ? (
-              <button
-                type="button"
-                className="post-card__automation-cta"
-                onClick={() => setPromptSource(isAgentSource(post.automation?.source) ? post.automation.source : 'WORKBUDDY')}
-              >
-                复制提示词
-              </button>
-            ) : null
-          ) : (
-            <Link href="/automations" className="post-card__automation-cta">
-              {post.automation.kind === 'user_task' && post.viewer.isAuthor ? s.automation.manage : s.automation.cta}
-            </Link>
+          {post.automation.kind === 'user_task' && post.viewer.isAuthor ? (
+            <Link href="/automations" className="post-card__automation-cta">{s.automation.manage}</Link>
+          ) : post.automation.kind === 'api' && !isAgentSource(post.automation.source) ? null : (
+            <button
+              type="button"
+              className="post-card__automation-cta"
+              onClick={() => openTaskDialog(post.automation?.kind === 'api' && isAgentSource(post.automation.source) ? post.automation.source : 'EGOHEX')}
+            >
+              {s.automation.cta}
+            </button>
           )}
         </p>
       ) : null}
 
       {error ? <p className="s-error" role="alert">{error}</p> : null}
-      <AgentPromptDialog open={promptSource !== null} source={promptSource ?? 'WORKBUDDY'} onClose={() => setPromptSource(null)} />
+      {taskAgent ? <AutomationTaskDialog initialAgent={taskAgent} onClose={() => setTaskAgent(null)} /> : null}
 
       <footer className="post-card__actions">
         {post.viewer.isAuthor ? (

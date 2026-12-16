@@ -13,3 +13,10 @@ export const AGENT_SOURCES = Object.keys(AGENT_BRANDS) as AgentSource[]
 export function isAgentSource(value: string | null | undefined): value is AgentSource {
   return Boolean(value && value in AGENT_BRANDS)
 }
+
+/** 发布任务的执行者：EgoHex 内置代理或外部 Agent */
+export type TaskAgent = 'EGOHEX' | AgentSource
+
+export function taskAgentLabel(agent: TaskAgent): string {
+  return agent === 'EGOHEX' ? 'EgoHex' : AGENT_BRANDS[agent].label
+}

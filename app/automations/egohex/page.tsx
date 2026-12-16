@@ -1,7 +1,5 @@
-import { AutomationsPage } from '@/components/social/AutomationsPage'
-
-export const metadata = { title: 'EgoHex AI代理 · EgoHex' }
+import { redirect } from 'next/navigation'
 
 export default function Page() {
-  return <AutomationsPage />
+  redirect('/automations')
 }

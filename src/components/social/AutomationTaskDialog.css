@@ -1,0 +1,199 @@
+.task-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(17, 20, 18, 0.36);
+  animation: task-dialog-fade 180ms ease-out;
+}
+
+.task-dialog__card {
+  display: flex;
+  width: min(28rem, 100%);
+  max-height: min(88dvh, 44rem);
+  flex-direction: column;
+  border-radius: 1.1rem;
+  background: var(--surface);
+  box-shadow: 0 18px 48px rgba(15, 20, 17, 0.2);
+  animation: task-dialog-pop 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-width: 640px) {
+  .task-dialog { align-items: flex-end; padding: 0; }
+  .task-dialog__card {
+    width: 100%;
+    max-height: 92dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: 1.1rem 1.1rem 0 0;
+    animation-name: task-dialog-up;
+  }
+}
+
+@keyframes task-dialog-fade { from { opacity: 0; } }
+@keyframes task-dialog-pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes task-dialog-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .task-dialog, .task-dialog__card { animation: none; }
+}
+
+.task-dialog__head { display: flex; align-items: center; justify-content: space-between; padding: 1rem 0.75rem 0.25rem 1.15rem; }
+.task-dialog__head h2 { margin: 0; color: var(--text-primary); font-size: var(--eh-text-base); font-weight: 650; }
+.task-dialog__close {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.task-dialog__close:hover { background: var(--surface-subtle); }
+
+.task-dialog__body { display: flex; min-height: 0; flex-direction: column; gap: 1.05rem; overflow-y: auto; overscroll-behavior: contain; padding: 0.6rem 1.15rem 0.25rem; }
+.task-dialog__field { display: flex; min-width: 0; flex-direction: column; gap: 0.45rem; }
+.task-dialog__label { color: var(--text-muted); font-size: var(--eh-text-xs); }
+
+.task-dialog__agents {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  margin: 0 -1.15rem;
+  padding: 0.1rem 1.15rem 0.2rem;
+  scrollbar-width: none;
+}
+.task-dialog__agents::-webkit-scrollbar { display: none; }
+.task-dialog__agent {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  height: 2.2rem;
+  padding: 0 0.75rem 0 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--eh-text-xs);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 150ms, color 150ms;
+}
+.task-dialog__agent.is-active { border-color: var(--text-primary); color: var(--text-primary); font-weight: 600; }
+.task-dialog__agent-img { object-fit: contain; }
+
+.task-dialog__field textarea {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.55;
+  resize: vertical;
+  outline: none;
+}
+.task-dialog__field textarea:focus { border-color: var(--text-primary); }
+
+.task-dialog__row { display: flex; align-items: center; gap: 0.5rem; }
+.task-dialog__segment {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 0.18rem;
+  border-radius: 0.65rem;
+  background: var(--surface-subtle);
+}
+.task-dialog__segment button,
+.task-dialog__weekdays button {
+  min-width: 3.2rem;
+  height: 2rem;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--eh-text-xs);
+  cursor: pointer;
+}
+.task-dialog__segment button.is-active { background: var(--surface); color: var(--text-primary); font-weight: 600; box-shadow: 0 1px 3px rgba(15, 20, 17, 0.1); }
+.task-dialog__time {
+  height: 2.36rem;
+  margin-left: auto;
+  padding: 0 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.task-dialog__weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.25rem; }
+.task-dialog__weekdays button { min-width: 0; padding: 0; border: 1px solid var(--border); }
+.task-dialog__weekdays button.is-active { border-color: var(--text-primary); color: var(--text-primary); font-weight: 600; }
+
+.task-dialog__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.4rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+.task-dialog__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.15rem 0.45rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--eh-text-xs);
+  cursor: pointer;
+}
+.task-dialog__tags input { flex: 1; min-width: 8rem; border: 0; background: none; color: var(--text-primary); font: inherit; font-size: 16px; outline: none; }
+
+.task-dialog__hint { margin: 0; color: var(--text-muted); font-size: var(--eh-text-xs); line-height: 1.55; }
+.task-dialog__error { margin: 0; color: var(--danger, #c0392b); font-size: var(--eh-text-xs); }
+.task-dialog__manual {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.task-dialog__actions { padding: 0.85rem 1.15rem 1.1rem; }
+.task-dialog__confirm {
+  display: flex;
+  width: 100%;
+  height: 2.85rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 0;
+  border-radius: 0.8rem;
+  background: var(--text-primary);
+  color: #fff;
+  font: inherit;
+  font-size: var(--eh-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.task-dialog__confirm:disabled { opacity: 0.4; cursor: default; }
+.task-dialog__spin { animation: task-dialog-spin 0.9s linear infinite; }
+@keyframes task-dialog-spin { to { transform: rotate(360deg); } }

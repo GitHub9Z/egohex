@@ -129,7 +129,7 @@ html.egohex-scroll-lock :is(
   overscroll-behavior: contain;
 }
 
-:is(.confirm-prompt__card, .agent-prompt__card, .repost-dialog__card) {
+:is(.confirm-prompt__card, .repost-dialog__card) {
   max-height: calc(var(--eh-vv-height, 100dvh) - 2.5rem);
   overflow-y: auto;
   overscroll-behavior: contain;
