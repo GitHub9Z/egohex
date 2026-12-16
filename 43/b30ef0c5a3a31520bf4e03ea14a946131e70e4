@@ -1,0 +1,49 @@
+src/components/SmsCodeField.tsx
+  s_41385164b77d14::t_6aef401a5a5609 21,24
+  s_41385164b77d14::t_0a1381c88778f4 31,54
+  s_41385164b77d14::t_f3b7d70a75dbfe 17
+server/auth/smtp.ts
+  s_41385164b77d14::t_65b668e464e0f8 1-2,24,31,33,35-37,39,43-61,82,113,117-122,130,135-136
+src/i18n/messages/en.ts
+  s_41385164b77d14::t_7dc8f91a7ff72f 117
+  s_41385164b77d14::t_925a292a8b2347 128-129
+  s_41385164b77d14::t_1591d028fcf395 141
+  s_41385164b77d14::t_ca9e3d9392600a 107-116
+server/auth/service.ts
+  s_41385164b77d14::t_fc6bab71422f6b 173-174
+src/components/PhoneAuthPanel.css
+  s_41385164b77d14::t_5e228129e373be 336-339
+  s_41385164b77d14::t_dc2cdeeb82d736 352-361,363-369,372,375-409,413-418,420-425
+src/components/PhoneAuthPanel.tsx
+  s_41385164b77d14::t_c75be5ab5726f2 145
+  s_41385164b77d14::t_58318839e4eb00 347
+  s_41385164b77d14::t_f6fb369dbe3aa6 206-210,215-229
+  s_41385164b77d14::t_833d3fe52e0cff 112
+  s_41385164b77d14::t_55b56d4491c652 127
+  s_41385164b77d14::t_d52628fa6ac815 301-302
+  s_41385164b77d14::t_621a99850f12b6 263-264,269-272,274-280,282-286,288-294,297-300,303-311,313-314,321-326,328-330,332-333,335,337
+  s_41385164b77d14::t_c87f854a305427 23-36,44,46-48,52-54,56-58,62-76
+src/i18n/messages/zh.ts
+  s_41385164b77d14::t_f130940779c862 117
+  s_41385164b77d14::t_a4c62482e83f06 128-129
+  s_41385164b77d14::t_6743905a6da1a8 141
+  s_41385164b77d14::t_424d438b2dc8e2 107-116
+server/auth/otp.ts
+  s_41385164b77d14::t_823134dc146043 50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "43b30ef0c5a3a31520bf4e03ea14a946131e70e4",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
