@@ -26,6 +26,8 @@ export type UserCardDoc = Partial<ProfileExtras> & {
   isPublicAccount?: boolean
   /** 是否允许被全站自然语言搜索，默认 true */
   discoverable?: boolean
+  /** 隐藏关注/粉丝数与列表（仅本人可见），默认 false=公开 */
+  hideFollowStats?: boolean
   publicAccountEnabledAt?: string
   /** 平台虚构 AI 人设（非真实注册用户） */
   isAiPersona?: boolean

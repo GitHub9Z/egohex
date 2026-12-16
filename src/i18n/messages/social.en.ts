@@ -175,6 +175,8 @@ export const socialEn: SocialMessages = {
     friend: 'Direct friend',
     viewProfile: 'View profile',
     listEmpty: 'Nobody yet',
+    followingEmpty: 'Not following anyone yet',
+    followersEmpty: 'No followers yet',
     verifiedTags: 'Verified tags',
     noVerified: 'No verified tags yet',
   },

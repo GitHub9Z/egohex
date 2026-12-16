@@ -9,6 +9,8 @@ export type ProfileView = {
   isPublicAccount: boolean
   joinedAt: string
   stats: { followers: number; following: number; posts: number }
+  /** 当前访客是否可看关注/粉丝数与列表；本人始终 true */
+  followStatsVisible: boolean
   /** 公开的职业续航信息（仅本人可见） */
   career: CareerView | null
   /** 中性的公开行业标签 */

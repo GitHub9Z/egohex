@@ -20,6 +20,11 @@ export function formatNumber(n: number, locale: Locale): string {
   return new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US').format(n)
 }
 
+/** 计数类展示：1.2万 / 12.3K */
+export function formatCount(n: number, locale: Locale): string {
+  return new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n)
+}
+
 export function formatNotification(n: ClientNotification, locale: Locale, m: AppMessages): string {
   const extra = n.type === 'unlock' || n.type === 'income'
     ? n.amount ? formatNumber(n.amount, locale) : ''

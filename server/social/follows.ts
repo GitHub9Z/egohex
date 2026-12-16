@@ -58,11 +58,23 @@ export async function listFolloweeIds(userId: string, limit = 2000): Promise<str
   return rows.map((r) => r.followeeId)
 }
 
+/** 关注/粉丝列表与计数：本人始终可见；他人受 hideFollowStats 控制 */
+export async function canViewFollowStats(targetId: string, viewerId: string | null): Promise<boolean> {
+  if (viewerId === targetId) return true
+  const db = await getDb()
+  const card = await db.collection<{ hideFollowStats?: boolean }>('user_cards').findOne(
+    { userId: targetId },
+    { projection: { hideFollowStats: 1 } },
+  )
+  return !card?.hideFollowStats
+}
+
 export async function listFollowPeople(
   userId: string,
   kind: 'followers' | 'following',
   viewerId: string | null,
 ): Promise<Person[]> {
+  if (!(await canViewFollowStats(userId, viewerId))) fail(403, '对方已隐藏关注与粉丝')
   const filter = kind === 'followers' ? { followeeId: userId } : { followerId: userId }
   const rows = await (await col()).find(filter).sort({ createdAt: -1 }).limit(200).toArray()
   const ids = rows.map((r) => (kind === 'followers' ? r.followerId : r.followeeId))

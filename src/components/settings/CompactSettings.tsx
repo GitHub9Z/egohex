@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Globe2, KeyRound, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
+import { EyeOff, Globe2, KeyRound, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
 import { api } from '@/api/http'
 import { copyText } from '@/lib/clipboard'
 import { LOCALE_LABELS, LOCALES } from '@/i18n'
@@ -20,6 +20,7 @@ export function CompactSettings() {
   const [key, setKey] = useState<{ key: string; prefix: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [publicOn, setPublicOn] = useState(true)
+  const [hideFollowStats, setHideFollowStats] = useState(false)
   const [aiOn, setAiOn] = useState(true)
 
   const load = useCallback(() => {
@@ -33,6 +34,9 @@ export function CompactSettings() {
     void api<{ card: { isPublicAccount?: boolean } | null }>('/api/profile/card')
       .then((r) => setPublicOn(Boolean(r.card?.isPublicAccount ?? true)))
       .catch(() => {})
+    void api<{ hideFollowStats: boolean }>('/api/profile/follow-stats')
+      .then((r) => setHideFollowStats(Boolean(r.hideFollowStats)))
+      .catch(() => {})
     void api<{ enabled: boolean }>('/api/agent/blog')
       .then((r) => setAiOn(r.enabled))
       .catch(() => {})
@@ -45,6 +49,17 @@ export function CompactSettings() {
       await api('/api/profile/public-account', { body: { action: next ? 'enable' : 'disable' } })
     } catch (e) {
       setPublicOn(!next)
+      toast(e instanceof Error ? e.message : '设置失败')
+    }
+  }
+
+  const toggleHideFollowStats = async () => {
+    const next = !hideFollowStats
+    setHideFollowStats(next)
+    try {
+      await api('/api/profile/follow-stats', { method: 'PUT', body: { hideFollowStats: next } })
+    } catch (e) {
+      setHideFollowStats(!next)
       toast(e instanceof Error ? e.message : '设置失败')
     }
   }
@@ -95,6 +110,11 @@ export function CompactSettings() {
           <span className="me-app-home__row-icon"><Globe2 size={20} strokeWidth={1.6} /></span>
           <span className="me-app-home__row-label">公开账号</span>
           <span className={`compact-settings__switch${publicOn ? ' is-on' : ''}`} aria-hidden />
+        </button>
+        <button type="button" className="me-app-home__row" onClick={() => void toggleHideFollowStats()}>
+          <span className="me-app-home__row-icon"><EyeOff size={20} strokeWidth={1.6} /></span>
+          <span className="me-app-home__row-label">隐藏关注与粉丝</span>
+          <span className={`compact-settings__switch${hideFollowStats ? ' is-on' : ''}`} aria-hidden />
         </button>
         <button type="button" className="me-app-home__row" onClick={() => void toggleAi()}>
           <span className="me-app-home__row-icon"><Sparkles size={20} strokeWidth={1.6} /></span>

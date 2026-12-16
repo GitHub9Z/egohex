@@ -55,8 +55,9 @@ export async function getProfileView(targetId: string, viewerId: string | null):
     }
   }
 
+  const followStatsVisible = isSelf || !card.hideFollowStats
   const [stats, posts, following, friend, access, career] = await Promise.all([
-    followStats(targetId),
+    followStatsVisible ? followStats(targetId) : Promise.resolve({ followers: 0, following: 0 }),
     countUserPosts(targetId, viewerId),
     viewerId && !isSelf ? isFollowing(viewerId, targetId) : Promise.resolve(false),
     viewerId && !isSelf ? areDirectFriends(viewerId, targetId) : Promise.resolve(false),
@@ -75,6 +76,7 @@ export async function getProfileView(targetId: string, viewerId: string | null):
     isPublicAccount: Boolean(card.isPublicAccount),
     joinedAt: user.createdAt,
     stats: { ...stats, posts },
+    followStatsVisible,
     career,
     industryName: industryNode(industryId)?.name ?? null,
     viewer: {

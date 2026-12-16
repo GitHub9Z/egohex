@@ -178,6 +178,8 @@ export const socialZh = {
     friend: '直接好友',
     viewProfile: '查看主页',
     listEmpty: '暂无',
+    followingEmpty: '还没有关注任何人',
+    followersEmpty: '还没有粉丝',
     verifiedTags: '已认证标签',
     noVerified: '还没有通过认证的标签',
   },

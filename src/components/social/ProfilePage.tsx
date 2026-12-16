@@ -18,7 +18,7 @@ import { ConfirmPrompt } from '@/components/ConfirmPrompt'
 import { bioFirstLine } from '@/lib/bioDisplay'
 import { RichText } from '@/components/RichText'
 import { useLocale } from '@/context/LocaleContext'
-import { formatDate } from '@/lib/socialFormat'
+import { formatCount, formatDate } from '@/lib/socialFormat'
 import { ApiError } from '@/api/http'
 import { regionFromPerson } from '@/lib/userRegion'
 import type { ClientPost } from '@/types/post'
@@ -351,6 +351,25 @@ export function ProfilePage({ userId }: { userId: string }) {
         </p>
         {person.bio ? <RichText className="profile-page__bio" text={bioFirstLine(person.bio)} /> : null}
 
+        <div className="profile-page__stats">
+          {view.followStatsVisible ? (
+            <>
+              <button type="button" className="profile-page__stat" onClick={() => setListKind('following')}>
+                <strong>{formatCount(view.stats.following, locale)}</strong>
+                {s.profile.following}
+              </button>
+              <button type="button" className="profile-page__stat" onClick={() => setListKind('followers')}>
+                <strong>{formatCount(view.stats.followers, locale)}</strong>
+                {s.profile.followers}
+              </button>
+            </>
+          ) : null}
+          <span className="profile-page__stat">
+            <strong>{formatCount(view.stats.posts, locale)}</strong>
+            {s.profile.posts}
+          </span>
+        </div>
+
         {!view.viewer.isSelf && person.degree != null && person.degree >= 2 && person.pathNames && person.pathNames.length > 1 ? (
           <section className="profile-page__relation" aria-label="人脉路径">
             <RelationPathGraph
@@ -380,7 +399,14 @@ export function ProfilePage({ userId }: { userId: string }) {
           />
         </>
       )}
-      <FollowListSheet userId={userId} kind={listKind} onClose={() => setListKind(null)} />
+      <FollowListSheet
+        key={userId}
+        userId={userId}
+        kind={listKind}
+        counts={{ following: view.stats.following, followers: view.stats.followers }}
+        onKindChange={setListKind}
+        onClose={() => setListKind(null)}
+      />
       <ConfirmPrompt
         open={connectOpen}
         title={m.profile.addFriendTitle(person.name)}
