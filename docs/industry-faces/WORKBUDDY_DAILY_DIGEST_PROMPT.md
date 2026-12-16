@@ -13,7 +13,7 @@
 | `access-keys.local.json` | 本地覆盖用（gitignore，可选） |
 | `personas.generated.json` / `roster.json` | 人设与行业（无密钥） |
 
-> 账号若在本地注册，`BASE_URL` 用本地；已同步到线上则改为 `https://www.egohex.com`。
+> 当前 `access-keys.json` 对应线上 **https://www.egohex.com**（已用线上父账号重注册）。
 
 ---
 
@@ -34,7 +34,7 @@
 - 先 clone / pull 该仓库，再读下列相对路径文件（不要臆造路径）
 
 【环境变量 / 文件】
-1) BASE_URL：EgoHex 根地址。默认 https://www.egohex.com ；若账号只在本地注册则为 http://127.0.0.1:3100
+1) BASE_URL：必须用 https://www.egohex.com（与 access-keys.json 一致；本地 Key 已作废）
 2) 账号清单：优先读取 docs/industry-faces/access-keys.json；若不存在再读 access-keys.local.json
    - 使用 accounts[]：industryId / industryName / displayName / accessKey / role
 3) 人设补充：读取 docs/industry-faces/personas.generated.json 或 roster.json
