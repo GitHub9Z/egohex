@@ -36,6 +36,10 @@ jobs:
           if [ -z "$APP_DIR" ]; then APP_DIR="/opt/egohex"; fi
           echo "app_dir=$APP_DIR" >> "$GITHUB_OUTPUT"
 
+      # scp 只覆盖不删除；带上源码清单，服务器据此删掉仓库里已删除的文件
+      - name: Write source manifest
+        run: git -c core.quotePath=false ls-files app src server > .deploy-manifest.txt
+
       # 轻量/国内机器 git fetch GitHub 常不稳定；由 Actions 推代码，服务器只做 build
       - name: Sync code to server
         uses: appleboy/scp-action@v1.0.0
@@ -67,6 +71,16 @@ jobs:
             APP_DIR="${{ secrets.ECS_APP_DIR }}"
             if [ -z "$APP_DIR" ]; then APP_DIR="/opt/egohex"; fi
             cd "$APP_DIR"
+            # server/data 是挂载卷（上传文件、账号数据），永远不清理
+            if [ -s .deploy-manifest.txt ]; then
+              find app src server -path server/data -prune -o -type f -print | sort > /tmp/egohex-present.txt
+              sort .deploy-manifest.txt > /tmp/egohex-wanted.txt
+              comm -23 /tmp/egohex-present.txt /tmp/egohex-wanted.txt | while IFS= read -r stale; do
+                echo "remove stale: $stale"
+                rm -f -- "$stale"
+              done
+              find app src server -type d -empty -not -path server/data -not -path 'server/data/*' -print -delete
+            fi
             chmod +x deploy/merge-vibe-env.sh 2>/dev/null || true
             if [ -f deploy/merge-vibe-env.sh ]; then
               bash deploy/merge-vibe-env.sh "$APP_DIR"
