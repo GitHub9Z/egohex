@@ -1,0 +1,57 @@
+server/industry/events.ts
+  s_41385164b77d14::t_90800e17e17cd4 25,41-44,57-58,137-138,194,229,349-389
+src/components/career/IndustryTimeline.css
+  s_41385164b77d14::t_e09df273934f5c 96-99,101,104-105
+  s_41385164b77d14::t_ff9b442bb5a369 95,100,102-103
+server/career/index.ts
+  s_41385164b77d14::t_8ee3c3501f0f0d 284,433
+  s_41385164b77d14::t_a9c91a587ac5d0 7,281-283,285,296,383,393,432,469
+src/components/career/IndustryPulseCard.css
+  s_41385164b77d14::t_d2ac58c1c28e72 78-79,82-83
+  s_41385164b77d14::t_01f83c67818e74 81
+  s_41385164b77d14::t_e09df273934f5c 85
+app/api/career/industry-trend/route.ts
+  s_41385164b77d14::t_a9c91a587ac5d0 15-16
+src/components/career/IndustryPulseCard.tsx
+  s_41385164b77d14::t_d9d5534bd7c09d 61
+src/types/events.ts
+  s_41385164b77d14::t_4c399196d2bee1 28-29,64-65
+src/components/career/IndustryEventPage.css
+  s_41385164b77d14::t_e09df273934f5c 22,26
+  s_41385164b77d14::t_4533e4ffa77fcd 23-25,27
+src/components/career/IndustryTimeline.tsx
+  s_41385164b77d14::t_e09df273934f5c 77-81
+  s_41385164b77d14::t_6187b3bef0d999 82
+  s_41385164b77d14::t_ff9b442bb5a369 4,8,13-14,32-37,60-61,83
+src/components/social/FeedPage.tsx
+  s_41385164b77d14::t_e049bf65b7b66d 317
+src/components/career/IndustryTrendSparkline.tsx
+  s_41385164b77d14::t_6187b3bef0d999 55
+  s_41385164b77d14::t_e09df273934f5c 6
+  s_41385164b77d14::t_8b0da690b030da 11,25-27,31-40,43,47,53
+src/components/career/industryEventFormat.ts
+  s_41385164b77d14::t_e1a16cf3ed598c 19-28,30-31,33-35,37-38
+  s_41385164b77d14::t_e09df273934f5c 29,32,36
+src/components/career/IndustryEventPage.tsx
+  s_41385164b77d14::t_e09df273934f5c 65,67
+  s_41385164b77d14::t_6187b3bef0d999 66
+  s_41385164b77d14::t_4533e4ffa77fcd 14
+src/types/career.ts
+  s_41385164b77d14::t_a9c91a587ac5d0 61,63-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "0c290c2783ab3d7936913fcaecd0682e2e4de374",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
