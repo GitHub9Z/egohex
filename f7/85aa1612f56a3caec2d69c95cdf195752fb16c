@@ -1,0 +1,21 @@
+docs/industry-faces/WORKBUDDY_DAILY_DIGEST_PROMPT.md
+  s_106a169079ab64::t_f344c2ffccdcf2 31-35
+  s_106a169079ab64::t_47a8a13e981035 5-8
+  s_106a169079ab64::t_2b5809803ac4b2 145-149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "f785aa1612f56a3caec2d69c95cdf195752fb16c",
+  "prompts": {},
+  "sessions": {
+    "s_106a169079ab64": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "82181ef6-eef2-4e20-89c2-6026ff78b487",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
