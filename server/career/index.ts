@@ -50,8 +50,17 @@ const ADOPTION_LAG_MONTHS: Record<string, number> = {
   pharma: 30,
   'medical-device': 30,
   government: 54,
+  'civil-service': 54,
+  'public-security-justice': 54,
+  'social-security': 54,
+  community: 54,
+  clinic: 36,
+  'public-health': 36,
+  'social-work': 30,
+  'vc-pe': 42,
   legal: 36,
   education: 30,
+  preschool: 30,
 }
 
 function adoptionLagMonths(industryId?: string): number {

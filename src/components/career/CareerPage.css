@@ -724,30 +724,6 @@
   border-color: var(--eh-brand);
 }
 
-.career-industry__editor {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin-top: 0.7rem;
-  padding: 0.65rem;
-  border: 1px solid var(--border);
-  border-radius: var(--eh-radius-md);
-  background: var(--surface-subtle);
-  font-size: 10px;
-  color: var(--text-secondary);
-}
-
-.career-industry__editor select {
-  width: 100%;
-  padding: 0.45rem 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: var(--eh-radius-sm);
-  background: var(--surface);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 16px;
-}
-
 .career-summary {
   display: grid;
   grid-template-columns: 1.35fr 1fr;
@@ -816,10 +792,6 @@
 .career-summary__edit:hover {
   color: var(--eh-brand);
   border-color: var(--eh-brand);
-}
-
-.career-report__editor {
-  margin: 0 1rem 0.85rem;
 }
 
 .career-sources {

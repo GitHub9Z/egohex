@@ -7,12 +7,20 @@ import { api } from '@/api/http'
 import { PageShell } from '@/components/social/PageShell'
 import { AvatarImage } from '@/components/AvatarImage'
 import { useToast } from '@/components/Toast'
-import { industryOptions } from '@/data/industryTaxonomy'
+import { INDUSTRIES, industryPath, replacementForIndustry } from '@/data/industryTaxonomy'
 import type { CareerView, IndustryOverview, IndustryTask, IndustryTasksResponse } from '@/types/career'
 import { CareerDuration, ExposureMeter } from './CareerVisual'
+import { IndustryPickerSheet, type IndustryPickerOption } from './IndustryPickerSheet'
 import './CareerPage.css'
 
-const OPTIONS = industryOptions()
+const OPTIONS: IndustryPickerOption[] = INDUSTRIES.map((node, order) => ({
+  industryId: node.id,
+  parentId: node.parentId,
+  name: node.name,
+  path: industryPath(node.id),
+  replacementPct: replacementForIndustry(node.id),
+  order,
+}))
 
 export function CareerPage() {
   const [career, setCareer] = useState<CareerView | null>(null)
@@ -240,7 +248,7 @@ export function CareerPage() {
                   className="career-summary__edit"
                   aria-label="修正行业判断"
                   title="行业判断不准？点击修正"
-                  onClick={() => setEditingIndustry((v) => !v)}
+                  onClick={() => setEditingIndustry(true)}
                 >
                   <Pencil size={12} aria-hidden />
                 </button>
@@ -251,20 +259,15 @@ export function CareerPage() {
                 <small>同行前 {Math.max(1, 101 - career.percentile)}%</small>
               </div>
             </section>
-            {editingIndustry ? (
-              <div className="career-industry__editor career-report__editor">
-                <span>选择更准确的细分行业</span>
-                <select
-                  value={career.industryId}
-                  disabled={saving}
-                  onChange={(e) => void changeIndustry(e.target.value)}
-                >
-                  {OPTIONS.map((option) => (
-                    <option key={option.id} value={option.id}>{option.label}</option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
+            <IndustryPickerSheet
+              open={editingIndustry}
+              options={OPTIONS}
+              value={career.industryId}
+              mine=""
+              title="修正行业"
+              onSelect={(industryId) => void changeIndustry(industryId)}
+              onClose={() => setEditingIndustry(false)}
+            />
 
             <section className="career-replacement career-report__section">
               <div className="career-replacement__head">

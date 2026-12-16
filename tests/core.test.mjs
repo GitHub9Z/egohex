@@ -5,7 +5,8 @@ import { bioFirstLine } from '../src/lib/bioDisplay.ts'
 import { AGENT_BRANDS, isAgentSource } from '../src/lib/agentBrand.ts'
 import { parseFindIntentLocal } from '../src/lib/findIntent.ts'
 import { extractSharedUrl, sharedPlatform } from '../src/lib/sharedLink.ts'
-import { inferIndustry, industryPath, replacementForIndustry } from '../src/data/industryTaxonomy.ts'
+import { INDUSTRIES, inferIndustry, industryPath, replacementForIndustry } from '../src/data/industryTaxonomy.ts'
+import { INDUSTRY_EXPOSURE } from '../src/data/industryExposureSnapshot.js'
 
 test('手机号归一化与脱敏', () => {
   assert.equal(normalizePhone('+86 135-6666-6981'), '13566666981')
@@ -65,8 +66,57 @@ test('细分行业识别与 AI 替代比例', () => {
   assert.ok(ai.confidence > 0.7)
   assert.deepEqual(industryPath(ai.id).slice(-2), ['大模型应用', 'AI Agent'])
   assert.ok(replacementForIndustry(ai.id, '产品经理') > 40)
-  assert.equal(inferIndustry({ role: '幼儿园老师', bio: '儿童教育' }).id, 'education')
+  assert.equal(inferIndustry({ role: '幼儿园老师', bio: '儿童教育' }).id, 'preschool')
   assert.equal(inferIndustry({ role: 'Trip Frontend Engineer', bio: 'React / TypeScript / Web' }).id, 'web-frontend')
+  assert.equal(inferIndustry({ role: '测试开发工程师' }).id, 'qa-testing')
+  assert.equal(inferIndustry({ role: '心理咨询师' }).id, 'mental-health')
+  assert.equal(inferIndustry({ role: '健身教练' }).id, 'sports')
+  assert.equal(inferIndustry({ role: '快递员' }).id, 'express')
+  assert.equal(inferIndustry({ role: '公务员' }).id, 'civil-service')
+})
+
+test('行业抽屉搜索按名称、关键词和职位命中', async () => {
+  const { searchIndustries } = await import('../src/components/career/industrySearch.ts')
+  const options = INDUSTRIES.map((node, order) => ({ industryId: node.id, name: node.name, path: industryPath(node.id), order }))
+  const keywordsOf = (id) => INDUSTRIES.find((node) => node.id === id)?.keywords ?? []
+  const first = (q) => searchIndustries(q, options, keywordsOf)[0]
+  assert.equal(first('半导体').option.industryId, 'semiconductor')
+  assert.equal(first('公务员').option.industryId, 'civil-service')
+  assert.equal(first('公务员').keyword, '公务员')
+  assert.equal(first('携程').option.industryId, 'tourism')
+  assert.equal(first('前端工程师').option.industryId, 'web-frontend')
+  assert.equal(first('React').option.industryId, 'web-frontend')
+  assert.equal(first('金融 AI').option.industryId, 'ai-finance')
+  assert.deepEqual(searchIndustries('  ', options, keywordsOf), [])
+  assert.deepEqual(searchIndustries('完全不存在的行业xyz', options, keywordsOf), [])
+})
+
+test('行业搜索融合语义结果：名称命中置顶，两路都命中优先', async () => {
+  const { fuseIndustryHits, searchIndustries } = await import('../src/components/career/industrySearch.ts')
+  const options = INDUSTRIES.map((node, order) => ({ industryId: node.id, name: node.name, path: industryPath(node.id), order }))
+  const byId = new Map(options.map((option) => [option.industryId, option]))
+  const keywordsOf = (id) => byId.has(id) ? INDUSTRIES.find((node) => node.id === id).keywords : []
+  const ids = (hits) => hits.map((hit) => hit.option.industryId)
+  const lookup = (id) => byId.get(id)
+  assert.deepEqual(ids(fuseIndustryHits(searchIndustries('帮人打官司', options, keywordsOf), ['legal', 'ai-legal', 'nope'], lookup)), ['legal', 'ai-legal'])
+  assert.equal(ids(fuseIndustryHits(searchIndustries('半导体', options, keywordsOf), ['electronics', 'semiconductor'], lookup))[0], 'semiconductor')
+  const both = fuseIndustryHits(searchIndustries('律师', options, keywordsOf), ['consulting', 'legal'], lookup)
+  assert.ok(ids(both).indexOf('legal') < ids(both).indexOf('consulting'))
+})
+
+test('行业树覆盖国标全部门类与大类，且每个行业都有 AIOE 基础率', () => {
+  const ids = new Set(INDUSTRIES.map((node) => node.id))
+  assert.equal(ids.size, INDUSTRIES.length)
+  for (const node of INDUSTRIES) {
+    if (node.parentId) assert.ok(ids.has(node.parentId), `${node.id} 的父级不存在`)
+    assert.ok(INDUSTRY_EXPOSURE[node.id], `${node.id} 缺少 AIOE 基础率`)
+  }
+  const codes = new Set(INDUSTRIES.flatMap((node) => node.gb ?? []))
+  for (const letter of 'ABCDEFGHIJKLMNOPQRST') assert.ok(codes.has(letter), `缺少门类 ${letter}`)
+  for (let i = 1; i <= 97; i++) {
+    const code = String(i).padStart(2, '0')
+    assert.ok(codes.has(code), `缺少大类 ${code}`)
+  }
 })
 
 test('登录输入支持带区号、空格、分隔符及全角数字的手机号', async () => {

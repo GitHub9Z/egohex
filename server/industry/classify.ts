@@ -29,7 +29,7 @@ function industryText(node: IndustryNode): string {
   return [industryPath(node.id).join(' / '), node.keywords.join('、')].filter(Boolean).join(' · ').slice(0, 500)
 }
 
-function cosine(a: number[], b: number[]): number {
+export function cosine(a: number[], b: number[]): number {
   let dot = 0
   let na = 0
   let nb = 0
@@ -42,7 +42,7 @@ function cosine(a: number[], b: number[]): number {
   return na && nb ? dot / Math.sqrt(na * nb) : 0
 }
 
-async function industryVectors(): Promise<Map<string, number[]> | null> {
+async function loadIndustryVectors(): Promise<Map<string, number[]> | null> {
   if (!mongoEnabled()) return null
   const spec = embeddingSpec()
   if (!spec) return null
@@ -87,6 +87,29 @@ async function industryVectors(): Promise<Map<string, number[]> | null> {
     }
   }
   return out
+}
+
+const VECTOR_TTL_MS = 30 * 60_000
+let vectorCache: { key: string; at: number; promise: Promise<Map<string, number[]> | null> } | null = null
+
+/** 行业向量常驻内存供分类和搜索复用；补算不完整时不缓存，下次重试 */
+export function industryVectors(): Promise<Map<string, number[]> | null> {
+  const spec = embeddingSpec()
+  if (!spec || !mongoEnabled()) return Promise.resolve(null)
+  const key = `${spec.model}|${spec.version}`
+  if (vectorCache?.key === key && Date.now() - vectorCache.at < VECTOR_TTL_MS) return vectorCache.promise
+  const promise = loadIndustryVectors().then(
+    (vectors) => {
+      if (!vectors || vectors.size < INDUSTRIES.length) vectorCache = null
+      return vectors
+    },
+    (error: unknown) => {
+      vectorCache = null
+      throw error
+    },
+  )
+  vectorCache = { key, at: Date.now(), promise }
+  return promise
 }
 
 function candidateText(): string {
