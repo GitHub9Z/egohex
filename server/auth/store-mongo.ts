@@ -3,6 +3,7 @@ import type { Collection } from 'mongodb'
 import { getDb } from '@server/db/mongo'
 import type { AccountRecord, AccountUser } from './types'
 import { maskPhone } from './phone'
+import { maskEmail } from './email'
 
 const SESSION_DAYS = 30
 
@@ -29,6 +30,7 @@ function toPublicUser(user: UserDoc): AccountUser {
     id: user.id,
     phone: user.phone,
     phoneMasked: user.phoneMasked,
+    ...(user.email ? { email: user.email, emailMasked: user.emailMasked ?? maskEmail(user.email) } : {}),
     displayName: user.displayName,
     createdAt: user.createdAt,
   }
@@ -40,6 +42,25 @@ export async function findUserByPhone(phone: string): Promise<AccountRecord | nu
 
 export async function findUsersByPhone(phone: string): Promise<AccountRecord[]> {
   return (await users()).find({ phone, deactivatedAt: { $exists: false } }).sort({ createdAt: 1 }).toArray()
+}
+
+export async function findUserByEmail(email: string): Promise<AccountRecord | null> {
+  return (await users()).findOne({ email, deactivatedAt: { $exists: false } })
+}
+
+export async function createUserForEmail(email: string, displayName?: string): Promise<AccountUser> {
+  const col = await users()
+  const user: UserDoc = {
+    id: randomUUID(),
+    phone: '',
+    phoneMasked: '',
+    email,
+    emailMasked: maskEmail(email),
+    displayName: displayName?.trim().slice(0, 24) || 'EgoHex 用户',
+    createdAt: new Date().toISOString(),
+  }
+  await col.insertOne(user)
+  return toPublicUser(user)
 }
 
 export async function createUserForPhone(phone: string, displayName?: string): Promise<AccountUser> {

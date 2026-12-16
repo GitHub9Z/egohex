@@ -1,12 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { sendSmsCode } from '@/api/auth'
+import { sendEmailCode, sendSmsCode } from '@/api/auth'
 
 const RESEND_DELAY_MS = 60_000
 
 /** 只在用户点击时发短信；在手机号码与验证码两步之间往返时保留倒计时。 */
-export function useSmsCode(phone: string) {
+export function useSmsCode(phone: string, channel: 'phone' | 'email' = 'phone') {
   const [code, setCode] = useState('')
   const [delivery, setDelivery] = useState<{ phone: string; retryAt: number; mockCode?: string }>()
   const [now, setNow] = useState(Date.now)
@@ -31,7 +31,7 @@ export function useSmsCode(phone: string) {
 
   async function send() {
     if (current && current.retryAt > Date.now()) return
-    const { mockCode } = await sendSmsCode(phone)
+    const { mockCode } = channel === 'email' ? await sendEmailCode(phone) : await sendSmsCode(phone)
     const time = Date.now()
     setNow(time)
     setDelivery({ phone, retryAt: time + RESEND_DELAY_MS, mockCode })

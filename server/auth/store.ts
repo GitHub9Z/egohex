@@ -5,10 +5,13 @@ import * as mongo from './store-mongo'
 const impl = () => (mongoEnabled() ? mongo : file)
 
 export const findUserByPhone = (phone: string) => impl().findUserByPhone(phone)
+export const findUserByEmail = (email: string) => impl().findUserByEmail(email)
 export const findUserById = (id: string) => impl().findUserById(id)
 export const findUsersByPhone = (phone: string) => impl().findUsersByPhone(phone)
 export const createUserForPhone = (phone: string, displayName?: string) =>
   impl().createUserForPhone(phone, displayName)
+export const createUserForEmail = (email: string, displayName?: string) =>
+  impl().createUserForEmail(email, displayName)
 export const deactivateUser = (userId: string) => impl().deactivateUser(userId)
 export const upsertUserByPhone = (phone: string, displayName?: string) =>
   impl().upsertUserByPhone(phone, displayName)

@@ -2,7 +2,7 @@
 
 import { ArrowRight, Check, ChevronLeft, ChevronRight, CircleAlert, Loader2, Plus, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { createLoginAccount, loginWithSmsCode, selectLoginAccount } from '@/api/auth'
+import { createLoginAccount, loginWithEmailCode, loginWithSmsCode, selectLoginAccount } from '@/api/auth'
 import { ApiError } from '@/api/http'
 import { useLocale } from '@/context/LocaleContext'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
@@ -31,9 +31,17 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
   const [selection, setSelection] = useState<AccountSelectionResult>()
   const [pending, setPending] = useState<string | null>(null)
   const [error, setError] = useState('')
-  const sms = useSmsCode(phone)
+  const emailMode = phone.includes('@') || /[a-zA-Z]/.test(phone)
+  const sms = useSmsCode(phone, emailMode ? 'email' : 'phone')
   const busy = pending !== null
-  const phoneOk = isMainlandMobile(phone)
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(phone.trim())
+  const phoneOk = emailMode ? emailValid : isMainlandMobile(phone)
+  const atIndex = phone.indexOf('@')
+  const emailSuffix = atIndex >= 0 ? phone.slice(atIndex + 1).toLowerCase() : ''
+  const EMAIL_SUFFIXES = ['qq.com', '163.com', 'gmail.com', 'outlook.com', '126.com', 'foxmail.com', 'icloud.com', 'sina.com', 'hotmail.com']
+  const suffixOptions = emailMode && atIndex >= 0 && !EMAIL_SUFFIXES.includes(emailSuffix)
+    ? EMAIL_SUFFIXES.filter((suffix) => !emailSuffix || suffix.startsWith(emailSuffix))
+    : []
   const title = step === 'phone' ? a.title : step === 'code' ? a.enterCode : a.chooseAccount
   useBodyScrollLock(true)
 
@@ -103,7 +111,9 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
   function verifyCode() {
     if (sms.code.length !== 6) return
     void run('verify', async () => {
-      const result = await loginWithSmsCode(phone, sms.code)
+      const result = emailMode
+        ? await loginWithEmailCode(phone.trim(), sms.code)
+        : await loginWithSmsCode(phone, sms.code)
       if (!dialog.current?.open) return
       if ('requiresAccountSelection' in result) {
         setSelection(result)
@@ -163,7 +173,7 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
         <div id="phone-auth-description" className="phone-auth__description">
           {step === 'phone' ? a.descPhone : (
             <>
-              <span>+86 {formatMobile(phone)}</span>
+              <span>{emailMode ? phone.trim() : `+86 ${formatMobile(phone)}`}</span>
               <button type="button" disabled={busy} onClick={changeNumber}>{a.changePhone}</button>
             </>
           )}
@@ -204,29 +214,53 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
               <label className="phone-auth__field">
                 <span>{a.phone}</span>
                 <span className="phone-auth__control" data-invalid={!!error && !phoneOk}>
-                  <span aria-hidden>+86</span>
+                  {!emailMode ? <span aria-hidden>+86</span> : null}
                   <input
                     ref={phoneInput}
-                    name="phone"
-                    type="tel"
-                    inputMode="numeric"
-                    autoComplete="tel-national"
+                    name="identifier"
+                    type="text"
+                    inputMode={emailMode ? 'email' : 'numeric'}
+                    autoComplete="username"
                     enterKeyHint="next"
                     placeholder={a.phonePlaceholder}
                     value={phone}
                     readOnly={busy}
                     onChange={(e) => {
-                      setPhone(mobileDigits(e.target.value))
+                      const raw = e.target.value
+                      const looksEmail = raw.includes('@') || /[a-zA-Z]/.test(raw)
+                      setPhone(looksEmail ? raw.replace(/\s+/g, '') : mobileDigits(raw))
                       setError('')
                     }}
                     onBlur={() => {
-                      if (phone && !phoneOk) setError(a.phoneInvalid)
+                      if (phone && !phoneOk && !emailMode) setError(a.phoneInvalid)
                     }}
                     aria-invalid={!!error && !phoneOk}
                     aria-describedby={error ? 'phone-auth-error' : undefined}
+                    aria-autocomplete="list"
+                    aria-expanded={suffixOptions.length > 0}
                   />
                   {phoneOk && <Check size={18} aria-hidden />}
                 </span>
+                {suffixOptions.length > 0 ? (
+                  <div className="phone-auth__suggestions" role="listbox" aria-label="邮箱后缀建议">
+                    {suffixOptions.map((suffix) => (
+                      <button
+                        key={suffix}
+                        type="button"
+                        role="option"
+                        aria-selected={false}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          setPhone(`${phone.slice(0, atIndex + 1)}${suffix}`)
+                          setError('')
+                          phoneInput.current?.focus()
+                        }}
+                      >
+                        @{suffix}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
               </label>
             ) : (
               <SmsCodeField

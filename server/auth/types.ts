@@ -2,6 +2,8 @@ export type AccountUser = {
   id: string
   phone: string
   phoneMasked: string
+  email?: string
+  emailMasked?: string
   displayName: string
   createdAt: string
   deactivatedAt?: string

@@ -1,6 +1,7 @@
 export type UserProfile = {
   id: string
   phoneMasked: string
+  emailMasked?: string
   displayName: string
   createdAt: string
 }

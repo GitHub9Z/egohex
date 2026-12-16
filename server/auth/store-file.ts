@@ -4,6 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { AccountRecord, AccountStoreFile, AccountUser, SessionRecord } from './types'
 import { maskPhone } from './phone'
+import { maskEmail } from './email'
 
 const DATA_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '../data/accounts.json')
 
@@ -30,6 +31,7 @@ function toPublicUser(user: AccountRecord): AccountUser {
     id: user.id,
     phone: user.phone,
     phoneMasked: user.phoneMasked,
+    ...(user.email ? { email: user.email, emailMasked: user.emailMasked ?? maskEmail(user.email) } : {}),
     displayName: user.displayName,
     createdAt: user.createdAt,
   }
@@ -38,6 +40,27 @@ function toPublicUser(user: AccountRecord): AccountUser {
 export async function findUserByPhone(phone: string): Promise<AccountRecord | null> {
   const data = await ensureStore()
   return data.users.find((u) => u.phone === phone) ?? null
+}
+
+export async function findUserByEmail(email: string): Promise<AccountRecord | null> {
+  const data = await ensureStore()
+  return data.users.find((u) => u.email === email && !u.deactivatedAt) ?? null
+}
+
+export async function createUserForEmail(email: string, displayName?: string): Promise<AccountUser> {
+  const data = await ensureStore()
+  const user: AccountRecord = {
+    id: randomUUID(),
+    phone: '',
+    phoneMasked: '',
+    email,
+    emailMasked: maskEmail(email),
+    displayName: displayName?.trim().slice(0, 24) || 'EgoHex 用户',
+    createdAt: new Date().toISOString(),
+  }
+  data.users.push(user)
+  await saveStore(data)
+  return toPublicUser(user)
 }
 
 export async function findUserById(id: string): Promise<AccountRecord | null> {

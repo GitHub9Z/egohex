@@ -190,7 +190,7 @@ export function AccountMenu({ overlayOpen = false, onOpenProfileHub, onRequestSi
             <div className="account-menu__card">
               <p className="account-menu__card-name">{user.displayName}</p>
               <p className="account-menu__card-meta">
-                {m.account.menuPhone} {user.phoneMasked}
+                {user.emailMasked ? user.emailMasked : `${m.account.menuPhone} ${user.phoneMasked}`}
               </p>
               {snapshot?.isPublicAccount ? (
                 <span className="account-menu__badge">{m.account.publicBadge}</span>

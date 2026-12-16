@@ -344,3 +344,27 @@
     from { opacity: 0; transform: translateY(8px); }
   }
 }
+
+
+.phone-auth__suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.15rem;
+}
+
+.phone-auth__suggestions button {
+  min-height: 2rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  background: var(--surface-subtle);
+  font-size: var(--eh-text-xs);
+}
+
+.phone-auth__suggestions button:hover {
+  border-color: var(--eh-brand);
+  color: var(--eh-brand);
+  background: var(--eh-brand-soft);
+}

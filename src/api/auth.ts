@@ -30,6 +30,23 @@ export async function loginWithSmsCode(
   return api<SmsVerifyResult>('/api/auth/sms/verify', { body: { phone, code, displayName } })
 }
 
+export async function fetchEmailAuthMode(email: string): Promise<PhoneAuthMode> {
+  const data = await api<{ mode: PhoneAuthMode }>('/api/auth/email/status', { body: { email } })
+  return data.mode
+}
+
+export async function sendEmailCode(email: string): Promise<{ ttl: number; mockCode?: string }> {
+  return api<{ ttl: number; mockCode?: string }>('/api/auth/email/send', { body: { email } })
+}
+
+export async function loginWithEmailCode(
+  email: string,
+  code: string,
+  displayName?: string,
+): Promise<PhoneAuthResult> {
+  return api<PhoneAuthResult>('/api/auth/email/verify', { body: { email, code, displayName } })
+}
+
 export async function fetchMe(): Promise<UserProfile> {
   const res = await fetch('/api/auth/me', { headers: authHeaders() })
   if (!res.ok) await parseError(res)
