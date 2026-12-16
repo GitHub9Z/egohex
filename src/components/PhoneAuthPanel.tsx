@@ -39,6 +39,8 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
   const atIndex = phone.indexOf('@')
   const emailSuffix = atIndex >= 0 ? phone.slice(atIndex + 1).toLowerCase() : ''
   const EMAIL_SUFFIXES = ['qq.com', '163.com', 'gmail.com', 'outlook.com', '126.com', 'foxmail.com', 'icloud.com', 'sina.com', 'hotmail.com']
+  const filteredSuffixes = EMAIL_SUFFIXES.filter((suffix) => !emailSuffix || suffix.startsWith(emailSuffix))
+  const suffixOptions = filteredSuffixes.length ? filteredSuffixes : EMAIL_SUFFIXES
   const title = step === 'phone' ? a.title : step === 'code' ? a.enterCode : a.chooseAccount
   useBodyScrollLock(true)
 
@@ -238,25 +240,25 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
                   />
                   {phoneOk && <Check size={18} aria-hidden />}
                 </span>
-                {emailMode && atIndex >= 0 ? (
-                  <select
-                    className="phone-auth__suffix-select"
-                    value={EMAIL_SUFFIXES.includes(emailSuffix) ? emailSuffix : ''}
-                    aria-label="选择邮箱后缀"
-                    disabled={busy}
-                    onChange={(e) => {
-                      const suffix = e.target.value
-                      if (!suffix) return
-                      setPhone(`${phone.slice(0, atIndex + 1)}${suffix}`)
-                      setError('')
-                      phoneInput.current?.focus()
-                    }}
-                  >
-                    <option value="">选择邮箱后缀</option>
-                    {EMAIL_SUFFIXES.map((suffix) => (
-                      <option key={suffix} value={suffix}>@{suffix}</option>
+                {emailMode && atIndex >= 0 && !EMAIL_SUFFIXES.includes(emailSuffix) ? (
+                  <div className="phone-auth__suffix-menu" role="listbox" aria-label="邮箱后缀选项">
+                    {suffixOptions.map((suffix) => (
+                      <button
+                        key={suffix}
+                        type="button"
+                        role="option"
+                        aria-selected={false}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          setPhone(`${phone.slice(0, atIndex + 1)}${suffix}`)
+                          setError('')
+                          phoneInput.current?.focus()
+                        }}
+                      >
+                        @{suffix}
+                      </button>
                     ))}
-                  </select>
+                  </div>
                 ) : null}
               </label>
             ) : (

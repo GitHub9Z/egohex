@@ -346,26 +346,34 @@
 }
 
 
-.phone-auth__suffix-select {
-  width: 100%;
-  height: 2.75rem;
-  padding: 0 2.25rem 0 0.85rem;
+.phone-auth__suffix-menu {
+  display: flex;
+  flex-direction: column;
+  margin-top: -0.15rem;
   border: 1px solid #cfd9de;
   border-radius: 0.8rem;
-  color: var(--text-primary);
   background: #fff;
-  font: inherit;
-  font-size: var(--eh-text-sm);
-  cursor: pointer;
-  appearance: none;
-  background-image: linear-gradient(45deg, transparent 50%, #6b7770 50%), linear-gradient(135deg, #6b7770 50%, transparent 50%);
-  background-position: calc(100% - 1rem) 1.15rem, calc(100% - 0.7rem) 1.15rem;
-  background-size: 0.3rem 0.3rem, 0.3rem 0.3rem;
-  background-repeat: no-repeat;
+  box-shadow: 0 10px 24px rgba(15, 20, 25, 0.1);
+  overflow: hidden;
 }
 
-.phone-auth__suffix-select:focus {
-  outline: none;
-  border-color: var(--eh-brand);
-  box-shadow: 0 0 0 3px var(--eh-brand-soft);
+.phone-auth__suffix-menu button {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0.6rem 0.85rem;
+  border: 0;
+  border-top: 1px solid #edf1f2;
+  border-radius: 0;
+  background: #fff;
+  color: var(--text-primary);
+  font-size: var(--eh-text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.phone-auth__suffix-menu button:first-child { border-top: 0; }
+.phone-auth__suffix-menu button:hover,
+.phone-auth__suffix-menu button:focus-visible {
+  background: var(--eh-brand-soft);
+  color: var(--eh-brand);
 }
