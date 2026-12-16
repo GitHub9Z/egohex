@@ -1,0 +1,65 @@
+src/components/settings/CompactSettings.tsx
+  s_3259e22c8ce802::t_3d006f4e31444a 23,37-39,56-62
+  s_3259e22c8ce802::t_c232a85d5c065f 114-118
+  s_3259e22c8ce802::t_58547eb87d4ac3 4
+src/types/profileView.ts
+  s_3259e22c8ce802::t_1dcf3dca3ea9ea 12-13
+src/styles/social/profile.css
+  s_3259e22c8ce802::t_1cfa0ef9aad330 156-157
+  s_41385164b77d14::t_a4aebffa5b8cf1 141-143,146-149,151,154-155,158,160-161,164-173
+src/components/social/FollowListSheet.css
+  s_41385164b77d14::t_ee95fa01a1e9a8 1-142
+src/lib/socialFormat.ts
+  s_41385164b77d14::t_6219dcf75f2f71 23-27
+src/components/social/ProfilePage.tsx
+  s_41385164b77d14::t_a4aebffa5b8cf1 357-358,361-362,367-368,402,404-409
+  s_106a169079ab64::t_24fb8c19c367c3 403
+  s_3259e22c8ce802::t_7033acda3aa35c 354-356,359-360,363-366,369-372
+src/i18n/messages/social.en.ts
+  s_41385164b77d14::t_64cb7096c358aa 178-179
+server/profile/cardRepository.ts
+  s_3259e22c8ce802::t_706d51b11695cc 29-30
+src/i18n/messages/social.zh.ts
+  s_41385164b77d14::t_64cb7096c358aa 181-182
+server/social/profile.ts
+  s_3259e22c8ce802::t_384021d3465392 58,60,79
+app/api/profile/follow-stats/route.ts
+  s_3259e22c8ce802::t_14a7c5441505fa 1-32
+server/social/follows.ts
+  s_3259e22c8ce802::t_b16dafe3675c2a 61-71,77
+src/components/social/FollowListSheet.tsx
+  s_41385164b77d14::t_eb8b4e96a9518b 5,13,15-17,21-23,27-31,33,35-37,43-45,48,53-59,61-64,66-79,81-108,112-122,125-129,135,138-139
+  s_106a169079ab64::t_24fb8c19c367c3 34,41-42,46-47,49-50,52,60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "fdee3210c6d57010e7f6f40873cdbb0144642474",
+  "prompts": {},
+  "sessions": {
+    "s_106a169079ab64": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "82181ef6-eef2-4e20-89c2-6026ff78b487",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    },
+    "s_3259e22c8ce802": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "42e9bb41-7c12-4720-8701-d8c358f3f255",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    },
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
