@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { api } from '@/api/http'
 import type { IndustryEvent, IndustryEventDetail } from '@/types/events'
@@ -49,7 +50,7 @@ export function IndustryTimeline({ industryId }: { industryId: string }) {
     <section className="industry-timeline">
       <div className="industry-timeline__head">
         <span>行业事件时间轴</span>
-        <em>{events.length} 个事件</em>
+        <Link href="/witnesses" className="industry-timeline__mine">我的见证{events.length ? ` · ${events.length}` : ''}</Link>
       </div>
       {loading ? <p className="industry-timeline__empty">加载事件…</p> : events.length === 0 ? (
         <p className="industry-timeline__empty">发布包含行业事件的博客，会自动沉淀到时间轴并生成行业见证。</p>

@@ -89,3 +89,5 @@
 .industry-event__evidence b { display: block; font-size: 9px; color: var(--eh-brand); }
 .industry-event__evidence p { margin: 0.2rem 0 0; color: var(--text-secondary); font-size: 10px; line-height: 1.5; }
 .industry-event__influence { display: block; margin-top: 0.25rem; color: var(--text-secondary); font-size: 9px; }
+
+.industry-timeline__mine { color: var(--eh-brand); font-size: 10px; text-decoration: none; }

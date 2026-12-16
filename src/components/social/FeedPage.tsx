@@ -1,9 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { Feather, Loader2 } from 'lucide-react'
 import { fetchFeed } from '@/api/social'
 import { api } from '@/api/http'
+import { fetchFollowingIndustries, setIndustryFollow } from '@/api/industry'
 import { IndustryPulseCard } from '@/components/career/IndustryPulseCard'
 import { IndustryTimeline } from '@/components/career/IndustryTimeline'
 import { IndustryTrendChart } from '@/components/career/IndustryTrendChart'
@@ -33,6 +35,7 @@ export function FeedPage() {
   const [industryPulse, setIndustryPulse] = useState<IndustryOverview | null>(null)
   const [selectedIndustry, setSelectedIndustry] = useState('')
   const [industryOptions, setIndustryOptions] = useState<{ industryId: string; name: string; path: string[]; isMine: boolean }[]>([])
+  const [followedIndustries, setFollowedIndustries] = useState<string[]>([])
   const [pull, setPull] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
   const pullStart = useRef<number | null>(null)
@@ -80,6 +83,8 @@ export function FeedPage() {
   useEffect(() => {
     if (!user || modeTouched.current) return
     const requested = new URLSearchParams(window.location.search).get('mode')
+    const requestedIndustry = new URLSearchParams(window.location.search).get('industryId')
+    if (requestedIndustry) setSelectedIndustry(requestedIndustry)
     if (requested === 'following' || requested === 'discover') {
       setMode(requested)
       return
@@ -122,6 +127,9 @@ export function FeedPage() {
     let active = true
     void api<{ industries: { industryId: string; name: string; path: string[]; isMine: boolean }[] }>('/api/career/industries')
       .then((data) => { if (active) setIndustryOptions(data.industries ?? []) })
+      .catch(() => {})
+    void fetchFollowingIndustries()
+      .then((ids) => { if (active) setFollowedIndustries(ids) })
       .catch(() => {})
     return () => { active = false }
   }, [user])
@@ -285,7 +293,7 @@ export function FeedPage() {
               </button>
             </div>
             {mode === 'industry' && user ? (
-              <label className="feed-industry-switch">
+              <div className="feed-industry-switch">
                 <span>{selectedIndustry && selectedIndustry !== industryPulse?.industryId ? '浏览行业' : '我的行业'}</span>
                 <select
                   value={selectedIndustry || industryPulse?.industryId || ''}
@@ -305,7 +313,31 @@ export function FeedPage() {
                     </option>
                   ))}
                 </select>
-              </label>
+                {(() => {
+                  const current = selectedIndustry || industryPulse?.industryId || ''
+                  const followed = followedIndustries.includes(current)
+                  return current ? (
+                    <button
+                      type="button"
+                      className={`feed-industry-follow${followed ? ' is-followed' : ''}`}
+                      onClick={() => {
+                        const next = !followed
+                        setFollowedIndustries((list) => next ? [...new Set([...list, current])] : list.filter((x) => x !== current))
+                        void setIndustryFollow(current, next)
+                          .then((res) => {
+                            if (res.followed !== next) {
+                              setFollowedIndustries((list) => next ? list.filter((x) => x !== current) : [...new Set([...list, current])])
+                            }
+                          })
+                          .catch(() => setFollowedIndustries((list) => next ? list.filter((x) => x !== current) : [...new Set([...list, current])]))
+                      }}
+                    >
+                      {followed ? '已关注' : '关注行业'}
+                    </button>
+                  ) : null
+                })()}
+                <Link href="/following" className="feed-industry-followlist">关注列表</Link>
+              </div>
             ) : null}
             {mode === 'industry' && industryPulse ? <IndustryPulseCard overview={industryPulse} /> : null}
             {mode === 'industry' && industryPulse ? (

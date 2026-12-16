@@ -240,6 +240,49 @@ export async function witnessInfluenceFor(userId: string): Promise<number> {
   return Math.min(40, rows.reduce((sum, row) => sum + witnessInfluenceOf({ evidenceCount: row.evidenceCount ?? 1, viewCount: row.viewCount ?? 0 }), 0))
 }
 
+export type MyWitnessItem = {
+  event: IndustryEvent
+  role: 'first' | 'co'
+  quote: string
+  linkedAt: string
+  witnessInfluence: number
+}
+
+export async function listMyWitnesses(userId: string): Promise<MyWitnessItem[]> {
+  if (!mongoEnabled()) return []
+  const db = await getDb()
+  const evidenceCol = db.collection<EventEvidence & { eventId: string }>('event_evidence')
+  const [firstEvents, evidenceRows] = await Promise.all([
+    db.collection<EventDoc>('industry_events').find({ firstWitnessId: userId, deletedAt: { $exists: false } }).sort({ eventDate: -1 }).toArray(),
+    evidenceCol.find({ authorId: userId, role: 'co' }).sort({ createdAt: -1 }).limit(200).toArray(),
+  ])
+  const coIds = [...new Set(evidenceRows.map((row) => row.eventId))]
+  const coEvents = coIds.length
+    ? await db.collection<EventDoc>('industry_events').find({ id: { $in: coIds }, deletedAt: { $exists: false } }).toArray()
+    : []
+  const eventMap = new Map<string, EventDoc>()
+  for (const event of [...firstEvents, ...coEvents]) eventMap.set(event.id, event)
+  const items: MyWitnessItem[] = firstEvents.map((event) => ({
+    event: toClientEvent(event),
+    role: 'first',
+    quote: '',
+    linkedAt: event.createdAt,
+    witnessInfluence: witnessInfluenceOf(event),
+  }))
+  for (const row of evidenceRows) {
+    const event = eventMap.get(row.eventId)
+    if (!event) continue
+    items.push({
+      event: toClientEvent(event),
+      role: 'co',
+      quote: row.quote,
+      linkedAt: row.createdAt,
+      witnessInfluence: 0,
+    })
+  }
+  return items.sort((a, b) => b.linkedAt.localeCompare(a.linkedAt))
+}
+
 export async function industryTrend(industryId: string, current: { months: number; replacementPct: number }): Promise<IndustryTrendPoint[]> {
   if (!mongoEnabled()) return [{ date: new Date().toISOString().slice(0, 10), ...current }]
   const db = await getDb()
