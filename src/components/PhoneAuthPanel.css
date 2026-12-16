@@ -333,6 +333,10 @@
     margin-top: 1rem;
     gap: 0.9rem;
   }
+
+  html[data-keyboard-open] .phone-auth__channels {
+    margin-top: 0.75rem;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -345,35 +349,78 @@
   }
 }
 
-
-.phone-auth__suffix-menu {
-  display: flex;
-  flex-direction: column;
-  margin-top: -0.15rem;
-  border: 1px solid #cfd9de;
-  border-radius: 0.8rem;
-  background: #fff;
-  box-shadow: 0 10px 24px rgba(15, 20, 25, 0.1);
-  overflow: hidden;
+.phone-auth__channels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  width: min(15rem, 100%);
+  margin: 1.5rem auto 0;
+  padding: 0.25rem;
+  border-radius: var(--eh-radius-pill);
+  background: var(--surface-subtle, #eff3f4);
 }
 
-.phone-auth__suffix-menu button {
-  width: 100%;
-  justify-content: flex-start;
-  padding: 0.6rem 0.85rem;
-  border: 0;
-  border-top: 1px solid #edf1f2;
-  border-radius: 0;
+.phone-auth__channels button {
+  min-height: 2.35rem;
+  border-radius: var(--eh-radius-pill);
+  color: var(--text-secondary);
+  font-size: var(--eh-text-sm);
+  font-weight: 550;
+  transition: background 150ms, color 150ms, box-shadow 150ms;
+}
+
+.phone-auth__channels button[aria-pressed='true'] {
   background: #fff;
   color: var(--text-primary);
-  font-size: var(--eh-text-sm);
-  text-align: left;
+  box-shadow: 0 1px 3px #0f141920;
+}
+
+.phone-auth__channels + form {
+  margin-top: 1.25rem;
+}
+
+.phone-auth__field {
+  position: relative;
+}
+
+.phone-auth__suggestions {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  background: #fff;
+  box-shadow: 0 12px 32px -8px #0f141930;
+}
+
+.phone-auth__suggestions li {
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.6rem;
+  color: var(--text-secondary);
+  font-size: var(--eh-text-base);
+  font-weight: 450;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.phone-auth__suffix-menu button:first-child { border-top: 0; }
-.phone-auth__suffix-menu button:hover,
-.phone-auth__suffix-menu button:focus-visible {
+.phone-auth__suggestions li b {
+  color: var(--text-primary);
+  font-weight: 550;
+}
+
+.phone-auth__suggestions li[aria-selected='true'] {
   background: var(--eh-brand-soft);
-  color: var(--eh-brand);
+}
+
+@media (hover: hover) {
+  .phone-auth__suggestions li:hover {
+    background: var(--eh-brand-soft);
+  }
 }

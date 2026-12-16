@@ -14,19 +14,21 @@ type Props = {
   disabled: boolean
   invalid?: boolean
   errorId?: string
+  label?: string
 }
 
 /** 一个真实输入框承接短信自动填充、选区和粘贴；六格只负责显示。 */
-export function SmsCodeField({ value, onChange, countdown, mockCode, onResend, disabled, invalid, errorId }: Props) {
+export function SmsCodeField({ value, onChange, countdown, mockCode, onResend, disabled, invalid, errorId, label }: Props) {
   const { m } = useLocale()
   const a = m.social.auth
+  const codeLabel = label ?? a.code
   const input = useRef<HTMLInputElement>(null)
   const [cursor, setCursor] = useState(value.length)
 
   return (
     <div className="sms-code-field">
       <div className="sms-code-field__row">
-        <span>{a.code}</span>
+        <span>{codeLabel}</span>
         <button
           type="button"
           className="sms-code-field__send"
@@ -49,7 +51,7 @@ export function SmsCodeField({ value, onChange, countdown, mockCode, onResend, d
           enterKeyHint="done"
           value={value}
           readOnly={disabled}
-          aria-label={a.code}
+          aria-label={codeLabel}
           aria-invalid={invalid}
           aria-describedby={errorId}
           onClick={(e) => {

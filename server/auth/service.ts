@@ -170,8 +170,8 @@ export async function sendEmailCode(
     if (smtpConfigured()) {
       await sendSmtpMail(
         email,
-        'EgoHex 登录验证码',
-        `你的 EgoHex 登录验证码是 ${code}，5 分钟内有效。请勿把验证码告诉他人。`,
+        `EgoHex 验证码 ${code}`,
+        `你的 EgoHex 登录验证码是 ${code}，5 分钟内有效。\n\n请勿把验证码告诉他人。如果不是你本人操作，忽略这封邮件即可。`,
       )
     } else {
       console.log(`[auth][email] ${email} → ${code}`)

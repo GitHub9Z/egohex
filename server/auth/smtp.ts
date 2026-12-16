@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+import net from 'node:net'
 import tls from 'node:tls'
 
 type SmtpConfig = { host: string; port: number; user: string; pass: string; from: string }
@@ -19,23 +21,42 @@ export function smtpConfigured(): boolean {
 type SmtpResponse = { code: number; lines: string[] }
 
 class SmtpConnection {
-  private socket: tls.TLSSocket | null = null
+  private socket: net.Socket | null = null
   private buffer = ''
   private lines: string[] = []
   private queue: SmtpResponse[] = []
   private waiters: Array<(res: SmtpResponse) => void> = []
   private failure: Error | null = null
 
+  /** 465 端口直接 TLS；其他端口（通常 587/25）先明文握手再 STARTTLS 升级 */
   async connect(c: SmtpConfig): Promise<void> {
+    const implicitTls = c.port === 465
     await new Promise<void>((resolve, reject) => {
-      const socket = tls.connect({ host: c.host, port: c.port, servername: c.host }, () => resolve())
-      this.socket = socket
-      socket.setTimeout(20_000)
-      socket.on('data', (chunk) => this.onData(chunk.toString('utf8')))
-      socket.on('error', (err) => this.fail(err))
-      socket.on('timeout', () => this.fail(new Error('SMTP 连接超时')))
+      const socket = implicitTls
+        ? tls.connect({ host: c.host, port: c.port, servername: c.host }, () => resolve())
+        : net.connect({ host: c.host, port: c.port }, () => resolve())
       socket.once('error', reject)
+      this.attach(socket)
     })
+  }
+
+  async upgrade(host: string): Promise<void> {
+    const plain = this.socket
+    if (!plain) throw new Error('SMTP 连接已关闭')
+    plain.removeAllListeners('data')
+    await new Promise<void>((resolve, reject) => {
+      const secure = tls.connect({ socket: plain, servername: host }, () => resolve())
+      secure.once('error', reject)
+      this.attach(secure)
+    })
+  }
+
+  private attach(socket: net.Socket) {
+    this.socket = socket
+    socket.setTimeout(20_000)
+    socket.on('data', (chunk) => this.onData(chunk.toString('utf8')))
+    socket.on('error', (err) => this.fail(err))
+    socket.on('timeout', () => this.fail(new Error('SMTP 连接超时')))
   }
 
   private onData(data: string) {
@@ -58,7 +79,7 @@ class SmtpConnection {
 
   private fail(err: Error) {
     this.failure = err
-    while (this.waiters.length) this.waiters.shift()!( { code: 0, lines: [err.message] } )
+    while (this.waiters.length) this.waiters.shift()!({ code: 0, lines: [err.message] })
   }
 
   wait(): Promise<SmtpResponse> {
@@ -89,10 +110,16 @@ export async function sendSmtpMail(to: string, subject: string, text: string): P
       throw new Error(`SMTP ${step} 失败: ${res.lines.slice(-1)[0] ?? res.code}`)
     }
   }
+  const domain = c.from.split('@')[1] || 'egohex.com'
   try {
     await conn.connect(c)
     requireCode(await conn.wait(), [220], '连接')
-    requireCode(await conn.command('EHLO egohex.com'), [250], 'EHLO')
+    requireCode(await conn.command(`EHLO ${domain}`), [250], 'EHLO')
+    if (c.port !== 465) {
+      requireCode(await conn.command('STARTTLS'), [220], 'STARTTLS')
+      await conn.upgrade(c.host)
+      requireCode(await conn.command(`EHLO ${domain}`), [250], 'EHLO')
+    }
     requireCode(await conn.command('AUTH LOGIN'), [334], '认证')
     requireCode(await conn.command(Buffer.from(c.user).toString('base64')), [334], '用户名')
     requireCode(await conn.command(Buffer.from(c.pass).toString('base64')), [235], '密码')
@@ -100,10 +127,13 @@ export async function sendSmtpMail(to: string, subject: string, text: string): P
     requireCode(await conn.command(`RCPT TO:<${to}>`), [250, 251], '收件人')
     requireCode(await conn.command('DATA'), [354], 'DATA')
     const encodedSubject = `=?UTF-8?B?${Buffer.from(subject, 'utf8').toString('base64')}?=`
+    // 缺少 Date / Message-ID 的邮件容易被 QQ、Gmail 判为垃圾邮件
     const body = [
       `From: EgoHex <${c.from}>`,
       `To: <${to}>`,
       `Subject: ${encodedSubject}`,
+      `Date: ${new Date().toUTCString()}`,
+      `Message-ID: <${randomUUID()}@${domain}>`,
       'MIME-Version: 1.0',
       'Content-Type: text/plain; charset=UTF-8',
       'Content-Transfer-Encoding: base64',

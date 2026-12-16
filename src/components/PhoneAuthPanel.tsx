@@ -20,6 +20,20 @@ type Props = {
 }
 
 type Step = 'phone' | 'code' | 'accounts'
+type Channel = 'phone' | 'email'
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+const EMAIL_DOMAINS = ['qq.com', '163.com', '126.com', 'gmail.com', 'outlook.com', 'foxmail.com', 'icloud.com', 'hotmail.com', 'sina.com']
+
+/** 输入本地部分后补全常见域名；域名已完整或没有匹配时不打扰 */
+function emailSuggestions(value: string): string[] {
+  const at = value.indexOf('@')
+  const local = at >= 0 ? value.slice(0, at) : value
+  if (!local || value.indexOf('@', at + 1) > at) return []
+  const domain = at >= 0 ? value.slice(at + 1).toLowerCase() : ''
+  if (EMAIL_DOMAINS.includes(domain)) return []
+  return EMAIL_DOMAINS.filter((d) => d.startsWith(domain)).slice(0, 5).map((d) => `${local}@${d}`)
+}
 
 export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
   const { m } = useLocale()
@@ -27,22 +41,39 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const phoneInput = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState<Step>('phone')
+  const [channel, setChannel] = useState<Channel>('phone')
   const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
+  const [suggestOpen, setSuggestOpen] = useState(false)
+  const [activeSuggestion, setActiveSuggestion] = useState(-1)
   const [selection, setSelection] = useState<AccountSelectionResult>()
   const [pending, setPending] = useState<string | null>(null)
   const [error, setError] = useState('')
-  const emailMode = phone.includes('@') || /[a-zA-Z]/.test(phone)
-  const sms = useSmsCode(phone, emailMode ? 'email' : 'phone')
+  const emailMode = channel === 'email'
+  const identifier = emailMode ? email.trim() : phone
+  const sms = useSmsCode(identifier, channel)
   const busy = pending !== null
-  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(phone.trim())
-  const phoneOk = emailMode ? emailValid : isMainlandMobile(phone)
-  const atIndex = phone.indexOf('@')
-  const emailSuffix = atIndex >= 0 ? phone.slice(atIndex + 1).toLowerCase() : ''
-  const EMAIL_SUFFIXES = ['qq.com', '163.com', 'gmail.com', 'outlook.com', '126.com', 'foxmail.com', 'icloud.com', 'sina.com', 'hotmail.com']
-  const filteredSuffixes = EMAIL_SUFFIXES.filter((suffix) => !emailSuffix || suffix.startsWith(emailSuffix))
-  const suffixOptions = filteredSuffixes.length ? filteredSuffixes : EMAIL_SUFFIXES
+  const phoneOk = emailMode ? EMAIL_RE.test(identifier) : isMainlandMobile(phone)
+  const invalidMessage = emailMode ? a.emailInvalid : a.phoneInvalid
+  const suggestions = emailMode && suggestOpen ? emailSuggestions(email) : []
   const title = step === 'phone' ? a.title : step === 'code' ? a.enterCode : a.chooseAccount
   useBodyScrollLock(true)
+
+  function switchChannel(next: Channel) {
+    if (busy || next === channel) return
+    setChannel(next)
+    setError('')
+    setSuggestOpen(false)
+    requestAnimationFrame(() => phoneInput.current?.focus())
+  }
+
+  function pickSuggestion(value: string) {
+    setEmail(value)
+    setSuggestOpen(false)
+    setActiveSuggestion(-1)
+    setError('')
+    phoneInput.current?.focus()
+  }
 
   useLayoutEffect(() => {
     const el = dialog.current!
@@ -78,7 +109,7 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
       } else if (e instanceof ApiError) {
         if (e.status === 429) message = a.errTooMany
         else if (e.status === 401 && action === 'verify') message = a.errCode
-        else if (e.status < 500) message = e.message
+        else if (e.status < 500 || e.status === 503) message = e.message
       }
       setError(message)
       if (action === 'verify') {
@@ -93,7 +124,7 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
 
   function requestCode() {
     if (!phoneOk) {
-      setError(a.phoneInvalid)
+      setError(invalidMessage)
       phoneInput.current?.focus()
       return
     }
@@ -111,7 +142,7 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
     if (sms.code.length !== 6) return
     void run('verify', async () => {
       const result = emailMode
-        ? await loginWithEmailCode(phone.trim(), sms.code)
+        ? await loginWithEmailCode(identifier, sms.code)
         : await loginWithSmsCode(phone, sms.code)
       if (!dialog.current?.open) return
       if ('requiresAccountSelection' in result) {
@@ -172,11 +203,30 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
         <div id="phone-auth-description" className="phone-auth__description">
           {step === 'phone' ? a.descPhone : (
             <>
-              <span>{emailMode ? phone.trim() : `+86 ${formatMobile(phone)}`}</span>
-              <button type="button" disabled={busy} onClick={changeNumber}>{a.changePhone}</button>
+              {step === 'code' ? `${a.codeSentTo} ` : null}
+              <span>{emailMode ? identifier : `+86 ${formatMobile(phone)}`}</span>
+              <button type="button" disabled={busy} onClick={changeNumber}>
+                {emailMode ? a.changeEmail : a.changePhone}
+              </button>
             </>
           )}
         </div>
+
+        {step === 'phone' ? (
+          <div className="phone-auth__channels" role="group" aria-label={a.channelLabel}>
+            {(['phone', 'email'] as const).map((item) => (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={channel === item}
+                disabled={busy}
+                onClick={() => switchChannel(item)}
+              >
+                {item === 'phone' ? a.channelPhone : a.channelEmail}
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         {step === 'accounts' && selection ? (
           <div className="phone-auth__accounts" aria-busy={busy}>
@@ -210,57 +260,81 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
             else verifyCode()
           }}>
             {step === 'phone' ? (
-              <label className="phone-auth__field">
-                <span>{a.phone}</span>
+              <div className="phone-auth__field">
+                <label htmlFor="phone-auth-identifier">{emailMode ? a.email : a.phone}</label>
                 <span className="phone-auth__control" data-invalid={!!error && !phoneOk}>
                   {!emailMode ? <span aria-hidden>+86</span> : null}
                   <input
                     ref={phoneInput}
-                    name="identifier"
-                    type="text"
+                    key={channel}
+                    id="phone-auth-identifier"
+                    name={emailMode ? 'email' : 'tel'}
+                    type={emailMode ? 'email' : 'tel'}
                     inputMode={emailMode ? 'email' : 'numeric'}
-                    autoComplete="username"
-                    enterKeyHint="next"
-                    placeholder={a.phonePlaceholder}
-                    value={phone}
+                    autoComplete={emailMode ? 'email' : 'tel-national'}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    enterKeyHint="send"
+                    placeholder={emailMode ? a.emailPlaceholder : a.phonePlaceholder}
+                    value={emailMode ? email : phone}
                     readOnly={busy}
+                    role={emailMode ? 'combobox' : undefined}
+                    aria-autocomplete={emailMode ? 'list' : undefined}
+                    aria-expanded={emailMode ? suggestions.length > 0 : undefined}
+                    aria-controls={emailMode ? 'phone-auth-suggestions' : undefined}
+                    aria-activedescendant={activeSuggestion >= 0 && suggestions[activeSuggestion] ? `phone-auth-suggestion-${activeSuggestion}` : undefined}
                     onChange={(e) => {
-                      const raw = e.target.value
-                      const looksEmail = raw.includes('@') || /[a-zA-Z]/.test(raw)
-                      setPhone(looksEmail ? raw.replace(/\s+/g, '') : mobileDigits(raw))
+                      if (emailMode) {
+                        setEmail(e.target.value.replace(/\s+/g, ''))
+                        setSuggestOpen(true)
+                        setActiveSuggestion(-1)
+                      } else {
+                        setPhone(mobileDigits(e.target.value))
+                      }
                       setError('')
                     }}
+                    onKeyDown={(e) => {
+                      if (!suggestions.length) return
+                      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                        e.preventDefault()
+                        const delta = e.key === 'ArrowDown' ? 1 : -1
+                        setActiveSuggestion((i) => (i + delta + suggestions.length) % suggestions.length)
+                      } else if ((e.key === 'Enter' || e.key === 'Tab') && activeSuggestion >= 0) {
+                        e.preventDefault()
+                        pickSuggestion(suggestions[activeSuggestion]!)
+                      } else if (e.key === 'Escape') {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        setSuggestOpen(false)
+                      }
+                    }}
                     onBlur={() => {
-                      if (phone && !phoneOk && !emailMode) setError(a.phoneInvalid)
+                      setSuggestOpen(false)
+                      if (identifier && !phoneOk) setError(invalidMessage)
                     }}
                     aria-invalid={!!error && !phoneOk}
                     aria-describedby={error ? 'phone-auth-error' : undefined}
-                    aria-autocomplete="list"
-                    aria-expanded={emailMode && atIndex >= 0}
                   />
                   {phoneOk && <Check size={18} aria-hidden />}
                 </span>
-                {emailMode && atIndex >= 0 && !EMAIL_SUFFIXES.includes(emailSuffix) ? (
-                  <div className="phone-auth__suffix-menu" role="listbox" aria-label="邮箱后缀选项">
-                    {suffixOptions.map((suffix) => (
-                      <button
-                        key={suffix}
-                        type="button"
+                {suggestions.length ? (
+                  <ul className="phone-auth__suggestions" id="phone-auth-suggestions" role="listbox" aria-label={a.emailSuggestions}>
+                    {suggestions.map((item, i) => (
+                      <li
+                        key={item}
+                        id={`phone-auth-suggestion-${i}`}
                         role="option"
-                        aria-selected={false}
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          setPhone(`${phone.slice(0, atIndex + 1)}${suffix}`)
-                          setError('')
-                          phoneInput.current?.focus()
-                        }}
+                        aria-selected={i === activeSuggestion}
+                        onPointerDown={(e) => e.preventDefault()}
+                        onClick={() => pickSuggestion(item)}
                       >
-                        @{suffix}
-                      </button>
+                        {item.slice(0, item.indexOf('@'))}<b>{item.slice(item.indexOf('@'))}</b>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 ) : null}
-              </label>
+              </div>
             ) : (
               <SmsCodeField
                 value={sms.code}
@@ -270,6 +344,7 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
                 errorId={error ? 'phone-auth-error' : undefined}
                 countdown={sms.countdown}
                 mockCode={sms.mockCode}
+                label={emailMode ? a.emailCode : undefined}
                 onResend={requestCode}
               />
             )}

@@ -47,7 +47,7 @@ export async function issueOtp(
 
   // 冷却之后再计数，避免被冷却拦下的请求也消耗额度
   if (!(await rateLimit(`otp:phone:${phone}`, 10, DAY))) {
-    throw httpError(429, '该手机号今日获取验证码次数过多，请明天再试')
+    throw httpError(429, '今日获取验证码次数过多，请明天再试')
   }
   if (!(await rateLimit(`otp:ip:${ip}`, 20, HOUR))) {
     throw httpError(429, '请求过于频繁，请稍后再试')
