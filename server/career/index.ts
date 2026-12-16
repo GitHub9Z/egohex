@@ -4,6 +4,7 @@ import { resolvePeople } from '@server/network/people'
 import { getUserCard, getUserCardsByIds, type UserCardDoc } from '@server/profile/cardRepository'
 import { INDUSTRIES, INDUSTRY_MODEL_VERSION, inferIndustry, industryPath, isIndustryId, replacementForIndustry } from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
+import { witnessInfluenceFor } from '@server/industry/events'
 import type { CareerActivity, CareerView, IndustryOverview, IndustryOverviewUser } from '@/types/career'
 import { taskBonusFor } from './tasks'
 import { readScoreRank, type CareerScoreDoc } from './ranking'
@@ -133,15 +134,7 @@ async function activityFor(userId: string, industryId = ''): Promise<CareerActiv
     .project<{ type: CareerEventType }>({ type: 1 })
     .toArray()
   const activity = { ...empty }
-  const witnessRows = await db
-    .collection<{ evidenceCount?: number; viewCount?: number }>('industry_events')
-    .find({ firstWitnessId: userId, deletedAt: { $exists: false } })
-    .project<{ evidenceCount?: number; viewCount?: number }>({ evidenceCount: 1, viewCount: 1 })
-    .toArray()
-  activity.witnessInfluence = Math.min(
-    40,
-    witnessRows.reduce((sum, row) => sum + 5 + Math.min(40, Math.max(0, (row.evidenceCount ?? 1) - 1) * 1.5 + (row.viewCount ?? 0) * 0.5), 0),
-  )
+  activity.witnessInfluence = await witnessInfluenceFor(userId)
   for (const row of rows) {
     if (row.type === 'read') activity.reads += 1
     else if (row.type === 'like') activity.likes += 1
@@ -358,9 +351,12 @@ export async function careerForIndustry(userId: string, industryId: string): Pro
 
 export type IndustryRankingItem = {
   industryId: string
+  parentId: string | null
   name: string
   path: string[]
   replacementPct: number
+  /** 行业树中的原始顺序 */
+  order: number
   /** 行业基准续航，不含个人活动 */
   months: number
   rank: number
@@ -380,10 +376,12 @@ export async function industryRanking(viewerId: string | null): Promise<Industry
           tags: Object.values(card.tagGroups ?? {}).flat(),
         }).id
     : ''
-  const rows = INDUSTRIES.map((node) => {
+  const rows = INDUSTRIES.map((node, order) => {
     const replacementPct = replacementForIndustry(node.id)
     return {
       industryId: node.id,
+      parentId: node.parentId,
+      order,
       name: node.name,
       path: industryPath(node.id),
       replacementPct,

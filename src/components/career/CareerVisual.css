@@ -78,12 +78,11 @@
     animation: crystal-glint 840ms 320ms ease-in-out;
   }
   .career-meter > span { animation: meter-arrive 660ms cubic-bezier(.2,.7,.2,1); }
-  .career-crystal, .industry-pulse__footer svg { transition: transform 350ms ease-out; }
-  .industry-pulse__report:active .career-crystal { transform: scale(.96); }
+  .career-crystal, .industry-pulse__cta svg { transition: transform 350ms ease-out; }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .career-visual:hover .career-crystal { transform: translateY(-3px) scale(1.045); }
-  .industry-pulse__report:hover .industry-pulse__footer svg { transform: translate(2px, -2px); }
+  .industry-pulse__cta:hover svg { transform: translate(2px, -2px); }
 }
 @keyframes crystal-arrive {
   from { opacity: 0; transform: translateY(9px) scale(.88); }

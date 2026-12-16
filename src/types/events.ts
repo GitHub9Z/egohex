@@ -1,3 +1,5 @@
+import type { ClientPost } from './post'
+
 export type IndustryEventType =
   | 'policy'
   | 'technology'
@@ -41,8 +43,16 @@ export type EventEvidence = {
   createdAt: string
 }
 
+export type EventPost = {
+  role: 'first' | 'co'
+  quote: string
+  post: ClientPost
+}
+
 export type IndustryEventDetail = IndustryEvent & {
   evidence: EventEvidence[]
+  /** 当前观看者可见的相关帖子，按证据先后排列 */
+  posts: EventPost[]
   witnessInfluence: number
 }
 

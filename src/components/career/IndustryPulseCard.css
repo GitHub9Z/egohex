@@ -9,36 +9,80 @@
 
 .industry-pulse__report {
   display: block;
-  padding: 1.05rem 1.1rem 0.8rem;
-  text-decoration: none;
+  padding: 1rem 1.1rem 0.8rem;
   --wave-y: 43%;
 }
-.industry-pulse__report:focus-visible { outline: 3px solid var(--mint); outline-offset: -5px; }
 .industry-pulse__hero {
   position: relative;
   min-height: 7.4rem;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   justify-content: center;
 }
-.industry-pulse__title {
-  display: flex;
+
+.industry-pulse__eyebrow {
+  display: inline-flex;
   align-items: center;
-  gap: 0.44rem;
-  width: 61%;
+  gap: 0.5rem;
+  min-height: 1.5rem;
+  margin-bottom: 0.3rem;
+  color: #9fcfbb;
+  font-size: var(--eh-text-xs);
+  font-weight: 550;
+  letter-spacing: 0.04em;
+}
+.industry-pulse__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 62%;
   font-weight: 690;
   font-size: var(--eh-text-md);
   line-height: 1.3;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
 }
-.industry-pulse__title svg { color: var(--mint); flex: none; }
+.industry-pulse__title > svg { color: var(--mint); flex: none; }
+.industry-pulse__name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 行业名本身就是切换入口，点击从底部弹出分级选择抽屉 */
+.industry-pulse__title--switch {
+  position: relative;
+  margin-left: -0.6rem;
+  padding: 0.3rem 0.55rem 0.3rem 0.6rem;
+  border: 1px solid #ffffff1f;
+  border-radius: 999px;
+  background: #ffffff0f;
+  backdrop-filter: blur(6px);
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 150ms, border-color 150ms, transform 120ms;
+}
+.industry-pulse__title--switch:active { transform: scale(0.97); }
+.industry-pulse__title--switch:focus-visible { outline: none; border-color: var(--mint); box-shadow: 0 0 0 3px #92f9c72e; }
+.industry-pulse__switch-icon { flex: none; margin-left: 0.1rem; color: #b4d4c9; }
 .industry-pulse__hero .career-duration { width: 62%; }
 .industry-pulse__label {
   color: #c0e7d7;
   font-size: var(--eh-text-sm);
-  margin-block: 1.1rem 0.18rem;
+  margin-block: 0.9rem 0.18rem;
 }
+
+.industry-trend {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.55rem;
+  color: var(--mint);
+}
+.industry-trend[data-trend='down'] { color: #ffb4a8; }
+.industry-trend svg { display: block; width: 5.5rem; height: 1.55rem; overflow: visible; }
+.industry-trend span { color: #b4d4c9; font-size: var(--eh-text-xs); white-space: nowrap; }
+.industry-trend b { margin-left: 0.15rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.industry-trend[data-trend='down'] b { color: #ffb4a8; }
+.industry-trend[data-trend='up'] b { color: var(--mint); }
 .industry-pulse__exposure {
   display: flex;
   align-items: center;
@@ -62,16 +106,25 @@
   border-top: 1px solid #b9ffdc2e;
 }
 .industry-pulse__footer small { font-size: var(--eh-text-xs); color: #b4d4c9; }
-.industry-pulse__footer span {
+.industry-pulse__cta {
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: 0.18rem;
+  margin: -0.4rem -0.4rem -0.4rem 0;
+  padding: 0.4rem;
+  border-radius: 0.5rem;
   font-size: var(--eh-text-sm);
   font-weight: 620;
   color: var(--mint);
+  text-decoration: none;
 }
-.industry-pulse__report:hover .industry-pulse__footer span { color: #fff; }
+.industry-pulse__cta:focus-visible { outline: 2px solid var(--mint); outline-offset: 0; }
+@media (hover: hover) {
+  .industry-pulse__cta:hover { color: #fff; }
+  .industry-pulse__title--switch:hover { background: #ffffff1a; border-color: #ffffff33; }
+}
+.industry-pulse__empty { margin: 0.2rem 0 0.3rem; color: var(--text-secondary); font-size: var(--eh-text-xs); line-height: 1.6; }
 
 .industry-pulse__board { padding: 1rem 1.05rem 0.55rem; }
 .industry-pulse__heading {
@@ -129,7 +182,7 @@
   .industry-pulse__exposure { margin-block: 0.55rem; }
   .industry-pulse__footer { padding-top: 0.5rem; }
   .industry-pulse__board { padding: 0.72rem 0 0.7rem; }
-  .industry-pulse__heading { padding-inline: 1rem; }
+  .industry-pulse__heading, .industry-pulse__empty { padding-inline: 1rem; }
   .industry-pulse__people {
     --columns: 2;
     --gap: 0.6rem;

@@ -1,24 +1,66 @@
 'use client'
 
-import { Activity, ArrowUpRight } from 'lucide-react'
+import { Activity, ArrowUpRight, ChevronsUpDown } from 'lucide-react'
 import Link from 'next/link'
+import { useState } from 'react'
 import { AvatarImage } from '@/components/AvatarImage'
 import type { IndustryOverview } from '@/types/career'
 import { CareerDuration, ExposureMeter } from './CareerVisual'
+import { IndustryPickerSheet, type IndustryPickerOption } from './IndustryPickerSheet'
+import { IndustryTrendSparkline } from './IndustryTrendSparkline'
 import './IndustryPulseCard.css'
 
-export function IndustryPulseCard({ overview }: { overview: IndustryOverview }) {
+export type IndustrySwitch = {
+  value: string
+  mine: string
+  options: IndustryPickerOption[]
+  onChange: (industryId: string) => void
+}
+
+export function IndustryPulseCard({ overview, industrySwitch }: { overview: IndustryOverview; industrySwitch?: IndustrySwitch }) {
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const isMine = !industrySwitch || !industrySwitch.mine || industrySwitch.value === industrySwitch.mine
+  const title = (
+    <>
+      <Activity size={18} strokeWidth={2.2} aria-hidden />
+      <span className="industry-pulse__name-text">{overview.industryName}</span>
+    </>
+  )
+
   return (
     <section className="industry-pulse s-card" aria-label="行业现状">
-      <Link href="/career" className="industry-pulse__report career-visual">
+      <div className="industry-pulse__report career-visual">
         <div className="industry-pulse__hero">
           <span className="career-crystal" aria-hidden />
-          <strong className="industry-pulse__title">
-            <Activity size={20} strokeWidth={2.2} aria-hidden />
-            {overview.industryName}
-          </strong>
+          <span className="industry-pulse__eyebrow">{isMine ? '我的行业' : '正在浏览'}</span>
+          {industrySwitch && industrySwitch.options.length ? (
+            <>
+              <button
+                type="button"
+                className="industry-pulse__title industry-pulse__title--switch"
+                onClick={() => setPickerOpen(true)}
+                aria-haspopup="dialog"
+                aria-expanded={pickerOpen}
+                aria-label={`切换行业，当前：${overview.industryName}`}
+              >
+                {title}
+                <ChevronsUpDown size={15} strokeWidth={2.2} className="industry-pulse__switch-icon" aria-hidden />
+              </button>
+              <IndustryPickerSheet
+                open={pickerOpen}
+                options={industrySwitch.options}
+                value={industrySwitch.value}
+                mine={industrySwitch.mine}
+                onSelect={industrySwitch.onChange}
+                onClose={() => setPickerOpen(false)}
+              />
+            </>
+          ) : (
+            <strong className="industry-pulse__title">{title}</strong>
+          )}
           <span className="industry-pulse__label">行业基准续航</span>
           <CareerDuration months={overview.months} />
+          <IndustryTrendSparkline industryId={overview.industryId} />
         </div>
         <div className="industry-pulse__exposure">
           <span>AI 可替代任务</span>
@@ -27,9 +69,11 @@ export function IndustryPulseCard({ overview }: { overview: IndustryOverview }) 
         </div>
         <div className="industry-pulse__footer">
           <small>基于 AIOE 行业暴露数据</small>
-          <span>职业体检 <ArrowUpRight size={16} strokeWidth={2} aria-hidden /></span>
+          <Link href="/career" className="industry-pulse__cta">
+            职业体检 <ArrowUpRight size={16} strokeWidth={2} aria-hidden />
+          </Link>
         </div>
-      </Link>
+      </div>
       <div className="industry-pulse__board">
         <div className="industry-pulse__heading">
           <strong>行业影响力榜</strong>
@@ -41,7 +85,7 @@ export function IndustryPulseCard({ overview }: { overview: IndustryOverview }) 
             )}
           </span>
         </div>
-        {overview.topUsers.length > 0 && (
+        {overview.topUsers.length > 0 ? (
           <div className="industry-pulse__people">
             {overview.topUsers.map((person) => (
               <Link key={person.id} href={`/u/${person.id}`} className="industry-pulse__person">
@@ -54,6 +98,8 @@ export function IndustryPulseCard({ overview }: { overview: IndustryOverview }) 
               </Link>
             ))}
           </div>
+        ) : (
+          <p className="industry-pulse__empty">还没有同行完成测算，去做一次职业体检就能上榜。</p>
         )}
       </div>
     </section>

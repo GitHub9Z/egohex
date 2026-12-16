@@ -1,14 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
 import { Feather, Loader2 } from 'lucide-react'
 import { fetchFeed } from '@/api/social'
 import { api } from '@/api/http'
-import { fetchFollowingIndustries, setIndustryFollow } from '@/api/industry'
 import { IndustryPulseCard } from '@/components/career/IndustryPulseCard'
 import { IndustryTimeline } from '@/components/career/IndustryTimeline'
-import { IndustryTrendChart } from '@/components/career/IndustryTrendChart'
+import type { IndustryPickerOption } from '@/components/career/IndustryPickerSheet'
 import type { IndustryOverview } from '@/types/career'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -19,6 +17,8 @@ import { Composer } from './Composer'
 import { PageShell } from './PageShell'
 import { PostList } from './PostList'
 import { takePendingSharedLink } from '@/lib/sharedLink'
+
+type IndustryOption = IndustryPickerOption & { isMine: boolean }
 
 export function FeedPage() {
   const { user, loading: authLoading, requestSignIn } = useAuth()
@@ -34,8 +34,7 @@ export function FeedPage() {
   const [sharedDraft, setSharedDraft] = useState<string | null>(null)
   const [industryPulse, setIndustryPulse] = useState<IndustryOverview | null>(null)
   const [selectedIndustry, setSelectedIndustry] = useState('')
-  const [industryOptions, setIndustryOptions] = useState<{ industryId: string; name: string; path: string[]; isMine: boolean }[]>([])
-  const [followedIndustries, setFollowedIndustries] = useState<string[]>([])
+  const [industryOptions, setIndustryOptions] = useState<IndustryOption[]>([])
   const [pull, setPull] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
   const pullStart = useRef<number | null>(null)
@@ -125,11 +124,8 @@ export function FeedPage() {
   useEffect(() => {
     if (!user) return
     let active = true
-    void api<{ industries: { industryId: string; name: string; path: string[]; isMine: boolean }[] }>('/api/career/industries')
+    void api<{ industries: IndustryOption[] }>('/api/career/industries')
       .then((data) => { if (active) setIndustryOptions(data.industries ?? []) })
-      .catch(() => {})
-    void fetchFollowingIndustries()
-      .then((ids) => { if (active) setFollowedIndustries(ids) })
       .catch(() => {})
     return () => { active = false }
   }, [user])
@@ -204,6 +200,21 @@ export function FeedPage() {
     const search = params.toString()
     window.history.replaceState(null, '', `${window.location.pathname}${search ? `?${search}` : ''}`)
   }, [user])
+
+  const myIndustry = industryOptions.find((item) => item.isMine)?.industryId ?? (selectedIndustry ? '' : industryPulse?.industryId ?? '')
+  const currentIndustry = selectedIndustry || industryPulse?.industryId || ''
+
+  const chooseIndustry = (industryId: string) => {
+    modeTouched.current = true
+    const next = industryId === myIndustry ? '' : industryId
+    setSelectedIndustry(next)
+    setMode('industry')
+    const params = new URLSearchParams(window.location.search)
+    params.set('mode', 'industry')
+    if (next) params.set('industryId', next)
+    else params.delete('industryId')
+    window.history.replaceState(null, '', `${window.location.pathname}?${params}`)
+  }
 
   const openComposer = () => {
     if (!user) {
@@ -292,57 +303,17 @@ export function FeedPage() {
                 <strong>{s.feed.compose}</strong>
               </button>
             </div>
-            {mode === 'industry' && user ? (
-              <div className="feed-industry-switch">
-                <span>{selectedIndustry && selectedIndustry !== industryPulse?.industryId ? '浏览行业' : '我的行业'}</span>
-                <select
-                  value={selectedIndustry || industryPulse?.industryId || ''}
-                  onChange={(e) => {
-                    modeTouched.current = true
-                    setSelectedIndustry(e.target.value)
-                    setMode('industry')
-                  }}
-                  aria-label="切换行业"
-                >
-                  {selectedIndustry === '' && industryPulse ? (
-                    <option value={industryPulse.industryId}>{industryPulse.industryName}（我的行业）</option>
-                  ) : null}
-                  {industryOptions.map((item) => (
-                    <option key={item.industryId} value={item.industryId}>
-                      {item.path.join(' / ')}{item.isMine ? '（我的行业）' : ''}
-                    </option>
-                  ))}
-                </select>
-                {(() => {
-                  const current = selectedIndustry || industryPulse?.industryId || ''
-                  const followed = followedIndustries.includes(current)
-                  return current ? (
-                    <button
-                      type="button"
-                      className={`feed-industry-follow${followed ? ' is-followed' : ''}`}
-                      onClick={() => {
-                        const next = !followed
-                        setFollowedIndustries((list) => next ? [...new Set([...list, current])] : list.filter((x) => x !== current))
-                        void setIndustryFollow(current, next)
-                          .then((res) => {
-                            if (res.followed !== next) {
-                              setFollowedIndustries((list) => next ? list.filter((x) => x !== current) : [...new Set([...list, current])])
-                            }
-                          })
-                          .catch(() => setFollowedIndustries((list) => next ? list.filter((x) => x !== current) : [...new Set([...list, current])]))
-                      }}
-                    >
-                      {followed ? '已关注' : '关注行业'}
-                    </button>
-                  ) : null
-                })()}
-                <Link href="/following" className="feed-industry-followlist">关注列表</Link>
-              </div>
-            ) : null}
-            {mode === 'industry' && industryPulse ? <IndustryPulseCard overview={industryPulse} /> : null}
             {mode === 'industry' && industryPulse ? (
               <>
-                <IndustryTrendChart industryId={industryPulse.industryId} />
+                <IndustryPulseCard
+                  overview={industryPulse}
+                  industrySwitch={{
+                    value: currentIndustry,
+                    mine: myIndustry,
+                    options: industryOptions,
+                    onChange: chooseIndustry,
+                  }}
+                />
                 <IndustryTimeline industryId={industryPulse.industryId} />
               </>
             ) : null}

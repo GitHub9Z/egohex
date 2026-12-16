@@ -1,36 +1,25 @@
 'use client'
 
 import Link from 'next/link'
+import { ChevronRight, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '@/api/http'
-import type { IndustryEvent, IndustryEventDetail } from '@/types/events'
-import { AvatarImage } from '@/components/AvatarImage'
+import type { IndustryEvent } from '@/types/events'
+import { EVENT_TYPE_LABEL, eventDateParts } from './industryEventFormat'
 import './IndustryTimeline.css'
 
-const TYPE_LABEL: Record<string, string> = {
-  policy: '政策', technology: '技术', product: '产品', capital: '资本',
-  organization: '组织', regulation: '监管', market: '市场', other: '事件',
-}
-
-function eventDateParts(event: IndustryEvent): { main: string; sub: string } {
-  const [year, month, day] = event.eventDate.slice(0, 10).split('-')
-  if (event.timePrecision === 'day') return { main: `${month}.${day}`, sub: year ?? '' }
-  if (event.timePrecision === 'month') return { main: `${year}.${month}`, sub: '' }
-  if (event.timePrecision === 'quarter') return { main: `${year}.${month}`, sub: 'Q' }
-  if (event.timePrecision === 'year') return { main: year ?? '', sub: '' }
-  return { main: `${month}.${day}`, sub: `${year} · 推断` }
-}
+const COLLAPSED_COUNT = 3
 
 export function IndustryTimeline({ industryId }: { industryId: string }) {
   const [events, setEvents] = useState<IndustryEvent[]>([])
   const [loading, setLoading] = useState(true)
-  const [selected, setSelected] = useState<IndustryEventDetail | null>(null)
+  const [expanded, setExpanded] = useState(false)
 
   useEffect(() => {
     if (!industryId) return
     let active = true
     setLoading(true)
-    setSelected(null)
+    setExpanded(false)
     void api<{ events: IndustryEvent[] }>(`/api/industry/events?industryId=${encodeURIComponent(industryId)}`)
       .then((data) => { if (active) setEvents(data.events ?? []) })
       .catch(() => { if (active) setEvents([]) })
@@ -38,61 +27,56 @@ export function IndustryTimeline({ industryId }: { industryId: string }) {
     return () => { active = false }
   }, [industryId])
 
-  const openEvent = async (id: string) => {
-    if (selected?.id === id) { setSelected(null); return }
-    try {
-      const data = await api<{ event: IndustryEventDetail }>(`/api/industry/events/${id}`)
-      setSelected(data.event)
-    } catch { /* keep list */ }
-  }
+  const visible = expanded ? events : events.slice(0, COLLAPSED_COUNT)
 
   return (
-    <section className="industry-timeline">
+    <section className="industry-timeline" aria-labelledby="industry-timeline-title">
       <div className="industry-timeline__head">
-        <span>行业事件时间轴</span>
-        <Link href="/witnesses" className="industry-timeline__mine">我的见证{events.length ? ` · ${events.length}` : ''}</Link>
+        <h2 id="industry-timeline-title">
+          行业事件{events.length ? <em>{events.length}</em> : null}
+        </h2>
+        <Link href="/witnesses" className="industry-timeline__mine">我的见证</Link>
       </div>
-      {loading ? <p className="industry-timeline__empty">加载事件…</p> : events.length === 0 ? (
-        <p className="industry-timeline__empty">发布包含行业事件的博客，会自动沉淀到时间轴并生成行业见证。</p>
+      {loading ? (
+        <p className="industry-timeline__empty">
+          <Loader2 size={14} className="industry-timeline__spin" aria-hidden />加载中…
+        </p>
+      ) : events.length === 0 ? (
+        <p className="industry-timeline__empty">
+          还没有记录到事件。发布描述行业新动态的博客，系统会自动提炼成事件，你将成为首发见证人。
+        </p>
       ) : (
-        <div className="industry-timeline__list">
-          {events.map((event) => (
-            <article key={event.id} className="industry-event">
-              <button type="button" className="industry-event__main" onClick={() => void openEvent(event.id)}>
-                <span className="industry-event__date">
-                  <strong>{(() => { const p = eventDateParts(event); return p.main })()}</strong>
-                  <small>{eventDateParts(event).sub}</small>
-                </span>
-                <span className="industry-event__dot" aria-hidden />
-                <span className="industry-event__body">
-                  <span className="industry-event__meta">
-                    <b>{TYPE_LABEL[event.eventType] ?? '事件'}</b>
-                    <span>行业见证 · {event.evidenceCount} 份证据</span>
-                  </span>
-                  <strong>{event.title}</strong>
-                  <span className="industry-event__summary">{event.summary}</span>
-                  {event.firstWitness ? (
-                    <span className="industry-event__witness">
-                      <AvatarImage src={event.firstWitness.image} alt="" className="industry-event__avatar" />
-                      首发见证：{event.firstWitness.name}
+        <>
+          <ol className="industry-timeline__list">
+            {visible.map((event) => {
+              const date = eventDateParts(event)
+              return (
+                <li key={event.id} className="industry-event">
+                  <Link href={`/industry/events/${encodeURIComponent(event.id)}`} className="industry-event__main">
+                    <span className="industry-event__date">
+                      <strong>{date.main}</strong>
+                      <small>{date.sub}</small>
                     </span>
-                  ) : null}
-                </span>
-              </button>
-              {selected?.id === event.id ? (
-                <div className="industry-event__detail">
-                  {selected.evidence.map((ev, i) => (
-                    <div key={`${ev.postId}-${i}`} className="industry-event__evidence">
-                      <b>{ev.role === 'first' ? '首发来源' : '补充来源'} · {ev.authorName}</b>
-                      <p>{ev.quote}</p>
-                    </div>
-                  ))}
-                  <span className="industry-event__influence">见证影响力 {selected.witnessInfluence}</span>
-                </div>
-              ) : null}
-            </article>
-          ))}
-        </div>
+                    <span className="industry-event__dot" aria-hidden />
+                    <span className="industry-event__body">
+                      <strong>{event.title}</strong>
+                      <span className="industry-event__meta">
+                        <b>{EVENT_TYPE_LABEL[event.eventType] ?? '事件'}</b>
+                        {event.evidenceCount} 篇相关帖子
+                      </span>
+                    </span>
+                    <ChevronRight size={16} className="industry-event__chevron" aria-hidden />
+                  </Link>
+                </li>
+              )
+            })}
+          </ol>
+          {events.length > COLLAPSED_COUNT ? (
+            <button type="button" className="industry-timeline__more" onClick={() => setExpanded((v) => !v)}>
+              {expanded ? '收起' : `查看全部 ${events.length} 条`}
+            </button>
+          ) : null}
+        </>
       )}
     </section>
   )

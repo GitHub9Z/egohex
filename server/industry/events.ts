@@ -3,8 +3,11 @@ import { getDb, mongoEnabled } from '@server/db/mongo'
 import { getUserCard } from '@server/profile/cardRepository'
 import { chatJsonCompletion } from '@server/llm/chatJson'
 import { resolveLlmConfig } from '@server/llm/config'
+import { listPeerIds } from '@server/network/repository'
+import { hiddenUserIds } from '@server/social/blocks'
+import { hydratePosts } from '@server/social/posts/hydrate'
 import { industryLabel, industryNode, isIndustryId } from '@/data/industryTaxonomy'
-import type { EventEvidence, IndustryEvent, IndustryEventDetail, IndustryEventType, IndustryTrendPoint } from '@/types/events'
+import type { EventEvidence, EventPost, IndustryEvent, IndustryEventDetail, IndustryEventType, IndustryTrendPoint } from '@/types/events'
 import type { PostDoc } from '@/types/post'
 
 const EVENT_TYPES: IndustryEventType[] = ['policy', 'technology', 'product', 'capital', 'organization', 'regulation', 'market', 'other']
@@ -26,8 +29,22 @@ type EventDoc = IndustryEvent & {
   firstWitnessId?: string
   firstWitnessName?: string
   firstWitnessImage?: string
+  /** industryId|eventDate|归一化标题，唯一索引保证并发发布时只产生一个首发 */
+  dedupeKey?: string
   updatedAt: string
   deletedAt?: string
+}
+
+/** 单个用户从首发见证获得的影响力上限 */
+export const WITNESS_INFLUENCE_CAP = 40
+
+function shanghaiDay(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now)
 }
 
 const SYSTEM = `你是 EgoHex 的行业事件提取器。判断一段博客是否描述了一个“已经发生的行业事件”，而不是纯观点、教程、广告或情绪表达。
@@ -87,6 +104,9 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
   if (!mongoEnabled() || !post.body || post.body.length < 60) return null
   if (!post.industryIds?.length) return null
   if (!resolveLlmConfig().apiKey) return null
+  const card = await getUserCard(post.authorId)
+  // AI 角色批量发帖不参与见证，避免抢走真人的首发
+  if (card?.isAiPersona) return null
 
   const parsed = await chatJsonCompletion<Extracted>(
     SYSTEM,
@@ -124,32 +144,36 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
     if (score > bestScore) { bestScore = score; best = row }
   }
 
-  const card = await getUserCard(post.authorId)
   const witnessName = card?.displayName ?? 'EgoHex 用户'
   const witnessImage = card?.image ?? ''
-  let eventId: string
-  if (best && bestScore >= 0.62) {
-    eventId = best.id
-    const exists = await evidenceCol.findOne({ eventId, postId: post.id })
-    if (exists) return eventId
-    await evidenceCol.insertOne({
-      eventId,
-      postId: post.id,
-      authorId: post.authorId,
-      authorName: witnessName,
-      role: 'co',
-      quote: parsed.evidenceQuote.slice(0, 500),
-      createdAt: new Date().toISOString(),
-    })
+  const quote = parsed.evidenceQuote.slice(0, 500)
+  const addCoEvidence = async (target: EventDoc): Promise<string> => {
+    try {
+      await evidenceCol.insertOne({
+        eventId: target.id,
+        postId: post.id,
+        authorId: post.authorId,
+        authorName: witnessName,
+        role: 'co',
+        quote,
+        createdAt: new Date().toISOString(),
+      })
+    } catch (e) {
+      if ((e as { code?: number }).code === 11000) return target.id
+      throw e
+    }
     await events.updateOne(
-      { id: eventId },
-      { $inc: { evidenceCount: 1 }, $set: { updatedAt: new Date().toISOString(), confidence: Math.max(best.confidence, confidence) } },
+      { id: target.id },
+      { $inc: { evidenceCount: 1 }, $set: { updatedAt: new Date().toISOString(), confidence: Math.max(target.confidence, confidence) } },
     )
-    return eventId
+    return target.id
   }
 
-  eventId = randomUUID()
+  if (best && bestScore >= 0.62) return addCoEvidence(best)
+
+  const eventId = randomUUID()
   const now = new Date().toISOString()
+  const dedupeKey = `${industryId}|${eventDate}|${normalizeText(title)}`
   const first: EventDoc = {
     id: eventId,
     title,
@@ -165,18 +189,19 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
     firstWitnessId: post.authorId,
     firstWitnessName: witnessName,
     firstWitnessImage: witnessImage,
+    dedupeKey,
     evidenceCount: 1,
     viewCount: 0,
     confidence,
     createdAt: now,
     updatedAt: now,
   }
-  // 并发保护：同一标题/行业/日期只允许一个事件成为首发
   try {
     await events.insertOne(first)
   } catch (e) {
-    if ((e as { code?: number }).code === 11000) return null
-    throw e
+    if ((e as { code?: number }).code !== 11000) throw e
+    const winner = await events.findOne({ dedupeKey })
+    return winner ? addCoEvidence(winner) : null
   }
   await evidenceCol.insertOne({
     eventId,
@@ -184,14 +209,14 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
     authorId: post.authorId,
     authorName: witnessName,
     role: 'first',
-    quote: parsed.evidenceQuote.slice(0, 500),
+    quote,
     createdAt: now,
   })
   return eventId
 }
 
 function toClientEvent(doc: EventDoc): IndustryEvent {
-  const { firstWitnessId: _a, firstWitnessName: _b, firstWitnessImage: _c, updatedAt: _d, deletedAt: _e, ...rest } = doc
+  const { _id, firstWitnessId: _a, firstWitnessName: _b, firstWitnessImage: _c, dedupeKey: _k, updatedAt: _d, deletedAt: _e, ...rest } = doc as EventDoc & { _id?: unknown }
   return rest
 }
 
@@ -212,8 +237,8 @@ export async function getIndustryEventDetail(id: string, viewerId: string | null
   const events = db.collection<EventDoc>('industry_events')
   const doc = await events.findOne({ id, deletedAt: { $exists: false } })
   if (!doc) return null
-  if (viewerId) {
-    const key = `${id}:${viewerId}:${new Date().toISOString().slice(0, 10)}`
+  if (viewerId && viewerId !== doc.firstWitnessId) {
+    const key = `${id}:${viewerId}:${shanghaiDay()}`
     try {
       await db.collection('event_views').insertOne({ key, eventId: id, userId: viewerId, createdAt: new Date().toISOString() })
       await events.updateOne({ id }, { $inc: { viewCount: 1 } })
@@ -227,7 +252,29 @@ export async function getIndustryEventDetail(id: string, viewerId: string | null
     .limit(30)
     .toArray()
   const evidenceClean = evidence.map(({ eventId: _eventId, ...rest }) => rest)
-  return { ...toClientEvent(doc), evidence: evidenceClean, witnessInfluence: witnessInfluenceOf(doc) }
+  const posts = await visibleEvidencePosts(evidenceClean, viewerId)
+  return { ...toClientEvent(doc), evidence: evidenceClean, posts, witnessInfluence: witnessInfluenceOf(doc) }
+}
+
+/** 按证据顺序返回观看者可见的原帖：排除已删除、互相拉黑和不可见的好友帖 */
+async function visibleEvidencePosts(evidence: EventEvidence[], viewerId: string | null): Promise<EventPost[]> {
+  if (!evidence.length) return []
+  const [docs, hidden, peers] = await Promise.all([
+    (await getDb())
+      .collection<PostDoc>('posts')
+      .find({ id: { $in: evidence.map((e) => e.postId) }, deletedAt: { $exists: false } })
+      .toArray(),
+    hiddenUserIds(viewerId),
+    viewerId ? listPeerIds(viewerId) : Promise.resolve([] as string[]),
+  ])
+  const visible = docs.filter((d) =>
+    !hidden.has(d.authorId) &&
+    (d.visibility !== 'friends' || d.authorId === viewerId || peers.includes(d.authorId)))
+  const byId = new Map((await hydratePosts(visible, viewerId)).map((p) => [p.id, p]))
+  return evidence.flatMap((e) => {
+    const post = byId.get(e.postId)
+    return post ? [{ role: e.role, quote: e.quote, post }] : []
+  })
 }
 
 export async function witnessInfluenceFor(userId: string): Promise<number> {
@@ -237,62 +284,70 @@ export async function witnessInfluenceFor(userId: string): Promise<number> {
     .find({ firstWitnessId: userId, deletedAt: { $exists: false } })
     .project<{ evidenceCount: number; viewCount: number }>({ evidenceCount: 1, viewCount: 1 })
     .toArray()
-  return Math.min(40, rows.reduce((sum, row) => sum + witnessInfluenceOf({ evidenceCount: row.evidenceCount ?? 1, viewCount: row.viewCount ?? 0 }), 0))
+  return Math.min(
+    WITNESS_INFLUENCE_CAP,
+    rows.reduce((sum, row) => sum + witnessInfluenceOf({ evidenceCount: row.evidenceCount ?? 1, viewCount: row.viewCount ?? 0 }), 0),
+  )
 }
 
 export type MyWitnessItem = {
   event: IndustryEvent
   role: 'first' | 'co'
   quote: string
+  postId: string
   linkedAt: string
   witnessInfluence: number
 }
 
-export async function listMyWitnesses(userId: string): Promise<MyWitnessItem[]> {
-  if (!mongoEnabled()) return []
+/** 每个事件只出现一次：首发优先，否则取最早的一份补充证据 */
+export async function listMyWitnesses(userId: string): Promise<{ items: MyWitnessItem[]; totalInfluence: number }> {
+  if (!mongoEnabled()) return { items: [], totalInfluence: 0 }
   const db = await getDb()
-  const evidenceCol = db.collection<EventEvidence & { eventId: string }>('event_evidence')
-  const [firstEvents, evidenceRows] = await Promise.all([
-    db.collection<EventDoc>('industry_events').find({ firstWitnessId: userId, deletedAt: { $exists: false } }).sort({ eventDate: -1 }).toArray(),
-    evidenceCol.find({ authorId: userId, role: 'co' }).sort({ createdAt: -1 }).limit(200).toArray(),
-  ])
-  const coIds = [...new Set(evidenceRows.map((row) => row.eventId))]
-  const coEvents = coIds.length
-    ? await db.collection<EventDoc>('industry_events').find({ id: { $in: coIds }, deletedAt: { $exists: false } }).toArray()
-    : []
-  const eventMap = new Map<string, EventDoc>()
-  for (const event of [...firstEvents, ...coEvents]) eventMap.set(event.id, event)
-  const items: MyWitnessItem[] = firstEvents.map((event) => ({
-    event: toClientEvent(event),
-    role: 'first',
-    quote: '',
-    linkedAt: event.createdAt,
-    witnessInfluence: witnessInfluenceOf(event),
-  }))
+  const evidenceRows = await db
+    .collection<EventEvidence & { eventId: string }>('event_evidence')
+    .find({ authorId: userId })
+    .sort({ createdAt: 1 })
+    .limit(400)
+    .toArray()
+  const byEvent = new Map<string, EventEvidence & { eventId: string }>()
   for (const row of evidenceRows) {
-    const event = eventMap.get(row.eventId)
-    if (!event) continue
+    const prev = byEvent.get(row.eventId)
+    if (!prev || (row.role === 'first' && prev.role !== 'first')) byEvent.set(row.eventId, row)
+  }
+  const events = byEvent.size
+    ? await db.collection<EventDoc>('industry_events').find({ id: { $in: [...byEvent.keys()] }, deletedAt: { $exists: false } }).toArray()
+    : []
+  const items: MyWitnessItem[] = []
+  let rawInfluence = 0
+  for (const event of events) {
+    const row = byEvent.get(event.id)!
+    const isFirst = event.firstWitnessId === userId
+    const influence = isFirst ? witnessInfluenceOf(event) : 0
+    rawInfluence += influence
     items.push({
       event: toClientEvent(event),
-      role: 'co',
+      role: isFirst ? 'first' : 'co',
       quote: row.quote,
+      postId: row.postId,
       linkedAt: row.createdAt,
-      witnessInfluence: 0,
+      witnessInfluence: influence,
     })
   }
-  return items.sort((a, b) => b.linkedAt.localeCompare(a.linkedAt))
+  items.sort((a, b) => b.linkedAt.localeCompare(a.linkedAt))
+  return { items, totalInfluence: Math.min(WITNESS_INFLUENCE_CAP, rawInfluence) }
 }
 
+/** 每天只记第一次快照，避免每次打开页面都写库 */
 export async function industryTrend(industryId: string, current: { months: number; replacementPct: number }): Promise<IndustryTrendPoint[]> {
-  if (!mongoEnabled()) return [{ date: new Date().toISOString().slice(0, 10), ...current }]
+  const date = shanghaiDay()
+  if (!mongoEnabled()) return [{ date, ...current }]
   const db = await getDb()
   const col = db.collection<{ industryId: string; date: string; months: number; replacementPct: number }>('industry_runway_snapshots')
-  const date = new Date().toISOString().slice(0, 10)
   await col.updateOne(
     { industryId, date },
-    { $set: { industryId, date, months: current.months, replacementPct: current.replacementPct } },
+    { $setOnInsert: { industryId, date, months: current.months, replacementPct: current.replacementPct } },
     { upsert: true },
   ).catch(() => {})
-  const rows = await col.find({ industryId }).sort({ date: 1 }).limit(180).toArray()
-  return rows.slice(-90).map(({ date: d, months, replacementPct }) => ({ date: d, months, replacementPct }))
+  const rows = await col.find({ industryId }).sort({ date: -1 }).limit(90).toArray()
+  return rows.reverse().map(({ date: d, months, replacementPct }) => ({ date: d, months, replacementPct }))
 }

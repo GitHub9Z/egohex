@@ -25,9 +25,9 @@ export const socialZh = {
   } as Record<PostType, string>,
   visibility: { public: '公开', friends: '仅直接好友' },
   feed: {
-    industry: '本行业',
-    emptyIndustry: '本行业暂无内容，可切换到「全部」查看其他动态。',
-    signInIndustry: '登录后查看本行业内容',
+    industry: '行业',
+    emptyIndustry: '这个行业暂无内容，可切换到「全部」查看其他动态。',
+    signInIndustry: '登录后查看行业动态',
     title: '动态',
     following: '关注',
     discover: '全部',
