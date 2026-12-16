@@ -39,9 +39,6 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
   const atIndex = phone.indexOf('@')
   const emailSuffix = atIndex >= 0 ? phone.slice(atIndex + 1).toLowerCase() : ''
   const EMAIL_SUFFIXES = ['qq.com', '163.com', 'gmail.com', 'outlook.com', '126.com', 'foxmail.com', 'icloud.com', 'sina.com', 'hotmail.com']
-  const suffixOptions = emailMode && atIndex >= 0 && !EMAIL_SUFFIXES.includes(emailSuffix)
-    ? EMAIL_SUFFIXES.filter((suffix) => !emailSuffix || suffix.startsWith(emailSuffix))
-    : []
   const title = step === 'phone' ? a.title : step === 'code' ? a.enterCode : a.chooseAccount
   useBodyScrollLock(true)
 
@@ -237,29 +234,29 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
                     aria-invalid={!!error && !phoneOk}
                     aria-describedby={error ? 'phone-auth-error' : undefined}
                     aria-autocomplete="list"
-                    aria-expanded={suffixOptions.length > 0}
+                    aria-expanded={emailMode && atIndex >= 0}
                   />
                   {phoneOk && <Check size={18} aria-hidden />}
                 </span>
-                {suffixOptions.length > 0 ? (
-                  <div className="phone-auth__suggestions" role="listbox" aria-label="邮箱后缀建议">
-                    {suffixOptions.map((suffix) => (
-                      <button
-                        key={suffix}
-                        type="button"
-                        role="option"
-                        aria-selected={false}
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          setPhone(`${phone.slice(0, atIndex + 1)}${suffix}`)
-                          setError('')
-                          phoneInput.current?.focus()
-                        }}
-                      >
-                        @{suffix}
-                      </button>
+                {emailMode && atIndex >= 0 ? (
+                  <select
+                    className="phone-auth__suffix-select"
+                    value={EMAIL_SUFFIXES.includes(emailSuffix) ? emailSuffix : ''}
+                    aria-label="选择邮箱后缀"
+                    disabled={busy}
+                    onChange={(e) => {
+                      const suffix = e.target.value
+                      if (!suffix) return
+                      setPhone(`${phone.slice(0, atIndex + 1)}${suffix}`)
+                      setError('')
+                      phoneInput.current?.focus()
+                    }}
+                  >
+                    <option value="">选择邮箱后缀</option>
+                    {EMAIL_SUFFIXES.map((suffix) => (
+                      <option key={suffix} value={suffix}>@{suffix}</option>
                     ))}
-                  </div>
+                  </select>
                 ) : null}
               </label>
             ) : (
