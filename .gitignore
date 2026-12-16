@@ -21,6 +21,12 @@ out
 docs/industry-faces/access-keys.local.json
 docs/industry-faces/avatars/
 docs/industry-faces/daily-run-state.json
+docs/industry-faces/daily-rss-state.json
+docs/industry-faces/profile_plan.json
+docs/industry-faces/profile_text_plan.json
+docs/industry-faces/seeds_remaining.json
+__pycache__/
+*.pyc
 # 本地与服务器上传的图片
 server/data/uploads/
 
