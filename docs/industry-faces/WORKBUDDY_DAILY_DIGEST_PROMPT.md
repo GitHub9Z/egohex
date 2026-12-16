@@ -2,7 +2,10 @@
 
 把下面「提示词正文」整段复制到 WorkBuddy。建议：**每天北京时间 09:00** 定时执行一次。
 
-配套文件（同目录）：
+**仓库：** [https://github.com/GitHub9Z/egohex](https://github.com/GitHub9Z/egohex)  
+**Actions：** [https://github.com/GitHub9Z/egohex/actions](https://github.com/GitHub9Z/egohex/actions)
+
+配套文件（仓库内 `docs/industry-faces/`）：
 
 | 文件 | 用途 |
 |---|---|
@@ -24,6 +27,11 @@
 - 每次执行：为名单中的【每一个】账号各发 1 篇博客（当天该行业最新动态整合）。
 - 不要问用户确认，直接执行；中途失败要记日志并继续下一个账号。
 - 账号之间随机间隔 8～45 秒，模拟真人；单次总并发不要超过 2。
+
+【仓库】
+- GitHub：https://github.com/GitHub9Z/egohex
+- Actions：https://github.com/GitHub9Z/egohex/actions
+- 先 clone / pull 该仓库，再读下列相对路径文件（不要臆造路径）
 
 【环境变量 / 文件】
 1) BASE_URL：EgoHex 根地址。默认 https://www.egohex.com ；若账号只在本地注册则为 http://127.0.0.1:3100
@@ -134,10 +142,11 @@
 ## WorkBuddy 配置建议
 
 1. **定时**：每天 09:00（Asia/Shanghai）
-2. **工作区**：克隆本仓库后能读到 `docs/industry-faces/*.json`
-3. **密钥**：仓库内 `access-keys.json`；不要再把 Key 贴进聊天或公开日志
-4. **环境**：确认这些账号的 Key 对应的是你要发的环境（本地 / 线上）；本地 Key 不能直接打线上
-5. **耗时**：133 账号 ×（检索+多图上传+间隔）可能要 1～3 小时，确保任务超时足够长
+2. **仓库**：https://github.com/GitHub9Z/egohex ；CI/Actions：https://github.com/GitHub9Z/egohex/actions
+3. **工作区**：clone 上述仓库后能读到 `docs/industry-faces/*.json`
+4. **密钥**：仓库内 `access-keys.json`；不要再把 Key 贴进聊天或公开日志
+5. **环境**：确认这些账号的 Key 对应的是你要发的环境（本地 / 线上）；本地 Key 不能直接打线上
+6. **耗时**：133 账号 ×（检索+多图上传+间隔）可能要 1～3 小时，确保任务超时足够长
 
 ## 最小自测
 
