@@ -58,7 +58,7 @@ export function IndustryPulseCard({ overview, industrySwitch }: { overview: Indu
           ) : (
             <strong className="industry-pulse__title">{title}</strong>
           )}
-          <span className="industry-pulse__label">行业基准续航</span>
+          <span className="industry-pulse__label">行业寿命</span>
           <CareerDuration months={overview.months} />
           <IndustryTrendSparkline industryId={overview.industryId} />
         </div>

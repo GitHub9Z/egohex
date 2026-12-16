@@ -50,7 +50,6 @@
 .industry-event__main:active { background: var(--surface-subtle); }
 @media (hover: hover) {
   .industry-event__main:hover { background: var(--surface-subtle); }
-  .industry-event__main:hover .industry-event__chevron { color: var(--eh-brand); transform: translateX(2px); }
   .industry-event__main:hover .industry-event__dot { background: var(--eh-brand); }
 }
 
@@ -93,7 +92,17 @@
 }
 .industry-event__meta { display: flex; align-items: center; gap: 0.4rem; color: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .industry-event__meta b { padding: 0.02rem 0.4rem; border-radius: 999px; background: var(--eh-brand-soft); color: var(--eh-brand); font-weight: 600; }
-.industry-event__chevron { margin-top: 0.15rem; color: var(--text-muted); transition: transform 150ms, color 150ms; }
+.industry-event__impact {
+  padding-top: 0.1rem;
+  color: var(--text-muted);
+  font-size: var(--eh-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* 与 A 股一致：涨红跌绿 */
+.industry-event__impact[data-trend='up'] { color: #e5383b; }
+.industry-event__impact[data-trend='down'] { color: #0e9f5a; }
 
 .industry-timeline__more {
   display: block;

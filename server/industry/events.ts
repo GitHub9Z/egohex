@@ -22,6 +22,7 @@ type Extracted = {
   entities?: string[]
   affectedRoles?: string[]
   evidenceQuote?: string
+  lifespanImpactMonths?: number
   confidence?: number
 }
 
@@ -37,6 +38,10 @@ type EventDoc = IndustryEvent & {
 
 /** 单个用户从首发见证获得的影响力上限 */
 export const WITNESS_INFLUENCE_CAP = 40
+/** 单个事件对行业寿命的影响上限（月） */
+const EVENT_IMPACT_LIMIT = 12
+/** 事件累计对行业基准寿命的修正上限（月），防止刷事件把行业寿命推到极端 */
+export const EVENT_SHIFT_LIMIT = 36
 
 function shanghaiDay(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -49,7 +54,8 @@ function shanghaiDay(now = new Date()): string {
 
 const SYSTEM = `你是 EgoHex 的行业事件提取器。判断一段博客是否描述了一个“已经发生的行业事件”，而不是纯观点、教程、广告或情绪表达。
 只输出 JSON：
-{"isEvent":true|false,"title":"不超过30字的事件标题","eventType":"policy|technology|product|capital|organization|regulation|market|other","occurredAt":"YYYY-MM-DD 或 YYYY-MM 或 YYYY","timePrecision":"day|month|quarter|year|inferred","summary":"一句话说明发生了什么及影响","entities":["公司/机构/产品/政策名"],"affectedRoles":["可能受影响的岗位"],"evidenceQuote":"必须逐字引用博客中支持该事件的句子","confidence":0到1}
+{"isEvent":true|false,"title":"不超过30字的事件标题","eventType":"policy|technology|product|capital|organization|regulation|market|other","occurredAt":"YYYY-MM-DD 或 YYYY-MM 或 YYYY","timePrecision":"day|month|quarter|year|inferred","summary":"一句话说明发生了什么及影响","entities":["公司/机构/产品/政策名"],"affectedRoles":["可能受影响的岗位"],"evidenceQuote":"必须逐字引用博客中支持该事件的句子","lifespanImpactMonths":-12到12的整数,"confidence":0到1}
+lifespanImpactMonths 表示该事件让这个行业的从业者“距离被 AI 大规模替代的时间”变化多少个月：加速 AI 替代（如大模型落地、自动化上线、裁员转 AI）为负；延缓替代（如监管要求人工复核、AI 应用受限、新增人工岗位需求）为正；影响不明确为 0。普通事件通常在 ±1 到 ±4，只有全行业级别的重大政策或技术突破才超过 ±6。
 没有明确事件时 isEvent=false。禁止编造事实，禁止引用博客中不存在的原文。`
 
 function normalizeDate(raw: string | undefined, fallback: string): { date: string; precision: IndustryEvent['timePrecision'] } {
@@ -128,6 +134,8 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
   const entities = (Array.isArray(parsed.entities) ? parsed.entities : []).map((x) => String(x).trim()).filter(Boolean).slice(0, 8)
   const affectedRoles = (Array.isArray(parsed.affectedRoles) ? parsed.affectedRoles : []).map((x) => String(x).trim()).filter(Boolean).slice(0, 8)
   const title = String(parsed.title).trim().slice(0, 48)
+  const rawImpact = Math.round(Number(parsed.lifespanImpactMonths ?? 0))
+  const impactMonths = Number.isFinite(rawImpact) ? Math.max(-EVENT_IMPACT_LIMIT, Math.min(EVENT_IMPACT_LIMIT, rawImpact)) : 0
   const db = await getDb()
   const events = db.collection<EventDoc>('industry_events')
   const evidenceCol = db.collection<EventEvidence & { eventId: string }>('event_evidence')
@@ -183,6 +191,7 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
     summary,
     entities,
     affectedRoles,
+    impactMonths,
     industryId,
     industryName: industryNode(industryId)?.name ?? industryLabel(industryId),
     firstWitness: { id: post.authorId, name: witnessName, image: witnessImage },
@@ -217,7 +226,7 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
 
 function toClientEvent(doc: EventDoc): IndustryEvent {
   const { _id, firstWitnessId: _a, firstWitnessName: _b, firstWitnessImage: _c, dedupeKey: _k, updatedAt: _d, deletedAt: _e, ...rest } = doc as EventDoc & { _id?: unknown }
-  return rest
+  return { ...rest, impactMonths: rest.impactMonths ?? 0 }
 }
 
 export async function listIndustryEvents(industryId: string, limit = 30): Promise<IndustryEvent[]> {
@@ -337,17 +346,45 @@ export async function listMyWitnesses(userId: string): Promise<{ items: MyWitnes
   return { items, totalInfluence: Math.min(WITNESS_INFLUENCE_CAP, rawInfluence) }
 }
 
-/** 每天只记第一次快照，避免每次打开页面都写库 */
-export async function industryTrend(industryId: string, current: { months: number; replacementPct: number }): Promise<IndustryTrendPoint[]> {
-  const date = shanghaiDay()
-  if (!mongoEnabled()) return [{ date, ...current }]
-  const db = await getDb()
-  const col = db.collection<{ industryId: string; date: string; months: number; replacementPct: number }>('industry_runway_snapshots')
-  await col.updateOne(
-    { industryId, date },
-    { $setOnInsert: { industryId, date, months: current.months, replacementPct: current.replacementPct } },
-    { upsert: true },
-  ).catch(() => {})
-  const rows = await col.find({ industryId }).sort({ date: -1 }).limit(90).toArray()
-  return rows.reverse().map(({ date: d, months, replacementPct }) => ({ date: d, months, replacementPct }))
+function clampShift(months: number): number {
+  return Math.max(-EVENT_SHIFT_LIMIT, Math.min(EVENT_SHIFT_LIMIT, months))
+}
+
+/** 各行业事件对基准寿命的累计修正（月） */
+export async function industryEventShifts(): Promise<Map<string, number>> {
+  if (!mongoEnabled()) return new Map()
+  const rows = await (await getDb())
+    .collection<EventDoc>('industry_events')
+    .aggregate<{ _id: string; total: number }>([
+      { $match: { deletedAt: { $exists: false }, impactMonths: { $ne: 0, $exists: true } } },
+      { $group: { _id: '$industryId', total: { $sum: '$impactMonths' } } },
+    ])
+    .toArray()
+  return new Map(rows.map((row) => [row._id, clampShift(row.total)]))
+}
+
+export async function industryEventShift(industryId: string): Promise<number> {
+  return (await industryEventShifts()).get(industryId) ?? 0
+}
+
+/** 行业寿命走势：从基准值出发，按事件发生顺序逐个叠加影响，最后一点落在今天 */
+export async function industryTrend(industryId: string, baselineMonths: number): Promise<IndustryTrendPoint[]> {
+  const today = shanghaiDay()
+  if (!mongoEnabled()) return [{ date: today, months: baselineMonths }]
+  const rows = await (await getDb())
+    .collection<EventDoc>('industry_events')
+    .find({ industryId, deletedAt: { $exists: false }, impactMonths: { $ne: 0, $exists: true } })
+    .project<{ id: string; eventDate: string; impactMonths: number }>({ id: 1, eventDate: 1, impactMonths: 1 })
+    .sort({ eventDate: 1, createdAt: 1 })
+    .limit(200)
+    .toArray()
+  if (!rows.length) return [{ date: today, months: baselineMonths }]
+  let total = 0
+  const points: IndustryTrendPoint[] = [{ date: rows[0]!.eventDate.slice(0, 10), months: baselineMonths }]
+  for (const row of rows) {
+    total += row.impactMonths
+    points.push({ date: row.eventDate.slice(0, 10), months: baselineMonths + clampShift(total), eventId: row.id })
+  }
+  points.push({ date: today, months: baselineMonths + clampShift(total) })
+  return points
 }

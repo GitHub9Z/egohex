@@ -314,7 +314,7 @@ export function FeedPage() {
                     onChange: chooseIndustry,
                   }}
                 />
-                <IndustryTimeline industryId={industryPulse.industryId} />
+                <IndustryTimeline industryId={industryPulse.industryId} currentMonths={industryPulse.months} />
               </>
             ) : null}
             <div className="feed-stream">

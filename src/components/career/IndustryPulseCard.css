@@ -75,14 +75,14 @@
   align-items: center;
   gap: 0.55rem;
   margin-top: 0.55rem;
-  color: var(--mint);
+  --trend: #b4d4c9;
+  color: var(--trend);
 }
-.industry-trend[data-trend='down'] { color: #ffb4a8; }
+/* 与 A 股一致：涨红跌绿 */
+.industry-trend[data-trend='up'] { --trend: #ff8f86; }
+.industry-trend[data-trend='down'] { --trend: #4fe39a; }
 .industry-trend svg { display: block; width: 5.5rem; height: 1.55rem; overflow: visible; }
-.industry-trend span { color: #b4d4c9; font-size: var(--eh-text-xs); white-space: nowrap; }
-.industry-trend b { margin-left: 0.15rem; font-weight: 650; font-variant-numeric: tabular-nums; }
-.industry-trend[data-trend='down'] b { color: #ffb4a8; }
-.industry-trend[data-trend='up'] b { color: var(--mint); }
+.industry-trend b { color: var(--trend); font-size: var(--eh-text-xs); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .industry-pulse__exposure {
   display: flex;
   align-items: center;

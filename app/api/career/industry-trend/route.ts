@@ -12,8 +12,8 @@ export async function GET(req: Request) {
     const viewer = await optionalUser(req)
     const industryId = new URL(req.url).searchParams.get('industryId')
     const overview = await industryOverview(viewer?.id ?? null, industryId)
-    if (!overview) return NextResponse.json({ points: [], events: [] })
-    const points = await industryTrend(overview.industryId, { months: overview.months, replacementPct: overview.replacementPct })
+    if (!overview) return NextResponse.json({ points: [] })
+    const points = await industryTrend(overview.industryId, overview.baselineMonths)
     return NextResponse.json({ points })
   } catch {
     return NextResponse.json({ points: [] })

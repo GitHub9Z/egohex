@@ -3,11 +3,12 @@
 import { useEffect, useState } from 'react'
 import { api } from '@/api/http'
 import type { IndustryTrendPoint } from '@/types/events'
+import { formatImpactMonths, impactArrow, impactDirection } from './industryEventFormat'
 
 const W = 120
 const H = 28
 
-/** 深色行业卡里的基准续航迷你走势；没有波动时不渲染 */
+/** 深色行业卡里的行业寿命走势：每个事件是一级台阶；没有事件影响时不渲染 */
 export function IndustryTrendSparkline({ industryId }: { industryId: string }) {
   const [points, setPoints] = useState<IndustryTrendPoint[]>([])
 
@@ -21,38 +22,37 @@ export function IndustryTrendSparkline({ industryId }: { industryId: string }) {
     return () => { active = false }
   }, [industryId])
 
+  const eventCount = points.filter((p) => p.eventId).length
+  if (points.length < 2 || !eventCount) return null
+
   const values = points.map((p) => p.months)
   const min = Math.min(...values)
   const max = Math.max(...values)
-  if (points.length < 2 || min === max) return null
-
-  const first = points[0]!
-  const latest = points[points.length - 1]!
-  const delta = latest.months - first.months
-  const days = Math.max(1, Math.round((Date.parse(latest.date) - Date.parse(first.date)) / 86_400_000))
-  const coords = points.map((p, i) => [
-    (i / (points.length - 1)) * W,
-    H - 3 - ((p.months - min) / (max - min)) * (H - 6),
-  ] as const)
-  const line = coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
-  const [lx, ly] = coords[coords.length - 1]!
+  const span = max - min || 1
+  const delta = points[points.length - 1]!.months - points[0]!.months
+  const x = (i: number) => (i / (points.length - 1)) * W
+  const y = (months: number) => (max === min ? H / 2 : H - 3 - ((months - min) / span) * (H - 6))
+  const steps = points.flatMap((p, i) =>
+    i === 0 ? [[x(0), y(p.months)]] : [[x(i), y(points[i - 1]!.months)], [x(i), y(p.months)]],
+  )
+  const line = steps.map(([px, py]) => `${px!.toFixed(1)},${py!.toFixed(1)}`).join(' ')
+  const end = steps[steps.length - 1]!
+  const dir = impactDirection(delta)
 
   return (
-    <div className="industry-trend" data-trend={delta < 0 ? 'down' : 'up'}>
+    <div className="industry-trend" data-trend={dir}>
       <svg viewBox={`-3 -3 ${W + 6} ${H + 3}`} aria-hidden>
         <defs>
           <linearGradient id="industry-trend-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="currentColor" stopOpacity="0.32" />
+            <stop offset="0" stopColor="currentColor" stopOpacity="0.3" />
             <stop offset="1" stopColor="currentColor" stopOpacity="0" />
           </linearGradient>
         </defs>
         <polygon points={`0,${H} ${line} ${W},${H}`} fill="url(#industry-trend-fill)" />
         <polyline points={line} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
-        <circle cx={lx} cy={ly} r="2.4" fill="currentColor" />
+        <circle cx={end[0]} cy={end[1]} r="2.4" fill="currentColor" />
       </svg>
-      <span>
-        近 {days} 天 <b>{delta > 0 ? '+' : ''}{delta} 个月</b>
-      </span>
+      <b title={`${eventCount} 个事件累计`}>{delta ? `${impactArrow(delta)}${formatImpactMonths(delta)}` : '持平'}</b>
     </div>
   )
 }

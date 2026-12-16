@@ -58,7 +58,10 @@ export type IndustryOverview = {
   industryName: string
   industryPath: string[]
   replacementPct: number
+  /** 当前行业寿命 = 基准值 + 事件累计影响 */
   months: number
+  /** 未计入事件影响的基准寿命 */
+  baselineMonths: number
   userCount: number
   topUsers: IndustryOverviewUser[]
   viewerRank: number | null

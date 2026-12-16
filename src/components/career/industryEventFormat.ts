@@ -16,6 +16,26 @@ export function eventDateParts(event: Pick<IndustryEvent, 'eventDate' | 'timePre
   }
 }
 
+export type ImpactDirection = 'up' | 'down' | 'flat'
+
+export function impactDirection(months: number): ImpactDirection {
+  return months > 0 ? 'up' : months < 0 ? 'down' : 'flat'
+}
+
+export function impactArrow(months: number): string {
+  return months > 0 ? '▲' : months < 0 ? '▼' : '—'
+}
+
+/** 事件对行业寿命的涨跌幅（相对事件发生前），方向由箭头表示，这里只给绝对值 */
+export function formatImpactPct(months: number, before: number): string {
+  if (!months || before <= 0) return '0.0%'
+  return `${Math.abs((months / before) * 100).toFixed(1)}%`
+}
+
+export function formatImpactMonths(months: number): string {
+  return `${Math.abs(months)} 个月`
+}
+
 export function eventDateLabel(event: Pick<IndustryEvent, 'eventDate' | 'timePrecision'>): string {
   const [year = '', month = '', day = ''] = event.eventDate.slice(0, 10).split('-')
   switch (event.timePrecision) {

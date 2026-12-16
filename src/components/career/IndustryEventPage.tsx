@@ -11,7 +11,7 @@ import { PostCard } from '@/components/social/PostCard'
 import { useAuth } from '@/context/AuthContext'
 import type { IndustryEventDetail } from '@/types/events'
 import type { ClientPost } from '@/types/post'
-import { EVENT_TYPE_LABEL, eventDateLabel } from './industryEventFormat'
+import { EVENT_TYPE_LABEL, eventDateLabel, formatImpactMonths, impactArrow, impactDirection } from './industryEventFormat'
 import './IndustryEventPage.css'
 
 export function IndustryEventPage({ eventId }: { eventId: string }) {
@@ -62,6 +62,9 @@ export function IndustryEventPage({ eventId }: { eventId: string }) {
               </div>
               <h1>{event.title}</h1>
               {event.summary ? <p className="event-page__summary">{event.summary}</p> : null}
+              <p className="event-page__impact" data-trend={impactDirection(event.impactMonths)}>
+                行业寿命<b>{event.impactMonths ? `${impactArrow(event.impactMonths)}${formatImpactMonths(event.impactMonths)}` : '不变'}</b>
+              </p>
               {event.entities.length || event.affectedRoles.length ? (
                 <dl className="event-page__facts">
                   {event.entities.length ? (

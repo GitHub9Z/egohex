@@ -19,6 +19,12 @@
 .event-page__hero h1 { margin: 0.7rem 0 0; color: var(--text-primary); font-size: 1.25rem; font-weight: 700; line-height: 1.4; letter-spacing: -0.01em; }
 .event-page__summary { margin: 0.5rem 0 0; color: var(--text-secondary); font-size: var(--eh-text-sm); line-height: 1.7; }
 
+.event-page__impact { margin: 0.6rem 0 0; color: var(--text-muted); font-size: var(--eh-text-xs); --trend: var(--text-muted); }
+/* 与 A 股一致：涨红跌绿 */
+.event-page__impact[data-trend='up'] { --trend: #e5383b; }
+.event-page__impact[data-trend='down'] { --trend: #0e9f5a; }
+.event-page__impact b { margin-left: 0.4rem; color: var(--trend); font-size: var(--eh-text-sm); font-weight: 650; font-variant-numeric: tabular-nums; }
+
 .event-page__facts { display: grid; gap: 0.45rem; margin: 0.85rem 0 0; }
 .event-page__facts > div { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr); gap: 0.5rem; align-items: baseline; }
 .event-page__facts dt { color: var(--text-muted); font-size: 11px; }

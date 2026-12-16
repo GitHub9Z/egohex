@@ -4,7 +4,7 @@ import { resolvePeople } from '@server/network/people'
 import { getUserCard, getUserCardsByIds, type UserCardDoc } from '@server/profile/cardRepository'
 import { INDUSTRIES, INDUSTRY_MODEL_VERSION, inferIndustry, industryPath, isIndustryId, replacementForIndustry } from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
-import { witnessInfluenceFor } from '@server/industry/events'
+import { industryEventShift, industryEventShifts, witnessInfluenceFor } from '@server/industry/events'
 import type { CareerActivity, CareerView, IndustryOverview, IndustryOverviewUser } from '@/types/career'
 import { taskBonusFor } from './tasks'
 import { readScoreRank, type CareerScoreDoc } from './ranking'
@@ -278,7 +278,11 @@ function baselineMonths(replacementPct: number, industryId?: string): number {
 export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
   const industry = await resolveIndustry(card)
   const replacementPct = replacementForIndustry(industry.id, card.role)
-  const [activity, taskBonus] = await Promise.all([activityFor(card.userId, industry.id), taskBonusFor(card.userId)])
+  const [activity, taskBonus, eventShift] = await Promise.all([
+    activityFor(card.userId, industry.id),
+    taskBonusFor(card.userId),
+    industryEventShift(industry.id).catch(() => 0),
+  ])
   const qualityBoost = Math.min(
     140,
     activity.qualityPosts * 18 + activity.peerLikes * 1.2 + activity.peerComments * 4 + activity.endorsements * 6,
@@ -289,7 +293,7 @@ export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
   const profileBoost = completeness(card) * PROFILE_SCORE_WEIGHT
   const score = Math.round(clamp(baseScore(replacementPct) + activityBoost + profileBoost, 100, 980))
   const authority = authorityFor(card, activity, taskBonus)
-  const months = Math.min(120, monthsFromScore(score) + adoptionLagMonths(industry.id))
+  const months = clamp(monthsFromScore(score) + adoptionLagMonths(industry.id) + eventShift, 1, 120)
   const spread = Math.max(2, Math.round(months * 0.12))
   const viewBase: CareerView = {
     displayName: card.displayName,
@@ -376,6 +380,7 @@ export async function industryRanking(viewerId: string | null): Promise<Industry
           tags: Object.values(card.tagGroups ?? {}).flat(),
         }).id
     : ''
+  const shifts = await industryEventShifts().catch(() => new Map<string, number>())
   const rows = INDUSTRIES.map((node, order) => {
     const replacementPct = replacementForIndustry(node.id)
     return {
@@ -385,7 +390,7 @@ export async function industryRanking(viewerId: string | null): Promise<Industry
       name: node.name,
       path: industryPath(node.id),
       replacementPct,
-      months: baselineMonths(replacementPct, node.id),
+      months: clamp(baselineMonths(replacementPct, node.id) + (shifts.get(node.id) ?? 0), 1, 120),
       isMine: node.id === mine,
     }
   })
@@ -424,7 +429,8 @@ export async function industryOverview(
   const node = INDUSTRIES.find((item) => item.id === industryId)
   if (!node) return null
   const replacementPct = replacementForIndustry(industryId)
-  const months = baselineMonths(replacementPct, industryId)
+  const baseline = baselineMonths(replacementPct, industryId)
+  const months = clamp(baseline + (await industryEventShift(industryId).catch(() => 0)), 1, 120)
   const { scores } = await careerCollections()
   const rows = await scores.find({ industryId }).sort({ authority: -1, score: -1, updatedAt: -1 }).limit(8).toArray()
   const people = await resolvePeople(rows.map((row) => row.userId))
@@ -460,6 +466,7 @@ export async function industryOverview(
     industryPath: industryPath(industryId),
     replacementPct,
     months,
+    baselineMonths: baseline,
     userCount: await scores.countDocuments({ industryId }),
     topUsers,
     viewerRank,

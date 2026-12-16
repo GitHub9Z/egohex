@@ -25,6 +25,8 @@ export type IndustryEvent = {
   summary: string
   entities: string[]
   affectedRoles: string[]
+  /** 该事件让行业寿命增减的月数，正数为延缓 AI 替代 */
+  impactMonths: number
   industryId: string
   industryName?: string
   firstWitness: IndustryEventWitness | null
@@ -59,5 +61,6 @@ export type IndustryEventDetail = IndustryEvent & {
 export type IndustryTrendPoint = {
   date: string
   months: number
-  replacementPct: number
+  /** 由该事件引起的拐点；起点和今天没有 */
+  eventId?: string
 }
