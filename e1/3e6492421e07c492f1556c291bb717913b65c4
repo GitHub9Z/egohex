@@ -1,0 +1,21 @@
+.github/workflows/deploy.yml
+  s_41385164b77d14::t_c0e309048449dc 74-81,83
+  s_41385164b77d14::t_930314d2960ef3 82
+  s_41385164b77d14::t_c38ec999f7b040 39-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "e13e6492421e07c492f1556c291bb717913b65c4",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
