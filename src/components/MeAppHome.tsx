@@ -25,6 +25,8 @@ type MeAppHomeProps = {
   view: UserCardView
   avatarSrc: string
   incomplete?: boolean
+  avatarBusy?: boolean
+  onChangeAvatar: () => void
   onCompleteProfile: () => void
   onInvite: () => void
   onShare: () => void
@@ -80,6 +82,8 @@ export function MeAppHome({
   view,
   avatarSrc,
   incomplete,
+  avatarBusy,
+  onChangeAvatar,
   onCompleteProfile,
   onInvite,
   onShare,
@@ -97,14 +101,24 @@ export function MeAppHome({
         </div>
       ) : null}
 
-      <Link href={`/u/${view.userId}`} className="me-app-home__profile">
-        <AvatarImage src={avatarSrc} alt="" className="me-app-home__avatar" />
-        <span className="me-app-home__profile-text">
-          <span className="me-app-home__name">{view.displayName}</span>
-          {view.bio.trim() ? <span className="me-app-home__role">{bioFirstLine(view.bio)}</span> : null}
-        </span>
-        <ChevronRight className="me-app-home__chevron" size={20} strokeWidth={1.75} aria-hidden />
-      </Link>
+      <div className="me-app-home__profile">
+        <button
+          type="button"
+          className="me-app-home__avatar-btn"
+          aria-label={m.social.profile.avatar}
+          disabled={avatarBusy}
+          onClick={onChangeAvatar}
+        >
+          <AvatarImage src={avatarSrc} alt="" className="me-app-home__avatar" />
+        </button>
+        <Link href={`/u/${view.userId}`} className="me-app-home__profile-main">
+          <span className="me-app-home__profile-text">
+            <span className="me-app-home__name">{view.displayName}</span>
+            {view.bio.trim() ? <span className="me-app-home__role">{bioFirstLine(view.bio)}</span> : null}
+          </span>
+          <ChevronRight className="me-app-home__chevron" size={20} strokeWidth={1.75} aria-hidden />
+        </Link>
+      </div>
 
       <section className="me-app-home__group" aria-label={m.account.card}>
         <MeRow

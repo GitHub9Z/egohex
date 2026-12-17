@@ -37,14 +37,43 @@
   gap: 0.85rem;
   margin: 0 var(--eh-pad-inline-start) 0.75rem;
   padding: 0.9rem 1rem;
-  text-decoration: none;
   color: inherit;
   background: var(--surface);
   border-radius: var(--eh-radius-md);
   border: 1px solid rgba(15, 15, 15, 0.05);
 }
 
-.me-app-home__profile:active {
+.me-app-home__avatar-btn {
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.me-app-home__avatar-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.me-app-home__avatar-btn:focus-visible {
+  outline: 2px solid var(--eh-brand);
+  outline-offset: 2px;
+}
+
+.me-app-home__profile-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+  color: inherit;
+}
+
+.me-app-home__profile-main:active {
   opacity: 0.92;
 }
 
@@ -54,6 +83,7 @@
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
+  display: block;
 }
 
 .me-app-home__profile-text {

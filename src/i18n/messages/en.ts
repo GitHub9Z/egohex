@@ -200,7 +200,7 @@ export const enMessages = {
     onboardingTitle: 'Complete your card',
     onboardingHint: 'Three steps: who you are, tags, and where you are. Your bio is generated instantly.',
     finishSetup: 'Finish setup',
-    setupIncomplete: 'Add your name and role, at least one tag, and where you’re based (city is enough).',
+    setupIncomplete: 'Add your name, a short intro, and where you’re based (city is enough).',
     degree: (n: number) => `${n}°`,
     indirectConnection: 'Indirect connection',
     valueBreakdown: 'Value breakdown',

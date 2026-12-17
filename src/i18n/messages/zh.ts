@@ -200,7 +200,7 @@ export const zhMessages = {
     onboardingTitle: '先完善你的名片',
     onboardingHint: '三步填完：你是谁、选标签、在哪。简介当场生成，不用等。',
     finishSetup: '完成并进入',
-    setupIncomplete: '请填写称呼与角色、至少 1 个标签，以及所在地（城市即可）。',
+    setupIncomplete: '请填写称呼与简介，以及所在地（城市即可）。',
     degree: (n: number) => (n === 1 ? '直接好友' : `${n} 度`),
     indirectConnection: '间接人脉',
     valueBreakdown: '价值构成',

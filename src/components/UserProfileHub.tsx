@@ -35,6 +35,7 @@ import { pinyin } from 'pinyin-pro'
 import { IndexBar } from 'antd-mobile'
 import { RegionPicker } from '@/components/RegionPicker'
 import { createInviteLink } from '@/api/invite'
+import { uploadImage } from '@/api/social'
 import { MeAppHome } from '@/components/MeAppHome'
 import { useToast } from '@/components/Toast'
 import { EmptyState } from '@/components/EmptyState'
@@ -135,6 +136,8 @@ export function UserProfileHub({
   const [overlayPeerId, setActiveDmPeerId] = useState<string | null>(null)
   const [networkQuery, setNetworkQuery] = useState('')
   const [saving, setSaving] = useState(false)
+  const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const avatarInputRef = useRef<HTMLInputElement>(null)
   const wasOpenRef = useRef(false)
 
   const settingsOnly = tab === 'settings' && !user
@@ -327,6 +330,35 @@ export function UserProfileHub({
     router,
   ])
 
+  const pickAvatar = useCallback(() => {
+    if (uploadingAvatar) return
+    avatarInputRef.current?.click()
+  }, [uploadingAvatar])
+
+  const replaceAvatar = useCallback(
+    async (file: File | undefined) => {
+      if (!file || !draft || !user || uploadingAvatar) return
+      setUploadingAvatar(true)
+      try {
+        const uploaded = await uploadImage(file, 'avatar')
+        const next: UserCard = {
+          ...draft,
+          image: uploaded.url,
+          updatedAt: new Date().toISOString(),
+        }
+        const saved = await saveUserCardAsync(next)
+        setDraft(saved)
+        toast('头像已更新')
+      } catch (e) {
+        toast(e instanceof Error ? e.message : m.profile.saveFailed)
+      } finally {
+        setUploadingAvatar(false)
+        if (avatarInputRef.current) avatarInputRef.current.value = ''
+      }
+    },
+    [draft, user, uploadingAvatar, toast, m.profile.saveFailed],
+  )
+
   const handleInvite = useCallback(async () => {
     try {
       const { url } = await createInviteLink()
@@ -358,6 +390,15 @@ export function UserProfileHub({
               <SettingsPanel onClose={handleClose} h5Stack={h5Stack} />
             ) : (
               <>
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  aria-hidden
+                  tabIndex={-1}
+                  onChange={(e) => void replaceAvatar(e.target.files?.[0])}
+                />
                 {isPage && h5Stack && tab === 'messages' && activeDmPeerId ? null : (
                 <header
                   className={`profile-hub__head${
@@ -497,6 +538,8 @@ export function UserProfileHub({
                       view={view}
                       avatarSrc={draft.image}
                       incomplete={!isProfileSetupComplete(draft)}
+                      avatarBusy={uploadingAvatar}
+                      onChangeAvatar={pickAvatar}
                       onCompleteProfile={() => router.push('/me/edit')}
                       onInvite={() => void handleInvite()}
                       onShare={() => void handleShare()}
@@ -520,11 +563,19 @@ export function UserProfileHub({
                       </div>
                     ) : null}
                     <div className="profile-hub__hero">
-                      <AvatarImage
-                        src={draft.image}
-                        alt={view.displayName}
-                        className="profile-hub__avatar"
-                      />
+                      <button
+                        type="button"
+                        className="profile-hub__avatar-btn"
+                        aria-label={m.social.profile.avatar}
+                        disabled={uploadingAvatar}
+                        onClick={pickAvatar}
+                      >
+                        <AvatarImage
+                          src={draft.image}
+                          alt={view.displayName}
+                          className="profile-hub__avatar"
+                        />
+                      </button>
                       <div className="profile-hub__identity">
                         {editing ? (
                           <input
@@ -555,18 +606,6 @@ export function UserProfileHub({
 
                     {editing || profileSetupRequired ? (
                       <div className="profile-hub__form">
-                        <section className="profile-hub__form-section">
-                          <p className="profile-hub__form-title">{m.profile.roleLabel}</p>
-                          <label>
-                            <input
-                              aria-label={m.profile.roleLabel}
-                              placeholder={m.profile.rolePlaceholder}
-                              value={draft.role}
-                              maxLength={48}
-                              onChange={(e) => setDraft({ ...draft, role: e.target.value })}
-                            />
-                          </label>
-                        </section>
                         <section className="profile-hub__form-section">
                           <p className="profile-hub__form-title">{m.profile.bio}</p>
                           <label>
