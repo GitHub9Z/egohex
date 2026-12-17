@@ -1,0 +1,23 @@
+src/lib/linkCardText.ts
+  s_41385164b77d14::t_7797a071ab0c72 3-17,21-23
+tests/core.test.mjs
+  s_41385164b77d14::t_3e2f7dbf89aaf0 240-250
+src/components/RichText.tsx
+  s_41385164b77d14::t_7fd3b4d6f8f2cd 68-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "5c2e344e7e9844669f0313c6efbd7f6516833f15",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
