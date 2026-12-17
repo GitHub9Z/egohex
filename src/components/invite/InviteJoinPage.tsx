@@ -25,7 +25,6 @@ import './InviteJoinPage.css'
 function inviteCardIncomplete(card: UserCard): boolean {
   return (
     !card.displayName?.trim() ||
-    !card.role?.trim() ||
     (card.bio?.trim().length ?? 0) < 8 ||
     !regionFilled({ country: card.country, province: card.province, location: card.location })
   )
@@ -36,7 +35,7 @@ function draftFromCard(card: UserCard, locale: 'zh' | 'en'): ProfileGuideDraft {
   return {
     ...emptyGuideDraft(),
     displayName: card.displayName?.trim() || '',
-    role: card.role?.trim() || example.role,
+    role: card.role?.trim() || '',
     bio: card.bio?.trim() || example.bio,
     tagGroups: card.tagGroups ?? emptyGuideDraft().tagGroups,
     country: card.country?.trim() || '中国',
@@ -253,7 +252,7 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
 
             {step === 'guide' ? (
               <ProfileAgentGuide
-                key={`${draft.displayName}|${draft.role}|${draft.bio.slice(0, 24)}`}
+                key={`${draft.displayName}|${draft.bio.slice(0, 24)}`}
                 variant="invite"
                 inviterName={inviterName}
                 initialDraft={draft}

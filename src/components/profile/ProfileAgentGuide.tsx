@@ -67,12 +67,12 @@ function buildInitialDraft(
   initialDraft?: Partial<ProfileGuideDraft>,
 ): ProfileGuideDraft {
   const base = emptyGuideDraft()
-  const example = variant === 'invite' ? inviteExampleProfile(locale) : { role: '', bio: '' }
+  const example = variant === 'invite' ? inviteExampleProfile(locale) : { bio: '' }
   return {
     ...base,
     ...example,
     ...initialDraft,
-    role: (initialDraft?.role?.trim() || example.role || '').slice(0, 48),
+    role: (initialDraft?.role?.trim() || '').slice(0, 48),
     bio: (initialDraft?.bio?.trim() || example.bio || '').slice(0, 280),
     country: initialDraft?.country?.trim() || base.country,
     tagGroups: sanitizeTagGroups(initialDraft?.tagGroups ?? base.tagGroups),
@@ -93,7 +93,7 @@ export function ProfileAgentGuide({
   const [draft, setDraft] = useState<ProfileGuideDraft>(seed)
   const [stepIndex, setStepIndex] = useState(0)
   const [name, setName] = useState(seed.displayName)
-  const [role, setRole] = useState(seed.role)
+  const [role] = useState(seed.role)
   const [bio, setBio] = useState(seed.bio)
   const [error, setError] = useState<string | null>(null)
   const [finishing, setFinishing] = useState(false)
@@ -132,7 +132,7 @@ export function ProfileAgentGuide({
   const canNext = useMemo(() => {
     if (step === 'identity') {
       if (name.trim().length < 1) return false
-      if (inviteMode) return role.trim().length >= 1 && bio.trim().length >= 8
+      if (inviteMode) return bio.trim().length >= 8
       return true
     }
     if (tagsStep) return selectedQuickTags.length >= 1
@@ -146,7 +146,7 @@ export function ProfileAgentGuide({
       })
     }
     return false
-  }, [name, role, bio, draft.country, draft.province, draft.location, selectedQuickTags.length, step, tagsStep, inviteMode])
+  }, [name, bio, draft.country, draft.province, draft.location, selectedQuickTags.length, step, tagsStep, inviteMode])
 
   const buildDraftFromFields = useCallback((): ProfileGuideDraft => {
     return {
@@ -154,7 +154,7 @@ export function ProfileAgentGuide({
       displayName: name.trim().slice(0, 24),
       role: role.trim().slice(0, 48),
       bio: bio.trim().slice(0, 280),
-      helpOffer: role.trim(),
+      helpOffer: draft.helpOffer.trim(),
       country: draft.country.trim().slice(0, 32) || '中国',
       province: draft.province.trim().slice(0, 32),
       location: draft.location.trim().slice(0, 32),
@@ -256,30 +256,18 @@ export function ProfileAgentGuide({
               />
             </label>
             {inviteMode ? (
-              <>
-                <label className="profile-agent__field">
-                  <span className="profile-agent__label">{pa.fieldRole}</span>
-                  <input
-                    className="profile-agent__input"
-                    value={role}
-                    onChange={(e) => setRole(e.target.value)}
-                    placeholder={pa.placeholders.role}
-                    maxLength={48}
-                  />
-                </label>
-                <label className="profile-agent__field">
-                  <span className="profile-agent__label">{pa.fieldBio}</span>
-                  <textarea
-                    className="profile-agent__textarea"
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                    placeholder={pa.placeholders.bio}
-                    rows={4}
-                    maxLength={280}
-                  />
-                  <span className="profile-agent__meta">{pa.bioExampleHint}</span>
-                </label>
-              </>
+              <label className="profile-agent__field">
+                <span className="profile-agent__label">{pa.fieldBio}</span>
+                <textarea
+                  className="profile-agent__textarea"
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  placeholder={pa.placeholders.bio}
+                  rows={4}
+                  maxLength={280}
+                />
+                <span className="profile-agent__meta">{pa.bioExampleHint}</span>
+              </label>
             ) : null}
           </div>
         ) : null}

@@ -291,7 +291,7 @@ export const enMessages = {
       region: 'Location',
     },
     stepHints: {
-      identity: 'Name, role, and intro help us identify your industry—edit the sample text.',
+      identity: 'Name and intro help us identify your industry—edit the sample text.',
       tags: 'Tap labels that fit. At least one.',
       region: 'Pick from dropdowns, same as the profile editor.',
     },

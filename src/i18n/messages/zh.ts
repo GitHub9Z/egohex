@@ -290,7 +290,7 @@ export const zhMessages = {
       region: '所在地',
     },
     stepHints: {
-      identity: '称呼、角色和简介会用来识别你的行业，可先改示例文案。',
+      identity: '称呼和简介会用来识别你的行业，可先改示例文案。',
       tags: '点选贴近你的标签，至少 1 个即可。',
       region: '用下拉选择所在地，与资料编辑页一致。',
     },
@@ -453,7 +453,7 @@ export const zhMessages = {
     loading: '正在铺开红地毯…',
     stepProgress: (current: number, total: number) => `第 ${current} / ${total} 步`,
     welcomeTitle: (name: string) => `${name} 邀请你加入`,
-    welcomeLead: '新朋友先完善名片（角色、简介、所在地），进入后就能看到自己的行业；资料齐全的老用户登录后直接加好友。',
+    welcomeLead: '新朋友先完善名片（简介、所在地），进入后就能看到自己的行业；资料齐全的老用户登录后直接加好友。',
     welcomeLeadSignedIn: '若资料还不完整，会先请你补全；齐全则直接成为好友并互相关注。',
     welcomeCta: '登录并接受邀请',
     welcomeCtaSignedIn: '接受邀请',
