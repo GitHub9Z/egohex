@@ -13,6 +13,7 @@ import {
   industryIdPath,
   industryLabel,
   industryNode,
+  industryRollupWeight,
   industrySubtreeIds,
   isIndustryId,
 } from '@/data/industryTaxonomy'
@@ -516,12 +517,8 @@ export async function clampOversizedEventImpacts(db?: Db): Promise<number> {
   return updated
 }
 
-/**
- * 各行业事件对基准寿命的累计修正（月）。
- * 只计 industryId 精确匹配的事件：时间轴仍上卷子孙，但寿命不能被整棵子树拖垮
- * （例如「科技与互联网」不应被机器人/大模型叶子事件一次性扣到只剩 1 个月）。
- */
-export async function industryEventShifts(): Promise<Map<string, number>> {
+/** 各行业自身事件对寿命的原始累计（未上卷、未封顶） */
+async function rawIndustryEventShifts(): Promise<Map<string, number>> {
   if (!mongoEnabled()) return new Map()
   const rows = await (await getDb())
     .collection<EventDoc>('industry_events')
@@ -530,21 +527,48 @@ export async function industryEventShifts(): Promise<Map<string, number>> {
       { $group: { _id: '$industryId', total: { $sum: '$impactMonths' } } },
     ])
     .toArray()
-  return new Map(rows.map((row) => [row._id, clampShift(row.total)]))
+  return new Map(rows.map((row) => [row._id, row.total]))
+}
+
+/**
+ * 各行业事件对基准寿命的累计修正（月）。
+ * 子孙事件会上卷，但按深度递减：自身 ×1、子 ×0.4、孙 ×0.16…
+ */
+export async function industryEventShifts(): Promise<Map<string, number>> {
+  const raw = await rawIndustryEventShifts()
+  if (!raw.size) return new Map()
+  const out = new Map<string, number>()
+  for (const node of INDUSTRIES) {
+    let total = 0
+    for (const id of industrySubtreeIds(node.id)) {
+      const amount = raw.get(id) ?? 0
+      if (!amount) continue
+      total += amount * industryRollupWeight(node.id, id)
+    }
+    const clamped = clampShift(total)
+    if (clamped) out.set(node.id, clamped)
+  }
+  return out
 }
 
 export async function industryEventShift(industryId: string): Promise<number> {
   return (await industryEventShifts()).get(industryId) ?? 0
 }
 
-/** 行业寿命走势：只叠加本行业自身事件，与 industryEventShift 口径一致 */
+/** 行业寿命走势：本行业 + 衰减后的子孙事件，与 industryEventShift 口径一致 */
 export async function industryTrend(industryId: string, baselineMonths: number): Promise<IndustryTrendPoint[]> {
   const today = shanghaiDay()
   if (!mongoEnabled()) return [{ date: today, months: baselineMonths }]
+  const scope = industrySubtreeIds(industryId)
   const rows = await (await getDb())
     .collection<EventDoc>('industry_events')
-    .find({ industryId, deletedAt: { $exists: false }, impactMonths: { $ne: 0, $exists: true } })
-    .project<{ id: string; eventDate: string; impactMonths: number }>({ id: 1, eventDate: 1, impactMonths: 1 })
+    .find({ industryId: { $in: scope }, deletedAt: { $exists: false }, impactMonths: { $ne: 0, $exists: true } })
+    .project<{ id: string; industryId: string; eventDate: string; impactMonths: number }>({
+      id: 1,
+      industryId: 1,
+      eventDate: 1,
+      impactMonths: 1,
+    })
     .sort({ eventDate: 1, createdAt: 1 })
     .limit(200)
     .toArray()
@@ -552,7 +576,7 @@ export async function industryTrend(industryId: string, baselineMonths: number):
   let total = 0
   const points: IndustryTrendPoint[] = [{ date: rows[0]!.eventDate.slice(0, 10), months: baselineMonths }]
   for (const row of rows) {
-    total += row.impactMonths
+    total += row.impactMonths * industryRollupWeight(industryId, row.industryId)
     points.push({ date: row.eventDate.slice(0, 10), months: baselineMonths + clampShift(total), eventId: row.id })
   }
   points.push({ date: today, months: baselineMonths + clampShift(total) })

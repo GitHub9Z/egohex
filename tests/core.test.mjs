@@ -5,7 +5,7 @@ import { bioFirstLine } from '../src/lib/bioDisplay.ts'
 import { AGENT_BRANDS, isAgentSource } from '../src/lib/agentBrand.ts'
 import { parseFindIntentLocal } from '../src/lib/findIntent.ts'
 import { extractSharedUrl, sharedPlatform } from '../src/lib/sharedLink.ts'
-import { INDUSTRIES, industriesRelated, inferIndustry, industryPath, industrySubtreeIds, replacementForIndustry } from '../src/data/industryTaxonomy.ts'
+import { INDUSTRIES, industriesRelated, inferIndustry, industryPath, industryRollupWeight, industrySubtreeIds, replacementForIndustry } from '../src/data/industryTaxonomy.ts'
 import { INDUSTRY_EXPOSURE } from '../src/data/industryExposureSnapshot.js'
 
 test('手机号归一化与脱敏', () => {
@@ -83,6 +83,13 @@ test('行业子树上卷包含自身与子孙', () => {
   assert.deepEqual(industrySubtreeIds('web-frontend'), ['web-frontend'])
   assert.deepEqual(industrySubtreeIds('missing'), [])
   assert.ok(industrySubtreeIds('tech').includes('ai-coding'))
+})
+
+test('子孙事件上卷到父行业寿命时按深度递减', () => {
+  assert.equal(industryRollupWeight('tech', 'tech'), 1)
+  assert.equal(industryRollupWeight('tech', 'software'), 0.4)
+  assert.ok(Math.abs(industryRollupWeight('tech', 'web-frontend') - 0.16) < 1e-9)
+  assert.equal(industryRollupWeight('banking', 'web-frontend'), 0)
 })
 
 test('行业血缘相关判定与宽泛词推断', () => {
