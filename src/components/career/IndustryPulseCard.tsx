@@ -81,7 +81,7 @@ export function IndustryPulseCard({ overview, industrySwitch }: { overview: Indu
             {overview.viewerRank ? (
               <>我的排名 <b>{overview.viewerRank}</b> / {overview.userCount}</>
             ) : (
-              <>{overview.userCount} 位同行已参与测算</>
+              <>{overview.userCount} 位同行已参与测算（含下级行业）</>
             )}
           </span>
         </div>

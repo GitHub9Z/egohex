@@ -345,7 +345,7 @@ export function CareerPage() {
                 ) : null}
               </div>
               <p className="career-ranking__hint">
-                按行业影响力排序 · 仅展示已体检同行
+                按行业影响力排序 · 含下级行业已体检同行
                 {overviewUpdatedAt ? <span> · {new Date(overviewUpdatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })} 更新</span> : null}
               </p>
             </section>

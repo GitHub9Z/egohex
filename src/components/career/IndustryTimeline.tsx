@@ -4,8 +4,17 @@ import Link from 'next/link'
 import { Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '@/api/http'
+import { industryRollupWeight } from '@/data/industryTaxonomy'
 import type { IndustryEvent } from '@/types/events'
-import { EVENT_TYPE_LABEL, eventDateParts, formatImpactMonths, formatImpactPct, impactArrow, impactDirection } from './industryEventFormat'
+import {
+  EVENT_TYPE_LABEL,
+  eventDateParts,
+  formatImpactMonths,
+  formatImpactPct,
+  impactArrow,
+  impactDirection,
+  viewerImpactMonths,
+} from './industryEventFormat'
 import './IndustryTimeline.css'
 
 const COLLAPSED_COUNT = 3
@@ -29,10 +38,15 @@ export function IndustryTimeline({ industryId, currentMonths }: { industryId: st
   }, [industryId])
 
   const visible = expanded ? events : events.slice(0, COLLAPSED_COUNT)
+  /** 对当前查看行业的有效冲击（子孙事件已按深度衰减），与寿命汇总口径一致 */
+  const effectiveById = new Map<string, number>()
+  for (const event of events) {
+    effectiveById.set(event.id, viewerImpactMonths(industryId, event, industryRollupWeight))
+  }
   const monthsBefore = new Map<string, number>()
   let after = currentMonths
   for (const event of events) {
-    after -= event.impactMonths
+    after -= effectiveById.get(event.id) ?? 0
     monthsBefore.set(event.id, after)
   }
 
@@ -57,8 +71,9 @@ export function IndustryTimeline({ industryId, currentMonths }: { industryId: st
           <ol className="industry-timeline__list">
             {visible.map((event) => {
               const date = eventDateParts(event)
-              const dir = impactDirection(event.impactMonths)
-              const pct = formatImpactPct(event.impactMonths, monthsBefore.get(event.id) ?? currentMonths)
+              const impact = effectiveById.get(event.id) ?? 0
+              const dir = impactDirection(impact)
+              const pct = formatImpactPct(impact, monthsBefore.get(event.id) ?? currentMonths)
               return (
                 <li key={event.id} className="industry-event">
                   <Link href={`/industry/events/${encodeURIComponent(event.id)}`} className="industry-event__main">
@@ -81,9 +96,9 @@ export function IndustryTimeline({ industryId, currentMonths }: { industryId: st
                     <span
                       className="industry-event__impact"
                       data-trend={dir}
-                      title={`行业寿命${event.impactMonths > 0 ? '增加' : event.impactMonths < 0 ? '减少' : '不变'} ${formatImpactMonths(event.impactMonths)}`}
+                      title={`对本行业寿命${impact > 0 ? '增加' : impact < 0 ? '减少' : '不变'} ${formatImpactMonths(impact)}`}
                     >
-                      {event.impactMonths ? `${impactArrow(event.impactMonths)}${pct}` : '—'}
+                      {impact ? `${impactArrow(impact)}${pct}` : '—'}
                     </span>
                   </Link>
                 </li>

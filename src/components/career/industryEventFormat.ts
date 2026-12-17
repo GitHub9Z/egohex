@@ -33,7 +33,20 @@ export function formatImpactPct(months: number, before: number): string {
 }
 
 export function formatImpactMonths(months: number): string {
-  return `${Math.abs(months)} 个月`
+  const abs = Math.abs(months)
+  if (!abs) return '0 个月'
+  if (abs < 0.05) return '不足 0.1 个月'
+  if (Number.isInteger(abs)) return `${abs} 个月`
+  return `${abs.toFixed(1)} 个月`
+}
+
+/** 事件对当前查看行业的有效寿命冲击（子孙按深度衰减） */
+export function viewerImpactMonths(
+  viewerIndustryId: string,
+  event: Pick<IndustryEvent, 'industryId' | 'impactMonths'>,
+  weight: (viewerId: string, eventIndustryId: string) => number,
+): number {
+  return event.impactMonths * weight(viewerIndustryId, event.industryId)
 }
 
 export function eventDateLabel(event: Pick<IndustryEvent, 'eventDate' | 'timePrecision'>): string {

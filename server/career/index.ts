@@ -3,7 +3,15 @@ import type { Collection } from 'mongodb'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { resolvePeople } from '@server/network/people'
 import { getUserCard, getUserCardsByIds, type UserCardDoc } from '@server/profile/cardRepository'
-import { INDUSTRIES, INDUSTRY_MODEL_VERSION, inferIndustry, industryPath, isIndustryId, replacementForIndustry } from '@/data/industryTaxonomy'
+import {
+  INDUSTRIES,
+  INDUSTRY_MODEL_VERSION,
+  inferIndustry,
+  industryPath,
+  industrySubtreeIds,
+  isIndustryId,
+  replacementForIndustry,
+} from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
 import { industryEventShift, industryEventShifts, starDividendsFor } from '@server/industry/events'
 import { postEarningsOf } from '@server/influence/ledger'
@@ -328,22 +336,25 @@ async function writeSnapshot(
 }
 
 /** 公式升级后，旧快照在榜单读取时按新公式重算，避免新旧分数混排 */
-async function refreshStaleScores(scores: Collection<CareerScoreDoc>, industryId: string): Promise<void> {
+async function refreshStaleScores(scores: Collection<CareerScoreDoc>, industryIds: string[]): Promise<void> {
+  const scope = industryIds.length ? industryIds : []
+  if (!scope.length) return
   const stale = await scores
-    .find({ industryId, version: { $ne: AUTHORITY_VERSION } })
-    .project<{ userId: string }>({ userId: 1 })
+    .find({ industryId: { $in: scope }, version: { $ne: AUTHORITY_VERSION } })
+    .project<{ userId: string; industryId: string }>({ userId: 1, industryId: 1 })
     .limit(40)
     .toArray()
   if (!stale.length) return
   const cards = await getUserCardsByIds(stale.map((row) => row.userId))
   await Promise.all(
-    stale.map(async ({ userId }) => {
-      const card = cards.get(userId)
+    stale.map(async (row) => {
+      const card = cards.get(row.userId)
       if (!card) {
-        await scores.deleteOne({ userId })
+        await scores.deleteOne({ userId: row.userId })
         return
       }
-      await writeSnapshot(scores, userId, industryId, await computeSnapshot(card, industryId))
+      // 保持用户自己的行业快照，不要把子孙用户重写成父行业
+      await writeSnapshot(scores, row.userId, row.industryId, await computeSnapshot(card, row.industryId))
     }),
   )
 }
@@ -527,8 +538,14 @@ export async function industryOverview(
   const baseline = baselineMonths(replacementPct, industryId)
   const months = clamp(baseline + (await industryEventShift(industryId).catch(() => 0)), 1, 120)
   const { scores } = await careerCollections()
-  await refreshStaleScores(scores, industryId).catch(() => {})
-  const rows = await scores.find({ industryId }).sort({ authority: -1, score: -1, updatedAt: -1 }).limit(8).toArray()
+  // 父行业影响力榜与人数统计包含子孙行业体检用户
+  const scope = industrySubtreeIds(industryId)
+  await refreshStaleScores(scores, scope).catch(() => {})
+  const rows = await scores
+    .find({ industryId: { $in: scope } })
+    .sort({ authority: -1, score: -1, updatedAt: -1 })
+    .limit(8)
+    .toArray()
   const people = await resolvePeople(rows.map((row) => row.userId))
   const topUsers: IndustryOverviewUser[] = rows
     .map((row, index) => {
@@ -549,11 +566,14 @@ export async function industryOverview(
     .filter((item): item is NonNullable<typeof item> => item !== null)
     .slice(0, 5)
   const viewerRow = viewerId
-    ? await scores.findOne({ userId: viewerId, industryId })
+    ? await scores.findOne({ userId: viewerId, industryId: { $in: scope } })
     : null
   let viewerRank: number | null = null
   if (viewerId && viewerRow) {
-    const higher = await scores.countDocuments({ industryId, authority: { $gt: viewerRow.authority ?? 0 } })
+    const higher = await scores.countDocuments({
+      industryId: { $in: scope },
+      authority: { $gt: viewerRow.authority ?? 0 },
+    })
     viewerRank = higher + 1
   }
   return {
@@ -563,7 +583,7 @@ export async function industryOverview(
     replacementPct,
     months,
     baselineMonths: baseline,
-    userCount: await scores.countDocuments({ industryId }),
+    userCount: await scores.countDocuments({ industryId: { $in: scope } }),
     topUsers,
     viewerRank,
     viewerScore: viewerRow?.score ?? null,

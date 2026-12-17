@@ -238,6 +238,18 @@ test('私信轮询保留待发送消息，数据不变时不触发重复滚动',
   assert.equal(mergeThreadMessages([{ ...first, body: '更新' }], current)[0].body, '更新')
 })
 
+test('父行业时间轴冲击按深度衰减', async () => {
+  const { viewerImpactMonths } = await import('../src/components/career/industryEventFormat.ts')
+  const { industryRollupWeight } = await import('../src/data/industryTaxonomy.ts')
+  assert.equal(
+    viewerImpactMonths('tech', { industryId: 'tech', impactMonths: -3 }, industryRollupWeight),
+    -3,
+  )
+  assert.ok(
+    Math.abs(viewerImpactMonths('tech', { industryId: 'embodied', impactMonths: -3 }, industryRollupWeight) - -3 * 0.0225) < 1e-9,
+  )
+})
+
 test('链接卡片不把 Markdown/HTML 图片地址当成正文占位', async () => {
   const { cardUrlIndex, isMediaUrlContext } = await import('../src/lib/linkCardText.ts')
   const url = 'https://example.com/cover.png'
