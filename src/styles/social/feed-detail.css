@@ -50,15 +50,34 @@
 
 
 
+.page-shell--feed .page-shell__main {
+  position: relative;
+}
+
 .feed-pull {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  overflow: hidden;
   font-size: 0.72rem;
   color: var(--text-muted);
-  transition: height 160ms ease;
+  opacity: 0;
+  transform: translate3d(0, -44px, 0);
+  pointer-events: none;
+}
+
+.feed-pull__armed,
+.feed-pull.is-armed .feed-pull__idle {
+  display: none;
+}
+
+.feed-pull.is-armed .feed-pull__armed {
+  display: inline;
 }
 
 .feed-pull__spin {

@@ -35,10 +35,9 @@ export function FeedPage() {
   const [industryPulse, setIndustryPulse] = useState<IndustryOverview | null>(null)
   const [selectedIndustry, setSelectedIndustry] = useState('')
   const [industryOptions, setIndustryOptions] = useState<IndustryOption[]>([])
-  const [pull, setPull] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
-  const pullStart = useRef<number | null>(null)
-  const pullDistance = useRef(0)
+  const pullRef = useRef<HTMLDivElement>(null)
+  const layoutRef = useRef<HTMLDivElement>(null)
   const modeTouched = useRef(false)
   const requestId = useRef(0)
 
@@ -130,51 +129,81 @@ export function FeedPage() {
     return () => { active = false }
   }, [user])
 
+  // 下拉过程只改 transform，不触发 React 渲染，避免整条信息流每帧重排
   useEffect(() => {
     const scroller = document.querySelector('.page-shell__scroll')
-    if (!(scroller instanceof HTMLElement)) return
+    const indicator = pullRef.current
+    const layout = layoutRef.current
+    if (!(scroller instanceof HTMLElement) || !indicator || !layout) return
+    const PULL_MAX = 110
+    const PULL_TRIGGER = 46
+    const PULL_HOLD = 44
+    let start: number | null = null
+    let distance = 0
+    let busy = false
+    let frame = 0
+    const paint = (d: number, animate: boolean) => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const transition = animate ? 'transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms ease' : 'none'
+        indicator.style.transition = transition
+        layout.style.transition = transition
+        indicator.style.transform = `translate3d(0, ${d - PULL_HOLD}px, 0)`
+        indicator.style.opacity = String(Math.min(1, d / PULL_TRIGGER))
+        // 静止时清掉 transform，否则内容里的 position: fixed 元素会以它为参照
+        layout.style.transform = d ? `translate3d(0, ${d}px, 0)` : ''
+        const icon = indicator.querySelector('svg')
+        if (icon) icon.style.transform = d && !busy ? `rotate(${d * 5}deg)` : ''
+        indicator.classList.toggle('is-armed', !busy && d >= PULL_TRIGGER)
+      })
+    }
     const onTouchStart = (e: TouchEvent) => {
-      pullStart.current = !document.documentElement.classList.contains('egohex-scroll-lock')
-        && scroller.scrollTop <= 0 && !refreshing && e.touches.length === 1
+      start = !busy && !document.documentElement.classList.contains('egohex-scroll-lock')
+        && scroller.scrollTop <= 0 && e.touches.length === 1
         ? e.touches[0]?.clientY ?? null : null
     }
     const onTouchMove = (e: TouchEvent) => {
-      if (pullStart.current == null) return
-      const dy = (e.touches[0]?.clientY ?? 0) - pullStart.current
+      if (start == null) return
+      const dy = (e.touches[0]?.clientY ?? 0) - start
       if (dy <= 0 || scroller.scrollTop > 0 || e.touches.length !== 1) {
-        pullStart.current = null
-        pullDistance.current = 0
-        setPull(0)
+        start = null
+        if (distance) paint(0, false)
+        distance = 0
         return
       }
       if (e.cancelable) e.preventDefault()
-      const next = Math.min(76, dy * 0.45)
-      pullDistance.current = next
-      setPull(next)
+      distance = PULL_MAX * (1 - Math.exp(-dy / 200))
+      paint(distance, false)
     }
     const finish = async (event: TouchEvent) => {
-      if (pullStart.current === null) return
-      pullStart.current = null
-      if (event.type === 'touchend' && pullDistance.current >= 46) {
-        setRefreshing(true)
-        setPull(44)
-        await load(true, null, true)
+      if (start === null) return
+      start = null
+      const trigger = event.type === 'touchend' && distance >= PULL_TRIGGER
+      distance = 0
+      if (!trigger) {
+        paint(0, true)
+        return
       }
-      pullDistance.current = 0
+      busy = true
+      setRefreshing(true)
+      paint(PULL_HOLD, true)
+      await Promise.all([load(true, null, true), new Promise((resolve) => setTimeout(resolve, 450))])
+      busy = false
       setRefreshing(false)
-      setPull(0)
+      paint(0, true)
     }
     scroller.addEventListener('touchstart', onTouchStart, { passive: true })
     scroller.addEventListener('touchmove', onTouchMove, { passive: false })
     scroller.addEventListener('touchend', finish)
     scroller.addEventListener('touchcancel', finish)
     return () => {
+      cancelAnimationFrame(frame)
       scroller.removeEventListener('touchstart', onTouchStart)
       scroller.removeEventListener('touchmove', onTouchMove)
       scroller.removeEventListener('touchend', finish)
       scroller.removeEventListener('touchcancel', finish)
     }
-  }, [load, refreshing])
+  }, [load, authLoading])
 
   useEffect(() => {
     if (!user) return
@@ -261,15 +290,18 @@ export function FeedPage() {
         <FeedPageSkeleton />
       ) : (
         <>
-          <div
-            className={`feed-pull${refreshing ? ' is-refreshing' : ''}`}
-            style={{ height: refreshing ? 44 : pull }}
-            aria-hidden={!pull && !refreshing}
-          >
-            <Loader2 size={18} className={refreshing ? 'feed-pull__spin' : ''} aria-hidden />
-            <span>{refreshing ? '刷新中…' : pull >= 46 ? '松手刷新' : '下拉刷新'}</span>
+          <div ref={pullRef} className={`feed-pull${refreshing ? ' is-refreshing' : ''}`} aria-hidden={!refreshing}>
+            <Loader2 size={18} className={refreshing ? 'feed-pull__spin' : undefined} aria-hidden />
+            {refreshing ? (
+              <span>刷新中…</span>
+            ) : (
+              <>
+                <span className="feed-pull__idle">下拉刷新</span>
+                <span className="feed-pull__armed">松手刷新</span>
+              </>
+            )}
           </div>
-          <div className="feed-layout">
+          <div ref={layoutRef} className="feed-layout">
             <div className="feed-top">
               <div className="s-tabs" role="tablist">
                 {(['industry', 'discover', 'following'] as FeedMode[]).map((md) => (
