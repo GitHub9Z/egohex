@@ -1,0 +1,36 @@
+app/api/invite/[token]/accept/route.ts
+  s_41385164b77d14::t_1124ed03db2342 4,10,29,31-37,45
+app/api/invite/route.ts
+  s_41385164b77d14::t_1f3d7b516fe74d 16-18
+src/components/invite/InviteJoinPage.tsx
+  s_41385164b77d14::t_a18c93258f408a 31,42,86-87,90-111,113-124,127,135,139,159,198-200,206,209,237
+src/lib/synthesizeProfileLocal.ts
+  s_41385164b77d14::t_0b0b65e460bd5f 51-52,62-63
+  s_41385164b77d14::t_987c2fd0a3e2a5 42,46-47
+src/i18n/messages/zh.ts
+  s_41385164b77d14::t_b005295eff1b23 289
+  s_41385164b77d14::t_008f682a572056 446,450-451,453,469
+  s_41385164b77d14::t_b0b4d06f69458a 268,272
+src/i18n/messages/en.ts
+  s_41385164b77d14::t_85c460b136d37c 289
+  s_41385164b77d14::t_85db8257cc65da 446,450-451,453,469
+  s_41385164b77d14::t_242b51d780c861 268,272
+server/network/friendRequests.ts
+  s_41385164b77d14::t_f2a694e11226f0 82-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "d44bd6eed132ed162a13d08887ffd6235b9bd3e5",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
