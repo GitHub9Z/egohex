@@ -1,0 +1,36 @@
+src/components/profile/ProfileAgentGuide.tsx
+  s_41385164b77d14::t_e0c84ba8db666d 92-93,95-97
+  s_41385164b77d14::t_fa65cf7b505b1b 140-141
+  s_41385164b77d14::t_4297625d1d518a 8,14,24-25,37-54,64-81,90,105,133-137,142-146,149,156,158-160,163,175,184-185,204,222,258-283,313-344,377
+src/i18n/messages/zh.ts
+  s_41385164b77d14::t_70789d26c5eac1 456-457
+  s_41385164b77d14::t_7220824eee3f28 272,281,283-285,293,295,299-300,302,304
+src/components/profile/ProfileAgentGuide.css
+  s_41385164b77d14::t_bf78eef10e4672 42-76
+src/lib/profileGuideSteps.ts
+  s_41385164b77d14::t_1527db52665a96 41,48-61,70-79,82-86,91
+src/i18n/messages/en.ts
+  s_41385164b77d14::t_47f33ae6c94b00 457-458
+  s_41385164b77d14::t_02c250aa6504d0 272-273,282,284-286,294,296,300-301,303,305
+src/components/invite/InviteJoinPage.tsx
+  s_41385164b77d14::t_941638a1b26c51 114,119,122-126,137-146,154
+  s_41385164b77d14::t_298dc00f381666 18-19,25-47
+  s_41385164b77d14::t_affaa93ca89afc 68,74-77
+  s_41385164b77d14::t_d1de1cd00ca357 256
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "2ba95af9b7f3bcbd65f977ff549236a414799bb5",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
