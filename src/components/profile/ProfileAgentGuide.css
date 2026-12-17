@@ -39,6 +39,41 @@
   gap: 0.65rem;
 }
 
+.profile-agent__fields--region {
+  gap: 0.75rem;
+}
+
+.profile-agent__fields--region .region-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.profile-agent__textarea {
+  width: 100%;
+  min-height: 5.5rem;
+  resize: vertical;
+  border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.12));
+  border-radius: 12px;
+  padding: 0.7rem 0.8rem;
+  font: inherit;
+  font-size: var(--eh-text-sm);
+  line-height: 1.45;
+  color: var(--text-primary);
+  background: var(--surface-elevated, #fff);
+}
+
+.profile-agent__textarea:focus {
+  outline: 2px solid color-mix(in srgb, var(--accent, #2563eb) 35%, transparent);
+  outline-offset: 1px;
+}
+
+.profile-agent__meta {
+  font-size: var(--eh-text-xs);
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
 .profile-agent__field {
   display: flex;
   flex-direction: column;
@@ -204,11 +239,6 @@
 .profile-agent__chip:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-}
-
-.profile-agent__meta {
-  font-size: var(--eh-text-xs);
-  color: var(--text-muted);
 }
 
 .profile-agent__actions {

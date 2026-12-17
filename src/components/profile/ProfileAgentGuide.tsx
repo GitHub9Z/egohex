@@ -5,12 +5,13 @@ import {
   GUIDE_STEP_COUNT,
   GUIDE_STEP_ORDER,
   emptyGuideDraft,
+  inviteExampleProfile,
   isGuideInputComplete,
   isTagsStep,
   type ProfileGuideDraft,
 } from '@/lib/profileGuideSteps'
 import { synthesizeProfileCardLocal } from '@/lib/synthesizeProfileLocal'
-import { parseRegionFromGuideInput, regionFilled as regionPartsFilled } from '@/lib/userRegion'
+import { regionFilled as regionPartsFilled } from '@/lib/userRegion'
 import { useLocale } from '@/context/LocaleContext'
 import type { zhMessages } from '@/i18n/messages/zh'
 import {
@@ -20,6 +21,8 @@ import {
   flattenTagGroups,
   sanitizeTagGroups,
 } from '@/data/presetTags'
+import { RegionPicker } from '@/components/RegionPicker'
+import { Select } from '@/components/ui/Select'
 import './ProfileAgentGuide.css'
 
 export type ProfileAgentGuideProps = {
@@ -31,6 +34,24 @@ export type ProfileAgentGuideProps = {
 
 const QUICK_TAG_MAX = 4
 
+const COUNTRY_OPTIONS = [
+  '中国',
+  '中国香港',
+  '中国澳门',
+  '中国台湾',
+  '美国',
+  '加拿大',
+  '英国',
+  '法国',
+  '德国',
+  '日本',
+  '韩国',
+  '新加坡',
+  '澳大利亚',
+  '新西兰',
+  '其他',
+].map((c) => ({ value: c, label: c }))
+
 function labelForQuickTag(tag: string, locale: 'zh' | 'en', presetTags: typeof zhMessages.presetTags) {
   if (locale === 'zh') return tag
   const cat = categoryForPresetTag(tag)
@@ -38,6 +59,24 @@ function labelForQuickTag(tag: string, locale: 'zh' | 'en', presetTags: typeof z
   const idx = PRESET_TAGS[cat].indexOf(tag)
   if (idx < 0) return tag
   return presetTags[cat][idx] ?? tag
+}
+
+function buildInitialDraft(
+  variant: 'invite' | 'onboarding',
+  locale: 'zh' | 'en',
+  initialDraft?: Partial<ProfileGuideDraft>,
+): ProfileGuideDraft {
+  const base = emptyGuideDraft()
+  const example = variant === 'invite' ? inviteExampleProfile(locale) : { role: '', bio: '' }
+  return {
+    ...base,
+    ...example,
+    ...initialDraft,
+    role: (initialDraft?.role?.trim() || example.role || '').slice(0, 48),
+    bio: (initialDraft?.bio?.trim() || example.bio || '').slice(0, 280),
+    country: initialDraft?.country?.trim() || base.country,
+    tagGroups: sanitizeTagGroups(initialDraft?.tagGroups ?? base.tagGroups),
+  }
 }
 
 export function ProfileAgentGuide({
@@ -48,28 +87,22 @@ export function ProfileAgentGuide({
 }: ProfileAgentGuideProps) {
   const { m, locale } = useLocale()
   const pa = m.profileAgent
+  const inviteMode = variant === 'invite'
 
-  const [draft, setDraft] = useState<ProfileGuideDraft>(() => ({
-    ...emptyGuideDraft(),
-    ...initialDraft,
-    tagGroups: sanitizeTagGroups(initialDraft?.tagGroups ?? emptyGuideDraft().tagGroups),
-  }))
+  const [seed] = useState(() => buildInitialDraft(variant, locale, initialDraft))
+  const [draft, setDraft] = useState<ProfileGuideDraft>(seed)
   const [stepIndex, setStepIndex] = useState(0)
-  const [name, setName] = useState(() => initialDraft?.displayName?.trim() ?? '')
-  const [role] = useState(() => initialDraft?.role?.trim() ?? '')
-  const [regionInput, setRegionInput] = useState(() => {
-    const d = { ...emptyGuideDraft(), ...initialDraft }
-    return d.location.trim() || d.province.trim() || ''
-  })
+  const [name, setName] = useState(seed.displayName)
+  const [role, setRole] = useState(seed.role)
+  const [bio, setBio] = useState(seed.bio)
   const [error, setError] = useState<string | null>(null)
   const [finishing, setFinishing] = useState(false)
 
   const step = GUIDE_STEP_ORDER[stepIndex] ?? 'region'
   const tagsStep = isTagsStep(step)
-
   const stepProgressPercent = Math.round(((stepIndex + 1) / GUIDE_STEP_COUNT) * 100)
-
   const selectedQuickTags = useMemo(() => flattenTagGroups(draft.tagGroups), [draft.tagGroups])
+  const country = draft.country.trim() || '中国'
 
   const toggleQuickTag = (tag: string) => {
     const cat = categoryForPresetTag(tag)
@@ -97,28 +130,37 @@ export function ProfileAgentGuide({
   }
 
   const canNext = useMemo(() => {
-    if (step === 'identity') return name.trim().length >= 1
+    if (step === 'identity') {
+      if (name.trim().length < 1) return false
+      if (inviteMode) return role.trim().length >= 1 && bio.trim().length >= 8
+      return true
+    }
     if (tagsStep) return selectedQuickTags.length >= 1
     if (step === 'region') {
-      const parsed = parseRegionFromGuideInput(regionInput)
-      return regionPartsFilled(parsed)
+      const c = draft.country.trim() || '中国'
+      if (c === '中国') return Boolean(draft.province.trim() && draft.location.trim())
+      return regionPartsFilled({
+        country: draft.country,
+        province: draft.province,
+        location: draft.location,
+      })
     }
     return false
-  }, [name, role, regionInput, selectedQuickTags.length, step, tagsStep])
+  }, [name, role, bio, draft.country, draft.province, draft.location, selectedQuickTags.length, step, tagsStep, inviteMode])
 
   const buildDraftFromFields = useCallback((): ProfileGuideDraft => {
-    const region = parseRegionFromGuideInput(regionInput)
     return {
       ...draft,
       displayName: name.trim().slice(0, 24),
       role: role.trim().slice(0, 48),
+      bio: bio.trim().slice(0, 280),
       helpOffer: role.trim(),
-      country: region.country.slice(0, 32),
-      province: region.province.slice(0, 32),
-      location: region.location.slice(0, 32),
+      country: draft.country.trim().slice(0, 32) || '中国',
+      province: draft.province.trim().slice(0, 32),
+      location: draft.location.trim().slice(0, 32),
       tagGroups: sanitizeTagGroups(draft.tagGroups),
     }
-  }, [draft, name, role, regionInput])
+  }, [draft, name, role, bio])
 
   const finish = () => {
     void (async () => {
@@ -130,7 +172,7 @@ export function ProfileAgentGuide({
         setFinishing(false)
         return
       }
-      if (!isGuideInputComplete(merged)) {
+      if (!isGuideInputComplete(merged, variant)) {
         setError(m.profile.setupIncomplete)
         setFinishing(false)
         return
@@ -139,8 +181,8 @@ export function ProfileAgentGuide({
       const finalized: ProfileGuideDraft = {
         ...merged,
         displayName: card.displayName || merged.displayName,
-        role: card.role || merged.role,
-        bio: card.bio,
+        role: merged.role.trim() || card.role,
+        bio: merged.bio.trim().length >= 8 ? merged.bio.trim() : card.bio,
         scene: card.scene || merged.scene,
       }
       try {
@@ -159,6 +201,7 @@ export function ProfileAgentGuide({
         ...d,
         displayName: name.trim().slice(0, 24),
         role: role.trim().slice(0, 48),
+        bio: bio.trim().slice(0, 280),
       }))
     }
     if (stepIndex >= GUIDE_STEP_ORDER.length - 1) {
@@ -176,7 +219,7 @@ export function ProfileAgentGuide({
 
   const stepTitle = pa.stepTitles[step]
   const stepHint =
-    step === 'identity' && variant === 'invite' && inviterName
+    step === 'identity' && inviteMode && inviterName
       ? pa.greetingInvite(inviterName)
       : pa.stepHints[step]
 
@@ -212,6 +255,32 @@ export function ProfileAgentGuide({
                 autoFocus
               />
             </label>
+            {inviteMode ? (
+              <>
+                <label className="profile-agent__field">
+                  <span className="profile-agent__label">{pa.fieldRole}</span>
+                  <input
+                    className="profile-agent__input"
+                    value={role}
+                    onChange={(e) => setRole(e.target.value)}
+                    placeholder={pa.placeholders.role}
+                    maxLength={48}
+                  />
+                </label>
+                <label className="profile-agent__field">
+                  <span className="profile-agent__label">{pa.fieldBio}</span>
+                  <textarea
+                    className="profile-agent__textarea"
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    placeholder={pa.placeholders.bio}
+                    rows={4}
+                    maxLength={280}
+                  />
+                  <span className="profile-agent__meta">{pa.bioExampleHint}</span>
+                </label>
+              </>
+            ) : null}
           </div>
         ) : null}
 
@@ -241,20 +310,38 @@ export function ProfileAgentGuide({
         ) : null}
 
         {step === 'region' ? (
-          <label className="profile-agent__field">
-            <span className="profile-agent__label">{pa.fieldRegion}</span>
-            <input
-              className="profile-agent__input"
-              value={regionInput}
-              onChange={(e) => setRegionInput(e.target.value)}
-              placeholder={pa.placeholders.region}
-              maxLength={48}
-              autoFocus
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && canNext) goNext()
-              }}
-            />
-          </label>
+          <div className="profile-agent__fields profile-agent__fields--region">
+            <label className="profile-agent__field">
+              <span className="profile-agent__label">{pa.fieldCountry}</span>
+              <Select
+                value={country}
+                options={COUNTRY_OPTIONS}
+                onChange={(next) => setDraft((d) => ({ ...d, country: next, province: '', location: '' }))}
+                ariaLabel={pa.fieldCountry}
+              />
+            </label>
+            {country === '中国' ? (
+              <RegionPicker
+                province={draft.province}
+                location={draft.location}
+                onChange={(province, location) =>
+                  setDraft((d) => ({ ...d, country: '中国', province, location }))
+                }
+              />
+            ) : (
+              <label className="profile-agent__field">
+                <span className="profile-agent__label">{pa.fieldCity}</span>
+                <input
+                  className="profile-agent__input"
+                  value={draft.location}
+                  onChange={(e) => setDraft((d) => ({ ...d, province: '', location: e.target.value }))}
+                  placeholder={pa.placeholders.city}
+                  maxLength={32}
+                  autoFocus
+                />
+              </label>
+            )}
+          </div>
         ) : null}
       </div>
 

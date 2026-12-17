@@ -15,11 +15,36 @@ import { Skeleton, SkeletonLines } from '@/components/ui/Skeleton'
 import { ProfileAgentGuide } from '@/components/profile/ProfileAgentGuide'
 import { syncTagMeta } from '@/lib/tagMeta'
 import { defaultAvatarForUser, defaultValuePanelStyleForUser, saveUserCardAsync } from '@/lib/userCard'
-import { emptyGuideDraft, type ProfileGuideDraft } from '@/lib/profileGuideSteps'
+import { emptyGuideDraft, inviteExampleProfile, type ProfileGuideDraft } from '@/lib/profileGuideSteps'
+import { regionFilled } from '@/lib/userRegion'
 import { EMPTY_PROFILE_EXTRAS } from '@/types/profileExtras'
 import type { PhoneAuthResult } from '@/types/auth'
 import type { UserCard } from '@/types/userCard'
 import './InviteJoinPage.css'
+
+function inviteCardIncomplete(card: UserCard): boolean {
+  return (
+    !card.displayName?.trim() ||
+    !card.role?.trim() ||
+    (card.bio?.trim().length ?? 0) < 8 ||
+    !regionFilled({ country: card.country, province: card.province, location: card.location })
+  )
+}
+
+function draftFromCard(card: UserCard, locale: 'zh' | 'en'): ProfileGuideDraft {
+  const example = inviteExampleProfile(locale)
+  return {
+    ...emptyGuideDraft(),
+    displayName: card.displayName?.trim() || '',
+    role: card.role?.trim() || example.role,
+    bio: card.bio?.trim() || example.bio,
+    tagGroups: card.tagGroups ?? emptyGuideDraft().tagGroups,
+    country: card.country?.trim() || '中国',
+    province: card.province?.trim() || '',
+    location: card.location?.trim() || '',
+    scene: card.scene?.trim() || '',
+  }
+}
 
 type InviteJoinPageProps = {
   token: string
@@ -40,13 +65,16 @@ type AcceptState =
 
 export function InviteJoinPage({ token }: InviteJoinPageProps) {
   const { requestSignIn, updateProfile, user, loading: authLoading } = useAuth()
-  const { m } = useLocale()
+  const { m, locale } = useLocale()
   const si = m.social.invite
   const [loading, setLoading] = useState(true)
   const [inviterName, setInviterName] = useState('')
   const [invalid, setInvalid] = useState(false)
   const [step, setStep] = useState<Step>('welcome')
-  const [draft, setDraft] = useState<ProfileGuideDraft>(emptyGuideDraft)
+  const [draft, setDraft] = useState<ProfileGuideDraft>(() => ({
+    ...emptyGuideDraft(),
+    ...inviteExampleProfile(locale === 'en' ? 'en' : 'zh'),
+  }))
   const [session, setSession] = useState<PhoneAuthResult | null>(null)
   const [accept, setAccept] = useState<AcceptState>({ kind: 'idle' })
   const [busy, setBusy] = useState(false)
@@ -83,14 +111,19 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
     }
   }, [token, si.acceptFailed])
 
-  /** 已有会话：有名片直接接受；确无名片才走引导；拉取失败不覆盖已有资料 */
+  /** 资料不完整则走引导（预填示例）；完整名片才直接接受。拉取失败不覆盖已有资料。 */
   const continueWithSession = useCallback(async (result: PhoneAuthResult) => {
     setSession(result)
     setBusy(true)
     setAccept({ kind: 'idle' })
+    const loc = locale === 'en' ? 'en' : 'zh'
     try {
       if (result.isNewUser) {
-        setDraft((d) => ({ ...d, displayName: d.displayName || result.user.displayName }))
+        setDraft({
+          ...emptyGuideDraft(),
+          ...inviteExampleProfile(loc),
+          displayName: result.user.displayName || '',
+        })
         setStep('guide')
         return
       }
@@ -98,12 +131,19 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
       try {
         existingCard = await fetchUserCardRemote()
       } catch {
-        // 网络/服务异常时不要当成「无名片」去覆盖；直接尝试接受邀请
         await runAccept()
         return
       }
-      if (!existingCard) {
-        setDraft((d) => ({ ...d, displayName: d.displayName || result.user.displayName }))
+      if (!existingCard || inviteCardIncomplete(existingCard)) {
+        setDraft(
+          existingCard
+            ? draftFromCard(existingCard, loc)
+            : {
+                ...emptyGuideDraft(),
+                ...inviteExampleProfile(loc),
+                displayName: result.user.displayName || '',
+              },
+        )
         setStep('guide')
         return
       }
@@ -111,7 +151,7 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
     } finally {
       setBusy(false)
     }
-  }, [runAccept])
+  }, [runAccept, locale])
 
   const handleWelcomeContinue = () => {
     if (busy) return
@@ -213,6 +253,7 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
 
             {step === 'guide' ? (
               <ProfileAgentGuide
+                key={`${draft.displayName}|${draft.role}|${draft.bio.slice(0, 24)}`}
                 variant="invite"
                 inviterName={inviterName}
                 initialDraft={draft}

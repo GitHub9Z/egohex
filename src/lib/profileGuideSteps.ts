@@ -38,10 +38,24 @@ export function emptyGuideDraft(): ProfileGuideDraft {
     meetIntent: '',
     hangout: '',
     tagGroups: defaultTagGroups(),
-    country: '',
+    country: '中国',
     province: '',
     location: '',
     scene: '',
+  }
+}
+
+/** 邀请流程预填的示例角色 / 简介，方便用户改成自己的并识别行业 */
+export function inviteExampleProfile(locale: 'zh' | 'en'): Pick<ProfileGuideDraft, 'role' | 'bio'> {
+  if (locale === 'en') {
+    return {
+      role: 'Frontend engineer',
+      bio: 'I build web products and care about craft and velocity. Happy to swap notes with peers in the same field.',
+    }
+  }
+  return {
+    role: '前端工程师',
+    bio: '我在互联网做前端开发，关注工程效率与体验细节。欢迎同行聊聊协作和踩坑经验。',
   }
 }
 
@@ -53,13 +67,23 @@ export function regionFilled(draft: ProfileGuideDraft): boolean {
   })
 }
 
-/** 引导问答是否收齐（bio 由合成步骤生成） */
-export function isGuideInputComplete(draft: ProfileGuideDraft): boolean {
-  return draft.displayName.trim().length >= 1 && regionFilled(draft)
+/** 引导问答是否收齐（邀请须含角色与简介，便于识别行业） */
+export function isGuideInputComplete(
+  draft: ProfileGuideDraft,
+  variant: 'invite' | 'onboarding' = 'onboarding',
+): boolean {
+  if (draft.displayName.trim().length < 1 || !regionFilled(draft)) return false
+  if (variant === 'invite') {
+    return draft.role.trim().length >= 1 && draft.bio.trim().length >= 8
+  }
+  return true
 }
 
-export function isGuideDraftComplete(draft: ProfileGuideDraft): boolean {
-  return isGuideInputComplete(draft) && draft.bio.trim().length >= 8
+export function isGuideDraftComplete(
+  draft: ProfileGuideDraft,
+  variant: 'invite' | 'onboarding' = 'onboarding',
+): boolean {
+  return isGuideInputComplete(draft, variant) && draft.bio.trim().length >= 8
 }
 
 export function tagCategoryForStep(_step: GuideStepId): TagCategory | null {
