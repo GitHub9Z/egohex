@@ -104,11 +104,6 @@ async function runAsAccount({ phone, label }) {
   if (netRes.ok) ok(`我的人脉 ${net.people?.length ?? 0} 人`)
   else fail('GET /api/network', String(netRes.status))
 
-  const balRes = await json(await authed(token, '/api/ecoin/balance'))
-  const bal = await authed(token, '/api/ecoin/balance')
-  if (bal.ok) ok(`E-Coin 余额 ${balRes.balance ?? '?'}`)
-  else fail('GET /api/ecoin/balance', String(bal.status))
-
   const cardRes = await authed(token, '/api/profile/card')
   if (cardRes.ok) ok('GET /api/profile/card')
   else fail('GET /api/profile/card', String(cardRes.status))
@@ -128,29 +123,6 @@ async function runAsAccount({ phone, label }) {
   })
   if (ir.ok && inviteRes.url) ok('POST /api/invite 生成链接')
   else fail('POST /api/invite', inviteRes.error || String(ir.status))
-
-  if (phone === '13800001001') {
-    const pool = [...(home.people || []), ...(find.people || [])]
-    const seen = new Set()
-    const unique = pool.filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)))
-    const unlockTarget =
-      unique.find((p) => p.degree === 2 && !p.canDm) ||
-      unique.find((p) => p.visibility === 'public' && !p.canDm)
-    if (unlockTarget) {
-      const quoteRes = await json(
-        await authed(token, `/api/network/purchase/quote?targetId=${encodeURIComponent(unlockTarget.id)}`),
-      )
-      const q = await authed(token, `/api/network/purchase/quote?targetId=${encodeURIComponent(unlockTarget.id)}`)
-      if (q.ok && quoteRes.quote) ok(`解锁报价(${unlockTarget.name}) ${quoteRes.quote.price} E-Coin`)
-      else fail('GET purchase/quote', quoteRes.error || String(q.status))
-    } else {
-      ok('跳过解锁报价（本轮匹配均为一度好友）')
-    }
-  }
-
-  const pubQuote = await authed(token, '/api/profile/public-account')
-  if (pubQuote.ok) ok('GET /api/profile/public-account')
-  else fail('GET public-account', String(pubQuote.status))
 }
 
 const PNG_1PX = Buffer.from(
@@ -167,7 +139,7 @@ async function postJson(token, url, body) {
   return { res, body: await json(res) }
 }
 
-/** 博客、关注、认证背书、消息请求、屏蔽、收支等新链路 */
+/** 博客、关注、认证背书、消息请求、屏蔽等新链路 */
 async function checkSocial() {
   console.log('\n[社交：博客 / 关注 / 认证 / 消息请求]')
   const tokenA = await login('13800001001')
@@ -219,10 +191,6 @@ async function checkSocial() {
   const notes = await json(await authed(tokenA, '/api/notifications'))
   if (Array.isArray(notes.notifications)) ok(`GET /api/notifications（${notes.notifications.length} 条）`)
   else fail('notifications', String(notes.error))
-
-  const ledger = await json(await authed(tokenA, '/api/wallet/ledger'))
-  if (typeof ledger.balance === 'number') ok(`GET /api/wallet/ledger（余额 ${ledger.balance}）`)
-  else fail('wallet/ledger', String(ledger.error))
 
   const history = await json(await authed(tokenA, '/api/search/history'))
   if (Array.isArray(history.queries)) ok('GET /api/search/history')

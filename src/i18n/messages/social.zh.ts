@@ -2,13 +2,12 @@ import type { PostType } from '@/types/post'
 import type { NotificationType } from '@/types/notification'
 import type { ProfileLinkType, ProfileStatus } from '@/types/profileExtras'
 
-/** 博客、主页、通知、收支等新功能的文案；结构即类型，英文版必须一一对应 */
+/** 博客、主页、通知等新功能的文案；结构即类型，英文版必须一一对应 */
 export const socialZh = {
   nav: {
     feed: '动态',
     myProfile: '我的主页',
     notifications: '通知',
-    wallet: '收支明细',
     home: '首页',
   },
   postTypes: {
@@ -54,9 +53,6 @@ export const socialZh = {
     gameTypes: { turtle_soup: '海龟汤', semantic_word: '语义猜词', twenty_questions: '二十问' },
     gameTopic: '主题 / 偏好（可选）',
     gameTopicPlaceholder: '例如：悬疑、职场、科幻、美食',
-    gameEntryFee: '门票（EHC）',
-    gameEntryFeePlaceholder: '例如 10，填 0 为免费赛',
-    gameEntryFeeHint: '开赛 24 小时后结算：冠军拿走奖池 90%，组织者获得 10% 服务费。',
     gameHint: 'AI 会生成题目和答案，答案只在服务端保存，玩家看不到。',
     gameSubmit: '生成并发布',
     gameGenerating: 'AI 出题中…',
@@ -95,7 +91,7 @@ export const socialZh = {
     priceMin: '最低价',
     priceMax: '最高价',
     priceUnit: '计价单位',
-    priceUnitPlaceholder: '例如 EHC/小时，不填为面议',
+    priceUnitPlaceholder: '例如 元/小时，不填为面议',
     mode: '服务方式',
     modes: { online: '线上', offline: '线下', both: '均可' },
     city: '城市',
@@ -245,9 +241,6 @@ export const socialZh = {
     empty: '暂时没有通知',
     markAllRead: '全部已读',
     text: {
-      unlock: (name: string, amount: string) =>
-        amount ? `${name} 解锁了与你的联系，你获得 ${amount} EHC` : `${name} 解锁了与你的联系`,
-      income: (name: string, amount: string) => `${name} 解锁人脉，你获得 ${amount} EHC 分成`,
       invite_joined: (name: string) => `${name} 通过你的邀请加入了，已成为直接好友`,
       friend_request: (name: string, extra: string) => (extra ? `${name} 想加你为好友 · ${extra}` : `${name} 想加你为好友`),
       friend_accepted: (name: string, extra: string) => (extra ? `${name} ${extra}` : `${name} 通过了你的好友申请`),
@@ -260,31 +253,6 @@ export const socialZh = {
       dm_request_accepted: (name: string) => `${name} 接受了你的消息请求`,
       find_match: (name: string, text: string) => (text ? `${name} ${text}` : `${name} 可能符合你的找人帖`),
     } as Record<NotificationType, (name: string, extra: string) => string>,
-  },
-  wallet: {
-    title: '收支明细',
-    balance: '当前余额',
-    empty: '还没有收支记录',
-    kinds: {
-      unlockPaid: (name: string) => `解锁「${name}」`,
-      unlockIncome: (name: string) => `${name} 解锁了你`,
-      inviterIncome: (name: string) => `引荐分成 · ${name} 解锁人脉`,
-      pathIncome: (name: string) => `链路分成 · ${name} 解锁人脉`,
-      publicAccount: '开通公开账户',
-      taskReward: '任务奖励',
-      other: '其他',
-    },
-    tasksTitle: '做任务赚 EHC',
-    tasks: {
-      checkin: '每日签到',
-      profile: '完善资料',
-      first_post: '发布首篇博客',
-      claim: '领取',
-      claimed: '已领取',
-      locked: '完成后再来',
-      reward: (n: string) => `+${n} EHC`,
-    },
-    howToEarn: '完成每日签到、完善资料、发布首篇博客即可获得 EHC；人脉分成也会入账。',
   },
   search: {
     recent: '最近搜索',

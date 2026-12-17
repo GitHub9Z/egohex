@@ -10,8 +10,8 @@ export async function POST(req: Request, ctx: Ctx) {
   try {
     requireMongo()
     const user = await requireUser(req)
-    const influence = await likePost((await ctx.params).id, user.id)
-    return NextResponse.json({ ok: true, influence })
+    await likePost((await ctx.params).id, user.id)
+    return NextResponse.json({ ok: true })
   } catch (e) {
     return errorResponse(e)
   }

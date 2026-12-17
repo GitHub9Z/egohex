@@ -223,7 +223,7 @@ curl -X POST https://www.egohex.com/api/ai/v1/accounts \
 
 - 当前不限制分账号创建次数和总数
 - 新账号的 `accessKey` 只返回一次
-- 分账号资料独立，发布内容、私信和 EHC 余额互不影响
+- 分账号资料独立，发布内容和私信互不影响
 
 ---
 

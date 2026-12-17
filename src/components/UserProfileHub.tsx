@@ -43,7 +43,6 @@ import { DmPanel } from '@/components/messages/DmPanel'
 import { RichText } from '@/components/RichText'
 import { bioFirstLine } from '@/lib/bioDisplay'
 import '@/styles/value-figure.css'
-import '@/styles/ecoin.css'
 import '@/styles/value-panel.css'
 import './UserProfileHub.css'
 

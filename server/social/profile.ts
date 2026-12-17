@@ -6,7 +6,7 @@ import { getUserCard } from '@server/profile/cardRepository'
 import { ensureUserCard } from '@server/profile/ensureCard'
 import { toClientPerson } from '@server/sanitize/clientFacing'
 import { loadAllConnections } from '@server/network/connectionGraph'
-import { findBestPurchasePath } from '@server/network/pathfind'
+import { findBestNetworkPath } from '@server/network/pathfind'
 import { pickProfileExtras } from '@/lib/profileExtras'
 import { computeAccountHolderValue, withPersonValue } from '@/lib/personValue'
 import type { ProfileView } from '@/types/profileView'
@@ -45,7 +45,7 @@ export async function getProfileView(targetId: string, viewerId: string | null):
   let pathNames: string[] | undefined
   if (viewerId && viewerId !== targetId) {
     const records = await loadAllConnections()
-    const path = findBestPurchasePath(viewerId, targetId, records)
+    const path = findBestNetworkPath(viewerId, targetId, records)
     if (path) {
       const hops = path.userIds.length - 1
       degree = Math.min(3, hops) as 1 | 2 | 3
@@ -81,6 +81,7 @@ export async function getProfileView(targetId: string, viewerId: string | null):
     followStatsVisible,
     career,
     industryName: industryNode(industryId)?.name ?? null,
+    industryId: industryNode(industryId) ? industryId : null,
     viewer: {
       isSelf,
       signedIn: Boolean(viewerId),

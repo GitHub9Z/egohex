@@ -1,14 +1,19 @@
 export type CareerActivity = {
   reads: number
   likes: number
+  comments: number
+  shares: number
+  invites: number
+  /** 阅读/点赞/评论/分享/邀请按权重累计的参与度 */
+  engagement: number
   posts: number
   similarPosts: number
   mediumPosts: number
-  /** 近 90 天本行业实质原创内容数 */
+  /** 本行业实质原创内容数 */
   qualityPosts: number
-  /** 同行对本人内容的点赞数 */
+  /** 点赞过本人内容的同行人数 */
   peerLikes: number
-  /** 同行对本人内容的评论数 */
+  /** 同行评论数，同一人同一篇只算一次 */
   peerComments: number
   /** 同行背书数 */
   endorsements: number
@@ -24,7 +29,7 @@ export type CareerView = {
   industryPath: string[]
   /** 行业本身的任务可替代比例 */
   replacementPct: number
-  /** 内部续航分，不展示 EHC 缩写 */
+  /** 内部续航分 */
   score: number
   /** 行业影响力，0-100 */
   authority: number
@@ -85,7 +90,8 @@ export type IndustryTask = {
 export type IndustryTasksResponse = {
   dateKey: string
   streak: number
-  bonus: number
+  /** 累计任务积分，不过期 */
+  points: number
   tasks: IndustryTask[]
   career?: CareerView | null
 }

@@ -17,7 +17,6 @@ import {
 import { syncTagMeta } from '@/lib/tagMeta'
 import type { Locale } from '@/i18n'
 import { getMessages } from '@/i18n'
-import { formatTotalValue } from '@/types/value'
 import { formatUserRegion, migrateLegacyRegion, normalizeRegion } from '@/lib/userRegion'
 import {
   resolveValuePanelStyle,
@@ -250,7 +249,7 @@ export function buildShareText(view: UserCardView, locale: Locale = 'en'): strin
     view.bio,
     formatShareTags(view.tagGroups, locale),
     formatUserRegion(view, m.userCardDefaults.location),
-    m.share.scoreLine(formatTotalValue(v.totalValue, locale), v.networkQuality, tagLevelName),
+    m.share.scoreLine(v.networkQuality, tagLevelName),
     url,
   ]
     .filter(Boolean)

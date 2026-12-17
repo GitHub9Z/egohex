@@ -12,12 +12,12 @@ test('消息迁移兼容旧数据，重试不覆盖已处理的申请或已读�
     const createdAt = new Date().toISOString()
     await rows.insertOne({ id: 'same', userLow: 'a', userHigh: 'b', senderId: 'b', body: '你好', createdAt })
     await db.collection('friend_requests').insertOne({
-      id: 'same', fromId: 'b', toId: 'a', type: 'paid', amount: 88, escrowed: true,
+      id: 'same', fromId: 'b', toId: 'a', note: '想认识你',
       finalToId: 'c', referralPath: ['b', 'a', 'c'], status: 'pending', createdAt,
     })
     await db.collection('notifications').insertMany([
       { id: 'same', userId: 'a', type: 'follow', createdAt },
-      { id: 'read', userId: 'b', type: 'income', amount: 88, createdAt, readAt: createdAt },
+      { id: 'read', userId: 'b', type: 'post_like', createdAt, readAt: createdAt },
       { id: 'mirror1', userId: 'a', type: 'friend_request', createdAt },
       { id: 'mirror2', userId: 'a', type: 'dm_request', createdAt },
     ])
@@ -26,7 +26,7 @@ test('消息迁移兼容旧数据，重试不覆盖已处理的申请或已读�
     assert.equal(await rows.countDocuments(), 4)
     const request = await rows.findOne({ kind: 'friend_request' })
     assert.deepEqual(request.referralPath, ['b', 'a', 'c'])
-    assert.equal(request.escrowed, true)
+    assert.equal(request.note, '想认识你')
     assert.equal((await rows.findOne({ id: 'read' })).readAt, createdAt)
     assert.equal((await rows.findOne({ kind: 'direct' })).body, '你好')
     await rows.updateOne({ kind: 'friend_request', id: 'same' }, { $set: { toId: 'c' } })

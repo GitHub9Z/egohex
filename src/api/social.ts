@@ -1,7 +1,7 @@
 import type { ClientNotification } from '@/types/notification'
 import type { Person } from '@/types/person'
 import type { ClientComment, ClientPost, CreatePostInput, FeedMode, PostType } from '@/types/post'
-import type { LedgerItem, ProfileView } from '@/types/profileView'
+import type { ProfileView } from '@/types/profileView'
 import { api, ApiError } from './http'
 import { loadStoredToken } from '@/lib/authStorage'
 
@@ -221,10 +221,10 @@ export const repostPost = (id: string, body: string) => api<{ post: ClientPost }
 export const deletePost = (id: string) => api(`/api/posts/${encodeURIComponent(id)}`, { method: 'DELETE' })
 
 export const recordPostShare = (id: string) =>
-  api<{ influence: number }>(`/api/posts/${encodeURIComponent(id)}/share`, { method: 'POST' })
+  api(`/api/posts/${encodeURIComponent(id)}/share`, { method: 'POST' })
 
 export const setPostLiked = (id: string, liked: boolean) =>
-  api<{ influence?: number }>(`/api/posts/${encodeURIComponent(id)}/like`, { method: liked ? 'POST' : 'DELETE' })
+  api(`/api/posts/${encodeURIComponent(id)}/like`, { method: liked ? 'POST' : 'DELETE' })
 
 export const addFindMatches = (id: string, userIds: string[]) =>
   api<{ added: string[] }>(`/api/posts/${encodeURIComponent(id)}/find-matches`, {
@@ -260,8 +260,6 @@ export const fetchNotifications = () =>
   api<{ notifications: ClientNotification[] }>('/api/notifications').then((d) => d.notifications)
 
 export const markNotificationsRead = () => api('/api/notifications/read', { method: 'POST' })
-
-export const fetchLedger = () => api<{ balance: number; items: LedgerItem[] }>('/api/wallet/ledger')
 
 export const fetchSearchHistory = () =>
   api<{ queries: string[] }>('/api/search/history').then((d) => d.queries)

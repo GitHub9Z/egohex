@@ -115,29 +115,6 @@
   overflow: hidden;
 }
 
-
-.post-card__sponsor {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  line-height: 1;
-  margin-right: 0.45rem;
-  font-family: var(--eh-brand-font);
-  font-size: 0.72rem;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.post-card__sponsor img {
-  display: block;
-  width: 13px;
-  height: 13px;
-  object-fit: contain;
-  align-self: center;
-  opacity: 0.7;
-}
-
-
 .menu-pop--foot {
   margin-right: 0.15rem;
 }
@@ -226,15 +203,9 @@
 }
 
 @container (max-width: 16rem) {
-  .post-card__action-label,
-  .post-card__sponsor-label {
+  .post-card__action-label {
     display: none;
   }
-}
-
-
-.post-card__sponsor-label {
-  white-space: nowrap;
 }
 
 

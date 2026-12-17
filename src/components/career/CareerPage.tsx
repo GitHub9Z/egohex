@@ -149,7 +149,8 @@ export function CareerPage() {
       const after = next.career?.authority ?? before
       if (next.career) setCareer(next.career)
       void refreshOverview()
-      toast(`行业影响力 +${Math.max(0, after - before)} · 连续 ${next.streak} 天`)
+      const gained = after - before
+      toast(`${gained > 0 ? `行业影响力 +${gained}` : `积分 +${task.reward}`} · 连续 ${next.streak} 天`)
     } catch (e) {
       toast(e instanceof Error ? e.message : '领取失败')
     } finally {
@@ -367,7 +368,7 @@ export function CareerPage() {
                     <div className="career-task__main">
                       <div className="career-task__title-row">
                         <strong>{task.title}</strong>
-                        <span>+{task.reward} 影响力</span>
+                        <span>+{task.reward} 积分</span>
                       </div>
                       <small>{task.description}</small>
                       <div className="career-task__progress">
@@ -386,7 +387,7 @@ export function CareerPage() {
                   </div>
                 )
               })}
-              <p className="career-actions__foot">每天 0 点刷新 · 影响力只增不减，产生长期复利</p>
+              <p className="career-actions__foot">每天 0 点刷新 · 积分长期累计不过期，影响力只增不减</p>
             </section>
 
             {error ? <p className="s-error">{error}</p> : null}

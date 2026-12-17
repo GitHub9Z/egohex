@@ -1,11 +1,3 @@
-/* 货币体系下线：旧的解锁/付费入口不再展示 */
-.profile-page__unlock,
-.person-card__purchase-hint,
-.person-card__purchase-error,
-.person-card__cta-note {
-  display: none !important;
-}
-
 /* P0 清理：旧标签/认证/服务类型不再展示 */
 .claim-box,
 .service-box,

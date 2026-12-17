@@ -150,6 +150,26 @@
   font-weight: 600;
 }
 
+.profile-page__tag--link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  padding-right: 0.35rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.profile-page__tag--link > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-page__tag--link:hover {
+  background: color-mix(in srgb, var(--eh-brand) 16%, transparent);
+}
+
 .profile-page__tag--time {
   color: var(--text-secondary);
   background: var(--surface-subtle);

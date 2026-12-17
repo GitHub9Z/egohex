@@ -56,12 +56,12 @@ function eventCount(rows: { type: string }[], id: IndustryTaskId): number {
 
 export async function industryTasks(userId: string): Promise<IndustryTasks> {
   const key = dateKey()
-  if (!mongoEnabled()) return { dateKey: key, streak: 0, bonus: 0, tasks: DEFS.map((d) => ({ ...d, progress: 0, completed: false, claimed: false })) }
+  if (!mongoEnabled()) return { dateKey: key, streak: 0, points: 0, tasks: DEFS.map((d) => ({ ...d, progress: 0, completed: false, claimed: false })) }
   const { events, claims } = await collections()
-  const [rows, todayClaims, allClaimRows] = await Promise.all([
+  const [rows, todayClaims, points] = await Promise.all([
     events.find({ userId, dayKey: key }).toArray(),
     claims.find({ userId, dateKey: key }).toArray(),
-    claims.find({ userId, createdAt: { $gte: new Date(Date.now() - 30 * DAY_MS).toISOString() } }).toArray(),
+    taskPointsFor(userId),
   ])
   const claimed = new Set(todayClaims.map((row) => row.taskId))
   const tasks = DEFS.map((def) => {
@@ -90,7 +90,7 @@ export async function industryTasks(userId: string): Promise<IndustryTasks> {
   return {
     dateKey: key,
     streak,
-    bonus: Math.min(20, allClaimRows.reduce((sum, row) => sum + row.reward, 0)),
+    points,
     tasks,
   }
 }
@@ -121,13 +121,12 @@ export async function claimIndustryTask(userId: string, taskIdRaw: unknown): Pro
   return industryTasks(userId)
 }
 
-/** 任务奖励只影响行业影响力，不影响职业续航倒计时 */
-export async function taskBonusFor(userId: string): Promise<number> {
+/** 任务积分长期累计、不过期；只影响行业影响力，不影响职业续航倒计时 */
+export async function taskPointsFor(userId: string): Promise<number> {
   if (!mongoEnabled()) return 0
   const { claims } = await collections()
-  const rows = await claims
-    .find({ userId, createdAt: { $gte: new Date(Date.now() - 30 * DAY_MS).toISOString() } })
-    .project<{ reward: number }>({ reward: 1 })
+  const [row] = await claims
+    .aggregate<{ total: number }>([{ $match: { userId } }, { $group: { _id: null, total: { $sum: '$reward' } } }])
     .toArray()
-  return Math.min(20, rows.reduce((sum, row) => sum + (Number(row.reward) || 0), 0))
+  return Number(row?.total) || 0
 }

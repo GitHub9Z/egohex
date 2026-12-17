@@ -37,7 +37,7 @@ export type TagClaim = PostTagRef & {
 export type ServiceInfo = {
   priceMin?: number
   priceMax?: number
-  /** 例如「EHC/小时」「EHC/次」；空表示面议 */
+  /** 例如「元/小时」「元/次」；空表示面议 */
   unit?: string
   mode: ServiceMode
   city?: string
@@ -52,8 +52,6 @@ export type GamePublic = {
   prompt: string
   hint?: string
   category?: string
-  /** 门票（EHC）；0 表示免费赛 */
-  entryFee?: number
 }
 
 /** 服务端字段；hydratePosts 必须剔除 answer */
@@ -83,8 +81,6 @@ export type PostDoc = {
   automation?: { kind: 'persona_digest' | 'user_task' | 'api'; taskId?: string; source?: string }
   /** 正文引用的来源卡片；渲染时用卡片替代正文里的裸链接 */
   linkCards?: LinkCard[]
-  /** 当前读者阅读/点赞/评论可获得的影响力预估 */
-  careerValue?: { read: number; like: number; comment: number; similarity: number }
   /** 自动识别的细分行业 id，用于本行业信息流 */
   industryIds?: string[]
   /** 发布时与已有内容的相似度；仅服务端计算 */
@@ -113,7 +109,6 @@ export type PostAuthor = {
   role?: string
   /** 作者细分行业名，用于名字右侧 tag */
   industryName?: string
-  sponsor?: { id: string; name: string; logo: string }
 }
 
 export type ClientPost = Omit<PostDoc, 'deletedAt' | 'game'> & {
@@ -128,8 +123,6 @@ export type ClientPost = Omit<PostDoc, 'deletedAt' | 'game'> & {
   /** 认证博客：需要多少位好友背书 */
   requiredEndorsements?: number
   endorsers?: PostAuthor[]
-  /** 本次阅读实际获得的行业影响力增量 */
-  readInfluence?: number
   viewer: {
     liked: boolean
     endorsed: boolean
@@ -155,7 +148,7 @@ export type CreatePostInput = {
   type: PostType
   kind?: PostKind
   /** 小游戏配置：内容由服务端生成，答案不会回传客户端 */
-  game?: { type: GameType; topic?: string; entryFee?: number }
+  game?: { type: GameType; topic?: string }
   visibility?: PostVisibility
   title?: string
   body?: string

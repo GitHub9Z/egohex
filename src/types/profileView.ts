@@ -15,6 +15,8 @@ export type ProfileView = {
   career: CareerView | null
   /** 中性的公开行业标签 */
   industryName: string | null
+  /** 行业标签对应的信息流行业 id，点击跳本行业博客列表 */
+  industryId: string | null
   viewer: {
     isSelf: boolean
     signedIn: boolean
@@ -25,13 +27,4 @@ export type ProfileView = {
     blockedByMe: boolean
     dmAccess: DmAccess
   }
-}
-
-export type LedgerItem = {
-  id: string
-  kind: 'network_unlock' | 'public_account' | 'task_reward' | 'game_entry' | 'game_prize' | 'game_service_fee' | 'game_refund' | 'other'
-  role: 'buyer' | 'inviter' | 'path' | 'target' | 'platform' | 'game_player' | 'game_winner' | 'game_organizer'
-  amount: number
-  createdAt: string
-  counterpart: { id: string; name: string } | null
 }

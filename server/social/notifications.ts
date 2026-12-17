@@ -14,7 +14,6 @@ type NotificationDoc = {
   actorId?: string
   /** 标签名、博客标题等简短上下文 */
   text?: string
-  amount?: number
   link?: string
   readAt?: string
   createdAt: string
@@ -40,10 +39,6 @@ function pushCopy(type: NotificationType, name: string, n: Omit<NotificationDoc,
       return { title: name, body: n.text || '想加你为好友' }
     case 'friend_accepted':
       return { title: name, body: n.text || '通过了你的好友申请' }
-    case 'unlock':
-      return { title: '有人解锁了与你的联系', body: `${name} 已成为你的直接好友，可以私信了` }
-    case 'income':
-      return { title: 'EHC 到账', body: `你获得了 ${n.amount ?? 0} EHC 分成` }
     case 'invite_joined':
       return { title: '邀请成功', body: `${name} 通过你的邀请加入了 EgoHex` }
     case 'tag_upgraded':
@@ -78,8 +73,15 @@ export async function notify(n: Omit<NotificationDoc, 'kind' | 'id' | 'createdAt
   }
 }
 
+/** 货币下线前的解锁/分成通知：数据保留，不再展示 */
+const RETIRED_TYPES = ['unlock', 'income'] as unknown as NotificationType[]
+
 export async function listNotifications(userId: string, limit = 50): Promise<ClientNotification[]> {
-  const rows = await (await col()).find({ kind: 'notification', userId }).sort({ createdAt: -1 }).limit(limit).toArray()
+  const rows = await (await col())
+    .find({ kind: 'notification', userId, type: { $nin: RETIRED_TYPES } })
+    .sort({ createdAt: -1 })
+    .limit(limit)
+    .toArray()
   const actorIds = [...new Set(rows.map((r) => r.actorId).filter((x): x is string => Boolean(x)))]
   const cards = await getUserCardsByIds(actorIds)
   return rows.map((r) => {
@@ -91,7 +93,6 @@ export async function listNotifications(userId: string, limit = 50): Promise<Cli
         ? { id: r.actorId, name: card?.displayName?.trim() || '用户', image: card?.image ?? '' }
         : null,
       text: r.text ?? '',
-      amount: r.amount ?? null,
       link: r.link ?? null,
       read: Boolean(r.readAt),
       createdAt: r.createdAt,
@@ -101,7 +102,7 @@ export async function listNotifications(userId: string, limit = 50): Promise<Cli
 
 export async function unreadNotificationCount(userId: string): Promise<number> {
   if (!mongoEnabled()) return 0
-  return (await col()).countDocuments({ kind: 'notification', userId, readAt: { $exists: false } })
+  return (await col()).countDocuments({ kind: 'notification', userId, type: { $nin: RETIRED_TYPES }, readAt: { $exists: false } })
 }
 
 export async function markAllNotificationsRead(userId: string): Promise<void> {

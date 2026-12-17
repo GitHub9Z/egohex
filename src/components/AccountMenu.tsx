@@ -22,8 +22,6 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { buildUserCardView, defaultAvatarForUser, loadUserCardAsync } from '@/lib/userCard'
 import type { HubTab } from '@/types/profileHub'
 import './AccountMenu.css'
-import '@/styles/ecoin.css'
-
 type AccountMenuProps = {
   overlayOpen?: boolean
   /** 首页传入时在当前页打开「我的身份」；独立页面不传，跳回首页打开 */

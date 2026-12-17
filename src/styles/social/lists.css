@@ -1,4 +1,4 @@
-/* 通知 / 收支列表 */
+/* 通知列表 */
 .s-list {
   margin: 0;
   padding: 0;
@@ -59,54 +59,6 @@ a.s-list__item:hover {
   display: block;
   font-size: var(--eh-text-xs);
   color: var(--text-secondary);
-}
-
-.s-list__amount {
-  flex-shrink: 0;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.s-list__amount--in {
-  color: #047857;
-}
-
-.s-list__amount--out {
-  color: var(--text-primary);
-}
-
-.wallet-head {
-  padding: 1.1rem 1rem;
-  margin-bottom: 0.75rem;
-}
-
-.wallet-head__label {
-  font-size: var(--eh-text-sm);
-  color: var(--text-secondary);
-}
-
-.wallet-head__value {
-  margin-top: 0.25rem;
-  font-size: 2rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.wallet-head__unit {
-  margin-left: 0.2rem;
-  font-family: var(--eh-brand-font);
-  font-size: 0.55em;
-  font-weight: 600;
-  font-variation-settings: 'wght' 620;
-  letter-spacing: -0.02em;
-  color: var(--text-secondary);
-}
-
-.wallet-head__hint {
-  margin: 0.4rem 0 0;
-  font-size: var(--eh-text-xs);
-  color: var(--text-secondary);
-  line-height: 1.5;
 }
 
 /* 关注列表弹层 */

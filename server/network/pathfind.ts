@@ -1,7 +1,7 @@
 import { buildAdjacency, edgeCreatedAt, type AdjEdge } from './connectionGraph'
 import type { ConnectionRecord } from './repository'
 
-export type PurchasePath = {
+export type NetworkPath = {
   userIds: string[]
   /** 路径上每条边的 createdAt（与 userIds 相邻对对应） */
   edgeCreatedAts: string[]
@@ -13,16 +13,16 @@ function pathAgeScore(edgeCreatedAts: string[], now = Date.now()): number {
 }
 
 function collectShortestPaths(
-  buyerId: string,
+  fromId: string,
   targetId: string,
   adj: Map<string, AdjEdge[]>,
   records: ConnectionRecord[],
-): PurchasePath[] {
-  if (buyerId === targetId) return []
+): NetworkPath[] {
+  if (fromId === targetId) return []
 
   const dist = new Map<string, number>()
-  dist.set(buyerId, 0)
-  const queue: string[] = [buyerId]
+  dist.set(fromId, 0)
+  const queue: string[] = [fromId]
   let targetDist = -1
 
   while (queue.length) {
@@ -39,7 +39,7 @@ function collectShortestPaths(
 
   if (targetDist < 0) return []
 
-  const results: PurchasePath[] = []
+  const results: NetworkPath[] = []
 
   const dfs = (current: string, path: string[]) => {
     if (current === targetId) {
@@ -61,18 +61,18 @@ function collectShortestPaths(
     }
   }
 
-  dfs(buyerId, [buyerId])
+  dfs(fromId, [fromId])
   return results
 }
 
 /** 人数最少；人数相同则选链路关系建立更早（边龄之和更大）的 */
-export function findBestPurchasePath(
-  buyerId: string,
+export function findBestNetworkPath(
+  fromId: string,
   targetId: string,
   records: ConnectionRecord[],
-): PurchasePath | null {
+): NetworkPath | null {
   const adj = buildAdjacency(records)
-  const paths = collectShortestPaths(buyerId, targetId, adj, records)
+  const paths = collectShortestPaths(fromId, targetId, adj, records)
   if (!paths.length) return null
 
   paths.sort((a, b) => {

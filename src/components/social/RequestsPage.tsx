@@ -110,9 +110,7 @@ function RequestsList() {
                         <span className="requests-item__meta">
                           {r.referral
                             ? r.referralPath?.at(-1)?.id === user.id ? '经人脉引荐的好友申请' : '人脉引荐 · 通过后继续传递'
-                            : r.type === 'paid' && r.amount
-                              ? <>{m.profile.paidConnect}</>
-                              : m.profile.friendRequest}
+                            : m.profile.friendRequest}
                           {r.note ? ` · ${r.note}` : ''}
                         </span>
                       </span>

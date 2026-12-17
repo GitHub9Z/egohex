@@ -1,6 +1,4 @@
 import { getDb, mongoEnabled } from '@server/db/mongo'
-import { listLedger } from '@server/ecoin/ledgerView'
-import type { LedgerItem } from '@/types/profileView'
 
 export type AdminUserSummary = {
   id: string
@@ -13,7 +11,6 @@ export type AdminUserSummary = {
   connections: number
   followers: number
   following: number
-  balance: number
   lastActiveAt: string | null
 }
 
@@ -27,7 +24,6 @@ export type AdminUserDetail = AdminUserSummary & {
     tagItems: { category: string; tag: string; level: number; verified: boolean }[]
   } | null
   dmMessages: number
-  purchases: number
   searches: number
   connectionsList: { id: string; name: string; role: string; since: string }[]
   followersList: { id: string; name: string; since: string }[]
@@ -41,7 +37,6 @@ export type AdminUserDetail = AdminUserSummary & {
     likeCount: number
     commentCount: number
   }[]
-  ledger: LedgerItem[]
   automations: {
     id: string
     prompt: string
@@ -133,15 +128,11 @@ export async function listAdminUsers(q = '', limit = 40): Promise<AdminUserSumma
   const ids = users.map((u) => u.id).filter((x): x is string => Boolean(x))
   if (!ids.length) return []
 
-  const [cards, wallets, postAgg, connRows, followRows, eventAgg] = await Promise.all([
+  const [cards, postAgg, connRows, followRows, eventAgg] = await Promise.all([
     db
       .collection<CardRow>('user_cards')
       .find({ userId: { $in: ids } })
       .project({ userId: 1, displayName: 1, isAiPersona: 1, tagGroups: 1, _id: 0 })
-      .toArray(),
-    db
-      .collection<{ userId: string; balance: number }>('ecoin_wallets')
-      .find({ userId: { $in: ids } })
       .toArray(),
     db
       .collection('posts')
@@ -168,7 +159,6 @@ export async function listAdminUsers(q = '', limit = 40): Promise<AdminUserSumma
   ])
 
   const cardMap = new Map(cards.map((c) => [c.userId, c]))
-  const walletMap = new Map(wallets.map((w) => [w.userId, Number(w.balance) || 0]))
   const postCount = new Map(postAgg.map((r) => [r._id, r.n]))
   const lastActive = new Map(eventAgg.map((r) => [r._id, r.last]))
   const connCount = new Map<string, number>()
@@ -201,7 +191,6 @@ export async function listAdminUsers(q = '', limit = 40): Promise<AdminUserSumma
       connections: connCount.get(id) ?? 0,
       followers: followerCount.get(id) ?? 0,
       following: followingCount.get(id) ?? 0,
-      balance: walletMap.get(id) ?? 0,
       lastActiveAt: lastActive.get(id) ?? null,
     }
   })
@@ -251,11 +240,8 @@ export async function getAdminUserDetail(id: string): Promise<AdminUserDetail | 
   if (!user) return null
 
   const card = await db.collection<CardRow>('user_cards').findOne({ userId: id })
-  const wallet = await db
-    .collection<{ userId: string; balance: number }>('ecoin_wallets')
-    .findOne({ userId: id })
 
-  const [postAgg, connRows, followerRows, followingRows, posts, ledger, dmMessages, purchases, searches, automations, events] =
+  const [postAgg, connRows, followerRows, followingRows, posts, dmMessages, searches, automations, events] =
     await Promise.all([
       db.collection('posts').countDocuments({ authorId: id, deletedAt: { $exists: false } }),
       db
@@ -284,9 +270,7 @@ export async function getAdminUserDetail(id: string): Promise<AdminUserDetail | 
         .sort({ createdAt: -1 })
         .limit(20)
         .toArray(),
-      listLedger(id, 30).catch(() => [] as LedgerItem[]),
       db.collection('dm_messages').countDocuments({ kind: 'direct', $or: [{ userLow: id }, { userHigh: id }] }),
-      db.collection('network_purchases').countDocuments({ $or: [{ buyerId: id }, { targetUserId: id }] }),
       db.collection('searches').countDocuments({ userId: id }),
       db
         .collection<{
@@ -336,7 +320,6 @@ export async function getAdminUserDetail(id: string): Promise<AdminUserDetail | 
     connections: connRows.length,
     followers: followerRows.length,
     following: followingRows.length,
-    balance: Number(wallet?.balance) || 0,
     lastActiveAt: events[0]?.createdAt ?? null,
     card: card
       ? {
@@ -349,7 +332,6 @@ export async function getAdminUserDetail(id: string): Promise<AdminUserDetail | 
         }
       : null,
     dmMessages,
-    purchases,
     searches,
     connectionsList: connRows
       .map((r) => {
@@ -373,7 +355,6 @@ export async function getAdminUserDetail(id: string): Promise<AdminUserDetail | 
       likeCount: p.likeCount ?? 0,
       commentCount: p.commentCount ?? 0,
     })),
-    ledger,
     automations: automations.map((t) => ({
       id: t.id,
       prompt: (t.prompt ?? '').slice(0, 80),

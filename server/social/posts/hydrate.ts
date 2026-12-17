@@ -12,23 +12,16 @@ import {
 import { hiddenUserIds } from '../blocks'
 import { attachLinkImages, buildLinkCards } from '@server/news/linkImage'
 import { buildAdjacency, loadAllConnections } from '@server/network/connectionGraph'
-import { sponsorMapForUsers } from '@server/sponsors/store'
 import { ensureFindPostMatches } from '@server/search/findPostMatches'
-import { careerValuesForPosts } from '@server/career/postValue'
 import { inferIndustry, industryNode } from '@/data/industryTaxonomy'
 import { collections } from './store'
 import { claimExpired, cleanLinkCards } from './rules'
 
 export async function authorMap(ids: string[]): Promise<Map<string, PostAuthor>> {
   const unique = [...new Set(ids.filter(Boolean))]
-  const [people, sponsors, cards] = await Promise.all([
-    resolvePeople(unique),
-    sponsorMapForUsers(unique),
-    getUserCardsByIds(unique),
-  ])
+  const [people, cards] = await Promise.all([resolvePeople(unique), getUserCardsByIds(unique)])
   const map = new Map<string, PostAuthor>()
   for (const [id, p] of people) {
-    const sponsor = sponsors.get(id)
     const card = cards.get(id)
     const industryId = card
       ? card.industryId ??
@@ -38,7 +31,6 @@ export async function authorMap(ids: string[]): Promise<Map<string, PostAuthor>>
     map.set(id, {
       id, name: p.name, image: p.image, bio: p.bio, role: p.role,
       ...(industryName ? { industryName } : {}),
-      ...(sponsor ? { sponsor: { id: sponsor.id, name: sponsor.name, logo: sponsor.logo } } : {}),
     })
   }
   return map
@@ -123,9 +115,6 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
   const friendSet = new Set(friends)
   const endorserAuthors = await authorMap([...new Set(endorseRows.map((e) => e.userId))])
 
-  const careerValues = viewerId
-    ? await careerValuesForPosts(viewerId, visible.map((d) => ({ id: d.id, body: d.body, title: d.title, industryIds: d.industryIds }))).catch(() => new Map())
-    : new Map()
   const out: ClientPost[] = []
   for (const d of visible) {
     const author = authors.get(d.authorId)
@@ -164,7 +153,6 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
       ...(tagClaim ? { tagClaim } : {}),
       ...(d.kind === 'find_people' ? findPeopleView(findLists.get(d.id), authors) : {}),
       author,
-      ...(careerValues.get(d.id) ? { careerValue: careerValues.get(d.id) } : {}),
       ...(tagClaim
         ? {
             requiredEndorsements: requiredEndorsementsFor(tagClaim.toLevel),

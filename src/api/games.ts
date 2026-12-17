@@ -25,16 +25,14 @@ export const revealGame = (postId: string) =>
   )
 
 export type GameContestView = {
-  entryFee: number
   status: 'open' | 'settled' | 'refunded'
   startsAt: string
   endsAt: string
-  pot: number
   players: number
   isOrganizer: boolean
   myEntry: { attempts: number; solved: boolean; rank?: number } | null
   rankings: { userId: string; name: string; attempts: number; solvedAt: string; rank: number }[]
-  winner: { userId: string; name: string; attempts: number; amount: number } | null
+  winner: { userId: string; name: string; attempts: number } | null
 }
 
 export const fetchGameContest = (postId: string) =>

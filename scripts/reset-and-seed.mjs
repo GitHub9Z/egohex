@@ -94,7 +94,6 @@ const SEED_PEOPLE = [
     location: '浦东',
     scene: '产品 / 增长 / 融资',
     tagGroups: { hobby: ['咖啡', '播客'], career: ['创始人'], skill: ['产品设计', '增长'] },
-    wallet: 28000,
   },
   {
     phone: '13800001002',
@@ -106,7 +105,6 @@ const SEED_PEOPLE = [
     location: '徐汇',
     scene: '设计招聘 / 顾问',
     tagGroups: { hobby: ['摄影', '看展'], career: ['设计师'], skill: ['UI', '设计系统'] },
-    wallet: 22000,
   },
   {
     phone: '13800001003',
@@ -118,7 +116,6 @@ const SEED_PEOPLE = [
     location: '朝阳',
     scene: 'Side project / 开源',
     tagGroups: { hobby: ['跑步', '桌游'], career: ['工程师'], skill: ['TypeScript', 'Rust'] },
-    wallet: 20000,
   },
   {
     phone: '13800001004',
@@ -130,7 +127,6 @@ const SEED_PEOPLE = [
     location: '深圳',
     scene: '出海 / 渠道',
     tagGroups: { hobby: ['旅行', '徒步'], career: ['运营'], skill: ['增长', '数据分析'] },
-    wallet: 21000,
   },
   {
     phone: '13800001005',
@@ -142,7 +138,6 @@ const SEED_PEOPLE = [
     location: '杭州',
     scene: 'AI 产品共创',
     tagGroups: { hobby: ['阅读', '冥想'], career: ['产品经理'], skill: ['用户研究', '策略'] },
-    wallet: 19000,
   },
   {
     phone: '13800001006',
@@ -154,7 +149,6 @@ const SEED_PEOPLE = [
     location: '成都',
     scene: '技术顾问 / 兼职',
     tagGroups: { hobby: ['攀岩', '咖啡'], career: ['研究员'], skill: ['机器学习', 'Python'] },
-    wallet: 23000,
   },
   {
     phone: '13800001007',
@@ -166,7 +160,6 @@ const SEED_PEOPLE = [
     location: '广州',
     scene: '品牌合作',
     tagGroups: { hobby: ['音乐节', '烹饪'], career: ['市场'], skill: ['品牌', '内容'] },
-    wallet: 18000,
   },
   {
     phone: '13800001008',
@@ -178,7 +171,6 @@ const SEED_PEOPLE = [
     location: '望京',
     scene: '融资对接',
     tagGroups: { hobby: ['纪录片', '骑行'], career: ['投资人'], skill: ['融资', '战略'] },
-    wallet: 35000,
     publicAccount: true,
   },
   {
@@ -191,7 +183,6 @@ const SEED_PEOPLE = [
     location: '静安',
     scene: '招聘 / 组织',
     tagGroups: { hobby: ['瑜伽', '电影'], career: ['顾问'], skill: ['招聘', '组织发展'] },
-    wallet: 26000,
     publicAccount: true,
   },
   {
@@ -204,7 +195,6 @@ const SEED_PEOPLE = [
     location: '南京',
     scene: '技术合伙',
     tagGroups: { hobby: ['电影', '绘画'], career: ['工程师'], skill: ['React', 'Node.js'] },
-    wallet: 20000,
   },
   {
     phone: '13800001011',
@@ -216,7 +206,6 @@ const SEED_PEOPLE = [
     location: '武汉',
     scene: '合规 / 合同',
     tagGroups: { hobby: ['阅读', '徒步'], career: ['法务'], skill: ['合规', '合同'] },
-    wallet: 17500,
   },
   {
     phone: '13800001012',
@@ -228,7 +217,6 @@ const SEED_PEOPLE = [
     location: '西安',
     scene: '数据外包',
     tagGroups: { hobby: ['桌游', '播客'], career: ['分析师'], skill: ['SQL', '数据分析'] },
-    wallet: 16500,
   },
   {
     phone: '13800001013',
@@ -240,7 +228,6 @@ const SEED_PEOPLE = [
     location: '徐汇',
     scene: '设计外包',
     tagGroups: { hobby: ['插画', '咖啡'], career: ['设计师'], skill: ['交互', 'Figma'] },
-    wallet: 18800,
   },
   {
     phone: '13800001014',
@@ -252,7 +239,6 @@ const SEED_PEOPLE = [
     location: '闵行',
     scene: '新人',
     tagGroups: { hobby: [], career: [], skill: [] },
-    wallet: 15000,
   },
   {
     phone: '13800001015',
@@ -264,7 +250,6 @@ const SEED_PEOPLE = [
     location: '滨江',
     scene: '活动搭子',
     tagGroups: { hobby: ['徒步', 'Live'], career: ['运营'], skill: ['社群', '活动策划'] },
-    wallet: 19500,
     publicAccount: true,
   },
 ]
@@ -554,19 +539,7 @@ async function main() {
         : {}),
       updatedAt: now,
     })
-
-    await db.collection('ecoin_wallets').insertOne({
-      userId: id,
-      balance: p.wallet,
-      updatedAt: now,
-    })
   }
-
-  await db.collection('ecoin_wallets').insertOne({
-    userId: '__egohex_platform__',
-    balance: 0,
-    updatedAt: now,
-  })
 
   for (const [a, b] of SEED_EDGES) {
     const userA = phoneToId.get(a)

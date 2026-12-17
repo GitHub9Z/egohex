@@ -140,25 +140,6 @@ export function ListRowsSkeleton({ count = 6 }: { count?: number }) {
   )
 }
 
-export function WalletPageSkeleton() {
-  return (
-    <SkelStatus className="page-skel">
-      <div className="wallet-skel__balance">
-        <Skeleton className="wallet-skel__label" />
-        <Skeleton className="wallet-skel__value" />
-      </div>
-      <div className="s-card" style={{ padding: '0.5rem 0.85rem' }}>
-        {Array.from({ length: 5 }, (_, i) => (
-          <div key={i} className="list-skel__row">
-            <Skeleton round className="list-skel__avatar" />
-            <Skeleton className="list-skel__line" />
-          </div>
-        ))}
-      </div>
-    </SkelStatus>
-  )
-}
-
 export function ProfilePageSkeleton() {
   return (
     <SkelStatus className="page-skel">

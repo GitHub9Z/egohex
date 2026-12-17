@@ -1,37 +1,3 @@
-.profile-page__unlock {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0.7rem 0 0.2rem;
-  padding: 0.6rem 0.7rem;
-  border-radius: var(--eh-radius-md);
-  background: var(--surface-subtle);
-}
-
-.profile-page__unlock-hint {
-  flex: 1;
-  min-width: 10rem;
-  font-size: var(--eh-text-xs);
-  line-height: 1.45;
-  color: var(--text-secondary);
-}
-
-.profile-page__unlock-error {
-  width: 100%;
-  font-size: var(--eh-text-xs);
-  color: #b42318;
-}
-
-.s-list__unit {
-  margin-left: 0.18em;
-  font-family: var(--eh-brand-font);
-  font-size: 0.72em;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--text-muted);
-}
-
 .readers {
   list-style: none;
   margin: 0.5rem 0 0;
@@ -146,46 +112,4 @@
   border-top: 1px solid var(--border);
   color: var(--text-primary);
   font-weight: 600;
-}
-
-.wallet-tasks {
-  margin-bottom: 0.75rem;
-  padding: 1rem 1.1rem;
-}
-
-.wallet-tasks__title {
-  margin: 0 0 0.6rem;
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.wallet-tasks__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.5rem;
-}
-
-.wallet-tasks__item {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 2rem;
-}
-
-.wallet-tasks__name {
-  flex: 1;
-  font-size: 0.86rem;
-}
-
-.wallet-tasks__reward {
-  font-variant-numeric: tabular-nums;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.wallet-tasks__state {
-  font-size: 0.76rem;
-  color: var(--text-muted);
 }

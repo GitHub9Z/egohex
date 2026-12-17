@@ -8,31 +8,26 @@ import { tagMetaKey } from '@/types/tagMeta'
 import { requiredEndorsementsFor, type ClientComment, type ClientPost } from '@/types/post'
 import { hiddenUserIds, isBlockedEitherWay } from '../blocks'
 import { notify } from '../notifications'
-import { creditSponsorRevenue } from '@server/sponsors/store'
-import { recordCareerEvent } from '@server/career'
-import { inferIndustry } from '@/data/industryTaxonomy'
+import { scheduleCareerRefresh } from '@server/career'
 import { countLikes, toggleLike, type CommentLikeDoc } from './commentLikes'
 import { type CommentDoc, collections, isDup } from './store'
 import { claimExpired } from './rules'
 import { authorMap } from './hydrate'
 import { loadVisiblePost, getPost } from './read'
+import { recordEngagement } from './engagement'
 
-export async function likePost(postId: string, userId: string): Promise<number> {
+export async function likePost(postId: string, userId: string): Promise<void> {
   const doc = await loadVisiblePost(postId, userId)
   const { posts, likes } = await collections()
   try {
     await likes.insertOne({ postId, userId, createdAt: new Date().toISOString() })
   } catch (e) {
-    if (isDup(e)) return 0
+    if (isDup(e)) return
     throw e
   }
   await posts.updateOne({ id: postId }, { $inc: { likeCount: 1 } })
-  const postIndustry = doc.industryIds?.[0] ?? inferIndustry({ bio: doc.body.slice(0, 1500), tags: doc.tags.map((t) => t.tag) }).id
-  let influence = 0
-  if (postIndustry !== 'other' && userId !== doc.authorId) {
-    influence = await recordCareerEvent(userId, 'like', postId).catch(() => 0)
-  }
-  await creditSponsorRevenue(doc.authorId, postId, 'like', userId).catch(() => {})
+  recordEngagement(doc, userId, 'like')
+  if (userId !== doc.authorId) scheduleCareerRefresh(doc.authorId)
   void notify({
     userId: doc.authorId,
     type: 'post_like',
@@ -40,13 +35,22 @@ export async function likePost(postId: string, userId: string): Promise<number> 
     text: (doc.title || doc.body).slice(0, 40),
     link: `/p/${postId}`,
   })
-  return influence
+}
+
+export async function sharePost(postId: string, userId: string): Promise<void> {
+  recordEngagement(await loadVisiblePost(postId, userId), userId, 'share')
 }
 
 export async function unlikePost(postId: string, userId: string): Promise<void> {
   const { posts, likes } = await collections()
   const res = await likes.deleteOne({ postId, userId })
-  if (res.deletedCount) await posts.updateOne({ id: postId, likeCount: { $gt: 0 } }, { $inc: { likeCount: -1 } })
+  if (!res.deletedCount) return
+  const doc = await posts.findOneAndUpdate(
+    { id: postId, likeCount: { $gt: 0 } },
+    { $inc: { likeCount: -1 } },
+    { projection: { authorId: 1 } },
+  )
+  if (doc && doc.authorId !== userId) scheduleCareerRefresh(doc.authorId)
 }
 
 export async function addComment(
@@ -77,7 +81,8 @@ export async function addComment(
   }
   await comments.insertOne(row)
   await posts.updateOne({ id: postId }, { $inc: { commentCount: 1 } })
-  if (doc.industryIds?.length && userId !== doc.authorId) void recordCareerEvent(userId, 'comment', postId).catch(() => {})
+  recordEngagement(doc, userId, 'comment')
+  if (userId !== doc.authorId) scheduleCareerRefresh(doc.authorId)
 
   void notify({ userId: doc.authorId, type: 'post_comment', actorId: userId, text: body.slice(0, 60), link: `/p/${postId}` })
   if (parent && parent.authorId !== doc.authorId) {
@@ -169,6 +174,7 @@ export async function deleteComment(postId: string, commentId: string, userId: s
   if (row.authorId !== userId && post.authorId !== userId) fail(403, '无权删除这条评论')
   await comments.updateOne({ id: commentId }, { $set: { deletedAt: new Date().toISOString() } })
   await posts.updateOne({ id: postId, commentCount: { $gt: 0 } }, { $inc: { commentCount: -1 } })
+  if (row.authorId !== post.authorId) scheduleCareerRefresh(post.authorId)
 }
 
 /** 背书：只有作者的直接好友可以；人数达标的那一次请求负责升级标签 */
@@ -188,6 +194,7 @@ export async function endorsePost(postId: string, userId: string): Promise<Clien
     throw e
   }
   await posts.updateOne({ id: postId }, { $inc: { 'tagClaim.endorsementCount': 1 } })
+  scheduleCareerRefresh(doc.authorId)
 
   const required = requiredEndorsementsFor(doc.tagClaim.toLevel)
   // 用状态做条件：并发背书时只有一个请求能把 pending 翻成 approved

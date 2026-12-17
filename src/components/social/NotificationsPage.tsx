@@ -66,7 +66,7 @@ function NotificationsList() {
                   <span className="s-list__avatar" aria-hidden />
                 )}
                 <span className="s-list__main">
-                  {formatNotification(n, locale, m)}
+                  {formatNotification(n, m)}
                   <span className="s-list__time">{formatRelative(n.createdAt, locale, m)}</span>
                 </span>
               </>

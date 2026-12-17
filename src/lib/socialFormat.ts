@@ -25,12 +25,9 @@ export function formatCount(n: number, locale: Locale): string {
   return new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n)
 }
 
-export function formatNotification(n: ClientNotification, locale: Locale, m: AppMessages): string {
-  const extra = n.type === 'unlock' || n.type === 'income'
-    ? n.amount ? formatNumber(n.amount, locale) : ''
-    : n.text
+export function formatNotification(n: ClientNotification, m: AppMessages): string {
   const labels = m.social.notifications
-  return labels.text[n.type]?.(n.actor?.name ?? '', extra) || n.text || labels.title
+  return labels.text[n.type]?.(n.actor?.name ?? '', n.text) || n.text || labels.title
 }
 
 export function formatServicePrice(s: ServiceInfo, locale: Locale, m: AppMessages): string {

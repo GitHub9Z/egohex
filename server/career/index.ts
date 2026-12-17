@@ -1,13 +1,16 @@
 import { randomUUID } from 'node:crypto'
+import type { Collection } from 'mongodb'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { resolvePeople } from '@server/network/people'
 import { getUserCard, getUserCardsByIds, type UserCardDoc } from '@server/profile/cardRepository'
 import { INDUSTRIES, INDUSTRY_MODEL_VERSION, inferIndustry, industryPath, isIndustryId, replacementForIndustry } from '@/data/industryTaxonomy'
+import { TAG_CATEGORIES } from '@/data/presetTags'
+import { tagMetaKey } from '@/types/tagMeta'
 import { classifyIndustry } from '@server/industry/classify'
 import { industryEventShift, industryEventShifts, witnessInfluenceFor } from '@server/industry/events'
 import type { CareerActivity, CareerView, IndustryOverview, IndustryOverviewUser } from '@/types/career'
-import { taskBonusFor } from './tasks'
-import { readScoreRank, type CareerScoreDoc } from './ranking'
+import { taskPointsFor } from './tasks'
+import { AUTHORITY_VERSION, readAuthorityRank, type CareerScoreDoc } from './ranking'
 
 export type CareerEventType = 'read' | 'like' | 'comment' | 'share' | 'invite' | 'post' | 'similar_post' | 'medium_post'
 type CareerEventDoc = {
@@ -19,8 +22,6 @@ type CareerEventDoc = {
   weight: number
   createdAt: string
 }
-
-const DAY_MS = 86_400_000
 
 /** 行业暴露度对续航的权重；比旧版更大，让细分行业之间拉开差距 */
 const INDUSTRY_SCORE_WEIGHT = 9.4
@@ -89,26 +90,22 @@ async function careerCollections() {
   }
 }
 
-async function refreshCareerScore(userId: string): Promise<void> {
-  if (!mongoEnabled()) return
-  const card = await getUserCard(userId)
-  if (card) await careerForCard(card)
+const EVENT_WEIGHT: Record<CareerEventType, number> = {
+  read: 1,
+  like: 2,
+  comment: 3,
+  share: 2,
+  invite: 4,
+  post: 4,
+  medium_post: 2,
+  similar_post: 2,
 }
 
-/** 点赞/发文/阅读只记录一次，避免刷新和取消点赞反复刷分 */
-export async function recordCareerEvent(
-  userId: string,
-  type: CareerEventType,
-  postId: string,
-): Promise<number> {
-  if (!mongoEnabled() || !userId || !postId) return 0
-  const card = await getUserCard(userId)
-  const [beforeActivity, beforeTaskBonus] = card
-    ? await Promise.all([activityFor(userId, card?.industryId ?? ''), taskBonusFor(userId)])
-    : [null, 0]
-  const before = card && beforeActivity ? authorityFor(card, beforeActivity, beforeTaskBonus) : 0
-  const weight = type === 'post' ? 4 : type === 'medium_post' ? 2 : type === 'similar_post' ? 2 : type === 'like' ? 2 : type === 'comment' ? 3 : 1
+/** 同一用户对同一内容的同类行为只记一次，跨天重复阅读/点赞不重复计入 */
+export async function recordCareerEvent(userId: string, type: CareerEventType, postId: string): Promise<void> {
+  if (!mongoEnabled() || !userId || !postId) return
   const { events } = await careerCollections()
+  if (await events.findOne({ userId, type, postId }, { projection: { _id: 1 } })) return
   try {
     await events.insertOne({
       id: randomUUID(),
@@ -116,41 +113,65 @@ export async function recordCareerEvent(
       type,
       postId,
       dayKey: dayKey(),
-      weight,
+      weight: EVENT_WEIGHT[type],
       createdAt: new Date().toISOString(),
     })
   } catch (e) {
-    if ((e as { code?: number }).code === 11000) return 0
-    throw e
+    if ((e as { code?: number }).code !== 11000) throw e
   }
-  // 事件写入后立即刷新影响力快照，避免榜单/资料页读到旧值
-  if (card) void refreshCareerScore(userId).catch(() => {})
-  if (!card) return 0
-  const [afterActivity, afterTaskBonus] = await Promise.all([activityFor(userId, card?.industryId ?? ''), taskBonusFor(userId)])
-  return Math.max(0, authorityFor(card, afterActivity, afterTaskBonus) - before)
+}
+
+const pendingRefresh = new Map<string, ReturnType<typeof setTimeout>>()
+
+/** 作者的内容被点赞/评论/背书后刷新其影响力快照；短时间内的多次互动合并成一次计算 */
+export function scheduleCareerRefresh(userId: string): void {
+  if (!mongoEnabled() || !userId || pendingRefresh.has(userId)) return
+  pendingRefresh.set(
+    userId,
+    setTimeout(() => {
+      pendingRefresh.delete(userId)
+      void refreshCareerScore(userId).catch(() => {})
+    }, 3000),
+  )
+}
+
+/** 只刷新已体检用户，沿用快照里的行业，不触发行业重新判断 */
+async function refreshCareerScore(userId: string): Promise<void> {
+  const { scores } = await careerCollections()
+  const row = await scores.findOne({ userId })
+  if (!row || !isIndustryId(row.industryId)) return
+  const card = await getUserCard(userId)
+  if (!card) return
+  await writeSnapshot(scores, userId, row.industryId, await computeSnapshot(card, row.industryId))
 }
 
 async function activityFor(userId: string, industryId = ''): Promise<CareerActivity> {
   const empty: CareerActivity = {
-    reads: 0, likes: 0, posts: 0, similarPosts: 0, mediumPosts: 0,
+    reads: 0, likes: 0, comments: 0, shares: 0, invites: 0, engagement: 0,
+    posts: 0, similarPosts: 0, mediumPosts: 0,
     qualityPosts: 0, peerLikes: 0, peerComments: 0, endorsements: 0, witnessInfluence: 0,
   }
   if (!mongoEnabled()) return empty
   const { db, events } = await careerCollections()
-  const since = new Date(Date.now() - 90 * DAY_MS).toISOString()
   const rows = await events
-    .find({ userId, createdAt: { $gte: since } })
-    .project<{ type: CareerEventType }>({ type: 1 })
+    .find({ userId })
+    .project<{ type: CareerEventType; weight?: number }>({ type: 1, weight: 1 })
     .toArray()
   const activity = { ...empty }
   activity.witnessInfluence = await witnessInfluenceFor(userId)
   for (const row of rows) {
+    const weight = Number(row.weight) || EVENT_WEIGHT[row.type] || 1
     if (row.type === 'read') activity.reads += 1
     else if (row.type === 'like') activity.likes += 1
+    else if (row.type === 'comment') activity.comments += 1
+    else if (row.type === 'share') activity.shares += 1
+    else if (row.type === 'invite') activity.invites += 1
     else if (row.type === 'post') activity.posts += 1
     else if (row.type === 'medium_post') activity.mediumPosts += 1
-    else if (row.type === 'comment' || row.type === 'share' || row.type === 'invite') activity.likes += 1
     else activity.similarPosts += 1
+    if (row.type === 'read' || row.type === 'like' || row.type === 'comment' || row.type === 'share' || row.type === 'invite') {
+      activity.engagement += weight
+    }
   }
 
   type ActivityPost = {
@@ -166,7 +187,7 @@ async function activityFor(userId: string, industryId = ''): Promise<CareerActiv
   }
   const own = await db
     .collection<ActivityPost>('posts')
-    .find({ authorId: userId, deletedAt: { $exists: false }, createdAt: { $gte: since } })
+    .find({ authorId: userId, deletedAt: { $exists: false } })
     .project<ActivityPost>({ id: 1, body: 1, title: 1, images: 1, video: 1, kind: 1, repostOf: 1, automation: 1, industryIds: 1 })
     .toArray()
   const quality = own.filter((post) => {
@@ -199,10 +220,12 @@ async function activityFor(userId: string, industryId = ''): Promise<CareerActiv
     const card = cards.get(id)
     return Boolean(card) && (!industryId || card!.industryId === industryId)
   }
+  // 点赞/背书按人去重，评论按「人 + 博客」去重，避免同一人反复互动刷分
   activity.peerLikes = new Set(likeRows.map((row) => row.userId).filter(isPeer)).size
-  activity.peerComments = commentRows.filter((row) => isPeer(row.authorId)).length
+  activity.peerComments = new Set(
+    commentRows.filter((row) => isPeer(row.authorId)).map((row) => `${row.authorId}:${row.postId}`),
+  ).size
   activity.endorsements = new Set(endorseRows.map((row) => row.userId).filter(isPeer)).size
-  // peerLikes 已按用户去重，避免同一人反复点赞被重复计分
   return activity
 }
 
@@ -225,13 +248,117 @@ export function estimateCareerMonths(card: UserCardDoc): number {
   return Math.min(120, monthsFromScore(score) + adoptionLagMonths(industry.id))
 }
 
-function authorityFor(card: UserCardDoc, activity: CareerActivity, taskBonus = 0): number {
-  const levels = Object.values(card.tagMeta ?? {}).map((meta) => Number(meta?.level) || 1)
-  const avgLevel = levels.length ? levels.reduce((sum, n) => sum + n, 0) / levels.length : 1
-  const qualityBoost = Math.min(25, activity.qualityPosts * 3 + activity.peerLikes * 0.35 + activity.peerComments * 1.2 + activity.endorsements * 2)
-  const learningBoost = Math.min(3, activity.reads * 0.03 + activity.likes * 0.05)
-  const activityBoost = qualityBoost + learningBoost + Math.min(12, activity.witnessInfluence * 0.3)
-  return Math.round(clamp(18 + completeness(card) * 28 + (avgLevel - 1) * 8 + activityBoost + Math.min(20, taskBonus), 0, 100))
+/** 有上限的累计：越接近上限增长越慢，避免某一项刷满 */
+function saturate(raw: number, max: number, scale: number): number {
+  return max * (1 - Math.exp(-Math.max(0, raw) / scale))
+}
+
+/**
+ * 行业影响力 0-100：
+ * 资料完整度 ≤15、认证标签（最高 3 项）≤15 只是门槛；同行认可 ≤50 是主体；
+ * 行业见证 ≤10、任务积分 ≤10 是长期补充。自己阅读/点赞不加影响力。
+ */
+function authorityFor(card: UserCardDoc, activity: CareerActivity, taskPoints = 0): number {
+  const current = new Set(
+    TAG_CATEGORIES.flatMap((cat) => (card.tagGroups?.[cat] ?? []).map((tag) => tagMetaKey(cat, tag))),
+  )
+  const levels = Object.entries(card.tagMeta ?? {})
+    .filter(([key]) => current.has(key))
+    .map(([, meta]) => Number(meta?.level) || 1)
+    .sort((a, b) => b - a)
+    .slice(0, 3)
+  const tagPoints = Math.min(15, levels.reduce((sum, level) => sum + (level - 1), 0) * 1.25)
+  const recognition = saturate(
+    Math.min(10, activity.qualityPosts * 2) + activity.peerLikes + activity.peerComments * 1.5 + activity.endorsements * 3,
+    50,
+    40,
+  )
+  const witness = Math.min(10, activity.witnessInfluence * 0.25)
+  const tasks = saturate(taskPoints, 10, 200)
+  return Math.round(clamp(completeness(card) * 15 + tagPoints + recognition + witness + tasks, 0, 100))
+}
+
+/** 续航分：行业基准 + 原创与同行认可 + 资料完整度，参与行为只做少量修正 */
+function runwayScore(card: UserCardDoc, activity: CareerActivity, replacementPct: number): number {
+  const qualityBoost = Math.min(
+    140,
+    activity.qualityPosts * 18 + activity.peerLikes * 1.2 + activity.peerComments * 4 + activity.endorsements * 6,
+  )
+  const learningBoost = Math.min(8, activity.engagement * 0.1)
+  const activityBoost = qualityBoost + learningBoost + Math.min(60, activity.witnessInfluence * 1.5)
+  const profileBoost = completeness(card) * PROFILE_SCORE_WEIGHT
+  return Math.round(clamp(baseScore(replacementPct) + activityBoost + profileBoost, 100, 980))
+}
+
+type CareerSnapshot = {
+  activity: CareerActivity
+  replacementPct: number
+  score: number
+  authority: number
+  months: number
+}
+
+async function computeSnapshot(card: UserCardDoc, industryId: string): Promise<CareerSnapshot> {
+  const replacementPct = replacementForIndustry(industryId, card.role)
+  const [activity, taskPoints, eventShift] = await Promise.all([
+    activityFor(card.userId, industryId),
+    taskPointsFor(card.userId),
+    industryEventShift(industryId).catch(() => 0),
+  ])
+  const score = runwayScore(card, activity, replacementPct)
+  return {
+    activity,
+    replacementPct,
+    score,
+    authority: authorityFor(card, activity, taskPoints),
+    months: clamp(monthsFromScore(score) + adoptionLagMonths(industryId) + eventShift, 1, 120),
+  }
+}
+
+async function writeSnapshot(
+  scores: Collection<CareerScoreDoc>,
+  userId: string,
+  industryId: string,
+  snap: CareerSnapshot,
+  updatedAt = new Date().toISOString(),
+): Promise<void> {
+  await scores.updateOne(
+    { userId },
+    {
+      $set: {
+        userId,
+        industryId,
+        score: snap.score,
+        authority: snap.authority,
+        replacementPct: snap.replacementPct,
+        months: snap.months,
+        version: AUTHORITY_VERSION,
+        updatedAt,
+      },
+    },
+    { upsert: true },
+  )
+}
+
+/** 公式升级后，旧快照在榜单读取时按新公式重算，避免新旧分数混排 */
+async function refreshStaleScores(scores: Collection<CareerScoreDoc>, industryId: string): Promise<void> {
+  const stale = await scores
+    .find({ industryId, version: { $ne: AUTHORITY_VERSION } })
+    .project<{ userId: string }>({ userId: 1 })
+    .limit(40)
+    .toArray()
+  if (!stale.length) return
+  const cards = await getUserCardsByIds(stale.map((row) => row.userId))
+  await Promise.all(
+    stale.map(async ({ userId }) => {
+      const card = cards.get(userId)
+      if (!card) {
+        await scores.deleteOne({ userId })
+        return
+      }
+      await writeSnapshot(scores, userId, industryId, await computeSnapshot(card, industryId))
+    }),
+  )
 }
 
 function keywordIndustry(card: UserCardDoc): { id: string; confidence: number; reason: string } {
@@ -286,23 +413,8 @@ function baselineMonths(replacementPct: number, industryId?: string): number {
 
 export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
   const industry = await resolveIndustry(card)
-  const replacementPct = replacementForIndustry(industry.id, card.role)
-  const [activity, taskBonus, eventShift] = await Promise.all([
-    activityFor(card.userId, industry.id),
-    taskBonusFor(card.userId),
-    industryEventShift(industry.id).catch(() => 0),
-  ])
-  const qualityBoost = Math.min(
-    140,
-    activity.qualityPosts * 18 + activity.peerLikes * 1.2 + activity.peerComments * 4 + activity.endorsements * 6,
-  )
-  // 阅读/点赞只作为少量学习修正，不能靠刷阅读量堆续航
-  const learningBoost = Math.min(8, activity.reads * 0.1 + activity.likes * 0.2)
-  const activityBoost = qualityBoost + learningBoost + Math.min(60, activity.witnessInfluence * 1.5)
-  const profileBoost = completeness(card) * PROFILE_SCORE_WEIGHT
-  const score = Math.round(clamp(baseScore(replacementPct) + activityBoost + profileBoost, 100, 980))
-  const authority = authorityFor(card, activity, taskBonus)
-  const months = clamp(monthsFromScore(score) + adoptionLagMonths(industry.id) + eventShift, 1, 120)
+  const snap = await computeSnapshot(card, industry.id)
+  const { months } = snap
   const spread = Math.max(2, Math.round(months * 0.12))
   const viewBase: CareerView = {
     displayName: card.displayName,
@@ -310,9 +422,9 @@ export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
     role: card.role,
     industryId: industry.id,
     industryPath: industryPath(industry.id),
-    replacementPct,
-    score,
-    authority,
+    replacementPct: snap.replacementPct,
+    score: snap.score,
+    authority: snap.authority,
     months,
     monthsMin: Math.max(1, months - spread),
     monthsMax: Math.min(120, months + spread),
@@ -320,28 +432,14 @@ export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
     percentile: 100,
     sampleSize: 1,
     confidence: industry.confidence,
-    activity,
+    activity: snap.activity,
     updatedAt: new Date().toISOString(),
   }
 
   if (!mongoEnabled()) return viewBase
   const { scores } = await careerCollections()
-  await scores.updateOne(
-    { userId: card.userId },
-    {
-      $set: {
-        userId: card.userId,
-        industryId: industry.id,
-        score,
-        authority,
-        replacementPct,
-        months,
-        updatedAt: viewBase.updatedAt,
-      },
-    },
-    { upsert: true },
-  )
-  const rank = await readScoreRank(scores, industry.id, score)
+  await writeSnapshot(scores, card.userId, industry.id, snap, viewBase.updatedAt)
+  const rank = await readAuthorityRank(scores, industry.id, snap.authority)
   return { ...viewBase, ...rank }
 }
 
@@ -441,6 +539,7 @@ export async function industryOverview(
   const baseline = baselineMonths(replacementPct, industryId)
   const months = clamp(baseline + (await industryEventShift(industryId).catch(() => 0)), 1, 120)
   const { scores } = await careerCollections()
+  await refreshStaleScores(scores, industryId).catch(() => {})
   const rows = await scores.find({ industryId }).sort({ authority: -1, score: -1, updatedAt: -1 }).limit(8).toArray()
   const people = await resolvePeople(rows.map((row) => row.userId))
   const topUsers: IndustryOverviewUser[] = rows

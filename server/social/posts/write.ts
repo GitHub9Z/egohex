@@ -24,7 +24,7 @@ import { generateGame } from '@server/games/generate'
 import { createGameContest } from '@server/games/contest'
 import { deletePostEmbedding, schedulePostEmbedding, searchPostVectors } from '@server/search/postEmbeddings'
 import { matchFindPost } from '@server/search/findPostMatches'
-import { recordCareerEvent } from '@server/career'
+import { recordCareerEvent, scheduleCareerRefresh } from '@server/career'
 import { inferIndustry } from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
 import { extractAndRecordEvent } from '@server/industry/events'
@@ -128,8 +128,6 @@ export async function createPost(
       delete game.hint
       delete game.category
     }
-    const fee = Number(input.game?.entryFee)
-    game.entryFee = Number.isFinite(fee) && fee > 0 ? Math.min(1000, Math.max(1, Math.round(fee))) : 0
   }
   const body = game ? game.prompt : String(input.body ?? '').trim().slice(0, 5000)
   const format = game ? 'text' : input.format === 'markdown' || input.format === 'html' ? input.format : 'text'
@@ -253,7 +251,7 @@ export async function createPost(
     ).catch(() => {})
   }
   if (game) {
-    await createGameContest(doc.id, authorId, game.type, game.entryFee, now).catch((e) =>
+    await createGameContest(doc.id, authorId, game.type, now).catch((e) =>
       console.error('[game] create contest failed', e),
     )
   }
@@ -261,6 +259,7 @@ export async function createPost(
   if (upgradedMeta) {
     await cards.updateOne({ userId: authorId }, { $set: { tagMeta: upgradedMeta, updatedAt: now } })
   }
+  scheduleCareerRefresh(authorId)
 
   const [hydrated] = await hydratePosts([doc], authorId)
   return hydrated!
@@ -316,6 +315,7 @@ export async function deletePost(postId: string, userId: string): Promise<void> 
     },
   )
   void deletePostEmbedding(postId).catch(() => {})
+  scheduleCareerRefresh(userId)
 }
 
 export async function updatePost(

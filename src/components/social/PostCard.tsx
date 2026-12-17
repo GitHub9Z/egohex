@@ -10,7 +10,6 @@ import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import { TagLevelMark } from '@/components/TagLevelMark'
 import { useAuth } from '@/context/AuthContext'
-import { useToast } from '@/components/Toast'
 import { useLocale } from '@/context/LocaleContext'
 import { openDmWith } from '@/lib/dmDeepLink'
 import { formatRelative, formatServicePrice } from '@/lib/socialFormat'
@@ -101,7 +100,6 @@ function LinkCardList({ cards }: { cards: NonNullable<ClientPost['linkCards']> }
 export function PostCard({ post, onChange, onDeleted, full = false, flat = false }: PostCardProps) {
   const router = useRouter()
   const { user, requestSignIn } = useAuth()
-  const { toast } = useToast()
   const { locale, m } = useLocale()
   const s = m.social
   const [menuOpen, setMenuOpen] = useState(false)
@@ -140,8 +138,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
     const next = { ...post, likeCount: post.likeCount + (liked ? 1 : -1), viewer: { ...post.viewer, liked } }
     onChange?.(next)
     try {
-      const result = await setPostLiked(post.id, liked)
-      if (liked && result.influence) toast(`行业影响力 +${result.influence}`)
+      await setPostLiked(post.id, liked)
     } catch (e) {
       onChange?.(post)
       setError(e instanceof Error ? e.message : s.common.loadFailed)
@@ -418,9 +415,6 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
 
       <ImageGrid images={post.images} />
 
-      {post.careerValue && !post.game ? (
-        <p className="post-card__career-anchor">阅读、点赞、评论均可累积行业影响力</p>
-      ) : null}
       {post.automation ? (
         <p className="post-card__automation">
           {post.automation.kind === 'api' && isAgentSource(post.automation.source) ? (
@@ -513,11 +507,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
             aria-label="分享"
             onClick={() => {
               void navigator.share?.({ title: post.title || '', url: window.location.href }).catch(() => {})
-              void recordPostShare(post.id)
-                .then((result) => {
-                  if (result.influence) toast(`行业影响力 +${result.influence}`)
-                })
-                .catch(() => {})
+              void recordPostShare(post.id).catch(() => {})
             }}
           >
             <Share2 size={15} aria-hidden />

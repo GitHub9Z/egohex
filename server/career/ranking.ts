@@ -1,5 +1,8 @@
 import type { Collection } from 'mongodb'
 
+/** 影响力公式版本；快照版本不一致时会按当前公式重算 */
+export const AUTHORITY_VERSION = 2
+
 export type CareerScoreDoc = {
   userId: string
   industryId: string
@@ -7,22 +10,22 @@ export type CareerScoreDoc = {
   authority: number
   replacementPct: number
   months: number
+  version?: number
   updatedAt: string
 }
 
-// 个人报告沿用综合分排名。行业影响力榜使用另一套排序，不能混用。
-export async function readScoreRank(
+/** 「同行前 X%」与影响力榜同口径：按行业影响力排名 */
+export async function readAuthorityRank(
   scores: Collection<CareerScoreDoc>,
   industryId: string,
-  score: number,
+  authority: number,
 ) {
-  // 一次聚合只返回一组计数。仅使用现有 industryId + score 索引覆盖的字段。
   const stats = await scores.aggregate<{ total: number; higher: number }>([
     { $match: { industryId } },
     { $group: {
       _id: null,
       total: { $sum: 1 },
-      higher: { $sum: { $cond: [{ $gt: ['$score', score] }, 1, 0] } },
+      higher: { $sum: { $cond: [{ $gt: ['$authority', authority] }, 1, 0] } },
     } },
   ]).next()
   const total = Math.max(1, stats?.total ?? 0)

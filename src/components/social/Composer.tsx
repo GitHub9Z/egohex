@@ -32,7 +32,6 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
   const [body, setBody] = useState('')
   const [gameType, setGameType] = useState<GameType>('turtle_soup')
   const [gameTopic, setGameTopic] = useState('')
-  const [entryFee, setEntryFee] = useState('10')
   const [format, setFormat] = useState<PostFormat>('text')
   const [visibility, setVisibility] = useState<PostVisibility>('public')
   const [uploads, setUploads] = useState<Upload[]>([])
@@ -138,7 +137,7 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
     try {
       const post = await createPost(
         kind === 'game'
-          ? { type: 'note', kind: 'game', visibility, game: { type: gameType, topic: gameTopic, entryFee: Number(entryFee) || 0 } }
+          ? { type: 'note', kind: 'game', visibility, game: { type: gameType, topic: gameTopic } }
           : kind === 'find_people'
             ? { type: 'note', kind: 'find_people', visibility, body, format: 'text' as const }
           : {
@@ -252,20 +251,6 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
                   maxLength={80}
                   placeholder={c.gameTopicPlaceholder}
                 />
-              </label>
-              <label className="s-field">
-                {c.gameEntryFee}
-                <input
-                  className="s-input"
-                  type="number"
-                  min={0}
-                  max={1000}
-                  step={1}
-                  value={entryFee}
-                  onChange={(e) => setEntryFee(e.target.value.replace(/[^\d]/g, ''))}
-                  placeholder={c.gameEntryFeePlaceholder}
-                />
-                <small className="composer__game-fee-note">{c.gameEntryFeeHint}</small>
               </label>
               <p className="composer__game-hint">
                 <Sparkles size={14} aria-hidden /> {c.gameHint}

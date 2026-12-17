@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { copyText } from '@/lib/clipboard'
 import { motion } from 'framer-motion'
@@ -11,31 +10,16 @@ import { useLocale } from '@/context/LocaleContext'
 import { useToast } from '@/components/Toast'
 import { defaultTagGroups } from '@/data/presetTags'
 import { syncTagMeta, demoTagMetaForShowcase } from '@/lib/tagMeta'
-import type { PurchaseQuote } from '@/api/networkPurchase'
-import { canDmPerson, hasRevealedNetworkPath, resolveRelationPathNames } from '@/lib/networkPurchaseUi'
+import { canDmPerson, hasRevealedNetworkPath } from '@/lib/personRelation'
 import { AvatarImage } from './AvatarImage'
 import { RelationPathGraph } from './RelationPathGraph'
 import { regionFromPerson } from '@/lib/userRegion'
 import { UserRegionDisplay } from './UserRegionDisplay'
-import { UnlockCelebration } from './UnlockCelebration'
 import { buildPersonShareText } from '@/lib/personShare'
 import { bioFirstLine } from '@/lib/bioDisplay'
 import '@/styles/value-figure.css'
 import '@/styles/value-panel.css'
 import './PersonSpotlightCard.css'
-
-export type PersonPurchaseUi = {
-  offer: boolean
-  needLogin?: boolean
-  quote: PurchaseQuote | null
-  loading: boolean
-  paying: boolean
-  error: string | null
-  completed: boolean
-  pathNames?: string[]
-  onPay: () => void
-  onNeedLogin?: () => void
-}
 
 type PersonSpotlightCardProps = {
   person: Person
@@ -44,7 +28,6 @@ type PersonSpotlightCardProps = {
   /** 非好友：可以发一条消息请求 */
   canRequestDm?: boolean
   onOpenDm?: () => void
-  purchase?: PersonPurchaseUi
   /** H5 页面栈：全屏 + 顶栏返回 */
   stackMode?: boolean
 }
@@ -55,7 +38,6 @@ export function PersonSpotlightCard({
   dmAvailable = false,
   canRequestDm = false,
   onOpenDm,
-  purchase,
   stackMode = false,
 }: PersonSpotlightCardProps) {
   const { locale, m } = useLocale()
@@ -77,23 +59,10 @@ export function PersonSpotlightCard({
   const isPublicOnly = person.visibility === 'public'
   const isDirectPeer = canDmPerson(person)
   const degree = (person.degree ?? 2) as 1 | 2 | 3
-  const purchasePathNames =
-    purchase?.pathNames ??
-    (purchase?.quote?.pathNames.length ? purchase.quote.pathNames : undefined)
-  const pathNames = resolveRelationPathNames(person, purchasePathNames)
-  const showGraph =
-    degree >= 1 &&
-    (pathNames?.length ?? 0) > 0 &&
-    (!isPublicOnly || Boolean(purchase?.quote || purchase?.completed))
-  const graphRevealed = Boolean(
-    purchase?.quote || purchase?.completed || isDirectPeer || hasRevealedNetworkPath(person),
-  )
-
-  const showDm = dmAvailable || purchase?.completed
-  const offerPurchase = false
-  const [celebrateKey, setCelebrateKey] = useState(0)
+  const pathNames = person.pathNames
+  const showGraph = degree >= 1 && (pathNames?.length ?? 0) > 0 && !isPublicOnly
+  const graphRevealed = isDirectPeer || hasRevealedNetworkPath(person)
   const { toast } = useToast()
-  const completedRef = useRef(false)
 
   const handleShare = async () => {
     const text = buildPersonShareText(enriched, locale)
@@ -104,21 +73,6 @@ export function PersonSpotlightCard({
       toast(m.personCard.shareFailed)
     }
   }
-  useEffect(() => {
-    if (purchase?.completed && !completedRef.current) {
-      completedRef.current = true
-      setCelebrateKey((k) => k + 1)
-    }
-    if (!purchase?.completed) {
-      completedRef.current = false
-    }
-  }, [purchase?.completed])
-
-  useEffect(() => {
-  }, [purchase?.completed])
-
-  useEffect(() => {
-  }, [person.id])
 
   const main = (
     <>
@@ -172,26 +126,12 @@ export function PersonSpotlightCard({
             degree={degree <= 3 ? degree : 2}
             revealed={graphRevealed}
             targetImage={enriched.image}
-            kicker={isPublicOnly && !isDirectPeer && !purchase?.completed ? m.personCard.publicGraphKicker : undefined}
           />
-          {purchase?.offer && purchase.quote ? (
-            <p className="person-card__purchase-hint">{m.personCard.purchaseSplitHint}</p>
-          ) : null}
         </section>
-      ) : isPublicOnly && purchase?.needLogin ? (
-        <p className="person-card__degree-only">{m.personCard.publicDiscoverableNote}</p>
-      ) : isPublicOnly && purchase?.offer && !purchase.completed ? (
-        <p className="person-card__degree-only">{m.personCard.publicPurchaseHint}</p>
       ) : isDirectPeer ? (
         <p className="person-card__degree-only">{m.personCard.firstDegreeNote}</p>
       ) : enriched.degree != null ? (
         <p className="person-card__degree-only">{m.personCard.degreeRelation(enriched.degree)}</p>
-      ) : null}
-
-      {purchase?.error ? (
-        <p className="person-card__purchase-error" role="alert">
-          {purchase.error}
-        </p>
       ) : null}
 
       {person.source === 'local' || person.source === undefined ? (
@@ -208,16 +148,13 @@ export function PersonSpotlightCard({
 
   return (
     <motion.article
-      className={`person-card${purchase?.completed ? ' person-card--unlocked' : ''}${
-        stackMode ? ' person-card--stack' : ''
-      }`}
+      className={`person-card${stackMode ? ' person-card--stack' : ''}`}
       initial={stackMode ? false : { opacity: 0, scale: 0.96, y: 14 }}
       animate={stackMode ? undefined : { opacity: 1, scale: 1, y: 0 }}
       exit={stackMode ? undefined : { opacity: 0, scale: 0.98, y: 8 }}
       transition={stackMode ? undefined : { type: 'spring', stiffness: 420, damping: 32 }}
       onClick={(e) => e.stopPropagation()}
     >
-      <UnlockCelebration burstKey={celebrateKey} />
       {stackMode ? (
         <header className="person-card__stack-bar">
           <H5StackBack onClick={onClose} label={m.nav.back} />
@@ -258,12 +195,8 @@ export function PersonSpotlightCard({
       {stackMode ? <div className="person-card__scroll">{main}</div> : main}
 
       <footer className="person-card__footer">
-        {showDm && onOpenDm ? (
-          <button
-            type="button"
-            className={`person-card__cta${offerPurchase ? ' person-card__cta--secondary' : ''}`}
-            onClick={onOpenDm}
-          >
+        {dmAvailable && onOpenDm ? (
+          <button type="button" className="person-card__cta" onClick={onOpenDm}>
             {m.personCard.sendMessage}
           </button>
         ) : canRequestDm && onOpenDm ? (

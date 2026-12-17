@@ -1,64 +1,16 @@
-import {
-  getWalletBalance,
-  PLATFORM_WALLET_ID,
-} from '@server/ecoin/wallet'
-import { resolvePersonById } from '@server/network/people'
 import { getUserCard, upsertUserCard, type UserCardDoc } from './cardRepository'
 
-export const PLATFORM_USER_ID = PLATFORM_WALLET_ID
-const FEE_MULTIPLIER = 2
-const PLATFORM_SHARE_BPS = 2000
-
-export type PublicAccountQuote = {
-  fee: number
-  networkValue: number
-  platformFee: number
-  netToSystem: number
-  buyerBalance: number
-  canAfford: boolean
-  isPublic: boolean
-}
-
-function networkValueForUser(userId: string): Promise<number> {
-  return resolvePersonById(userId).then((p) => {
-    const v = p?.value?.totalValue
-    return v && v > 0 ? v : 280
-  })
-}
-
-export async function quotePublicAccount(userId: string): Promise<PublicAccountQuote> {
-  const card = await getUserCard(userId)
-  const networkValue = await networkValueForUser(userId)
-  const fee = Math.max(176, Math.round(networkValue * FEE_MULTIPLIER))
-  const platformFee = Math.floor((fee * PLATFORM_SHARE_BPS) / 10_000)
-  const buyerBalance = await getWalletBalance(userId)
-  return {
-    fee,
-    networkValue,
-    platformFee,
-    netToSystem: fee - platformFee,
-    buyerBalance,
-    canAfford: buyerBalance >= fee,
-    isPublic: Boolean(card?.isPublicAccount),
-  }
-}
-
-export async function enablePublicAccount(userId: string): Promise<{
-  quote: PublicAccountQuote
-  card: UserCardDoc
-  buyerBalance: number
-}> {
+export async function enablePublicAccount(userId: string): Promise<UserCardDoc> {
   const existing = await getUserCard(userId)
   if (!existing) throw new Error('请先完善名片')
   const now = new Date().toISOString()
-  const card = await upsertUserCard({
+  return upsertUserCard({
     ...existing,
     isPublicAccount: true,
     discoverable: true,
     publicAccountEnabledAt: existing.publicAccountEnabledAt ?? now,
     updatedAt: now,
   })
-  return { quote: { ...(await quotePublicAccount(userId)), fee: 0, platformFee: 0, isPublic: true }, card, buyerBalance: 0 }
 }
 
 export async function disablePublicAccount(userId: string): Promise<UserCardDoc> {

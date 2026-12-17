@@ -3,8 +3,7 @@
  */
 @media (max-width: 640px) {
   .eh-hub-page,
-  .profile-hub-backdrop[data-h5-stack],
-  .ecoin-confirm-backdrop[data-h5-stack] {
+  .profile-hub-backdrop[data-h5-stack] {
     padding: 0;
   }
 
@@ -17,14 +16,9 @@
   }
 
   /* 导航栏 */
-  .person-card--stack .person-card__stack-bar,
-  .ecoin-confirm__stack-bar {
+  .person-card--stack .person-card__stack-bar {
     padding-left: var(--eh-h5-nav-pad-start);
     padding-right: var(--eh-h5-nav-pad-end);
-  }
-
-  .ecoin-confirm__stack-bar {
-    margin-bottom: 0;
   }
 
   /*
@@ -88,22 +82,6 @@
     padding: 0 var(--eh-pad-inline-end) var(--eh-h5-content-bottom) var(--eh-pad-inline-start);
     max-width: none;
     margin: 0;
-  }
-
-  /* E-Coin：卡片外皮 0，正文随 token */
-  .ecoin-confirm-backdrop[data-h5-stack] .ecoin-confirm-card {
-    padding: 0;
-  }
-
-  .ecoin-confirm-backdrop[data-h5-stack] .ecoin-confirm-card__lead,
-  .ecoin-confirm-backdrop[data-h5-stack] .ecoin-confirm-card__rows {
-    margin-left: var(--eh-pad-inline-start);
-    margin-right: var(--eh-pad-inline-end);
-  }
-
-  .ecoin-confirm-backdrop[data-h5-stack] .ecoin-confirm__stack-bar ~ .ecoin-confirm-card__lead {
-    margin-top: 0;
-    padding-top: var(--eh-pad-content-top);
   }
 
   /* 人物卡全屏 */

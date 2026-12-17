@@ -40,7 +40,6 @@ export function PostPage({ postId }: { postId: string }) {
   const [reposting, setReposting] = useState(false)
   const recorderRef = useRef<VoiceRecorder | null>(null)
   const { toast } = useToast()
-  const readInfluenceEmitted = useRef(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -59,12 +58,6 @@ export function PostPage({ postId }: { postId: string }) {
   useEffect(() => {
     if (!authLoading) void load()
   }, [authLoading, load])
-
-  useEffect(() => {
-    if (!post || readInfluenceEmitted.current) return
-    readInfluenceEmitted.current = true
-    if (post.readInfluence) toast(`行业影响力 +${post.readInfluence}`)
-  }, [post])
 
   useEffect(() => {
     if (!post?.viewer.isAuthor) {

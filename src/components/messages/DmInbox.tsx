@@ -35,7 +35,7 @@ function InboxGroupRow({ item }: { item: InboxGroup }) {
   const notice = item.kind === 'notification'
   const Icon = notice ? Bell : UserRoundPlus
   const preview = () => {
-    if (notice) return item.latest ? formatNotification(item.latest, locale, m) : m.social.notifications.empty
+    if (notice) return item.latest ? formatNotification(item.latest, m) : m.social.notifications.empty
     if (!item.latest) return m.profile.noIncomingRequests
     if (item.latest.referral) return m.messages.referralFrom(item.latest.name)
     return m.social.notifications.text.friend_request(item.latest.name, item.latest.note)

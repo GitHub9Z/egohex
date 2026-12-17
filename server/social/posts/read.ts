@@ -4,11 +4,9 @@ import { fail } from '@server/errors'
 import { listPeerIds } from '@server/network/repository'
 import type { ClientPost, PostDoc } from '@/types/post'
 import { isBlockedEitherWay } from '../blocks'
-import { creditSponsorRevenue } from '@server/sponsors/store'
-import { recordCareerEvent } from '@server/career'
-import { inferIndustry } from '@/data/industryTaxonomy'
 import { type PostViewDoc, collections, isDup } from './store'
 import { authorMap, hydratePosts } from './hydrate'
+import { recordEngagement } from './engagement'
 
 export async function loadVisiblePost(postId: string, viewerId: string | null): Promise<PostDoc> {
   const { posts } = await collections()
@@ -27,16 +25,10 @@ export async function loadVisiblePost(postId: string, viewerId: string | null): 
 
 export async function getPost(postId: string, viewerId: string | null): Promise<ClientPost> {
   const doc = await loadVisiblePost(postId, viewerId)
-  const readIndustry =
-    doc.industryIds?.[0] ??
-    inferIndustry({ bio: doc.body.slice(0, 1500), tags: doc.tags.map((t) => t.tag) }).id
-  let readInfluence = 0
-  if (viewerId && viewerId !== doc.authorId && readIndustry !== 'other') {
-    readInfluence = await recordCareerEvent(viewerId, 'read', postId).catch(() => 0)
-  }
+  if (viewerId) recordEngagement(doc, viewerId, 'read')
   const [hydrated] = await hydratePosts([doc], viewerId)
   if (!hydrated) fail(404, '内容不存在或已删除')
-  return { ...hydrated, readInfluence }
+  return hydrated
 }
 
 export async function countUserPosts(authorId: string, viewerId: string | null): Promise<number> {
@@ -71,7 +63,6 @@ export async function recordPostView(postId: string, viewerId: string | null, ip
     throw e
   }
   await posts.updateOne({ id: postId }, { $inc: { viewCount: 1 } })
-  await creditSponsorRevenue(doc.authorId, postId, 'read', viewerKey).catch(() => {})
 }
 
 /** 作者查看谁读过：只返回登录用户，最多 200 条 */

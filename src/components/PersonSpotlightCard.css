@@ -1,25 +1,3 @@
-.person-card--unlocked {
-  animation: person-card-unlock-glow 0.65s ease-out;
-}
-
-@keyframes person-card-unlock-glow {
-  0% {
-    box-shadow:
-      0 1px 0 rgba(15, 15, 15, 0.04),
-      0 8px 24px rgba(15, 15, 15, 0.06),
-      0 28px 56px rgba(15, 15, 15, 0.08);
-  }
-  35% {
-    box-shadow:
-      0 0 0 1px rgba(234, 179, 8, 0.35),
-      0 8px 28px rgba(234, 179, 8, 0.18),
-      0 28px 56px rgba(15, 15, 15, 0.08);
-  }
-  100% {
-    box-shadow: var(--eh-shadow-sm);
-  }
-}
-
 .person-card {
   position: relative;
   width: min(26.5rem, 100%);
@@ -279,27 +257,6 @@
   color: var(--text-primary);
 }
 
-.person-card__purchase-hint {
-  margin: 0.45rem 0 0;
-  font-size: var(--eh-text-xs);
-  color: var(--text-muted);
-  line-height: 1.4;
-}
-
-.person-card__purchase-error {
-  margin: 0.5rem 0 0;
-  font-size: var(--eh-text-sm);
-  color: #b42318;
-}
-
-.person-card__purchase-meta {
-  flex-basis: 100%;
-  margin: 0.15rem 0 0;
-  font-size: var(--eh-text-xs);
-  color: var(--text-muted);
-  text-align: center;
-}
-
 .person-card__footer {
   display: flex;
   flex-wrap: wrap;
@@ -349,7 +306,6 @@
   background: var(--eh-brand-hover);
 }
 
-/* 同时出现「发私信」和「解锁」时，解锁为主，私信退为次要 */
 .person-card__cta--secondary {
   color: var(--text-primary);
   background: rgba(15, 15, 15, 0.07);
@@ -363,14 +319,6 @@
   color: var(--text-secondary);
   background: rgba(15, 15, 15, 0.07);
   cursor: default;
-}
-
-.person-card__cta-note {
-  flex-basis: 100%;
-  margin: 0;
-  font-size: var(--eh-text-xs);
-  color: var(--text-secondary);
-  text-align: center;
 }
 
 .person-card__cta-skel {

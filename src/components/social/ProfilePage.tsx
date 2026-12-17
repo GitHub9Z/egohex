@@ -1,9 +1,10 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
-import { MoreHorizontal, Plus } from 'lucide-react'
+import { ChevronRight, MoreHorizontal, Plus } from 'lucide-react'
 import { fetchFeed, fetchProfile, followUser, removeFriend, setBlocked, uploadImage } from '@/api/social'
 import { fetchUserCardRemote, saveUserCardRemote } from '@/api/profileCard'
 import { AvatarImage } from '@/components/AvatarImage'
@@ -28,10 +29,9 @@ import { EmptyState } from '@/components/EmptyState'
 import { ProfilePageSkeleton } from '@/components/skeletons/PageSkeletons'
 import { PageShell } from './PageShell'
 import { PostList } from './PostList'
-import '@/styles/ecoin.css'
-
 export function ProfilePage({ userId }: { userId: string }) {
   const { user, loading: authLoading, requestSignIn } = useAuth()
+  const router = useRouter()
   const { locale, m } = useLocale()
   const { toast } = useToast()
   const s = m.social
@@ -152,6 +152,7 @@ export function ProfilePage({ userId }: { userId: string }) {
 
   const v = view.viewer
   const friendRequested = friendState === 'sent' || v.friendRequested
+  const industryHref = view.industryId ? `/feed?mode=industry&industryId=${encodeURIComponent(view.industryId)}` : null
   const region = regionFromPerson(person)
   const run = async (fn: () => Promise<unknown>, confirmText?: string) => {
     setMenuOpen(false)
@@ -336,7 +337,22 @@ export function ProfilePage({ userId }: { userId: string }) {
           <h2 className="profile-page__name">{person.name}</h2>
           {view.industryName ? (
             <span className="profile-page__name-tags">
-              <span className="profile-page__tag">{view.industryName}</span>
+              {industryHref ? (
+                <Link
+                  href={industryHref}
+                  className="profile-page__tag profile-page__tag--link"
+                  onClick={(e) => {
+                    if (user) return
+                    e.preventDefault()
+                    requestSignIn({ onSuccess: () => router.push(industryHref) })
+                  }}
+                >
+                  <span>{view.industryName}</span>
+                  <ChevronRight size={11} strokeWidth={2.25} aria-hidden />
+                </Link>
+              ) : (
+                <span className="profile-page__tag">{view.industryName}</span>
+              )}
             </span>
           ) : null}
         </div>
@@ -421,7 +437,7 @@ export function ProfilePage({ userId }: { userId: string }) {
             onClick: async () => {
               setFriendState('sending')
               try {
-                await sendFriendRequest(userId, 'free')
+                await sendFriendRequest(userId)
                 setFriendState('sent')
                 setConnectOpen(false)
                 toast(m.profile.friendRequested)

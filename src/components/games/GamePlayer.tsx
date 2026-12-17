@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Coins, Crown, Lightbulb, Loader2, RotateCcw, Send, Trophy, Users } from 'lucide-react'
+import { Crown, Lightbulb, Loader2, RotateCcw, Send, Trophy, Users } from 'lucide-react'
 import { GamepadIcon } from '@/components/GamepadIcon'
 import {
   askGame,
@@ -190,18 +190,18 @@ export function GamePlayer({ postId, game }: Props) {
         <div className="game-contest">
           <div className="game-contest__main">
             <span className="game-contest__pot">
-              <Coins size={16} aria-hidden /> 免费互动奖池
+              <Trophy size={16} aria-hidden /> 限时排行榜
             </span>
             <span><Users size={14} aria-hidden /> {contest.players} 人参赛</span>
-            {active ? <span>免费参与 · 剩 {countdown(contest.endsAt)}</span> : null}
+            {active ? <span>剩 {countdown(contest.endsAt)}</span> : null}
           </div>
           {active && needsEntry ? (
             <button type="button" className="game-contest__join" onClick={() => void join()} disabled={joining}>
-              {joining ? <Loader2 size={15} className="feed-pull__spin" /> : <Coins size={15} />}
-              免费参赛
+              {joining ? <Loader2 size={15} className="feed-pull__spin" /> : <Trophy size={15} />}
+              参赛
             </button>
           ) : null}
-          {contest.isOrganizer ? <span className="game-contest__mine">你是组织者，不能参加自己的奖池；结算后获得 10% 服务费。</span> : null}
+          {contest.isOrganizer ? <span className="game-contest__mine">你是组织者，不能参加自己的比赛。</span> : null}
           {contest.myEntry ? (
             <span className="game-contest__mine">
               已参赛 · 已猜/问 {contest.myEntry.attempts} 次
@@ -211,9 +211,9 @@ export function GamePlayer({ postId, game }: Props) {
           ) : null}
           {closed ? (
             <p className="game-contest__closed">
-              {contest.status === 'settled' && contest.winner
+              {contest.winner
                 ? <>冠军：{contest.winner.name} · {contest.winner.attempts} 次</>
-                : '本局无人解出，门票已退回。'}
+                : '本局无人解出。'}
             </p>
           ) : null}
           {active && contest.rankings.length ? (
@@ -229,7 +229,7 @@ export function GamePlayer({ postId, game }: Props) {
           ) : active ? (
             <p className="game-contest__empty">还没有人解出，榜首虚位以待。</p>
           ) : null}
-          {active ? <p className="game-contest__rule">24 小时结算：冠军 90%，组织者 10% 服务费。</p> : null}
+          {active ? <p className="game-contest__rule">24 小时后结束，按解出所用次数排名。</p> : null}
         </div>
       ) : null}
 
@@ -258,7 +258,7 @@ export function GamePlayer({ postId, game }: Props) {
         <div className="game-player__win">
           <Trophy size={20} aria-hidden />
           <strong>答对了</strong>
-          <span>{active ? '等待 24 小时结算，排名按解出所用次数计算。' : isWord ? '这个词就是答案。' : '你解开了这道题。'}</span>
+          <span>{active ? '比赛结束后公布冠军，排名按解出所用次数计算。' : isWord ? '这个词就是答案。' : '你解开了这道题。'}</span>
         </div>
       ) : null}
 
@@ -267,7 +267,7 @@ export function GamePlayer({ postId, game }: Props) {
           <div className="game-player__attempts">
             {attempts.length === 0 ? (
               <p className="game-player__empty">
-                {locked ? '购买门票后开始挑战。没有提示，不限次数。' : '纯猜模式：输入一个词，只告诉你语义接近程度。'}
+                {locked ? '参赛后开始挑战。没有提示，不限次数。' : '纯猜模式：输入一个词，只告诉你语义接近程度。'}
               </p>
             ) : (
               attempts.map((a, i) => (

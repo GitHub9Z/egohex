@@ -191,10 +191,6 @@
   color: var(--text-primary);
 }
 
-.account-menu__stat dd .ecoin {
-  justify-content: flex-end;
-}
-
 .account-menu__stat-pending {
   font-size: var(--eh-text-xs);
   color: var(--text-muted);

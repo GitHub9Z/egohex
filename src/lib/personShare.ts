@@ -4,8 +4,6 @@ import { getMessages } from '@/i18n'
 import { computePersonValue } from '@/lib/personValue'
 import { formatUserRegion, migrateLegacyRegion } from '@/lib/userRegion'
 import type { Person } from '@/types/person'
-import { formatTotalValue } from '@/types/value'
-
 function formatShareTags(groups: ReturnType<typeof defaultTagGroups>, locale: Locale): string {
   const m = getMessages(locale)
   const sep = locale === 'zh' ? '：' : ': '
@@ -49,7 +47,7 @@ export function buildPersonShareText(person: Person, locale: Locale = 'zh'): str
     person.bio,
     formatShareTags(tagGroups, locale),
     regionLine,
-    m.share.scoreLine(formatTotalValue(value.totalValue, locale), value.networkQuality, tagLevelName),
+    m.share.scoreLine(value.networkQuality, tagLevelName),
     url,
   ]
     .filter(Boolean)

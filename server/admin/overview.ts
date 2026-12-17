@@ -9,15 +9,9 @@ export type AdminOverview = {
     connections: number
     dmMessages: number
     searches: number
-    networkPurchases: number
     publicAccounts: number
     aiPersonas: number
     syntheticRuntime: number
-    ecoinWallets: number
-  }
-  ecoin: {
-    totalBalance: number
-    platformWallet: number
   }
   recentUsers: {
     id: string
@@ -53,13 +47,10 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
         connections: 0,
         dmMessages: 0,
         searches: 0,
-        networkPurchases: 0,
         publicAccounts: 0,
         aiPersonas: 0,
         syntheticRuntime: 0,
-        ecoinWallets: 0,
       },
-      ecoin: { totalBalance: 0, platformWallet: 0 },
       recentUsers: [],
       recentSearches: [],
       today: { registrations: 0, activeUsers: 0, posts: 0, dmMessages: 0, events: 0, topPaths: [] },
@@ -75,35 +66,19 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
     connections,
     dmMessages,
     searches,
-    networkPurchases,
     publicAccounts,
     aiPersonas,
     syntheticRuntime,
-    ecoinWallets,
   ] = await Promise.all([
     db.collection('users').countDocuments(),
     db.collection('user_cards').countDocuments(),
     db.collection('connections').countDocuments(),
     db.collection('dm_messages').countDocuments({ kind: 'direct' }),
     db.collection('searches').countDocuments(),
-    db.collection('network_purchases').countDocuments(),
     db.collection('user_cards').countDocuments({ isPublicAccount: true }),
     db.collection('user_cards').countDocuments({ isAiPersona: true }),
     db.collection('user_cards').countDocuments({ syntheticSearchFingerprint: { $exists: true, $ne: '' } }),
-    db.collection('ecoin_wallets').countDocuments(),
   ])
-
-  const walletRows = await db
-    .collection<{ userId: string; balance: number }>('ecoin_wallets')
-    .find({})
-    .toArray()
-  let totalBalance = 0
-  let platformWallet = 0
-  for (const w of walletRows) {
-    const bal = Number(w.balance) || 0
-    totalBalance += bal
-    if (w.userId === '__egohex_platform__') platformWallet = bal
-  }
 
   const recentUserRows = await db
     .collection<{
@@ -180,13 +155,10 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
       connections,
       dmMessages,
       searches,
-      networkPurchases,
       publicAccounts,
       aiPersonas,
       syntheticRuntime,
-      ecoinWallets,
     },
-    ecoin: { totalBalance, platformWallet },
     recentUsers,
     recentSearches,
     today: {

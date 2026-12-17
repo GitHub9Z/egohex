@@ -1,6 +1,4 @@
 export type NotificationType =
-  | 'unlock'
-  | 'income'
   | 'invite_joined'
   | 'follow'
   | 'endorse'
@@ -18,7 +16,6 @@ export type ClientNotification = {
   type: NotificationType
   actor: { id: string; name: string; image: string } | null
   text: string
-  amount: number | null
   link: string | null
   read: boolean
   createdAt: string

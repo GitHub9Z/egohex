@@ -13,11 +13,3 @@
   cursor: pointer;
   font-size: 0;
 }
-.post-card__career-anchor {
-  margin: 0.55rem 0 0;
-  color: var(--text-muted);
-  font-family: 'Geist Variable', var(--eh-font-cjk);
-  font-size: var(--eh-text-xs);
-  line-height: 1.6;
-  letter-spacing: 0.01em;
-}
