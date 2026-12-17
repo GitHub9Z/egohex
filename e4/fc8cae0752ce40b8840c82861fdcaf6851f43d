@@ -1,0 +1,49 @@
+src/components/social/InfluenceSheet.tsx
+  s_41385164b77d14::t_ee7d8c10a79f47 1-95
+server/career/index.ts
+  s_41385164b77d14::t_2333e3dca92691 260-265
+src/types/profileView.ts
+  s_41385164b77d14::t_f9ecfc33c1cdcf 4-9,21-22
+server/social/posts/engagement.ts
+  s_41385164b77d14::t_8838752bd71928 23-24,28
+server/social/profile.ts
+  s_41385164b77d14::t_6f4a9011d4a450 60,67,84
+  s_41385164b77d14::t_143dc719de6c4b 16
+src/i18n/messages/social.zh.ts
+  s_41385164b77d14::t_998355b1d703a7 155-164
+src/i18n/messages/social.en.ts
+  s_41385164b77d14::t_8b62c4bb6acd38 152-161
+src/components/social/InfluenceSheet.css
+  s_41385164b77d14::t_3d9760edf65eba 1-71
+src/components/social/ProfilePage.tsx
+  s_41385164b77d14::t_3d2496bcddb095 435-442
+  s_41385164b77d14::t_6b776304112046 52
+  s_41385164b77d14::t_97b7b4af9969a4 390-395
+  s_41385164b77d14::t_e93a73fbc24cbb 28
+src/components/career/IndustryEventPage.tsx
+  s_41385164b77d14::t_0f4d2717c66b38 5,22,34-53,55-56,61,64,109
+src/components/career/IndustryTimeline.tsx
+  s_41385164b77d14::t_717cf23327ca54 43
+  s_41385164b77d14::t_728deae6fa3470 53
+src/components/career/CareerPage.tsx
+  s_41385164b77d14::t_0c123c126007b6 284
+src/components/career/StarPage.tsx
+  s_41385164b77d14::t_1417a529917bcc 45,52,56
+  s_41385164b77d14::t_60abc87c78c55a 74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "e4fc8cae0752ce40b8840c82861fdcaf6851f43d",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
