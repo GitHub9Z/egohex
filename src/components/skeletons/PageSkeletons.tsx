@@ -180,8 +180,7 @@ export function ProfilePageSkeleton() {
 export function PostDetailSkeleton() {
   return (
     <SkelStatus className="page-skel">
-      <PostCardSkeleton flat />
-      <Skeleton className="post-skel__media" style={{ marginTop: '0.75rem' }} />
+      <PostCardSkeleton flat media />
     </SkelStatus>
   )
 }
