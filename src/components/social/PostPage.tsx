@@ -39,7 +39,16 @@ export function PostPage({ postId }: { postId: string }) {
   const [repostOpen, setRepostOpen] = useState(false)
   const [reposting, setReposting] = useState(false)
   const recorderRef = useRef<VoiceRecorder | null>(null)
+  const commentBoxRef = useRef<HTMLDivElement>(null)
+  const commentInputRef = useRef<HTMLTextAreaElement>(null)
   const { toast } = useToast()
+
+  const focusCommentInput = useCallback(() => {
+    const box = commentBoxRef.current
+    const input = commentInputRef.current
+    box?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    window.setTimeout(() => input?.focus({ preventScroll: true }), 120)
+  }, [])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -58,6 +67,21 @@ export function PostPage({ postId }: { postId: string }) {
   useEffect(() => {
     if (!authLoading) void load()
   }, [authLoading, load])
+
+  useEffect(() => {
+    if (loading || !post) return
+    if (typeof window === 'undefined' || window.location.hash !== '#comment') return
+    const t = window.setTimeout(() => focusCommentInput(), 80)
+    return () => window.clearTimeout(t)
+  }, [loading, post, focusCommentInput])
+
+  useEffect(() => {
+    const onHash = () => {
+      if (window.location.hash === '#comment') focusCommentInput()
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [focusCommentInput])
 
   useEffect(() => {
     if (!post?.viewer.isAuthor) {
@@ -179,7 +203,14 @@ export function PostPage({ postId }: { postId: string }) {
       {loading ? <PostDetailSkeleton /> : null}
       {post ? (
         <>
-          <PostCard post={post} full flat onChange={setPost} onDeleted={() => router.push('/feed')} />
+          <PostCard
+            post={post}
+            full
+            flat
+            onChange={setPost}
+            onDeleted={() => router.push('/feed')}
+            onCommentClick={focusCommentInput}
+          />
           {post.game ? <GamePlayer postId={post.id} game={post.game} /> : null}
           {post.viewer.isAuthor ? (
             <section className="comments" aria-label={s.post.readersTitle}>
@@ -237,7 +268,13 @@ export function PostPage({ postId }: { postId: string }) {
                       {c.likeCount || ''}
                     </button>
                     {user ? (
-                      <button type="button" onClick={() => setReplyTo(c)}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReplyTo(c)
+                          focusCommentInput()
+                        }}
+                      >
                         {s.post.reply}
                       </button>
                     ) : null}
@@ -251,7 +288,7 @@ export function PostPage({ postId }: { postId: string }) {
               </div>
             ))}
 
-            <div className="comment-box">
+            <div id="comment" ref={commentBoxRef} className="comment-box">
               {replyTo ? (
                 <span className="comment-box__replying">
                   {s.post.replyTo(replyTo.author.name)}{' '}
@@ -262,6 +299,7 @@ export function PostPage({ postId }: { postId: string }) {
               ) : null}
               <div className="comment-box__row">
                 <textarea
+                  ref={commentInputRef}
                   className="s-input"
                   value={draft}
                   maxLength={500}

@@ -34,6 +34,8 @@ type PostCardProps = {
   full?: boolean
   /** 详情页不使用卡片样式 */
   flat?: boolean
+  /** 详情页点评论：滚到并聚焦评论输入框 */
+  onCommentClick?: () => void
 }
 
 function findHeadline(post: ClientPost): string {
@@ -98,7 +100,7 @@ function LinkCardList({ cards }: { cards: NonNullable<ClientPost['linkCards']> }
 }
 
 
-export function PostCard({ post, onChange, onDeleted, full = false, flat = false }: PostCardProps) {
+export function PostCard({ post, onChange, onDeleted, full = false, flat = false, onCommentClick }: PostCardProps) {
   const router = useRouter()
   const { user, requestSignIn } = useAuth()
   const { locale, m } = useLocale()
@@ -499,10 +501,17 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           <Heart size={15} fill={post.viewer.liked ? 'currentColor' : 'none'} aria-hidden />
           <span className="post-card__action-label">{post.likeCount || s.post.like}</span>
         </button>
-        <Link href={href} className="post-card__action" onClick={rememberFeed}>
-          <MessageCircle size={15} aria-hidden />
-          <span className="post-card__action-label">{post.commentCount || s.post.comment}</span>
-        </Link>
+        {full && onCommentClick ? (
+          <button type="button" className="post-card__action" onClick={onCommentClick}>
+            <MessageCircle size={15} aria-hidden />
+            <span className="post-card__action-label">{post.commentCount || s.post.comment}</span>
+          </button>
+        ) : (
+          <Link href={`${href}#comment`} className="post-card__action" onClick={rememberFeed}>
+            <MessageCircle size={15} aria-hidden />
+            <span className="post-card__action-label">{post.commentCount || s.post.comment}</span>
+          </Link>
+        )}
         {full ? (
           <button
             type="button"
