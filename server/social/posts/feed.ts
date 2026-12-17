@@ -117,20 +117,28 @@ export async function listFeed(opts: {
           : p,
       )
   }
-  let deduped = hydrated
-  if (opts.mode !== 'author') {
-    const out: ClientPost[] = []
-    let lastAuthor = ''
-    let streak = 0
-    for (const p of hydrated) {
-      if (p.author.id === lastAuthor) streak += 1
-      else { lastAuthor = p.author.id; streak = 1 }
-      if (streak <= 2) out.push(p)
-    }
-    deduped = out
-  }
   return {
-    posts: deduped,
+    posts: opts.mode === 'author' ? hydrated : spreadAuthors(hydrated),
     nextCursor: docs.length > fetchLimit && last ? `${last.createdAt}|${last.id}` : null,
   }
+}
+
+/** 同一作者最多连续 maxRun 篇，多出的顺延到后面，不丢弃（游标按原始页推进，丢了就再也拿不到）。 */
+function spreadAuthors(list: ClientPost[], maxRun = 2): ClientPost[] {
+  const out: ClientPost[] = []
+  const pending: ClientPost[] = []
+  const canPlace = (p: ClientPost) => {
+    let run = 0
+    for (let i = out.length - 1; i >= 0 && out[i]!.author.id === p.author.id; i--) run += 1
+    return run < maxRun
+  }
+  for (const p of list) {
+    for (let i = 0; i < pending.length; ) {
+      if (canPlace(pending[i]!)) out.push(pending.splice(i, 1)[0]!)
+      else i += 1
+    }
+    if (canPlace(p)) out.push(p)
+    else pending.push(p)
+  }
+  return [...out, ...pending]
 }
