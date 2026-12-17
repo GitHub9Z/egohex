@@ -25,6 +25,7 @@ import { regionFromPerson } from '@/lib/userRegion'
 import type { ClientPost } from '@/types/post'
 import type { ProfileView } from '@/types/profileView'
 import { FollowListSheet } from './FollowListSheet'
+import { InfluenceSheet } from './InfluenceSheet'
 import { EmptyState } from '@/components/EmptyState'
 import { ProfilePageSkeleton } from '@/components/skeletons/PageSkeletons'
 import { PageShell } from './PageShell'
@@ -48,6 +49,7 @@ export function ProfilePage({ userId }: { userId: string }) {
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [listKind, setListKind] = useState<'followers' | 'following' | null>(null)
+  const [influenceOpen, setInfluenceOpen] = useState(false)
   const [friendState, setFriendState] = useState<'idle' | 'sending' | 'sent'>('idle')
   const [connectOpen, setConnectOpen] = useState(false)
   const avatarInput = useRef<HTMLInputElement>(null)
@@ -385,6 +387,12 @@ export function ProfilePage({ userId }: { userId: string }) {
             <strong>{formatCount(view.stats.posts, locale)}</strong>
             {s.profile.posts}
           </span>
+          {view.influence ? (
+            <button type="button" className="profile-page__stat" onClick={() => setInfluenceOpen(true)}>
+              <strong>{formatCount(view.influence.authority, locale)}</strong>
+              {s.profile.influence}
+            </button>
+          ) : null}
         </div>
 
         {!view.viewer.isSelf && person.degree != null && person.degree >= 2 && person.pathNames && person.pathNames.length > 1 ? (
@@ -424,6 +432,14 @@ export function ProfilePage({ userId }: { userId: string }) {
         onKindChange={setListKind}
         onClose={() => setListKind(null)}
       />
+      {view.influence ? (
+        <InfluenceSheet
+          open={influenceOpen}
+          influence={view.influence}
+          isSelf={view.viewer.isSelf}
+          onClose={() => setInfluenceOpen(false)}
+        />
+      ) : null}
       <ConfirmPrompt
         open={connectOpen}
         title={m.profile.addFriendTitle(person.name)}

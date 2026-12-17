@@ -1,7 +1,12 @@
 import type { DmAccess } from '@/types/messages'
 import type { Person } from '@/types/person'
 import type { ProfileExtras } from '@/types/profileExtras'
-import type { CareerView } from '@/types/career'
+import type { CareerView, InfluenceBreakdown } from '@/types/career'
+
+export type ProfileInfluence = InfluenceBreakdown & {
+  /** 博客收益 + Star 分红 + 任务积分 */
+  authority: number
+}
 
 export type ProfileView = {
   person: Person
@@ -13,6 +18,8 @@ export type ProfileView = {
   followStatsVisible: boolean
   /** 公开的职业续航信息（仅本人可见） */
   career: CareerView | null
+  /** 行业影响力（访客可见，点击看明细） */
+  influence: ProfileInfluence | null
   /** 中性的公开行业标签 */
   industryName: string | null
   /** 行业标签对应的信息流行业 id，点击跳本行业博客列表 */

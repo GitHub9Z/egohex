@@ -13,7 +13,7 @@ import type { ProfileView } from '@/types/profileView'
 import { blockState } from './blocks'
 import { followStats, isFollowing } from './follows'
 import { countUserPosts } from './posts'
-import { careerForCard } from '@server/career'
+import { careerForCard, publicInfluenceFor } from '@server/career'
 import { industryNode, inferIndustry, isIndustryId } from '@/data/industryTaxonomy'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -57,13 +57,14 @@ export async function getProfileView(targetId: string, viewerId: string | null):
   }
 
   const followStatsVisible = isSelf || !card.hideFollowStats
-  const [stats, posts, following, friend, access, career, friendRequested] = await Promise.all([
+  const [stats, posts, following, friend, access, career, influence, friendRequested] = await Promise.all([
     followStatsVisible ? followStats(targetId) : Promise.resolve({ followers: 0, following: 0 }),
     countUserPosts(targetId, viewerId),
     viewerId && !isSelf ? isFollowing(viewerId, targetId) : Promise.resolve(false),
     viewerId && !isSelf ? areDirectFriends(viewerId, targetId) : Promise.resolve(false),
     viewerId && !isSelf ? dmAccess(viewerId, targetId) : Promise.resolve('none' as const),
     isSelf ? careerForCard(card).catch(() => null) : Promise.resolve(null),
+    publicInfluenceFor(targetId).catch(() => null),
     viewerId && !isSelf ? hasPendingFriendRequest(viewerId, targetId).catch(() => false) : Promise.resolve(false),
   ])
 
@@ -80,6 +81,7 @@ export async function getProfileView(targetId: string, viewerId: string | null):
     stats: { ...stats, posts },
     followStatsVisible,
     career,
+    influence,
     industryName: industryNode(industryId)?.name ?? null,
     industryId: industryNode(industryId) ? industryId : null,
     viewer: {

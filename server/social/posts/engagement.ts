@@ -20,12 +20,12 @@ export function recordEarning(doc: Pick<PostDoc, 'id' | 'authorId' | 'kind'>, ac
 }
 
 /**
- * 阅读/点赞/评论/分享同一口径：只记录对他人行业内容的互动，不阻塞请求。
- * 阅读收益以详情页的阅读记录为准，见 recordPostView。
+ * 阅读/点赞/评论/分享同一口径：记作者博客收益，并记录互动者行业行为；不阻塞请求。
+ * 阅读收益也会走这里；详情页的 recordPostView 再记一次时靠账本去重。
  */
 export function recordEngagement(doc: PostDoc, userId: string, type: 'read' | 'like' | 'comment' | 'share'): void {
   if (!userId || userId === doc.authorId) return
-  if (type !== 'read') recordEarning(doc, userId, type)
+  recordEarning(doc, userId, type)
   if (postIndustryId(doc) === 'other') return
   void recordCareerEvent(userId, type, doc.id).catch(() => {})
 }

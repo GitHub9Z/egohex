@@ -1,0 +1,71 @@
+.influence-sheet__panel {
+  height: auto;
+  max-height: min(78dvh, 40rem);
+}
+
+.influence-sheet__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem 1.15rem 1.25rem;
+  overflow: auto;
+}
+
+.influence-sheet__total {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-radius: var(--eh-radius-md);
+  background: var(--surface-subtle);
+}
+
+.influence-sheet__total strong {
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.influence-sheet__total span {
+  font-size: var(--eh-text-sm);
+  color: var(--text-secondary);
+}
+
+.influence-sheet__rows {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+}
+
+.influence-sheet__rows > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.influence-sheet__rows dt {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--eh-text-sm);
+}
+
+.influence-sheet__rows dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.influence-sheet__hint {
+  margin: 0;
+  font-size: var(--eh-text-xs);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.influence-sheet__cta {
+  align-self: stretch;
+  justify-content: center;
+}

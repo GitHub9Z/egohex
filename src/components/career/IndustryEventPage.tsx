@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { FileText, Flame, Star } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ApiError, api } from '@/api/http'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EmptyState } from '@/components/EmptyState'
@@ -19,6 +19,7 @@ export function IndustryEventPage({ eventId }: { eventId: string }) {
   const [event, setEvent] = useState<IndustryEventDetail | null>(null)
   const [error, setError] = useState<'missing' | 'failed' | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+  const refreshTimer = useRef(0)
 
   useEffect(() => {
     if (authLoading) return
@@ -30,16 +31,37 @@ export function IndustryEventPage({ eventId }: { eventId: string }) {
     return () => { active = false }
   }, [eventId, authLoading, reloadKey])
 
-  const updatePost = (post: ClientPost) =>
+  useEffect(() => () => window.clearTimeout(refreshTimer.current), [])
+
+  /** 点赞/评论等写入账本是异步的，稍后拉一次影响力，避免右下角一直停在旧值 */
+  const refreshInfluence = () => {
+    window.clearTimeout(refreshTimer.current)
+    refreshTimer.current = window.setTimeout(() => {
+      api<{ event: IndustryEventDetail }>(`/api/industry/events/${encodeURIComponent(eventId)}`)
+        .then((data) => {
+          setEvent((prev) => prev && {
+            ...prev,
+            topicInfluence: data.event.topicInfluence,
+            starDividend: data.event.starDividend,
+            evidenceCount: data.event.evidenceCount,
+          })
+        })
+        .catch(() => {})
+    }, 700)
+  }
+
+  const updatePost = (post: ClientPost) => {
     setEvent((prev) => prev && { ...prev, posts: prev.posts.map((item) => (item.post.id === post.id ? { ...item, post } : item)) })
+    refreshInfluence()
+  }
   const removePost = (id: string) =>
     setEvent((prev) => prev && { ...prev, posts: prev.posts.filter((item) => item.post.id !== id) })
 
   return (
-    <PageShell title="话题">
+    <PageShell title="事件">
       <div className="event-page">
         {error === 'missing' ? (
-          <EmptyState description="这个话题不存在或已被移除" />
+          <EmptyState description="这个事件不存在或已被移除" />
         ) : error ? (
           <EmptyState description="加载失败，请检查网络后重试">
             <button type="button" className="s-btn" onClick={() => setReloadKey((k) => k + 1)}>重试</button>
@@ -84,8 +106,7 @@ export function IndustryEventPage({ eventId }: { eventId: string }) {
                 ) : <span />}
                 <span className="event-page__stats">
                   <span title="相关博客"><FileText size={13} aria-hidden />{event.evidenceCount}</span>
-                  <span title="话题影响力：话题下所有博客获得的影响力之和"><Flame size={13} aria-hidden />{event.topicInfluence}</span>
-                  <span title="Star 分红：话题影响力的 20%，额外分给 Star Owner"><Star size={13} aria-hidden />+{event.starDividend}</span>
+                  <span title="事件影响力：事件下所有相关博客获得的影响力之和"><Flame size={13} aria-hidden />{event.topicInfluence}</span>
                 </span>
               </div>
             </header>

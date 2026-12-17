@@ -42,18 +42,18 @@ export function StarPage() {
             <button type="button" className="s-btn" onClick={() => setReloadKey((k) => k + 1)}>重试</button>
           </EmptyState>
         ) : data.items.length === 0 ? (
-          <EmptyState description="在博客里写下你看到的行业新动态，系统会把它提炼成话题。第一个发布的人拿到这个话题的 Star，之后话题下所有博客带来的影响力，你都能额外获得 20% 分红。">
+          <EmptyState description="在博客里写下你看到的行业新动态，系统会把它提炼成事件。第一个发布的人拿到这个事件的 Star，之后事件下所有博客带来的影响力，你都能额外获得 20% 分红。">
             <Link href="/feed?compose=note" className="s-btn s-btn--primary">写一篇博客</Link>
           </EmptyState>
         ) : (
           <>
             <div className="star-page__stats">
               <div><span>Star</span><strong>{data.items.length}</strong></div>
-              <div><span>话题影响力</span><strong>{data.topicInfluence}</strong></div>
+              <div><span>事件影响力</span><strong>{data.topicInfluence}</strong></div>
               <div><span>Star 分红</span><strong>+{data.dividend}</strong></div>
             </div>
             <p className="star-page__rule">
-              话题下所有相关博客（含你自己后续发的）获得的影响力，按 20% 额外分给你，不扣博客作者的收益。
+              事件下所有相关博客（含你自己后续发的）获得的影响力，按 20% 额外分给你，不扣博客作者的收益。
             </p>
             <ul className="star-page__list">
               {data.items.map((item) => (
@@ -71,7 +71,7 @@ export function StarPage() {
                     <Link href={`/p/${item.postId}`} className="star-item__quote">“{item.quote}”</Link>
                   ) : null}
                   <div className="star-item__foot">
-                    <span>{item.event.evidenceCount} 篇相关博客 · 话题影响力 {item.event.topicInfluence}</span>
+                    <span>{item.event.evidenceCount} 篇相关博客 · 事件影响力 {item.event.topicInfluence}</span>
                     <b>分红 +{item.dividend}</b>
                   </div>
                 </li>

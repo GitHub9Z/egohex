@@ -40,7 +40,7 @@ export function IndustryTimeline({ industryId, currentMonths }: { industryId: st
     <section className="industry-timeline" aria-labelledby="industry-timeline-title">
       <div className="industry-timeline__head">
         <h2 id="industry-timeline-title">
-          行业话题{events.length ? <em>{events.length}</em> : null}
+          行业事件{events.length ? <em>{events.length}</em> : null}
         </h2>
         <Link href="/stars" className="industry-timeline__mine">我的 Star</Link>
       </div>
@@ -50,7 +50,7 @@ export function IndustryTimeline({ industryId, currentMonths }: { industryId: st
         </p>
       ) : events.length === 0 ? (
         <p className="industry-timeline__empty">
-          还没有话题。发布描述行业新动态的博客，系统会自动提炼成话题，第一个发布的人获得 Star。
+          还没有事件。发布描述行业新动态的博客，系统会自动提炼成事件，第一个发布的人获得 Star。
         </p>
       ) : (
         <>

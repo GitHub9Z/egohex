@@ -257,6 +257,12 @@ async function influenceFor(userId: string): Promise<InfluenceBreakdown> {
   return { posts, stars, tasks }
 }
 
+/** 个人主页等公开展示用的影响力明细 */
+export async function publicInfluenceFor(userId: string): Promise<InfluenceBreakdown & { authority: number }> {
+  const influence = await influenceFor(userId)
+  return { ...influence, authority: influence.posts + influence.stars + influence.tasks }
+}
+
 /** 续航分：行业基准 + 原创与同行认可 + 资料完整度，参与行为只做少量修正 */
 function runwayScore(card: UserCardDoc, activity: CareerActivity, influence: InfluenceBreakdown, replacementPct: number): number {
   const qualityBoost = Math.min(
