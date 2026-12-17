@@ -1,0 +1,25 @@
+server/industry/events.ts
+  s_41385164b77d14::t_99fa258454d1b9 488-518
+  s_41385164b77d14::t_09961c5168f722 414
+  s_41385164b77d14::t_79d9b284ff5f1a 81-82
+  s_41385164b77d14::t_1089405b4545f2 519-524,533,540,546
+  s_41385164b77d14::t_38974ee7f96536 64-67
+server/db/indexes.ts
+  s_41385164b77d14::t_80581b6a2fb391 73-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "0afe2cb360b023114597ee705fda91cbf20e579f",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
