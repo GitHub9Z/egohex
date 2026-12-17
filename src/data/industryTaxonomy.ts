@@ -205,8 +205,27 @@ export const INDUSTRIES: IndustryNode[] = [
 
 const BY_ID = new Map(INDUSTRIES.map((i) => [i.id, i]))
 
+const CHILDREN = new Map<string, string[]>()
+for (const node of INDUSTRIES) {
+  if (!node.parentId) continue
+  const list = CHILDREN.get(node.parentId)
+  if (list) list.push(node.id)
+  else CHILDREN.set(node.parentId, [node.id])
+}
+
 export function industryNode(id: string | null | undefined): IndustryNode | null {
   return id ? BY_ID.get(id) ?? null : null
+}
+
+/** 自身 + 全部子孙行业 id（广度优先）；父行业时间轴/寿命上卷用 */
+export function industrySubtreeIds(id: string | null | undefined): string[] {
+  if (!id || !BY_ID.has(id)) return []
+  const out = [id]
+  for (let i = 0; i < out.length; i++) {
+    const kids = CHILDREN.get(out[i]!)
+    if (kids?.length) out.push(...kids)
+  }
+  return out
 }
 
 export function industryPath(id: string | null | undefined): string[] {

@@ -5,7 +5,7 @@ import { bioFirstLine } from '../src/lib/bioDisplay.ts'
 import { AGENT_BRANDS, isAgentSource } from '../src/lib/agentBrand.ts'
 import { parseFindIntentLocal } from '../src/lib/findIntent.ts'
 import { extractSharedUrl, sharedPlatform } from '../src/lib/sharedLink.ts'
-import { INDUSTRIES, inferIndustry, industryPath, replacementForIndustry } from '../src/data/industryTaxonomy.ts'
+import { INDUSTRIES, inferIndustry, industryPath, industrySubtreeIds, replacementForIndustry } from '../src/data/industryTaxonomy.ts'
 import { INDUSTRY_EXPOSURE } from '../src/data/industryExposureSnapshot.js'
 
 test('手机号归一化与脱敏', () => {
@@ -73,6 +73,16 @@ test('细分行业识别与 AI 替代比例', () => {
   assert.equal(inferIndustry({ role: '健身教练' }).id, 'sports')
   assert.equal(inferIndustry({ role: '快递员' }).id, 'express')
   assert.equal(inferIndustry({ role: '公务员' }).id, 'civil-service')
+})
+
+test('行业子树上卷包含自身与子孙', () => {
+  const software = industrySubtreeIds('software')
+  assert.ok(software.includes('software'))
+  assert.ok(software.includes('web-frontend'))
+  assert.ok(software.includes('devops'))
+  assert.deepEqual(industrySubtreeIds('web-frontend'), ['web-frontend'])
+  assert.deepEqual(industrySubtreeIds('missing'), [])
+  assert.ok(industrySubtreeIds('tech').includes('ai-coding'))
 })
 
 test('行业抽屉搜索按名称、关键词和职位命中', async () => {

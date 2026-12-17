@@ -7,7 +7,7 @@ import { listPeerIds } from '@server/network/repository'
 import { hiddenUserIds } from '@server/social/blocks'
 import { hydratePosts } from '@server/social/posts/hydrate'
 import { earningsByPost, starDividendOf } from '@server/influence/ledger'
-import { industryLabel, industryNode, isIndustryId } from '@/data/industryTaxonomy'
+import { INDUSTRIES, industryLabel, industryNode, industrySubtreeIds, isIndustryId } from '@/data/industryTaxonomy'
 import type {
   EventEvidence,
   EventPost,
@@ -243,7 +243,13 @@ function toClientEvent(doc: EventDoc, topicInfluence = 0): IndustryEvent {
     deletedAt: _e,
     ...rest
   } = doc as EventDoc & { _id?: unknown }
-  return { ...rest, impactMonths: rest.impactMonths ?? 0, starOwner: starOwner ?? null, topicInfluence }
+  return {
+    ...rest,
+    impactMonths: rest.impactMonths ?? 0,
+    industryName: rest.industryName || industryNode(rest.industryId)?.name || industryLabel(rest.industryId),
+    starOwner: starOwner ?? null,
+    topicInfluence,
+  }
 }
 
 /** 话题影响力 = 话题下所有相关博客（含 Star 首帖）的博客收益之和；帖子删除前的收益照样计入 */
@@ -263,9 +269,11 @@ async function topicInfluenceOf(db: Db, eventIds: string[]): Promise<Map<string,
 export async function listIndustryEvents(industryId: string, limit = 30): Promise<IndustryEvent[]> {
   if (!mongoEnabled() || !isIndustryId(industryId)) return []
   const db = await getDb()
+  // 父行业时间轴包含子孙行业事件，避免选「全部父行业」时几乎为空
+  const scope = industrySubtreeIds(industryId)
   const rows = await db
     .collection<EventDoc>('industry_events')
-    .find({ industryId, deletedAt: { $exists: false } })
+    .find({ industryId: { $in: scope }, deletedAt: { $exists: false } })
     .sort({ eventDate: -1, createdAt: -1 })
     .limit(Math.min(Math.max(limit, 1), 60))
     .toArray()
@@ -379,8 +387,8 @@ function clampShift(months: number): number {
   return Math.max(-EVENT_SHIFT_LIMIT, Math.min(EVENT_SHIFT_LIMIT, months))
 }
 
-/** 各行业事件对基准寿命的累计修正（月） */
-export async function industryEventShifts(): Promise<Map<string, number>> {
+/** 各行业自身事件对寿命的原始累计（未上卷、未封顶） */
+async function rawIndustryEventShifts(): Promise<Map<string, number>> {
   if (!mongoEnabled()) return new Map()
   const rows = await (await getDb())
     .collection<EventDoc>('industry_events')
@@ -389,20 +397,35 @@ export async function industryEventShifts(): Promise<Map<string, number>> {
       { $group: { _id: '$industryId', total: { $sum: '$impactMonths' } } },
     ])
     .toArray()
-  return new Map(rows.map((row) => [row._id, clampShift(row.total)]))
+  return new Map(rows.map((row) => [row._id, row.total]))
+}
+
+/** 各行业事件对基准寿命的累计修正（月）：父行业计入全部子孙事件后封顶 */
+export async function industryEventShifts(): Promise<Map<string, number>> {
+  const raw = await rawIndustryEventShifts()
+  if (!raw.size) return new Map()
+  const out = new Map<string, number>()
+  for (const node of INDUSTRIES) {
+    let total = 0
+    for (const id of industrySubtreeIds(node.id)) total += raw.get(id) ?? 0
+    const clamped = clampShift(total)
+    if (clamped) out.set(node.id, clamped)
+  }
+  return out
 }
 
 export async function industryEventShift(industryId: string): Promise<number> {
   return (await industryEventShifts()).get(industryId) ?? 0
 }
 
-/** 行业寿命走势：从基准值出发，按事件发生顺序逐个叠加影响，最后一点落在今天 */
+/** 行业寿命走势：从基准值出发，按本行业及子孙事件发生顺序逐个叠加影响，最后一点落在今天 */
 export async function industryTrend(industryId: string, baselineMonths: number): Promise<IndustryTrendPoint[]> {
   const today = shanghaiDay()
   if (!mongoEnabled()) return [{ date: today, months: baselineMonths }]
+  const scope = industrySubtreeIds(industryId)
   const rows = await (await getDb())
     .collection<EventDoc>('industry_events')
-    .find({ industryId, deletedAt: { $exists: false }, impactMonths: { $ne: 0, $exists: true } })
+    .find({ industryId: { $in: scope }, deletedAt: { $exists: false }, impactMonths: { $ne: 0, $exists: true } })
     .project<{ id: string; eventDate: string; impactMonths: number }>({ id: 1, eventDate: 1, impactMonths: 1 })
     .sort({ eventDate: 1, createdAt: 1 })
     .limit(200)
