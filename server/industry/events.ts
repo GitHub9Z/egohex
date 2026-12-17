@@ -61,10 +61,10 @@ type EventDoc = Omit<IndustryEvent, 'topicInfluence'> & {
 
 type EvidenceDoc = EventEvidence & { eventId: string }
 
-/** 单个事件对行业寿命的影响上限（月） */
-const EVENT_IMPACT_LIMIT = 12
-/** 事件累计对行业基准寿命的修正上限（月），防止刷事件把行业寿命推到极端 */
-export const EVENT_SHIFT_LIMIT = 36
+/** 单个事件对行业寿命的影响上限（月）；产品发布类多数应为 0～±2 */
+const EVENT_IMPACT_LIMIT = 4
+/** 事件累计对行业基准寿命的修正上限（月）；只计本行业自身事件，不含子孙上卷 */
+export const EVENT_SHIFT_LIMIT = 18
 
 function shanghaiDay(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -78,8 +78,8 @@ function shanghaiDay(now = new Date()): string {
 const SYSTEM = `你是 EgoHex 的行业事件提取器。判断一段博客是否描述了一个“已经发生的行业事件”，而不是纯观点、教程、广告或情绪表达。
 一篇博客可能混杂多个行业话题：industryId 必须是【该条事件本身】最贴近的行业，不要沿用作者名片或整篇博文的笼统行业。
 只输出 JSON：
-{"isEvent":true|false,"title":"不超过30字的事件标题","eventType":"policy|technology|product|capital|organization|regulation|market|other","occurredAt":"YYYY-MM-DD 或 YYYY-MM 或 YYYY","timePrecision":"day|month|quarter|year|inferred","summary":"一句话说明发生了什么及影响","entities":["公司/机构/产品/政策名"],"affectedRoles":["可能受影响的岗位"],"evidenceQuote":"必须逐字引用博客中支持该事件的句子","lifespanImpactMonths":-12到12的整数,"confidence":0到1,"industryId":"候选列表里的行业 id"}
-lifespanImpactMonths 表示该事件让 industryId 行业从业者“距离被 AI 大规模替代的时间”变化多少个月：加速 AI 替代（如大模型落地、自动化上线、裁员转 AI）为负；延缓替代（如监管要求人工复核、AI 应用受限、新增人工岗位需求）为正；影响不明确为 0。普通事件通常在 ±1 到 ±4，只有全行业级别的重大政策或技术突破才超过 ±6。
+{"isEvent":true|false,"title":"不超过30字的事件标题","eventType":"policy|technology|product|capital|organization|regulation|market|other","occurredAt":"YYYY-MM-DD 或 YYYY-MM 或 YYYY","timePrecision":"day|month|quarter|year|inferred","summary":"一句话说明发生了什么及影响","entities":["公司/机构/产品/政策名"],"affectedRoles":["可能受影响的岗位"],"evidenceQuote":"必须逐字引用博客中支持该事件的句子","lifespanImpactMonths":-4到4的整数,"confidence":0到1,"industryId":"候选列表里的行业 id"}
+lifespanImpactMonths 表示该事件让 industryId 行业从业者“距离被 AI 大规模替代的时间”变化多少个月：加速替代为负，延缓为正。默认 0；普通产品发布/融资/活动多为 0 或 ±1；明确的自动化落地、大规模裁员转 AI 才用 -2～-3；全行业监管强制人工复核等才用 +2～+3。禁止把无关新闻或轻微产品更新写成大幅度寿命冲击。
 没有明确事件时 isEvent=false。禁止编造事实，禁止引用博客中不存在的原文。禁止编造候选之外的 industryId。`
 
 function industryCandidatesText(): string {
@@ -411,6 +411,7 @@ function clampShift(months: number): number {
 }
 
 const EVENT_INDUSTRY_REPAIR = 'event-industry-from-content-v1'
+const EVENT_IMPACT_CLAMP_REPAIR = 'event-impact-clamp-v1'
 
 /**
  * 一次性纠偏：标题/摘要明显不属于当前 industryId 的事件，改挂到关键词推断行业；
@@ -484,8 +485,43 @@ export async function repairMismatchedEventIndustries(db?: Db): Promise<{ moved:
   return { moved, removed }
 }
 
-/** 各行业自身事件对寿命的原始累计（未上卷、未封顶） */
-async function rawIndustryEventShifts(): Promise<Map<string, number>> {
+/** 把历史过大的单事件寿命冲击收束到 ±EVENT_IMPACT_LIMIT，避免旧数据继续拖垮叶子行业 */
+export async function clampOversizedEventImpacts(db?: Db): Promise<number> {
+  if (!mongoEnabled()) return 0
+  const database = db ?? (await getDb())
+  const migrations = database.collection<{ _id: string; completedAt: Date }>('schema_migrations')
+  if (await migrations.findOne({ _id: EVENT_IMPACT_CLAMP_REPAIR })) return 0
+
+  const events = database.collection<EventDoc>('industry_events')
+  const rows = await events
+    .find({
+      deletedAt: { $exists: false },
+      $or: [{ impactMonths: { $gt: EVENT_IMPACT_LIMIT } }, { impactMonths: { $lt: -EVENT_IMPACT_LIMIT } }],
+    })
+    .project<{ id: string; impactMonths: number }>({ id: 1, impactMonths: 1 })
+    .toArray()
+  const now = new Date().toISOString()
+  let updated = 0
+  for (const row of rows) {
+    const next = Math.max(-EVENT_IMPACT_LIMIT, Math.min(EVENT_IMPACT_LIMIT, row.impactMonths))
+    if (next === row.impactMonths) continue
+    await events.updateOne({ id: row.id }, { $set: { impactMonths: next, updatedAt: now } })
+    updated += 1
+  }
+  await migrations.updateOne(
+    { _id: EVENT_IMPACT_CLAMP_REPAIR },
+    { $setOnInsert: { completedAt: new Date() } },
+    { upsert: true },
+  )
+  return updated
+}
+
+/**
+ * 各行业事件对基准寿命的累计修正（月）。
+ * 只计 industryId 精确匹配的事件：时间轴仍上卷子孙，但寿命不能被整棵子树拖垮
+ * （例如「科技与互联网」不应被机器人/大模型叶子事件一次性扣到只剩 1 个月）。
+ */
+export async function industryEventShifts(): Promise<Map<string, number>> {
   if (!mongoEnabled()) return new Map()
   const rows = await (await getDb())
     .collection<EventDoc>('industry_events')
@@ -494,35 +530,20 @@ async function rawIndustryEventShifts(): Promise<Map<string, number>> {
       { $group: { _id: '$industryId', total: { $sum: '$impactMonths' } } },
     ])
     .toArray()
-  return new Map(rows.map((row) => [row._id, row.total]))
-}
-
-/** 各行业事件对基准寿命的累计修正（月）：父行业计入全部子孙事件后封顶 */
-export async function industryEventShifts(): Promise<Map<string, number>> {
-  const raw = await rawIndustryEventShifts()
-  if (!raw.size) return new Map()
-  const out = new Map<string, number>()
-  for (const node of INDUSTRIES) {
-    let total = 0
-    for (const id of industrySubtreeIds(node.id)) total += raw.get(id) ?? 0
-    const clamped = clampShift(total)
-    if (clamped) out.set(node.id, clamped)
-  }
-  return out
+  return new Map(rows.map((row) => [row._id, clampShift(row.total)]))
 }
 
 export async function industryEventShift(industryId: string): Promise<number> {
   return (await industryEventShifts()).get(industryId) ?? 0
 }
 
-/** 行业寿命走势：从基准值出发，按本行业及子孙事件发生顺序逐个叠加影响，最后一点落在今天 */
+/** 行业寿命走势：只叠加本行业自身事件，与 industryEventShift 口径一致 */
 export async function industryTrend(industryId: string, baselineMonths: number): Promise<IndustryTrendPoint[]> {
   const today = shanghaiDay()
   if (!mongoEnabled()) return [{ date: today, months: baselineMonths }]
-  const scope = industrySubtreeIds(industryId)
   const rows = await (await getDb())
     .collection<EventDoc>('industry_events')
-    .find({ industryId: { $in: scope }, deletedAt: { $exists: false }, impactMonths: { $ne: 0, $exists: true } })
+    .find({ industryId, deletedAt: { $exists: false }, impactMonths: { $ne: 0, $exists: true } })
     .project<{ id: string; eventDate: string; impactMonths: number }>({ id: 1, eventDate: 1, impactMonths: 1 })
     .sort({ eventDate: 1, createdAt: 1 })
     .limit(200)

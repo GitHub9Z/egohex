@@ -70,7 +70,10 @@ await db.collection('users').createIndex({ phone: 1 })
   await ensureStarOwnerFields(db)
   // 动态导入，避免 indexes ↔ events 静态环依赖
   await import('../industry/events')
-    .then((m) => m.repairMismatchedEventIndustries(db))
+    .then(async (m) => {
+      await m.repairMismatchedEventIndustries(db)
+      await m.clampOversizedEventImpacts(db)
+    })
     .catch((e) => console.error('[events] industry repair failed', e))
   await db.collection('industry_events').createIndex({ dedupeKey: 1 }, { unique: true, sparse: true })
   await db.collection('event_evidence').createIndex({ authorId: 1, createdAt: 1 })
