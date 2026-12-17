@@ -21,6 +21,8 @@ export function AvatarImage({ src, alt = '', className, ...rest }: AvatarImagePr
 
   return (
     <img
+      loading="lazy"
+      decoding="async"
       {...rest}
       className={className}
       src={current}

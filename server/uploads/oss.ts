@@ -31,11 +31,15 @@ export function ossObjectUrl(key: string): string {
   return `${c.publicBase}/${key.split('/').map(encodeURIComponent).join('/')}`
 }
 
-/** 私有 bucket 的临时读地址；每次访问 /api/uploads/<id> 重新签发 */
+/**
+ * 私有 bucket 的临时读地址。过期时间按 30 分钟取整，同一窗口内签出的 URL 完全相同，
+ * 浏览器才能复用 OSS 返回的 immutable 缓存；有效期始终 ≥ ttlSeconds。
+ */
 export function ossSignedUrl(key: string, ttlSeconds = 3600): string {
   const c = cfg()
   if (!c) return ''
-  const expires = Math.floor(Date.now() / 1000) + ttlSeconds
+  const step = 1800
+  const expires = (Math.floor(Date.now() / 1000 / step) + 1) * step + ttlSeconds
   const resource = `/${c.bucket}/${key}`
   const signature = createHmac('sha1', c.keySecret).update(`GET\n\n\n${expires}\n${resource}`).digest('base64')
   const base = ossObjectUrl(key)

@@ -12,7 +12,7 @@ export function ImageGrid({ images }: { images: string[] }) {
       <div className={`img-grid img-grid--${variant}`}>
         {images.map((src) => (
           <button key={src} type="button" className="img-grid__item" onClick={() => setOpen(src)}>
-            <img src={src} alt="" loading="lazy" />
+            <img src={src} alt="" loading="lazy" decoding="async" />
           </button>
         ))}
       </div>
