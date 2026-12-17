@@ -1,0 +1,21 @@
+.env.example
+  s_41385164b77d14::t_174b52f386f41b 44
+server/admin/auth.ts
+  s_41385164b77d14::t_b8b61cc92ddb1f 4,6,8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "ddd781429f8cac5d7575cf637b8fa0ddf65cc652",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
