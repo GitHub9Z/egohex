@@ -260,7 +260,7 @@ export function industriesRelated(a: string | null | undefined, b: string | null
 
 /**
  * 子孙事件作用于祖先行业寿命时的权重。
- * 自身 1；每深一层 ×0.25（子 0.25、孙 0.0625…），再配合子孙贡献封顶，避免父行业被拖垮。
+ * 自身 1；每深一层 ×0.15（子 0.15、孙 0.0225…），再配合子孙贡献封顶，避免父行业被拖垮。
  */
 export function industryRollupWeight(viewerIndustryId: string, eventIndustryId: string): number {
   if (!viewerIndustryId || !eventIndustryId) return 0
@@ -270,7 +270,7 @@ export function industryRollupWeight(viewerIndustryId: string, eventIndustryId: 
   if (at < 0) return 0
   const depth = path.length - 1 - at
   if (depth <= 0) return 1
-  return Math.pow(0.25, depth)
+  return Math.pow(0.15, depth)
 }
 
 export function industryLabel(id: string | null | undefined): string {

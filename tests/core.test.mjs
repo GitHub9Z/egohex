@@ -87,8 +87,8 @@ test('行业子树上卷包含自身与子孙', () => {
 
 test('子孙事件上卷到父行业寿命时按深度递减', () => {
   assert.equal(industryRollupWeight('tech', 'tech'), 1)
-  assert.equal(industryRollupWeight('tech', 'software'), 0.25)
-  assert.ok(Math.abs(industryRollupWeight('tech', 'web-frontend') - 0.0625) < 1e-9)
+  assert.ok(Math.abs(industryRollupWeight('tech', 'software') - 0.15) < 1e-9)
+  assert.ok(Math.abs(industryRollupWeight('tech', 'web-frontend') - 0.0225) < 1e-9)
   assert.equal(industryRollupWeight('banking', 'web-frontend'), 0)
 })
 

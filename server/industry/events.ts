@@ -63,11 +63,11 @@ type EventDoc = Omit<IndustryEvent, 'topicInfluence'> & {
 type EvidenceDoc = EventEvidence & { eventId: string }
 
 /** 单个事件对行业寿命的影响上限（月）；产品发布类多数应为 0～±2 */
-const EVENT_IMPACT_LIMIT = 4
+const EVENT_IMPACT_LIMIT = 3
 /** 单行业寿命总修正软封顶（月） */
-export const EVENT_SHIFT_LIMIT = 12
+export const EVENT_SHIFT_LIMIT = 8
 /** 子孙事件合计最多能动父行业多少个月（衰减后再封） */
-const DESCENDANT_SHIFT_CAP = 5
+const DESCENDANT_SHIFT_CAP = 3
 
 function clampDescendantShift(months: number): number {
   return Math.max(-DESCENDANT_SHIFT_CAP, Math.min(DESCENDANT_SHIFT_CAP, months))
@@ -421,7 +421,7 @@ export async function listMyStars(userId: string): Promise<{ items: MyStarItem[]
 }
 
 const EVENT_INDUSTRY_REPAIR = 'event-industry-from-content-v1'
-const EVENT_IMPACT_CLAMP_REPAIR = 'event-impact-clamp-v1'
+const EVENT_IMPACT_CLAMP_REPAIR = 'event-impact-clamp-v2'
 
 /**
  * 一次性纠偏：标题/摘要明显不属于当前 industryId 的事件，改挂到关键词推断行业；
@@ -541,7 +541,7 @@ async function rawIndustryEventShifts(): Promise<Map<string, number>> {
 
 /**
  * 各行业事件对基准寿命的累计修正（月）。
- * 自身全额；子孙按深度 ×0.25^n 衰减，子孙合计再封顶 ±5，整体 tanh 软封顶 ±12。
+ * 自身全额；子孙按深度 ×0.15^n 衰减，子孙合计再封顶 ±3，整体 tanh 软封顶 ±8。
  */
 export async function industryEventShifts(): Promise<Map<string, number>> {
   const raw = await rawIndustryEventShifts()
