@@ -64,8 +64,21 @@ type EvidenceDoc = EventEvidence & { eventId: string }
 
 /** 单个事件对行业寿命的影响上限（月）；产品发布类多数应为 0～±2 */
 const EVENT_IMPACT_LIMIT = 4
-/** 事件累计对行业基准寿命的修正上限（月）；只计本行业自身事件，不含子孙上卷 */
-export const EVENT_SHIFT_LIMIT = 18
+/** 单行业寿命总修正软封顶（月） */
+export const EVENT_SHIFT_LIMIT = 12
+/** 子孙事件合计最多能动父行业多少个月（衰减后再封） */
+const DESCENDANT_SHIFT_CAP = 5
+
+function clampDescendantShift(months: number): number {
+  return Math.max(-DESCENDANT_SHIFT_CAP, Math.min(DESCENDANT_SHIFT_CAP, months))
+}
+
+/** 软封顶：接近极限时增速变缓，避免一堆小事件线性堆到墙角 */
+export function finalizeIndustryShift(ownMonths: number, descendantMonths: number): number {
+  const total = ownMonths + clampDescendantShift(descendantMonths)
+  if (!Number.isFinite(total) || total === 0) return 0
+  return Math.round(EVENT_SHIFT_LIMIT * Math.tanh(total / EVENT_SHIFT_LIMIT))
+}
 
 function shanghaiDay(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -407,10 +420,6 @@ export async function listMyStars(userId: string): Promise<{ items: MyStarItem[]
   }
 }
 
-function clampShift(months: number): number {
-  return Math.max(-EVENT_SHIFT_LIMIT, Math.min(EVENT_SHIFT_LIMIT, months))
-}
-
 const EVENT_INDUSTRY_REPAIR = 'event-industry-from-content-v1'
 const EVENT_IMPACT_CLAMP_REPAIR = 'event-impact-clamp-v1'
 
@@ -532,21 +541,23 @@ async function rawIndustryEventShifts(): Promise<Map<string, number>> {
 
 /**
  * 各行业事件对基准寿命的累计修正（月）。
- * 子孙事件会上卷，但按深度递减：自身 ×1、子 ×0.4、孙 ×0.16…
+ * 自身全额；子孙按深度 ×0.25^n 衰减，子孙合计再封顶 ±5，整体 tanh 软封顶 ±12。
  */
 export async function industryEventShifts(): Promise<Map<string, number>> {
   const raw = await rawIndustryEventShifts()
   if (!raw.size) return new Map()
   const out = new Map<string, number>()
   for (const node of INDUSTRIES) {
-    let total = 0
+    let own = 0
+    let descendant = 0
     for (const id of industrySubtreeIds(node.id)) {
       const amount = raw.get(id) ?? 0
       if (!amount) continue
-      total += amount * industryRollupWeight(node.id, id)
+      if (id === node.id) own += amount
+      else descendant += amount * industryRollupWeight(node.id, id)
     }
-    const clamped = clampShift(total)
-    if (clamped) out.set(node.id, clamped)
+    const shift = finalizeIndustryShift(own, descendant)
+    if (shift) out.set(node.id, shift)
   }
   return out
 }
@@ -555,7 +566,7 @@ export async function industryEventShift(industryId: string): Promise<number> {
   return (await industryEventShifts()).get(industryId) ?? 0
 }
 
-/** 行业寿命走势：本行业 + 衰减后的子孙事件，与 industryEventShift 口径一致 */
+/** 行业寿命走势：与 industryEventShift 相同的衰减 + 子孙封顶 + 软封顶 */
 export async function industryTrend(industryId: string, baselineMonths: number): Promise<IndustryTrendPoint[]> {
   const today = shanghaiDay()
   if (!mongoEnabled()) return [{ date: today, months: baselineMonths }]
@@ -573,12 +584,18 @@ export async function industryTrend(industryId: string, baselineMonths: number):
     .limit(200)
     .toArray()
   if (!rows.length) return [{ date: today, months: baselineMonths }]
-  let total = 0
+  let own = 0
+  let descendant = 0
   const points: IndustryTrendPoint[] = [{ date: rows[0]!.eventDate.slice(0, 10), months: baselineMonths }]
   for (const row of rows) {
-    total += row.impactMonths * industryRollupWeight(industryId, row.industryId)
-    points.push({ date: row.eventDate.slice(0, 10), months: baselineMonths + clampShift(total), eventId: row.id })
+    if (row.industryId === industryId) own += row.impactMonths
+    else descendant += row.impactMonths * industryRollupWeight(industryId, row.industryId)
+    points.push({
+      date: row.eventDate.slice(0, 10),
+      months: baselineMonths + finalizeIndustryShift(own, descendant),
+      eventId: row.id,
+    })
   }
-  points.push({ date: today, months: baselineMonths + clampShift(total) })
+  points.push({ date: today, months: baselineMonths + finalizeIndustryShift(own, descendant) })
   return points
 }
