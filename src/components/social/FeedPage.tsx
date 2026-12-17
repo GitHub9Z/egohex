@@ -16,16 +16,38 @@ import { FeedPageSkeleton } from '@/components/skeletons/PageSkeletons'
 import { Composer } from './Composer'
 import { PageShell } from './PageShell'
 import { PostList } from './PostList'
+import { takeFeedScroll } from '@/lib/feedScroll'
 import { takePendingSharedLink } from '@/lib/sharedLink'
 
 type IndustryOption = IndustryPickerOption & { isMine: boolean }
+
+function readFeedQuery(): { mode: FeedMode | null; industryId: string } {
+  if (typeof window === 'undefined') return { mode: null, industryId: '' }
+  const params = new URLSearchParams(window.location.search)
+  const mode = params.get('mode')
+  const industryId = params.get('industryId') ?? ''
+  if (mode === 'industry' || mode === 'discover' || mode === 'following') {
+    return { mode, industryId }
+  }
+  return { mode: null, industryId }
+}
+
+function writeFeedQuery(mode: FeedMode, industryId: string) {
+  const params = new URLSearchParams(window.location.search)
+  params.set('mode', mode)
+  if (mode === 'industry' && industryId) params.set('industryId', industryId)
+  else params.delete('industryId')
+  const search = params.toString()
+  window.history.replaceState(null, '', `${window.location.pathname}${search ? `?${search}` : ''}`)
+}
 
 export function FeedPage() {
   const { user, loading: authLoading, requestSignIn } = useAuth()
   const { m } = useLocale()
   const s = m.social
+  const initialQuery = readFeedQuery()
 
-  const [mode, setMode] = useState<FeedMode>('discover')
+  const [mode, setMode] = useState<FeedMode>(initialQuery.mode ?? 'discover')
   const [posts, setPosts] = useState<ClientPost[]>([])
   const [cursor, setCursor] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -33,12 +55,14 @@ export function FeedPage() {
   const [composerOpen, setComposerOpen] = useState(false)
   const [sharedDraft, setSharedDraft] = useState<string | null>(null)
   const [industryPulse, setIndustryPulse] = useState<IndustryOverview | null>(null)
-  const [selectedIndustry, setSelectedIndustry] = useState('')
+  const [selectedIndustry, setSelectedIndustry] = useState(initialQuery.industryId)
   const [industryOptions, setIndustryOptions] = useState<IndustryOption[]>([])
   const [refreshing, setRefreshing] = useState(false)
+  const [ready, setReady] = useState(false)
   const pullRef = useRef<HTMLDivElement>(null)
   const layoutRef = useRef<HTMLDivElement>(null)
-  const modeTouched = useRef(false)
+  const modeTouched = useRef(Boolean(initialQuery.mode))
+  const restoreScroll = useRef<number | null>(null)
   const requestId = useRef(0)
 
   const load = useCallback(
@@ -62,34 +86,52 @@ export function FeedPage() {
   )
 
   useEffect(() => {
+    restoreScroll.current = takeFeedScroll()
+  }, [])
+
+  useEffect(() => {
     if (authLoading) return
-    if (mode !== 'discover' && !user) {
+    if (!user) {
       modeTouched.current = false
       setMode('discover')
+      setSelectedIndustry('')
+      writeFeedQuery('discover', '')
+      setReady(true)
+      return
+    }
+    if (!modeTouched.current) {
+      const { mode: requested, industryId } = readFeedQuery()
+      if (industryId) setSelectedIndustry(industryId)
+      // 已登录用户默认进入本行业；URL 里有 mode 时（含从详情返回）沿用原 tab
+      const next = requested ?? 'industry'
+      setMode(next)
+      writeFeedQuery(next, next === 'industry' ? industryId : '')
+      modeTouched.current = true
+    }
+    setReady(true)
+  }, [authLoading, user])
+
+  useEffect(() => {
+    if (authLoading || !ready) return
+    if ((mode === 'industry' || mode === 'following') && !user) {
       setPosts([])
       setCursor(null)
       setLoading(false)
       return
     }
-    // 切换「全部 / 关注」或类型时先清空并回到顶部，让切换有明确反馈
+    const restore = restoreScroll.current
     setPosts([])
     setCursor(null)
-    document.querySelector('.page-shell__scroll')?.scrollTo({ top: 0 })
-    void load(true, null)
-  }, [authLoading, user, mode, load])
-
-  useEffect(() => {
-    if (!user || modeTouched.current) return
-    const requested = new URLSearchParams(window.location.search).get('mode')
-    const requestedIndustry = new URLSearchParams(window.location.search).get('industryId')
-    if (requestedIndustry) setSelectedIndustry(requestedIndustry)
-    if (requested === 'following' || requested === 'discover') {
-      setMode(requested)
-      return
-    }
-    // 已登录用户默认进入本行业，手动切换后保留选择。
-    setMode('industry')
-  }, [user])
+    // 从详情返回时保留滚动位置；手动切 tab 才回到顶部
+    if (restore == null) document.querySelector('.page-shell__scroll')?.scrollTo({ top: 0 })
+    void load(true, null).then(() => {
+      if (restore == null) return
+      restoreScroll.current = null
+      requestAnimationFrame(() => {
+        document.querySelector('.page-shell__scroll')?.scrollTo({ top: restore })
+      })
+    })
+  }, [authLoading, ready, user, mode, load])
 
   useEffect(() => {
     if (mode !== 'industry' || !user) {
@@ -233,16 +275,20 @@ export function FeedPage() {
   const myIndustry = industryOptions.find((item) => item.isMine)?.industryId ?? (selectedIndustry ? '' : industryPulse?.industryId ?? '')
   const currentIndustry = selectedIndustry || industryPulse?.industryId || ''
 
-  const chooseIndustry = (industryId: string) => {
+  const chooseMode = (next: FeedMode) => {
     modeTouched.current = true
+    restoreScroll.current = null
+    setMode(next)
+    writeFeedQuery(next, next === 'industry' ? selectedIndustry : '')
+  }
+
+  const chooseIndustry = (industryId: string) => {
     const next = industryId === myIndustry ? '' : industryId
+    modeTouched.current = true
+    restoreScroll.current = null
     setSelectedIndustry(next)
     setMode('industry')
-    const params = new URLSearchParams(window.location.search)
-    params.set('mode', 'industry')
-    if (next) params.set('industryId', next)
-    else params.delete('industryId')
-    window.history.replaceState(null, '', `${window.location.pathname}?${params}`)
+    writeFeedQuery('industry', next)
   }
 
   const openComposer = () => {
@@ -314,15 +360,11 @@ export function FeedPage() {
                     onClick={() => {
                       if ((md === 'industry' || md === 'following') && !user) {
                         requestSignIn({
-                          onSuccess: () => {
-                            modeTouched.current = true
-                            setMode(md)
-                          },
+                          onSuccess: () => chooseMode(md),
                         })
                         return
                       }
-                      modeTouched.current = true
-                      setMode(md)
+                      chooseMode(md)
                     }}
                   >
                     {md === 'industry' ? s.feed.industry : md === 'following' ? s.feed.following : s.feed.discover}

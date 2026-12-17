@@ -12,6 +12,7 @@ import { TagLevelMark } from '@/components/TagLevelMark'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { openDmWith } from '@/lib/dmDeepLink'
+import { saveFeedScroll } from '@/lib/feedScroll'
 import { formatRelative, formatServicePrice } from '@/lib/socialFormat'
 import type { ClientPost } from '@/types/post'
 import { ImageGrid } from './ImageGrid'
@@ -115,10 +116,12 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
   const [error, setError] = useState<string | null>(null)
 
   const href = `/p/${post.id}`
+  const rememberFeed = () => { if (!full) saveFeedScroll() }
   const openDetail = (e: React.MouseEvent) => {
     if (full) return
     const target = e.target as HTMLElement
     if (target.closest('a,button,input,textarea,img,video')) return
+    rememberFeed()
     router.push(href)
   }
   const authorHref = `/u/${post.author.id}`
@@ -230,7 +233,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
       {post.repost ? (
         <div className="post-repost-wrap">
           {post.body ? <p className="post-repost__text">{post.body}</p> : null}
-          <Link href={`/p/${post.repost.id}`} className="post-repost">
+          <Link href={`/p/${post.repost.id}`} className="post-repost" onClick={rememberFeed}>
             <div className="post-repost__head">
               <AvatarImage src={post.repost.author.image} alt="" className="post-repost__avatar" />
               <span>{post.repost.author.name}</span>
@@ -304,7 +307,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
             <span className="game-teaser__meta">
               免费参与 · 24h 互动
             </span>
-            <Link href={href} className="game-teaser__play">
+            <Link href={href} className="game-teaser__play" onClick={rememberFeed}>
               开始玩 <ArrowUpRight size={14} aria-hidden />
             </Link>
           </div>
@@ -317,7 +320,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         </div>
       ) : null}
       {folded && !post.game ? (
-        <Link href={href} className="post-card__more">查看全文</Link>
+        <Link href={href} className="post-card__more" onClick={rememberFeed}>查看全文</Link>
       ) : null}
       {post.kind === 'find_people' ? (
         <div className="find-match-box">
@@ -496,7 +499,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           <Heart size={15} fill={post.viewer.liked ? 'currentColor' : 'none'} aria-hidden />
           <span className="post-card__action-label">{post.likeCount || s.post.like}</span>
         </button>
-        <Link href={href} className="post-card__action">
+        <Link href={href} className="post-card__action" onClick={rememberFeed}>
           <MessageCircle size={15} aria-hidden />
           <span className="post-card__action-label">{post.commentCount || s.post.comment}</span>
         </Link>
