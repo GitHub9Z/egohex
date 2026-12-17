@@ -1,0 +1,57 @@
+src/components/career/industryEventFormat.ts
+  s_41385164b77d14::t_0a045f190dc686 1
+  s_41385164b77d14::t_aa4efcf974b54e 44,49
+src/data/industryTaxonomy.ts
+  s_41385164b77d14::t_ca0b559f3032c6 276-351
+tests/core.test.mjs
+  s_41385164b77d14::t_4abfa80d717742 8
+  s_41385164b77d14::t_8432e1f9095a4f 246
+  s_41385164b77d14::t_4e490a82ba512a 242-245,247
+  s_41385164b77d14::t_bea628d9b674c3 241
+server/industry/events.ts
+  s_41385164b77d14::t_731569c6736fb6 482
+  s_41385164b77d14::t_beb379c8c61305 12
+  s_41385164b77d14::t_c684cc3a821b37 143,145-155
+  s_41385164b77d14::t_193d81a6c0ef48 455,460,467
+  s_41385164b77d14::t_75ba9b7d166a02 556-601,603-611,613,616-620,622-639
+  s_41385164b77d14::t_59f644271c55d5 735
+  s_41385164b77d14::t_1c8fd307617a34 30
+  s_41385164b77d14::t_581f4dd435b73a 686-687,700
+  s_41385164b77d14::t_0ab6999728c4b3 197,199-204
+  s_41385164b77d14::t_55d6a56a553cfb 286-317,320,329,334
+  s_41385164b77d14::t_5be44e256c6b8d 364-368,385,388,393-398
+  s_41385164b77d14::t_4735f35e9688dd 239
+  s_41385164b77d14::t_8b236636150bfb 3
+  s_41385164b77d14::t_94243d888aad57 602,612,614-615,621
+server/career/index.ts
+  s_41385164b77d14::t_359f2804159283 9-10
+  s_41385164b77d14::t_8bff8858c37b64 378-379
+  s_41385164b77d14::t_02f7a4a1f72ea1 469
+  s_41385164b77d14::t_4e71885a5365b6 508
+  s_41385164b77d14::t_ddfc11e8e70ddf 279
+  s_41385164b77d14::t_77426e9a543cdf 224
+src/components/MeAppHome.tsx
+  s_41385164b77d14::t_145f59ee1d0632 108
+src/components/UserProfileHub.tsx
+  s_41385164b77d14::t_06699a3aaa5ed9 569
+src/components/career/IndustryTimeline.tsx
+  s_41385164b77d14::t_8c7e4eaa348ddc 43
+server/db/indexes.ts
+  s_41385164b77d14::t_2424f44fbb1e6c 76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "ce6212eff8605c2baf780dc4f2adf13194fda65f",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
