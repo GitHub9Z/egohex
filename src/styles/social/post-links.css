@@ -1,9 +1,9 @@
-.post-card__body a {
+.post-card__body a:not(.link-card) {
   color: var(--eh-brand);
   text-decoration: underline;
   word-break: break-all;
 }
 
-.post-card__body a:hover {
+.post-card__body a:not(.link-card):hover {
   color: var(--eh-brand-hover);
 }

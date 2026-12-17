@@ -58,13 +58,13 @@
   background: transparent;
 }
 
-.rich-text img {
+.rich-text img:not(.link-card__thumb) {
   max-width: 100%;
   height: auto;
   border-radius: 0.5em;
 }
 
-.rich-text a {
+.rich-text a:not(.link-card) {
   color: var(--eh-brand);
   text-decoration: underline;
   word-break: break-all;

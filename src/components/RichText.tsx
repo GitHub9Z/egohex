@@ -3,7 +3,8 @@
 import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 import { useEffect, useRef, useState } from 'react'
-import type { PostFormat } from '@/types/post'
+import type { LinkCard, PostFormat } from '@/types/post'
+import { cardUrlIndex } from '@/lib/linkCardText'
 import { ImageLightbox } from '@/components/social/ImageLightbox'
 import './RichText.css'
 
@@ -15,14 +16,91 @@ function looksMarkdown(text: string): boolean {
   return /(^|\n)\s{0,3}(#{1,6}\s|[-*+]\s|\d+\.\s|>\s|```)|(\*\*[^*]+\*\*)|(\[[^\]]+\]\([^)]+\))/.test(text)
 }
 
-/** 自动识别 HTML / Markdown / 纯文本，统一净化后展示 */
-export function RichText({ text, className, format }: { text: string; className?: string; format?: PostFormat }) {
+const cardToken = (index: number) => `EGOHEXLINKCARD${index}END`
+const CARD_TOKEN = /EGOHEXLINKCARD(\d+)END/g
+
+/** 先把卡片 URL 换成占位符再解析，Markdown 不会把它自动转成普通链接 */
+function withCardTokens(raw: string, cards: LinkCard[]): string {
+  let out = raw
+  const order = cards.map((card, index) => ({ card, index })).sort((a, b) => b.card.url.length - a.card.url.length)
+  for (const { card, index } of order) {
+    if (!/^https?:\/\//i.test(card.url)) continue
+    const at = cardUrlIndex(out, card.url)
+    if (at < 0) continue
+    const end = at + card.url.length
+    const bracketed = out[at - 1] === '<' && out[end] === '>'
+    out = out.slice(0, bracketed ? at - 1 : at) + cardToken(index) + out.slice(bracketed ? end + 1 : end)
+  }
+  return out
+}
+
+function cardNode(doc: Document, card: LinkCard): HTMLAnchorElement {
+  const a = doc.createElement('a')
+  a.className = `link-card link-card--inline${card.image ? ' link-card--thumb-right' : ''}`
+  a.setAttribute('href', card.url)
+  const body = doc.createElement('span')
+  body.className = 'link-card__body'
+  const line = (cls: string, value: string) => {
+    const span = doc.createElement('span')
+    span.className = cls
+    span.textContent = value
+    body.appendChild(span)
+  }
+  line('link-card__site', card.site || card.url.replace(/^https?:\/\//, '').split('/')[0] || '')
+  line('link-card__title', card.title)
+  if (card.description) line('link-card__desc', card.description)
+  a.appendChild(body)
+  if (card.image) {
+    const img = doc.createElement('img')
+    img.className = 'link-card__thumb'
+    img.setAttribute('src', card.image)
+    img.setAttribute('alt', '')
+    img.setAttribute('loading', 'lazy')
+    img.setAttribute('decoding', 'async')
+    img.setAttribute('referrerpolicy', 'no-referrer')
+    a.appendChild(img)
+  }
+  return a
+}
+
+function placeCards(doc: Document, cards: LinkCard[]) {
+  const card = (id: string) => cards[Number(id)]
+  doc.querySelectorAll('a[href]').forEach((a) => {
+    const m = /^EGOHEXLINKCARD(\d+)END$/.exec(a.getAttribute('href') ?? '')
+    const c = m ? card(m[1]!) : undefined
+    if (c) a.replaceWith(cardNode(doc, c))
+  })
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT)
+  const hits: Text[] = []
+  while (walker.nextNode()) if (/EGOHEXLINKCARD\d+END/.test(walker.currentNode.nodeValue ?? '')) hits.push(walker.currentNode as Text)
+  for (const node of hits) {
+    const frag = doc.createDocumentFragment()
+    let last = 0
+    const value = node.nodeValue ?? ''
+    for (const m of value.matchAll(CARD_TOKEN)) {
+      const c = card(m[1]!)
+      frag.append(value.slice(last, m.index), c ? cardNode(doc, c) : '')
+      last = m.index + m[0].length
+    }
+    frag.append(value.slice(last))
+    node.replaceWith(frag)
+  }
+  // 纯文本格式里卡片前后的换行会多出一行空白
+  doc.querySelectorAll('.link-card--inline').forEach((el) => {
+    let next = el.nextSibling
+    while (next && next.nodeType === Node.TEXT_NODE && !next.nodeValue?.trim()) next = next.nextSibling
+    if (next instanceof Element && next.tagName === 'BR') next.remove()
+  })
+}
+
+/** 自动识别 HTML / Markdown / 纯文本，统一净化后展示；正文里出现的 linkCards 渲染在原位置 */
+export function RichText({ text, className, format, linkCards }: { text: string; className?: string; format?: PostFormat; linkCards?: LinkCard[] }) {
   const [html, setHtml] = useState('')
   const ref = useRef<HTMLDivElement>(null)
   const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null)
 
   useEffect(() => {
-    const raw = text.trim()
+    const raw = linkCards?.length ? withCardTokens(text.trim(), linkCards) : text.trim()
     if (!raw) {
       setHtml('')
       return
@@ -43,21 +121,39 @@ export function RichText({ text, className, format }: { text: string; className?
       FORBID_ATTR: ['style', 'onerror', 'onload', 'onclick'],
     })
     const doc = new DOMParser().parseFromString(clean, 'text/html')
+    if (linkCards?.length) placeCards(doc, linkCards)
     doc.querySelectorAll('a').forEach((a) => {
       a.setAttribute('target', '_blank')
       a.setAttribute('rel', 'noopener noreferrer nofollow')
     })
+    // 写进 HTML 再挂载：挂载后才设 loading 时浏览器已经开始请求
+    doc.querySelectorAll('img').forEach((img) => {
+      img.setAttribute('loading', 'lazy')
+      img.setAttribute('decoding', 'async')
+    })
     setHtml(doc.body.innerHTML)
-  }, [format, text])
+  }, [format, text, linkCards])
 
+  // 不用 dangerouslySetInnerHTML：父组件重渲染时它会重写 innerHTML，下面对图片做的处理随之丢失
   useEffect(() => {
     const el = ref.current
     if (!el) return
+    el.innerHTML = html
     const cleanups: (() => void)[] = []
-    el.querySelectorAll('img').forEach((img) => {
+    el.querySelectorAll<HTMLImageElement>('img.link-card__thumb').forEach((img) => {
+      const fit = () => {
+        if (img.naturalHeight && img.naturalWidth / img.naturalHeight >= 1.45) {
+          img.closest('.link-card')?.classList.replace('link-card--thumb-right', 'link-card--thumb-top')
+        }
+      }
+      if (img.complete) fit()
+      else {
+        img.addEventListener('load', fit, { once: true })
+        cleanups.push(() => img.removeEventListener('load', fit))
+      }
+    })
+    el.querySelectorAll<HTMLImageElement>('img:not(.link-card__thumb)').forEach((img) => {
       img.classList.add('rich-text__img')
-      img.loading = 'lazy'
-      img.decoding = 'async'
       const open = (e: Event) => {
         e.preventDefault()
         setLightbox({ src: img.currentSrc || img.src, alt: img.alt || '' })
@@ -81,11 +177,7 @@ export function RichText({ text, className, format }: { text: string; className?
 
   return (
     <>
-      <div
-        ref={ref}
-        className={className ? `rich-text ${className}` : 'rich-text'}
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
+      <div ref={ref} className={className ? `rich-text ${className}` : 'rich-text'} />
       {lightbox ? <ImageLightbox src={lightbox.src} alt={lightbox.alt} onClose={() => setLightbox(null)} /> : null}
     </>
   )

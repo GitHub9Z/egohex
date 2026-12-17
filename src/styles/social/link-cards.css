@@ -20,6 +20,11 @@
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
+.link-card--inline {
+  margin: 0.55em 0;
+  line-height: 1.5;
+}
+
 .link-card:hover {
   border-color: var(--eh-brand);
   background: var(--eh-brand-soft);

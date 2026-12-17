@@ -17,6 +17,7 @@ import { formatRelative, formatServicePrice } from '@/lib/socialFormat'
 import type { ClientPost } from '@/types/post'
 import { ImageGrid } from './ImageGrid'
 import { RichText } from '@/components/RichText'
+import { cardUrlIndex } from '@/lib/linkCardText'
 import { bioFirstLine } from '@/lib/bioDisplay'
 import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
 import { AutomationTaskDialog } from './AutomationTaskDialog'
@@ -33,19 +34,6 @@ type PostCardProps = {
   full?: boolean
   /** 详情页不使用卡片样式 */
   flat?: boolean
-}
-
-/** 正文里的链接可点：行业日报会带上新闻来源 */
-/** 正文里带卡片预览的链接不再显示裸 URL，只留文字，链接在下方卡片里 */
-function stripCardUrls(text: string, urls: Set<string>): string {
-  if (!urls.size) return text
-  let out = text
-  for (const u of urls) out = out.split(u).join('')
-  return out
-    .replace(/[ \t]+$/gm, '')
-    .replace(/[：:，,、\-–—]\s*$/gm, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
 }
 
 function findHeadline(post: ClientPost): string {
@@ -89,6 +77,7 @@ function LinkCardItem({ card: c }: { card: NonNullable<ClientPost['linkCards']>[
           src={c.image}
           alt=""
           loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
           onLoad={(e) => {
             const { naturalWidth, naturalHeight } = e.currentTarget
@@ -135,7 +124,8 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
     router.push(href)
   }
   const authorHref = `/u/${post.author.id}`
-  const cardUrls = new Set((post.linkCards ?? []).map((c) => c.url))
+  const showBody = Boolean(post.body && !post.repost && !post.game)
+  const trailingCards = (post.linkCards ?? []).filter((c) => !showBody || cardUrlIndex(post.body, c.url) < 0)
   const folded = !full && post.body.length > 320
 
   const requireLogin = () => {
@@ -278,7 +268,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
               {post.endorsers?.length ? (
                 <span className="claim-box__endorsers">
                   {post.endorsers.map((a) => (
-                    <img key={a.id} src={a.image} alt={a.name} title={a.name} />
+                    <AvatarImage key={a.id} src={a.image} alt={a.name} title={a.name} />
                   ))}
                 </span>
               ) : null}
@@ -324,9 +314,9 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         </div>
       ) : null}
 
-      {post.body && !post.repost && !post.game ? (
+      {showBody ? (
         <div className={`post-card__rich${folded ? ' is-folded' : ''}${!full ? ' is-clickable' : ''}`} onClick={openDetail}>
-          <RichText className="post-card__body" format={post.format ?? 'text'} text={stripCardUrls(post.body, cardUrls)} />
+          <RichText className="post-card__body" format={post.format ?? 'text'} text={post.body} linkCards={post.linkCards} />
         </div>
       ) : null}
       {folded && !post.game ? (
@@ -396,7 +386,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           <video src={post.video.url} controls playsInline preload="metadata" />
         </div>
       ) : null}
-      {post.linkCards?.length ? <LinkCardList cards={post.linkCards} /> : null}
+      {trailingCards.length ? <LinkCardList cards={trailingCards} /> : null}
 
       {post.service ? (
         <div className="service-box">
