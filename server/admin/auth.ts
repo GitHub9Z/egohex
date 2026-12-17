@@ -1,12 +1,11 @@
 import { timingSafeEqual } from 'node:crypto'
 
 /**
- * 后台口令固定为 admin（产品要求），不再读环境变量，避免服务器 .env 里残留的
+ * 后台口令固定为 admin1997（产品要求），不读环境变量，避免服务器 .env 里残留的
  * ADMIN_OPS_TOKEN 把口令改掉导致后台一直「未授权」。
- * 注意：该口令极弱，公网暴露时必须配合 IP 白名单或网关鉴权。
+ * 注意：该口令较弱，公网暴露时必须配合 IP 白名单或网关鉴权。
  */
-// 允许环境变量覆盖；未配置时保留 admin 以兼容现有部署
-const ADMIN_TOKEN = (process.env.ADMIN_OPS_TOKEN || 'admin').trim()
+const ADMIN_TOKEN = 'admin1997'
 
 export function adminExpectedToken(): string {
   return ADMIN_TOKEN
