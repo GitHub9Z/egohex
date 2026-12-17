@@ -6,6 +6,8 @@ import { getUserCard, getUserCardsByIds, type UserCardDoc } from '@server/profil
 import {
   INDUSTRIES,
   INDUSTRY_MODEL_VERSION,
+  industryAdoptionLagMonths,
+  industryBaselineMonths,
   inferIndustry,
   industryPath,
   industrySubtreeIds,
@@ -41,38 +43,6 @@ function baseScore(replacementPct: number): number {
 
 function monthsFromScore(score: number): number {
   return Math.round(clamp(6 + Math.pow(clamp(score, 100, 980) / 1000, 1.58) * 100, 3, 120))
-}
-
-/**
- * AI 暴露度和落地时间不是一回事：银行、医疗、政府等行业即使任务可被 AI 处理，
- * 也要经过监管、合规和信任成本。这里只增加落地滞后，不修改 AIOE 暴露率。
- */
-const ADOPTION_LAG_MONTHS: Record<string, number> = {
-  banking: 48,
-  finance: 42,
-  securities: 42,
-  insurance: 36,
-  fintech: 30,
-  healthcare: 36,
-  hospital: 36,
-  pharma: 30,
-  'medical-device': 30,
-  government: 54,
-  'civil-service': 54,
-  'public-security-justice': 54,
-  'social-security': 54,
-  community: 54,
-  clinic: 36,
-  'public-health': 36,
-  'social-work': 30,
-  'vc-pe': 42,
-  legal: 36,
-  education: 30,
-  preschool: 30,
-}
-
-function adoptionLagMonths(industryId?: string): number {
-  return industryId ? ADOPTION_LAG_MONTHS[industryId] ?? 0 : 0
 }
 
 function dayKey(now = new Date()): string {
@@ -251,7 +221,7 @@ export function estimateCareerMonths(card: UserCardDoc): number {
   const industry = keywordIndustry(card)
   const replacementPct = replacementForIndustry(industry.id, card.role)
   const score = Math.round(clamp(baseScore(replacementPct) + completeness(card) * PROFILE_SCORE_WEIGHT, 100, 980))
-  return Math.min(120, monthsFromScore(score) + adoptionLagMonths(industry.id))
+  return Math.min(120, monthsFromScore(score) + industryAdoptionLagMonths(industry.id))
 }
 
 /** 行业影响力 = 博客收益 + Star 分红 + 任务积分；三项都是只增不减的累计值，资料和标签不计入 */
@@ -306,7 +276,7 @@ async function computeSnapshot(card: UserCardDoc, industryId: string): Promise<C
     replacementPct,
     score,
     authority: influence.posts + influence.stars + influence.tasks,
-    months: clamp(monthsFromScore(score) + adoptionLagMonths(industryId) + eventShift, 1, 120),
+    months: clamp(monthsFromScore(score) + industryAdoptionLagMonths(industryId) + eventShift, 1, 120),
   }
 }
 
@@ -405,8 +375,8 @@ async function resolveIndustry(card: UserCardDoc): Promise<{ id: string; confide
   return { id: classified.id, confidence: classified.confidence }
 }
 
-function baselineMonths(replacementPct: number, industryId?: string): number {
-  return Math.min(120, monthsFromScore(baseScore(replacementPct)) + adoptionLagMonths(industryId))
+function baselineMonths(industryId: string): number {
+  return industryBaselineMonths(industryId)
 }
 
 export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
@@ -496,7 +466,7 @@ export async function industryRanking(viewerId: string | null): Promise<Industry
       name: node.name,
       path: industryPath(node.id),
       replacementPct,
-      months: clamp(baselineMonths(replacementPct, node.id) + (shifts.get(node.id) ?? 0), 1, 120),
+      months: clamp(baselineMonths(node.id) + (shifts.get(node.id) ?? 0), 1, 120),
       isMine: node.id === mine,
     }
   })
@@ -535,7 +505,7 @@ export async function industryOverview(
   const node = INDUSTRIES.find((item) => item.id === industryId)
   if (!node) return null
   const replacementPct = replacementForIndustry(industryId)
-  const baseline = baselineMonths(replacementPct, industryId)
+  const baseline = baselineMonths(industryId)
   const months = clamp(baseline + (await industryEventShift(industryId).catch(() => 0)), 1, 120)
   const { scores } = await careerCollections()
   // 父行业影响力榜与人数统计包含子孙行业体检用户

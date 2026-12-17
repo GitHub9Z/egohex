@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
-import { getUserCard } from '@server/profile/cardRepository'
+import { getUserCard, getUserCardsByIds } from '@server/profile/cardRepository'
 import { chatJsonCompletion } from '@server/llm/chatJson'
 import { resolveLlmConfig } from '@server/llm/config'
 import { listPeerIds } from '@server/network/repository'
@@ -9,11 +9,11 @@ import { hydratePosts } from '@server/social/posts/hydrate'
 import { earningsByPost, starDividendOf } from '@server/influence/ledger'
 import {
   INDUSTRIES,
+  eventImpactForViewer,
   industriesRelated,
   industryIdPath,
   industryLabel,
   industryNode,
-  industryRollupWeight,
   industrySubtreeIds,
   isIndustryId,
 } from '@/data/industryTaxonomy'
@@ -27,6 +27,7 @@ import type {
   IndustryEventType,
   IndustryTrendPoint,
   MyStarItem,
+  StarOwner,
 } from '@/types/events'
 import type { PostDoc } from '@/types/post'
 import type { Db } from 'mongodb'
@@ -139,9 +140,19 @@ function eventSimilarity(a: EventDoc, b: { title: string; summary: string; entit
   const entitiesB = new Set(b.entities.map(normalizeText))
   const entitySim = overlap(entitiesA, entitiesB)
   const days = Math.abs(Date.parse(a.eventDate) - Date.parse(b.eventDate)) / 86_400_000
-  const timeScore = Number.isFinite(days) ? Math.max(0, 1 - days / 60) : 0
+  const timeScore = Number.isFinite(days) ? Math.max(0, 1 - days / 90) : 0
   const typeScore = a.eventType === b.eventType ? 1 : 0
-  return titleSim * 0.3 + summarySim * 0.2 + entitySim * 0.25 + timeScore * 0.15 + typeScore * 0.1
+  const score = titleSim * 0.35 + summarySim * 0.2 + entitySim * 0.25 + timeScore * 0.1 + typeScore * 0.1
+  // 标题高度重合时视为同一事件（LLM 换行业/换说法仍应合并）
+  if (titleSim >= 0.72) return Math.max(score, 0.68)
+  if (normalizeText(a.title) && normalizeText(a.title) === normalizeText(b.title)) return Math.max(score, 0.75)
+  return score
+}
+
+/** 去重搜索范围：同一根行业子树，避免同事先挂到不同叶子而拆成多条 */
+function dedupeCandidateScope(industryId: string): string[] {
+  const root = industryIdPath(industryId)[0] ?? industryId
+  return industrySubtreeIds(root)
 }
 
 export async function extractAndRecordEvent(post: PostDoc): Promise<string | null> {
@@ -183,10 +194,14 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
   const db = await getDb()
   const events = db.collection<EventDoc>('industry_events')
   const evidenceCol = db.collection<EvidenceDoc>('event_evidence')
-  const since = new Date(Date.parse(post.createdAt) - 120 * 86_400_000).toISOString()
+  const since = new Date(Date.parse(post.createdAt) - 180 * 86_400_000).toISOString()
   const candidates = await events
-    .find({ industryId, deletedAt: { $exists: false }, createdAt: { $gte: since } })
-    .limit(60)
+    .find({
+      industryId: { $in: dedupeCandidateScope(industryId) },
+      deletedAt: { $exists: false },
+      createdAt: { $gte: since },
+    })
+    .limit(120)
     .toArray()
   const candidate = { title, summary, entities, eventType, eventDate }
   let best: EventDoc | null = null
@@ -221,7 +236,7 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
     return target.id
   }
 
-  if (best && bestScore >= 0.62) return addCoEvidence(best)
+  if (best && bestScore >= 0.55) return addCoEvidence(best)
 
   const eventId = randomUUID()
   const now = new Date().toISOString()
@@ -268,10 +283,41 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
   return eventId
 }
 
-function toClientEvent(doc: EventDoc, topicInfluence = 0): IndustryEvent {
+function starOwnerIdOf(doc: EventDoc): string {
+  return doc.starOwnerId || doc.starOwner?.id || ''
+}
+
+function fallbackStarOwner(doc: EventDoc): StarOwner | null {
+  const id = starOwnerIdOf(doc)
+  if (!id) return null
+  return {
+    id,
+    name: doc.starOwner?.name || doc.starOwnerName || id,
+    image: doc.starOwner?.image || doc.starOwnerImage || '',
+  }
+}
+
+/** 展示用：优先读当前名片，避免事件里镜像的旧昵称/头像和主页不一致 */
+async function liveStarOwners(docs: EventDoc[]): Promise<Map<string, StarOwner>> {
+  const ids = [...new Set(docs.map(starOwnerIdOf).filter(Boolean))]
+  const cards = await getUserCardsByIds(ids)
+  const out = new Map<string, StarOwner>()
+  for (const id of ids) {
+    const card = cards.get(id)
+    if (!card) continue
+    out.set(id, { id, name: card.displayName, image: card.image })
+  }
+  return out
+}
+
+function toClientEvent(
+  doc: EventDoc,
+  topicInfluence = 0,
+  liveOwners?: Map<string, StarOwner>,
+): IndustryEvent {
   const {
     _id,
-    starOwner,
+    starOwner: _snap,
     starOwnerId: _a,
     starOwnerName: _b,
     starOwnerImage: _c,
@@ -280,11 +326,12 @@ function toClientEvent(doc: EventDoc, topicInfluence = 0): IndustryEvent {
     deletedAt: _e,
     ...rest
   } = doc as EventDoc & { _id?: unknown }
+  const id = starOwnerIdOf(doc)
   return {
     ...rest,
     impactMonths: rest.impactMonths ?? 0,
     industryName: rest.industryName || industryNode(rest.industryId)?.name || industryLabel(rest.industryId),
-    starOwner: starOwner ?? null,
+    starOwner: (id ? liveOwners?.get(id) : undefined) ?? fallbackStarOwner(doc),
     topicInfluence,
   }
 }
@@ -314,8 +361,11 @@ export async function listIndustryEvents(industryId: string, limit = 30): Promis
     .sort({ eventDate: -1, createdAt: -1 })
     .limit(Math.min(Math.max(limit, 1), 60))
     .toArray()
-  const influence = await topicInfluenceOf(db, rows.map((row) => row.id))
-  return rows.map((row) => toClientEvent(row, influence.get(row.id) ?? 0))
+  const [influence, owners] = await Promise.all([
+    topicInfluenceOf(db, rows.map((row) => row.id)),
+    liveStarOwners(rows),
+  ])
+  return rows.map((row) => toClientEvent(row, influence.get(row.id) ?? 0, owners))
 }
 
 export async function getIndustryEventDetail(id: string, viewerId: string | null): Promise<IndustryEventDetail | null> {
@@ -332,14 +382,20 @@ export async function getIndustryEventDetail(id: string, viewerId: string | null
       doc.viewCount += 1
     } catch { /* 同日重复查看不重复计数 */ }
   }
-  const [evidence, influence] = await Promise.all([
+  const [evidence, influence, owners] = await Promise.all([
     db.collection<EvidenceDoc>('event_evidence').find({ eventId: id }).sort({ createdAt: 1 }).limit(30).toArray(),
     topicInfluenceOf(db, [id]),
+    liveStarOwners([doc]),
   ])
   const evidenceClean = evidence.map(({ eventId: _eventId, ...rest }) => rest)
   const posts = await visibleEvidencePosts(evidenceClean, viewerId)
   const topicInfluence = influence.get(id) ?? 0
-  return { ...toClientEvent(doc, topicInfluence), evidence: evidenceClean, posts, starDividend: starDividendOf(topicInfluence) }
+  return {
+    ...toClientEvent(doc, topicInfluence, owners),
+    evidence: evidenceClean,
+    posts,
+    starDividend: starDividendOf(topicInfluence),
+  }
 }
 
 /** 按证据顺序返回观看者可见的原帖：排除已删除、互相拉黑和不可见的好友帖 */
@@ -396,18 +452,19 @@ export async function listMyStars(userId: string): Promise<{ items: MyStarItem[]
     .sort({ createdAt: -1 })
     .toArray()
   const ids = events.map((event) => event.id)
-  const [influence, firstRows] = await Promise.all([
+  const [influence, firstRows, owners] = await Promise.all([
     topicInfluenceOf(db, ids),
     ids.length
       ? db.collection<EvidenceDoc>('event_evidence').find({ eventId: { $in: ids }, role: 'first' }).toArray()
       : Promise.resolve([] as EvidenceDoc[]),
+    liveStarOwners(events),
   ])
   const firstByEvent = new Map(firstRows.map((row) => [row.eventId, row]))
   const items = events.map((event): MyStarItem => {
     const topicInfluence = influence.get(event.id) ?? 0
     const first = firstByEvent.get(event.id)
     return {
-      event: toClientEvent(event, topicInfluence),
+      event: toClientEvent(event, topicInfluence, owners),
       quote: first?.quote ?? '',
       postId: first?.postId ?? '',
       dividend: starDividendOf(topicInfluence),
@@ -422,6 +479,7 @@ export async function listMyStars(userId: string): Promise<{ items: MyStarItem[]
 
 const EVENT_INDUSTRY_REPAIR = 'event-industry-from-content-v1'
 const EVENT_IMPACT_CLAMP_REPAIR = 'event-impact-clamp-v2'
+const EVENT_DEDUP_MERGE_REPAIR = 'event-dedupe-merge-v1'
 
 /**
  * 一次性纠偏：标题/摘要明显不属于当前 industryId 的事件，改挂到关键词推断行业；
@@ -495,6 +553,90 @@ export async function repairMismatchedEventIndustries(db?: Db): Promise<{ moved:
   return { moved, removed }
 }
 
+/**
+ * 合并历史重复事件节点：同一根行业子树内、标题/摘要高度相似的事件收成一条，
+ * 证据迁到保留事件上，重复节点软删，避免时间轴同一件事出现多条。
+ */
+export async function mergeDuplicateIndustryEvents(db?: Db): Promise<number> {
+  if (!mongoEnabled()) return 0
+  const database = db ?? (await getDb())
+  const migrations = database.collection<{ _id: string; completedAt: Date }>('schema_migrations')
+  if (await migrations.findOne({ _id: EVENT_DEDUP_MERGE_REPAIR })) return 0
+
+  const events = database.collection<EventDoc>('industry_events')
+  const evidenceCol = database.collection<EvidenceDoc>('event_evidence')
+  const rows = await events
+    .find({ deletedAt: { $exists: false } })
+    .sort({ createdAt: 1 })
+    .limit(4000)
+    .toArray()
+  const now = new Date().toISOString()
+  const removed = new Set<string>()
+  let merged = 0
+
+  for (let i = 0; i < rows.length; i++) {
+    const keep = rows[i]!
+    if (removed.has(keep.id)) continue
+    for (let j = i + 1; j < rows.length; j++) {
+      const other = rows[j]!
+      if (removed.has(other.id)) continue
+      const keepRoot = industryIdPath(keep.industryId)[0] ?? keep.industryId
+      const otherRoot = industryIdPath(other.industryId)[0] ?? other.industryId
+      if (keepRoot !== otherRoot) continue
+      const days = Math.abs(Date.parse(keep.eventDate) - Date.parse(other.eventDate)) / 86_400_000
+      if (Number.isFinite(days) && days > 120) continue
+      const score = eventSimilarity(keep, {
+        title: other.title,
+        summary: other.summary,
+        entities: other.entities,
+        eventType: other.eventType,
+        eventDate: other.eventDate,
+      })
+      if (score < 0.55) continue
+
+      const evidence = await evidenceCol.find({ eventId: other.id }).toArray()
+      for (const row of evidence) {
+        try {
+          await evidenceCol.updateOne(
+            { eventId: other.id, postId: row.postId },
+            { $set: { eventId: keep.id, role: row.role === 'first' ? 'co' : row.role } },
+          )
+        } catch (e) {
+          if ((e as { code?: number }).code === 11000) {
+            await evidenceCol.deleteOne({ eventId: other.id, postId: row.postId })
+          } else {
+            throw e
+          }
+        }
+      }
+      await evidenceCol.deleteMany({ eventId: other.id })
+      const evidenceCount = await evidenceCol.countDocuments({ eventId: keep.id })
+      keep.evidenceCount = evidenceCount
+      keep.confidence = Math.max(keep.confidence, other.confidence)
+      await events.updateOne(
+        { id: keep.id },
+        {
+          $set: {
+            evidenceCount,
+            confidence: keep.confidence,
+            updatedAt: now,
+          },
+        },
+      )
+      await events.updateOne({ id: other.id }, { $set: { deletedAt: now, updatedAt: now } })
+      removed.add(other.id)
+      merged += 1
+    }
+  }
+
+  await migrations.updateOne(
+    { _id: EVENT_DEDUP_MERGE_REPAIR },
+    { $setOnInsert: { completedAt: new Date() } },
+    { upsert: true },
+  )
+  return merged
+}
+
 /** 把历史过大的单事件寿命冲击收束到 ±EVENT_IMPACT_LIMIT，避免旧数据继续拖垮叶子行业 */
 export async function clampOversizedEventImpacts(db?: Db): Promise<number> {
   if (!mongoEnabled()) return 0
@@ -541,7 +683,8 @@ async function rawIndustryEventShifts(): Promise<Map<string, number>> {
 
 /**
  * 各行业事件对基准寿命的累计修正（月）。
- * 自身全额；子孙按深度 ×0.15^n 衰减，子孙合计再封顶 ±3，整体 tanh 软封顶 ±8。
+ * 自身全额；子孙先换成相对子行业基准的 %，再 ×0.15^n 衰减后乘父行业基准；
+ * 子孙合计再封顶 ±3，整体 tanh 软封顶 ±8。
  */
 export async function industryEventShifts(): Promise<Map<string, number>> {
   const raw = await rawIndustryEventShifts()
@@ -554,7 +697,7 @@ export async function industryEventShifts(): Promise<Map<string, number>> {
       const amount = raw.get(id) ?? 0
       if (!amount) continue
       if (id === node.id) own += amount
-      else descendant += amount * industryRollupWeight(node.id, id)
+      else descendant += eventImpactForViewer(node.id, id, amount)
     }
     const shift = finalizeIndustryShift(own, descendant)
     if (shift) out.set(node.id, shift)
@@ -589,7 +732,7 @@ export async function industryTrend(industryId: string, baselineMonths: number):
   const points: IndustryTrendPoint[] = [{ date: rows[0]!.eventDate.slice(0, 10), months: baselineMonths }]
   for (const row of rows) {
     if (row.industryId === industryId) own += row.impactMonths
-    else descendant += row.impactMonths * industryRollupWeight(industryId, row.industryId)
+    else descendant += eventImpactForViewer(industryId, row.industryId, row.impactMonths)
     points.push({
       date: row.eventDate.slice(0, 10),
       months: baselineMonths + finalizeIndustryShift(own, descendant),

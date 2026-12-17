@@ -273,6 +273,82 @@ export function industryRollupWeight(viewerIndustryId: string, eventIndustryId: 
   return Math.pow(0.15, depth)
 }
 
+/** 与职业体检一致的行业暴露→分数权重（用于基准寿命） */
+const INDUSTRY_BASELINE_SCORE_WEIGHT = 9.4
+const INDUSTRY_BASELINE_SCORE = 280
+
+/**
+ * AI 暴露度和落地时间不是一回事：监管/信任成本高的行业额外加落地滞后。
+ */
+const ADOPTION_LAG_MONTHS: Record<string, number> = {
+  banking: 48,
+  finance: 42,
+  securities: 42,
+  insurance: 36,
+  fintech: 30,
+  healthcare: 36,
+  hospital: 36,
+  pharma: 30,
+  'medical-device': 30,
+  government: 54,
+  'civil-service': 54,
+  'public-security-justice': 54,
+  'social-security': 54,
+  community: 54,
+  clinic: 36,
+  'public-health': 36,
+  'social-work': 30,
+  'vc-pe': 42,
+  legal: 36,
+  education: 30,
+  preschool: 30,
+}
+
+function clampBaseline(n: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, n))
+}
+
+function industryBaseScore(replacementPct: number): number {
+  return INDUSTRY_BASELINE_SCORE + (100 - replacementPct) * INDUSTRY_BASELINE_SCORE_WEIGHT
+}
+
+function monthsFromIndustryScore(score: number): number {
+  return Math.round(clampBaseline(6 + Math.pow(clampBaseline(score, 100, 980) / 1000, 1.58) * 100, 3, 120))
+}
+
+export function industryAdoptionLagMonths(industryId?: string): number {
+  return industryId ? ADOPTION_LAG_MONTHS[industryId] ?? 0 : 0
+}
+
+/** 行业基准寿命（月）：不含事件修正，用作百分比上卷的分母 */
+export function industryBaselineMonths(industryId: string): number {
+  const replacementPct = replacementForIndustry(industryId)
+  return Math.min(
+    120,
+    monthsFromIndustryScore(industryBaseScore(replacementPct)) + industryAdoptionLagMonths(industryId),
+  )
+}
+
+/**
+ * 事件对「当前查看行业」的有效寿命冲击（月）。
+ * - 自身行业：绝对 impactMonths
+ * - 子孙行业：先算子行业相对基准的 %，再 × 深度衰减，最后乘父行业基准
+ */
+export function eventImpactForViewer(
+  viewerIndustryId: string,
+  eventIndustryId: string,
+  impactMonths: number,
+): number {
+  if (!impactMonths || !viewerIndustryId || !eventIndustryId) return 0
+  if (viewerIndustryId === eventIndustryId) return impactMonths
+  const weight = industryRollupWeight(viewerIndustryId, eventIndustryId)
+  if (!weight) return 0
+  const childBase = industryBaselineMonths(eventIndustryId)
+  const viewerBase = industryBaselineMonths(viewerIndustryId)
+  if (childBase <= 0 || viewerBase <= 0) return 0
+  return viewerBase * (impactMonths / childBase) * weight
+}
+
 export function industryLabel(id: string | null | undefined): string {
   return industryPath(id).join(' / ') || '未识别行业'
 }

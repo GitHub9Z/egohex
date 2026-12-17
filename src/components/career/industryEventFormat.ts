@@ -1,3 +1,4 @@
+import { eventImpactForViewer } from '@/data/industryTaxonomy'
 import type { IndustryEvent } from '@/types/events'
 
 export const EVENT_TYPE_LABEL: Record<string, string> = {
@@ -40,13 +41,12 @@ export function formatImpactMonths(months: number): string {
   return `${abs.toFixed(1)} 个月`
 }
 
-/** 事件对当前查看行业的有效寿命冲击（子孙按深度衰减） */
+/** 事件对当前查看行业的有效寿命冲击（自身绝对月；子孙 = 子行业% × 衰减 × 父基准） */
 export function viewerImpactMonths(
   viewerIndustryId: string,
   event: Pick<IndustryEvent, 'industryId' | 'impactMonths'>,
-  weight: (viewerId: string, eventIndustryId: string) => number,
 ): number {
-  return event.impactMonths * weight(viewerIndustryId, event.industryId)
+  return eventImpactForViewer(viewerIndustryId, event.industryId, event.impactMonths)
 }
 
 export function eventDateLabel(event: Pick<IndustryEvent, 'eventDate' | 'timePrecision'>): string {

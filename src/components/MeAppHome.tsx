@@ -105,7 +105,7 @@ export function MeAppHome({
         <button
           type="button"
           className="me-app-home__avatar-btn"
-          aria-label={m.social.profile.avatar}
+          aria-label="更换头像"
           disabled={avatarBusy}
           onClick={onChangeAvatar}
         >

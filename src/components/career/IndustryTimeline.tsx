@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '@/api/http'
-import { industryRollupWeight } from '@/data/industryTaxonomy'
 import type { IndustryEvent } from '@/types/events'
 import {
   EVENT_TYPE_LABEL,
@@ -41,7 +40,7 @@ export function IndustryTimeline({ industryId, currentMonths }: { industryId: st
   /** 对当前查看行业的有效冲击（子孙事件已按深度衰减），与寿命汇总口径一致 */
   const effectiveById = new Map<string, number>()
   for (const event of events) {
-    effectiveById.set(event.id, viewerImpactMonths(industryId, event, industryRollupWeight))
+    effectiveById.set(event.id, viewerImpactMonths(industryId, event))
   }
   const monthsBefore = new Map<string, number>()
   let after = currentMonths

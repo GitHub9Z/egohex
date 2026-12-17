@@ -566,7 +566,7 @@ export function UserProfileHub({
                       <button
                         type="button"
                         className="profile-hub__avatar-btn"
-                        aria-label={m.social.profile.avatar}
+                        aria-label="更换头像"
                         disabled={uploadingAvatar}
                         onClick={pickAvatar}
                       >

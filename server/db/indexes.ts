@@ -73,6 +73,7 @@ await db.collection('users').createIndex({ phone: 1 })
     .then(async (m) => {
       await m.repairMismatchedEventIndustries(db)
       await m.clampOversizedEventImpacts(db)
+      await m.mergeDuplicateIndustryEvents(db)
     })
     .catch((e) => console.error('[events] industry repair failed', e))
   await db.collection('industry_events').createIndex({ dedupeKey: 1 }, { unique: true, sparse: true })
