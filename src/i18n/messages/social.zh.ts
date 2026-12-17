@@ -382,6 +382,7 @@ export const socialZh = {
     createTask: '创建任务',
     copyPrompt: '复制提示词',
     egohexHint: '由 EgoHex 按时生成并发布到你的主页。',
+    freeTag: '限时免费',
     externalHint: (brand: string) => `将复制含 AccessKey 的提示词，粘贴给 ${brand} 执行。`,
     copied: (brand: string) => `已复制，粘贴给 ${brand} 即可`,
     manualCopy: '浏览器限制了自动复制，请选中下方文本手动复制：',

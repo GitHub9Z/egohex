@@ -183,6 +183,7 @@ ${prompt.trim()}
                     >
                       <AgentIcon agent={a} size={18} />
                       {taskAgentLabel(a)}
+                      {a === 'EGOHEX' ? <span className="task-dialog__free">{s.freeTag}</span> : null}
                     </button>
                   ))}
                 </div>

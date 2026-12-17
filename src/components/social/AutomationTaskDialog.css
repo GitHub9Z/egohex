@@ -86,6 +86,15 @@
 }
 .task-dialog__agent.is-active { border-color: var(--text-primary); color: var(--text-primary); font-weight: 600; }
 .task-dialog__agent-img { object-fit: contain; }
+.task-dialog__free {
+  padding: 0.08rem 0.36rem;
+  border-radius: 999px;
+  background: var(--eh-brand-soft);
+  color: var(--eh-brand);
+  font-size: 0.62rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
 
 .task-dialog__field textarea {
   width: 100%;

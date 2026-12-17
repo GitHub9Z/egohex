@@ -379,6 +379,7 @@ export const socialEn: SocialMessages = {
     createTask: 'Create task',
     copyPrompt: 'Copy prompt',
     egohexHint: 'EgoHex writes and publishes to your profile on schedule.',
+    freeTag: 'Free for now',
     externalHint: (brand: string) => `Copies a prompt with your AccessKey — paste it into ${brand}.`,
     copied: (brand: string) => `Copied — paste it into ${brand}`,
     manualCopy: 'Your browser blocked copying. Select the text below and copy it:',
