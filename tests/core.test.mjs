@@ -5,7 +5,7 @@ import { bioFirstLine } from '../src/lib/bioDisplay.ts'
 import { AGENT_BRANDS, isAgentSource } from '../src/lib/agentBrand.ts'
 import { parseFindIntentLocal } from '../src/lib/findIntent.ts'
 import { extractSharedUrl, sharedPlatform } from '../src/lib/sharedLink.ts'
-import { INDUSTRIES, inferIndustry, industryPath, industrySubtreeIds, replacementForIndustry } from '../src/data/industryTaxonomy.ts'
+import { INDUSTRIES, industriesRelated, inferIndustry, industryPath, industrySubtreeIds, replacementForIndustry } from '../src/data/industryTaxonomy.ts'
 import { INDUSTRY_EXPOSURE } from '../src/data/industryExposureSnapshot.js'
 
 test('手机号归一化与脱敏', () => {
@@ -83,6 +83,17 @@ test('行业子树上卷包含自身与子孙', () => {
   assert.deepEqual(industrySubtreeIds('web-frontend'), ['web-frontend'])
   assert.deepEqual(industrySubtreeIds('missing'), [])
   assert.ok(industrySubtreeIds('tech').includes('ai-coding'))
+})
+
+test('行业血缘相关判定与宽泛词推断', () => {
+  assert.equal(industriesRelated('web-frontend', 'software'), true)
+  assert.equal(industriesRelated('banking', 'media'), false)
+  // 「开发」单独命中时不应被视为足够具体的行业信号（事件纠偏会忽略这类弱匹配）
+  const weak = inferIndustry({ bio: '要求暂缓新模型开发', tags: ['OpenAI'] })
+  assert.deepEqual(weak.matched, ['开发'])
+  const strong = inferIndustry({ bio: '蛋白质动态结构预测大模型 IDPFold2', tags: ['蛋白质'] })
+  assert.ok(strong.matched.includes('大模型'))
+  assert.notEqual(strong.id, 'banking')
 })
 
 test('行业抽屉搜索按名称、关键词和职位命中', async () => {

@@ -238,6 +238,26 @@ export function industryPath(id: string | null | undefined): string[] {
   return out
 }
 
+/** 从根到自身的行业 id 路径 */
+export function industryIdPath(id: string | null | undefined): string[] {
+  const out: string[] = []
+  let cur = industryNode(id)
+  while (cur) {
+    out.unshift(cur.id)
+    cur = cur.parentId ? industryNode(cur.parentId) : null
+  }
+  return out
+}
+
+/** 同一条祖先链上（含自身）视为相关，用于事件行业纠偏 */
+export function industriesRelated(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a || !b) return false
+  if (a === b) return true
+  const pathA = industryIdPath(a)
+  const pathB = industryIdPath(b)
+  return pathA.includes(b) || pathB.includes(a)
+}
+
 export function industryLabel(id: string | null | undefined): string {
   return industryPath(id).join(' / ') || '未识别行业'
 }

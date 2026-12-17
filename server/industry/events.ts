@@ -7,7 +7,17 @@ import { listPeerIds } from '@server/network/repository'
 import { hiddenUserIds } from '@server/social/blocks'
 import { hydratePosts } from '@server/social/posts/hydrate'
 import { earningsByPost, starDividendOf } from '@server/influence/ledger'
-import { INDUSTRIES, industryLabel, industryNode, industrySubtreeIds, isIndustryId } from '@/data/industryTaxonomy'
+import {
+  INDUSTRIES,
+  industriesRelated,
+  industryIdPath,
+  industryLabel,
+  industryNode,
+  industrySubtreeIds,
+  isIndustryId,
+} from '@/data/industryTaxonomy'
+import { industryKeywordHit, resolveEventIndustry } from '@/lib/resolveEventIndustry'
+export { resolveEventIndustry } from '@/lib/resolveEventIndustry'
 import type {
   EventEvidence,
   EventPost,
@@ -34,6 +44,8 @@ type Extracted = {
   evidenceQuote?: string
   lifespanImpactMonths?: number
   confidence?: number
+  /** 该事件本身影响的行业，不是整篇博客的行业 */
+  industryId?: string
 }
 
 /** 话题文档：starOwner* 是唯一 Star Owner；没有联合所有权 */
@@ -64,10 +76,15 @@ function shanghaiDay(now = new Date()): string {
 }
 
 const SYSTEM = `你是 EgoHex 的行业事件提取器。判断一段博客是否描述了一个“已经发生的行业事件”，而不是纯观点、教程、广告或情绪表达。
+一篇博客可能混杂多个行业话题：industryId 必须是【该条事件本身】最贴近的行业，不要沿用作者名片或整篇博文的笼统行业。
 只输出 JSON：
-{"isEvent":true|false,"title":"不超过30字的事件标题","eventType":"policy|technology|product|capital|organization|regulation|market|other","occurredAt":"YYYY-MM-DD 或 YYYY-MM 或 YYYY","timePrecision":"day|month|quarter|year|inferred","summary":"一句话说明发生了什么及影响","entities":["公司/机构/产品/政策名"],"affectedRoles":["可能受影响的岗位"],"evidenceQuote":"必须逐字引用博客中支持该事件的句子","lifespanImpactMonths":-12到12的整数,"confidence":0到1}
-lifespanImpactMonths 表示该事件让这个行业的从业者“距离被 AI 大规模替代的时间”变化多少个月：加速 AI 替代（如大模型落地、自动化上线、裁员转 AI）为负；延缓替代（如监管要求人工复核、AI 应用受限、新增人工岗位需求）为正；影响不明确为 0。普通事件通常在 ±1 到 ±4，只有全行业级别的重大政策或技术突破才超过 ±6。
-没有明确事件时 isEvent=false。禁止编造事实，禁止引用博客中不存在的原文。`
+{"isEvent":true|false,"title":"不超过30字的事件标题","eventType":"policy|technology|product|capital|organization|regulation|market|other","occurredAt":"YYYY-MM-DD 或 YYYY-MM 或 YYYY","timePrecision":"day|month|quarter|year|inferred","summary":"一句话说明发生了什么及影响","entities":["公司/机构/产品/政策名"],"affectedRoles":["可能受影响的岗位"],"evidenceQuote":"必须逐字引用博客中支持该事件的句子","lifespanImpactMonths":-12到12的整数,"confidence":0到1,"industryId":"候选列表里的行业 id"}
+lifespanImpactMonths 表示该事件让 industryId 行业从业者“距离被 AI 大规模替代的时间”变化多少个月：加速 AI 替代（如大模型落地、自动化上线、裁员转 AI）为负；延缓替代（如监管要求人工复核、AI 应用受限、新增人工岗位需求）为正；影响不明确为 0。普通事件通常在 ±1 到 ±4，只有全行业级别的重大政策或技术突破才超过 ±6。
+没有明确事件时 isEvent=false。禁止编造事实，禁止引用博客中不存在的原文。禁止编造候选之外的 industryId。`
+
+function industryCandidatesText(): string {
+  return INDUSTRIES.map((node) => `${node.id} | ${industryIdPath(node.id).map((id) => industryNode(id)?.name ?? id).join(' / ')}`).join('\n')
+}
 
 function normalizeDate(raw: string | undefined, fallback: string): { date: string; precision: IndustryEvent['timePrecision'] } {
   const text = String(raw ?? '').trim()
@@ -123,16 +140,14 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
 
   const parsed = await chatJsonCompletion<Extracted>(
     SYSTEM,
-    `发布日期：${post.createdAt.slice(0, 10)}\n标题：${post.title ?? ''}\n正文：\n${post.body.slice(0, 4000)}`,
-    { temperature: 0.1, maxTokens: 700 },
+    `发布日期：${post.createdAt.slice(0, 10)}\n标题：${post.title ?? ''}\n正文：\n${post.body.slice(0, 4000)}\n\n候选行业：\n${industryCandidatesText()}`,
+    { temperature: 0.1, maxTokens: 800 },
   ).catch(() => null)
   if (!parsed?.isEvent || !parsed.title || !parsed.evidenceQuote) return null
   const confidence = Number(parsed.confidence ?? 0)
   if (confidence < 0.72) return null
   if (!normalizeText(post.body).includes(normalizeText(parsed.evidenceQuote))) return null
 
-  const industryId = post.industryIds.find((id) => isIndustryId(id) && id !== 'other') ?? post.industryIds[0]!
-  if (!isIndustryId(industryId)) return null
   const eventType: IndustryEventType = EVENT_TYPES.includes(parsed.eventType as IndustryEventType)
     ? (parsed.eventType as IndustryEventType)
     : 'other'
@@ -141,6 +156,14 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
   const entities = (Array.isArray(parsed.entities) ? parsed.entities : []).map((x) => String(x).trim()).filter(Boolean).slice(0, 8)
   const affectedRoles = (Array.isArray(parsed.affectedRoles) ? parsed.affectedRoles : []).map((x) => String(x).trim()).filter(Boolean).slice(0, 8)
   const title = String(parsed.title).trim().slice(0, 48)
+  const industryId = resolveEventIndustry({
+    llmIndustryId: parsed.industryId,
+    title,
+    summary,
+    entities,
+    postIndustryIds: post.industryIds,
+  })
+  if (!industryId || !isIndustryId(industryId)) return null
   const rawImpact = Math.round(Number(parsed.lifespanImpactMonths ?? 0))
   const impactMonths = Number.isFinite(rawImpact) ? Math.max(-EVENT_IMPACT_LIMIT, Math.min(EVENT_IMPACT_LIMIT, rawImpact)) : 0
   const db = await getDb()
@@ -385,6 +408,80 @@ export async function listMyStars(userId: string): Promise<{ items: MyStarItem[]
 
 function clampShift(months: number): number {
   return Math.max(-EVENT_SHIFT_LIMIT, Math.min(EVENT_SHIFT_LIMIT, months))
+}
+
+const EVENT_INDUSTRY_REPAIR = 'event-industry-from-content-v1'
+
+/**
+ * 一次性纠偏：标题/摘要明显不属于当前 industryId 的事件，改挂到关键词推断行业；
+ * 若目标行业已有同题事件则软删，避免时间轴继续串台。
+ */
+export async function repairMismatchedEventIndustries(db?: Db): Promise<{ moved: number; removed: number }> {
+  if (!mongoEnabled()) return { moved: 0, removed: 0 }
+  const database = db ?? (await getDb())
+  const migrations = database.collection<{ _id: string; completedAt: Date }>('schema_migrations')
+  if (await migrations.findOne({ _id: EVENT_INDUSTRY_REPAIR })) return { moved: 0, removed: 0 }
+
+  const events = database.collection<EventDoc>('industry_events')
+  const rows = await events.find({ deletedAt: { $exists: false } }).limit(3000).toArray()
+  let moved = 0
+  let removed = 0
+  const now = new Date().toISOString()
+
+  for (const row of rows) {
+    const entities = row.entities ?? []
+    const text = [row.title, row.summary, ...entities].join(' ')
+    const nextId = resolveEventIndustry({
+      title: row.title,
+      summary: row.summary,
+      entities,
+      postIndustryIds: [row.industryId],
+    })
+    if (!nextId) {
+      if (!industryKeywordHit(row.industryId, text)) {
+        await events.updateOne({ id: row.id }, { $set: { deletedAt: now, updatedAt: now } })
+        removed += 1
+      }
+      continue
+    }
+    if (nextId === row.industryId || industriesRelated(nextId, row.industryId)) continue
+
+    const dedupeKey = `${nextId}|${row.eventDate}|${normalizeText(row.title)}`
+    const clash = await events.findOne({ dedupeKey, deletedAt: { $exists: false } })
+    if (clash && clash.id !== row.id) {
+      await events.updateOne({ id: row.id }, { $set: { deletedAt: now, updatedAt: now } })
+      removed += 1
+      continue
+    }
+    try {
+      await events.updateOne(
+        { id: row.id },
+        {
+          $set: {
+            industryId: nextId,
+            industryName: industryNode(nextId)?.name ?? industryLabel(nextId),
+            dedupeKey,
+            updatedAt: now,
+          },
+        },
+      )
+      moved += 1
+    } catch (e) {
+      if ((e as { code?: number }).code === 11000) {
+        await events.updateOne({ id: row.id }, { $set: { deletedAt: now, updatedAt: now } })
+        removed += 1
+      } else {
+        throw e
+      }
+    }
+  }
+
+  await migrations.updateOne(
+    { _id: EVENT_INDUSTRY_REPAIR },
+    { $setOnInsert: { completedAt: new Date() } },
+    { upsert: true },
+  )
+  return { moved, removed }
 }
 
 /** 各行业自身事件对寿命的原始累计（未上卷、未封顶） */
