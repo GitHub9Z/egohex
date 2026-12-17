@@ -1,0 +1,195 @@
+import type { Db } from 'mongodb'
+
+export type InfluenceAction = 'read' | 'like' | 'share' | 'comment' | 'endorse'
+
+/** 他人对一篇博客的互动带来的影响力；每人每篇每种只记一次，取消点赞、删评、删帖都不扣 */
+export const INFLUENCE_POINTS: Record<InfluenceAction, number> = {
+  read: 1,
+  like: 2,
+  share: 2,
+  comment: 3,
+  endorse: 5,
+}
+
+/** Star Owner 额外获得话题影响力的比例（含 Owner 自己的相关博客）；不从博客作者收益里扣 */
+export const STAR_DIVIDEND_RATE = 0.2
+
+export type InfluenceEntry = {
+  postId: string
+  authorId: string
+  actorId: string
+  action: InfluenceAction
+  points: number
+  createdAt: string
+}
+
+export const INFLUENCE_LEDGER = 'influence_ledger'
+const migrationId = 'influence-ledger-v1'
+
+export function starDividendOf(topicInfluence: number): number {
+  return Math.floor(topicInfluence * STAR_DIVIDEND_RATE)
+}
+
+type Account = { id: string; phone?: string; email?: string }
+type Accounts = { byId: Map<string, Account>; ai: Set<string> }
+
+async function loadAccounts(db: Db, ids: string[]): Promise<Accounts> {
+  const unique = [...new Set(ids)]
+  const [users, cards] = await Promise.all([
+    db.collection<Account>('users')
+      .find({ id: { $in: unique } })
+      .project<Account>({ _id: 0, id: 1, phone: 1, email: 1 })
+      .toArray(),
+    db.collection<{ userId: string }>('user_cards')
+      .find({ userId: { $in: unique }, isAiPersona: true })
+      .project<{ userId: string }>({ _id: 0, userId: 1 })
+      .toArray(),
+  ])
+  return { byId: new Map(users.map((u) => [u.id, u])), ai: new Set(cards.map((c) => c.userId)) }
+}
+
+/** 自己、AI 角色、和作者同一手机号或邮箱的账号，互动都不产生收益 */
+function countable(accounts: Accounts, authorId: string, actorId: string): boolean {
+  if (!actorId || actorId === authorId || accounts.ai.has(actorId)) return false
+  const actor = accounts.byId.get(actorId)
+  if (!actor) return false
+  const author = accounts.byId.get(authorId)
+  if (author?.phone && author.phone === actor.phone) return false
+  if (author?.email && author.email === actor.email) return false
+  return true
+}
+
+async function insertEntries(db: Db, entries: InfluenceEntry[]): Promise<number> {
+  if (!entries.length) return 0
+  const ops = entries.map(({ postId, actorId, action, ...rest }) => ({
+    updateOne: { filter: { postId, actorId, action }, update: { $setOnInsert: rest }, upsert: true },
+  }))
+  try {
+    const res = await db.collection<InfluenceEntry>(INFLUENCE_LEDGER).bulkWrite(ops, { ordered: false })
+    return res.upsertedCount
+  } catch (e) {
+    const err = e as { code?: number; result?: { upsertedCount?: number } }
+    if (err.code === 11000) return err.result?.upsertedCount ?? 0
+    throw e
+  }
+}
+
+/** 记一笔博客收益；返回是否新增，重复互动或不计入时返回 false */
+export async function recordInfluence(
+  db: Db,
+  post: { id: string; authorId: string },
+  actorId: string,
+  action: InfluenceAction,
+): Promise<boolean> {
+  if (!actorId || actorId === post.authorId) return false
+  if (!countable(await loadAccounts(db, [post.authorId, actorId]), post.authorId, actorId)) return false
+  const entry: InfluenceEntry = {
+    postId: post.id,
+    authorId: post.authorId,
+    actorId,
+    action,
+    points: INFLUENCE_POINTS[action],
+    createdAt: new Date().toISOString(),
+  }
+  return (await insertEntries(db, [entry])) > 0
+}
+
+export async function postEarningsOf(db: Db, authorId: string): Promise<number> {
+  const [row] = await db
+    .collection<InfluenceEntry>(INFLUENCE_LEDGER)
+    .aggregate<{ total: number }>([
+      { $match: { authorId } },
+      { $group: { _id: null, total: { $sum: '$points' } } },
+    ])
+    .toArray()
+  return row?.total ?? 0
+}
+
+export async function earningsByPost(db: Db, postIds: string[]): Promise<Map<string, number>> {
+  if (!postIds.length) return new Map()
+  const rows = await db
+    .collection<InfluenceEntry>(INFLUENCE_LEDGER)
+    .aggregate<{ _id: string; total: number }>([
+      { $match: { postId: { $in: [...new Set(postIds)] } } },
+      { $group: { _id: '$postId', total: { $sum: '$points' } } },
+    ])
+    .toArray()
+  return new Map(rows.map((row) => [row._id, row.total]))
+}
+
+type SourceRow = { postId: string; actorId: string; action: InfluenceAction; createdAt: string }
+
+function isoOf(value: unknown, fallback: string): string {
+  if (typeof value === 'string' && value) return value
+  if (value instanceof Date) return value.toISOString()
+  return fallback
+}
+
+/** 从已有的阅读、点赞、评论、分享、背书记录回算博客收益；重复执行不会重复记账 */
+export async function backfillInfluence(db: Db): Promise<number> {
+  const now = new Date().toISOString()
+  const read = async (collection: string, filter: object, actorField: string, action: InfluenceAction) => {
+    const rows = await db
+      .collection(collection)
+      .find(filter)
+      .project<Record<string, unknown>>({ _id: 0, postId: 1, [actorField]: 1, createdAt: 1 })
+      .toArray()
+    return rows.map((row) => ({
+      postId: String(row.postId ?? ''),
+      actorId: String(row[actorField] ?? ''),
+      action,
+      createdAt: isoOf(row.createdAt, now),
+    }))
+  }
+  const careerRows = await db
+    .collection<{ userId: string; type: string; postId: string; createdAt?: unknown }>('career_events')
+    .find({ type: { $in: ['read', 'like', 'comment', 'share'] } })
+    .project<{ userId: string; type: InfluenceAction; postId: string; createdAt?: unknown }>({ _id: 0, userId: 1, type: 1, postId: 1, createdAt: 1 })
+    .toArray()
+  const sources: SourceRow[] = [
+    ...(await read('post_views', { userId: { $type: 'string' } }, 'userId', 'read')),
+    ...(await read('post_likes', {}, 'userId', 'like')),
+    ...(await read('post_comments', {}, 'authorId', 'comment')),
+    ...(await read('post_endorsements', {}, 'userId', 'endorse')),
+    ...careerRows.map((row) => ({ postId: row.postId, actorId: row.userId, action: row.type, createdAt: isoOf(row.createdAt, now) })),
+  ].filter((row) => row.postId && row.actorId)
+
+  const posts = await db
+    .collection<{ id: string; authorId: string; kind?: string }>('posts')
+    .find({ id: { $in: [...new Set(sources.map((row) => row.postId))] } })
+    .project<{ id: string; authorId: string; kind?: string }>({ _id: 0, id: 1, authorId: 1, kind: 1 })
+    .toArray()
+  const postById = new Map(posts.filter((p) => p.kind !== 'find_people').map((p) => [p.id, p]))
+  const accounts = await loadAccounts(db, [...posts.map((p) => p.authorId), ...sources.map((row) => row.actorId)])
+
+  const earliest = new Map<string, InfluenceEntry>()
+  for (const row of sources) {
+    const post = postById.get(row.postId)
+    if (!post || !countable(accounts, post.authorId, row.actorId)) continue
+    const key = `${row.postId}|${row.actorId}|${row.action}`
+    const prev = earliest.get(key)
+    if (prev && prev.createdAt <= row.createdAt) continue
+    earliest.set(key, {
+      postId: row.postId,
+      authorId: post.authorId,
+      actorId: row.actorId,
+      action: row.action,
+      points: INFLUENCE_POINTS[row.action],
+      createdAt: row.createdAt,
+    })
+  }
+  const entries = [...earliest.values()]
+  let inserted = 0
+  for (let i = 0; i < entries.length; i += 500) inserted += await insertEntries(db, entries.slice(i, i + 500))
+  return inserted
+}
+
+export async function ensureInfluenceLedger(db: Db): Promise<void> {
+  const ledger = db.collection(INFLUENCE_LEDGER)
+  await ledger.createIndex({ postId: 1, actorId: 1, action: 1 }, { unique: true })
+  await ledger.createIndex({ authorId: 1 })
+  const migrations = db.collection<{ _id: string; completedAt: Date }>('schema_migrations')
+  if (await migrations.findOne({ _id: migrationId })) return
+  await backfillInfluence(db)
+  await migrations.updateOne({ _id: migrationId }, { $setOnInsert: { completedAt: new Date() } }, { upsert: true })
+}

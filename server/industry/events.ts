@@ -6,9 +6,19 @@ import { resolveLlmConfig } from '@server/llm/config'
 import { listPeerIds } from '@server/network/repository'
 import { hiddenUserIds } from '@server/social/blocks'
 import { hydratePosts } from '@server/social/posts/hydrate'
+import { earningsByPost, starDividendOf } from '@server/influence/ledger'
 import { industryLabel, industryNode, isIndustryId } from '@/data/industryTaxonomy'
-import type { EventEvidence, EventPost, IndustryEvent, IndustryEventDetail, IndustryEventType, IndustryTrendPoint } from '@/types/events'
+import type {
+  EventEvidence,
+  EventPost,
+  IndustryEvent,
+  IndustryEventDetail,
+  IndustryEventType,
+  IndustryTrendPoint,
+  MyStarItem,
+} from '@/types/events'
 import type { PostDoc } from '@/types/post'
+import type { Db } from 'mongodb'
 
 const EVENT_TYPES: IndustryEventType[] = ['policy', 'technology', 'product', 'capital', 'organization', 'regulation', 'market', 'other']
 
@@ -26,18 +36,19 @@ type Extracted = {
   confidence?: number
 }
 
-type EventDoc = IndustryEvent & {
-  firstWitnessId?: string
-  firstWitnessName?: string
-  firstWitnessImage?: string
-  /** industryId|eventDate|归一化标题，唯一索引保证并发发布时只产生一个首发 */
+/** 话题文档：starOwner* 是唯一 Star Owner；没有联合所有权 */
+type EventDoc = Omit<IndustryEvent, 'topicInfluence'> & {
+  starOwnerId?: string
+  starOwnerName?: string
+  starOwnerImage?: string
+  /** industryId|eventDate|归一化标题，唯一索引保证并发发布时只产生一个 Star */
   dedupeKey?: string
   updatedAt: string
   deletedAt?: string
 }
 
-/** 单个用户从首发见证获得的影响力上限 */
-export const WITNESS_INFLUENCE_CAP = 40
+type EvidenceDoc = EventEvidence & { eventId: string }
+
 /** 单个事件对行业寿命的影响上限（月） */
 const EVENT_IMPACT_LIMIT = 12
 /** 事件累计对行业基准寿命的修正上限（月），防止刷事件把行业寿命推到极端 */
@@ -102,16 +113,12 @@ function eventSimilarity(a: EventDoc, b: { title: string; summary: string; entit
   return titleSim * 0.3 + summarySim * 0.2 + entitySim * 0.25 + timeScore * 0.15 + typeScore * 0.1
 }
 
-function witnessInfluenceOf(event: Pick<IndustryEvent, 'evidenceCount' | 'viewCount'>): number {
-  return Math.max(0, 5 + Math.min(40, Math.max(0, event.evidenceCount - 1) * 1.5 + event.viewCount * 0.5))
-}
-
 export async function extractAndRecordEvent(post: PostDoc): Promise<string | null> {
   if (!mongoEnabled() || !post.body || post.body.length < 60) return null
   if (!post.industryIds?.length) return null
   if (!resolveLlmConfig().apiKey) return null
   const card = await getUserCard(post.authorId)
-  // AI 角色批量发帖不参与见证，避免抢走真人的首发
+  // AI 角色批量发帖不进入话题，避免抢走真人的 Star
   if (card?.isAiPersona) return null
 
   const parsed = await chatJsonCompletion<Extracted>(
@@ -138,7 +145,7 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
   const impactMonths = Number.isFinite(rawImpact) ? Math.max(-EVENT_IMPACT_LIMIT, Math.min(EVENT_IMPACT_LIMIT, rawImpact)) : 0
   const db = await getDb()
   const events = db.collection<EventDoc>('industry_events')
-  const evidenceCol = db.collection<EventEvidence & { eventId: string }>('event_evidence')
+  const evidenceCol = db.collection<EvidenceDoc>('event_evidence')
   const since = new Date(Date.parse(post.createdAt) - 120 * 86_400_000).toISOString()
   const candidates = await events
     .find({ industryId, deletedAt: { $exists: false }, createdAt: { $gte: since } })
@@ -152,8 +159,8 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
     if (score > bestScore) { bestScore = score; best = row }
   }
 
-  const witnessName = card?.displayName ?? 'EgoHex 用户'
-  const witnessImage = card?.image ?? ''
+  const authorName = card?.displayName ?? 'EgoHex 用户'
+  const authorImage = card?.image ?? ''
   const quote = parsed.evidenceQuote.slice(0, 500)
   const addCoEvidence = async (target: EventDoc): Promise<string> => {
     try {
@@ -161,7 +168,7 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
         eventId: target.id,
         postId: post.id,
         authorId: post.authorId,
-        authorName: witnessName,
+        authorName,
         role: 'co',
         quote,
         createdAt: new Date().toISOString(),
@@ -194,10 +201,10 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
     impactMonths,
     industryId,
     industryName: industryNode(industryId)?.name ?? industryLabel(industryId),
-    firstWitness: { id: post.authorId, name: witnessName, image: witnessImage },
-    firstWitnessId: post.authorId,
-    firstWitnessName: witnessName,
-    firstWitnessImage: witnessImage,
+    starOwner: { id: post.authorId, name: authorName, image: authorImage },
+    starOwnerId: post.authorId,
+    starOwnerName: authorName,
+    starOwnerImage: authorImage,
     dedupeKey,
     evidenceCount: 1,
     viewCount: 0,
@@ -216,7 +223,7 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
     eventId,
     postId: post.id,
     authorId: post.authorId,
-    authorName: witnessName,
+    authorName,
     role: 'first',
     quote,
     createdAt: now,
@@ -224,20 +231,46 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
   return eventId
 }
 
-function toClientEvent(doc: EventDoc): IndustryEvent {
-  const { _id, firstWitnessId: _a, firstWitnessName: _b, firstWitnessImage: _c, dedupeKey: _k, updatedAt: _d, deletedAt: _e, ...rest } = doc as EventDoc & { _id?: unknown }
-  return { ...rest, impactMonths: rest.impactMonths ?? 0 }
+function toClientEvent(doc: EventDoc, topicInfluence = 0): IndustryEvent {
+  const {
+    _id,
+    starOwner,
+    starOwnerId: _a,
+    starOwnerName: _b,
+    starOwnerImage: _c,
+    dedupeKey: _k,
+    updatedAt: _d,
+    deletedAt: _e,
+    ...rest
+  } = doc as EventDoc & { _id?: unknown }
+  return { ...rest, impactMonths: rest.impactMonths ?? 0, starOwner: starOwner ?? null, topicInfluence }
+}
+
+/** 话题影响力 = 话题下所有相关博客（含 Star 首帖）的博客收益之和；帖子删除前的收益照样计入 */
+async function topicInfluenceOf(db: Db, eventIds: string[]): Promise<Map<string, number>> {
+  if (!eventIds.length) return new Map()
+  const evidence = await db
+    .collection<EvidenceDoc>('event_evidence')
+    .find({ eventId: { $in: eventIds } })
+    .project<{ eventId: string; postId: string }>({ _id: 0, eventId: 1, postId: 1 })
+    .toArray()
+  const earned = await earningsByPost(db, evidence.map((row) => row.postId))
+  const totals = new Map<string, number>()
+  for (const row of evidence) totals.set(row.eventId, (totals.get(row.eventId) ?? 0) + (earned.get(row.postId) ?? 0))
+  return totals
 }
 
 export async function listIndustryEvents(industryId: string, limit = 30): Promise<IndustryEvent[]> {
   if (!mongoEnabled() || !isIndustryId(industryId)) return []
-  const rows = await (await getDb())
+  const db = await getDb()
+  const rows = await db
     .collection<EventDoc>('industry_events')
     .find({ industryId, deletedAt: { $exists: false } })
     .sort({ eventDate: -1, createdAt: -1 })
     .limit(Math.min(Math.max(limit, 1), 60))
     .toArray()
-  return rows.map(toClientEvent)
+  const influence = await topicInfluenceOf(db, rows.map((row) => row.id))
+  return rows.map((row) => toClientEvent(row, influence.get(row.id) ?? 0))
 }
 
 export async function getIndustryEventDetail(id: string, viewerId: string | null): Promise<IndustryEventDetail | null> {
@@ -246,7 +279,7 @@ export async function getIndustryEventDetail(id: string, viewerId: string | null
   const events = db.collection<EventDoc>('industry_events')
   const doc = await events.findOne({ id, deletedAt: { $exists: false } })
   if (!doc) return null
-  if (viewerId && viewerId !== doc.firstWitnessId) {
+  if (viewerId && viewerId !== doc.starOwnerId) {
     const key = `${id}:${viewerId}:${shanghaiDay()}`
     try {
       await db.collection('event_views').insertOne({ key, eventId: id, userId: viewerId, createdAt: new Date().toISOString() })
@@ -254,15 +287,14 @@ export async function getIndustryEventDetail(id: string, viewerId: string | null
       doc.viewCount += 1
     } catch { /* 同日重复查看不重复计数 */ }
   }
-  const evidence = await db
-    .collection<EventEvidence & { eventId: string }>('event_evidence')
-    .find({ eventId: id })
-    .sort({ createdAt: 1 })
-    .limit(30)
-    .toArray()
+  const [evidence, influence] = await Promise.all([
+    db.collection<EvidenceDoc>('event_evidence').find({ eventId: id }).sort({ createdAt: 1 }).limit(30).toArray(),
+    topicInfluenceOf(db, [id]),
+  ])
   const evidenceClean = evidence.map(({ eventId: _eventId, ...rest }) => rest)
   const posts = await visibleEvidencePosts(evidenceClean, viewerId)
-  return { ...toClientEvent(doc), evidence: evidenceClean, posts, witnessInfluence: witnessInfluenceOf(doc) }
+  const topicInfluence = influence.get(id) ?? 0
+  return { ...toClientEvent(doc, topicInfluence), evidence: evidenceClean, posts, starDividend: starDividendOf(topicInfluence) }
 }
 
 /** 按证据顺序返回观看者可见的原帖：排除已删除、互相拉黑和不可见的好友帖 */
@@ -286,64 +318,61 @@ async function visibleEvidencePosts(evidence: EventEvidence[], viewerId: string 
   })
 }
 
-export async function witnessInfluenceFor(userId: string): Promise<number> {
-  if (!mongoEnabled()) return 0
-  const rows = await (await getDb())
-    .collection<EventDoc>('industry_events')
-    .find({ firstWitnessId: userId, deletedAt: { $exists: false } })
-    .project<{ evidenceCount: number; viewCount: number }>({ evidenceCount: 1, viewCount: 1 })
-    .toArray()
-  return Math.min(
-    WITNESS_INFLUENCE_CAP,
-    rows.reduce((sum, row) => sum + witnessInfluenceOf({ evidenceCount: row.evidenceCount ?? 1, viewCount: row.viewCount ?? 0 }), 0),
-  )
-}
-
-export type MyWitnessItem = {
-  event: IndustryEvent
-  role: 'first' | 'co'
-  quote: string
-  postId: string
-  linkedAt: string
-  witnessInfluence: number
-}
-
-/** 每个事件只出现一次：首发优先，否则取最早的一份补充证据 */
-export async function listMyWitnesses(userId: string): Promise<{ items: MyWitnessItem[]; totalInfluence: number }> {
-  if (!mongoEnabled()) return { items: [], totalInfluence: 0 }
+/** 帖子所在话题的 Star Owner：帖子有了新收益，他们的分红也跟着变 */
+export async function starOwnersOfPost(postId: string): Promise<string[]> {
+  if (!mongoEnabled()) return []
   const db = await getDb()
-  const evidenceRows = await db
-    .collection<EventEvidence & { eventId: string }>('event_evidence')
-    .find({ authorId: userId })
-    .sort({ createdAt: 1 })
-    .limit(400)
+  const eventIds = await db.collection<EvidenceDoc>('event_evidence').distinct('eventId', { postId })
+  if (!eventIds.length) return []
+  const owners = await db
+    .collection<EventDoc>('industry_events')
+    .distinct('starOwnerId', { id: { $in: eventIds }, deletedAt: { $exists: false } })
+  return owners.filter((id): id is string => typeof id === 'string' && id.length > 0)
+}
+
+/** Star 分红：名下每个话题按话题影响力的 20% 额外发放；含 Owner 自己的相关博客，不扣博客作者收益 */
+export async function starDividendsFor(userId: string): Promise<number> {
+  if (!mongoEnabled()) return 0
+  const db = await getDb()
+  const ids = await db
+    .collection<EventDoc>('industry_events')
+    .distinct('id', { starOwnerId: userId, deletedAt: { $exists: false } })
+  const influence = await topicInfluenceOf(db, ids)
+  return ids.reduce((sum, id) => sum + starDividendOf(influence.get(id) ?? 0), 0)
+}
+
+/** 我的 Star：只列出自己首发的话题，后来加入话题的博客不算 */
+export async function listMyStars(userId: string): Promise<{ items: MyStarItem[]; topicInfluence: number; dividend: number }> {
+  if (!mongoEnabled()) return { items: [], topicInfluence: 0, dividend: 0 }
+  const db = await getDb()
+  const events = await db
+    .collection<EventDoc>('industry_events')
+    .find({ starOwnerId: userId, deletedAt: { $exists: false } })
+    .sort({ createdAt: -1 })
     .toArray()
-  const byEvent = new Map<string, EventEvidence & { eventId: string }>()
-  for (const row of evidenceRows) {
-    const prev = byEvent.get(row.eventId)
-    if (!prev || (row.role === 'first' && prev.role !== 'first')) byEvent.set(row.eventId, row)
+  const ids = events.map((event) => event.id)
+  const [influence, firstRows] = await Promise.all([
+    topicInfluenceOf(db, ids),
+    ids.length
+      ? db.collection<EvidenceDoc>('event_evidence').find({ eventId: { $in: ids }, role: 'first' }).toArray()
+      : Promise.resolve([] as EvidenceDoc[]),
+  ])
+  const firstByEvent = new Map(firstRows.map((row) => [row.eventId, row]))
+  const items = events.map((event): MyStarItem => {
+    const topicInfluence = influence.get(event.id) ?? 0
+    const first = firstByEvent.get(event.id)
+    return {
+      event: toClientEvent(event, topicInfluence),
+      quote: first?.quote ?? '',
+      postId: first?.postId ?? '',
+      dividend: starDividendOf(topicInfluence),
+    }
+  })
+  return {
+    items,
+    topicInfluence: items.reduce((sum, item) => sum + item.event.topicInfluence, 0),
+    dividend: items.reduce((sum, item) => sum + item.dividend, 0),
   }
-  const events = byEvent.size
-    ? await db.collection<EventDoc>('industry_events').find({ id: { $in: [...byEvent.keys()] }, deletedAt: { $exists: false } }).toArray()
-    : []
-  const items: MyWitnessItem[] = []
-  let rawInfluence = 0
-  for (const event of events) {
-    const row = byEvent.get(event.id)!
-    const isFirst = event.firstWitnessId === userId
-    const influence = isFirst ? witnessInfluenceOf(event) : 0
-    rawInfluence += influence
-    items.push({
-      event: toClientEvent(event),
-      role: isFirst ? 'first' : 'co',
-      quote: row.quote,
-      postId: row.postId,
-      linkedAt: row.createdAt,
-      witnessInfluence: influence,
-    })
-  }
-  items.sort((a, b) => b.linkedAt.localeCompare(a.linkedAt))
-  return { items, totalInfluence: Math.min(WITNESS_INFLUENCE_CAP, rawInfluence) }
 }
 
 function clampShift(months: number): number {

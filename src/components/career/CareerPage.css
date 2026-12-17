@@ -794,6 +794,57 @@
   border-color: var(--eh-brand);
 }
 
+.career-influence__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+.career-influence__head p { margin: 0; }
+.career-influence__head a {
+  color: var(--eh-brand);
+  font-size: var(--eh-text-xs);
+  text-decoration: none;
+}
+
+.career-influence__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+  margin: 0.6rem 0 0;
+}
+
+.career-influence__grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.55rem 0.6rem;
+  border-radius: 0.75rem;
+  background: var(--surface-subtle);
+}
+
+.career-influence__grid dt {
+  color: var(--text-secondary);
+  font-size: var(--eh-text-xs);
+}
+
+.career-influence__grid dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.05rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.career-influence__rule {
+  margin: 0.55rem 0 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
 .career-sources {
   padding-top: 0.75rem !important;
   padding-bottom: 0.8rem !important;

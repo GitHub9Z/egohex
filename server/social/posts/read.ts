@@ -6,7 +6,7 @@ import type { ClientPost, PostDoc } from '@/types/post'
 import { isBlockedEitherWay } from '../blocks'
 import { type PostViewDoc, collections, isDup } from './store'
 import { authorMap, hydratePosts } from './hydrate'
-import { recordEngagement } from './engagement'
+import { recordEarning, recordEngagement } from './engagement'
 
 export async function loadVisiblePost(postId: string, viewerId: string | null): Promise<PostDoc> {
   const { posts } = await collections()
@@ -47,8 +47,7 @@ export type PostReader = { id: string; name: string; image: string; role: string
 /** 记录一次阅读（同一用户/IP 只算一次），作者自己不计入 */
 export async function recordPostView(postId: string, viewerId: string | null, ip: string): Promise<void> {
   const { posts } = await collections()
-  const doc = await posts.findOne({ id: postId, deletedAt: { $exists: false } })
-  if (!doc) return
+  const doc = await loadVisiblePost(postId, viewerId)
   if (viewerId && viewerId === doc.authorId) return
   const viewerKey = viewerId
     ? `u:${viewerId}`
@@ -63,6 +62,7 @@ export async function recordPostView(postId: string, viewerId: string | null, ip
     throw e
   }
   await posts.updateOne({ id: postId }, { $inc: { viewCount: 1 } })
+  if (viewerId) recordEarning(doc, viewerId, 'read')
 }
 
 /** 作者查看谁读过：只返回登录用户，最多 200 条 */

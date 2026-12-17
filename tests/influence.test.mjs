@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {
+  INFLUENCE_LEDGER,
+  backfillInfluence,
+  earningsByPost,
+  ensureInfluenceLedger,
+  postEarningsOf,
+  recordInfluence,
+  starDividendOf,
+} from '../server/influence/ledger.ts'
+import { withDatabase } from './helpers/mongo.mjs'
+
+async function seedUsers(db) {
+  await db.collection('users').insertMany([
+    { id: 'author', phone: '13800000001', email: 'author@example.com' },
+    { id: 'reader', phone: '13800000002' },
+    { id: 'alt', phone: '13800000001' },
+    { id: 'mail-alt', phone: '13800000009', email: 'author@example.com' },
+    { id: 'bot', phone: '13800000003' },
+  ])
+  await db.collection('user_cards').insertOne({ userId: 'bot', isAiPersona: true })
+}
+
+test('他人互动按动作记分，同一人同一篇同一动作只记一次', () =>
+  withDatabase(async (db) => {
+    await seedUsers(db)
+    const post = { id: 'p1', authorId: 'author' }
+    assert.equal(await recordInfluence(db, post, 'reader', 'read'), true)
+    assert.equal(await recordInfluence(db, post, 'reader', 'read'), false)
+    assert.equal(await recordInfluence(db, post, 'reader', 'like'), true)
+    assert.equal(await recordInfluence(db, post, 'reader', 'share'), true)
+    assert.equal(await recordInfluence(db, post, 'reader', 'comment'), true)
+    assert.equal(await recordInfluence(db, post, 'reader', 'endorse'), true)
+    assert.equal(await postEarningsOf(db, 'author'), 1 + 2 + 2 + 3 + 5)
+    assert.equal(await postEarningsOf(db, 'reader'), 0)
+  }))
+
+test('自己、AI 角色、同手机号或同邮箱的小号互动不产生收益', () =>
+  withDatabase(async (db) => {
+    await seedUsers(db)
+    const post = { id: 'p1', authorId: 'author' }
+    for (const actor of ['author', 'bot', 'alt', 'mail-alt', 'ghost']) {
+      assert.equal(await recordInfluence(db, post, actor, 'like'), false, actor)
+    }
+    assert.equal(await db.collection(INFLUENCE_LEDGER).countDocuments(), 0)
+  }))
+
+test('并发重复互动只记一次', () =>
+  withDatabase(async (db) => {
+    await seedUsers(db)
+    await ensureInfluenceLedger(db)
+    const post = { id: 'p1', authorId: 'author' }
+    const results = await Promise.all(Array.from({ length: 5 }, () => recordInfluence(db, post, 'reader', 'like')))
+    assert.equal(results.filter(Boolean).length, 1)
+    assert.equal(await postEarningsOf(db, 'author'), 2)
+  }))
+
+test('历史回算：取消点赞前的记录、已删评论都保留，找人帖不计，重复执行不重复记账', () =>
+  withDatabase(async (db) => {
+    await seedUsers(db)
+    await db.collection('posts').insertMany([
+      { id: 'p1', authorId: 'author' },
+      { id: 'p2', authorId: 'author', kind: 'find_people' },
+    ])
+    await db.collection('post_views').insertMany([
+      { postId: 'p1', userId: 'reader', viewerKey: 'u:reader', createdAt: '2026-01-02T00:00:00.000Z' },
+      { postId: 'p1', userId: null, viewerKey: 'ip:x', createdAt: '2026-01-02T00:00:00.000Z' },
+      { postId: 'p2', userId: 'reader', viewerKey: 'u:reader', createdAt: '2026-01-02T00:00:00.000Z' },
+    ])
+    await db.collection('career_events').insertMany([
+      { userId: 'reader', type: 'read', postId: 'p1', createdAt: '2026-01-01T00:00:00.000Z' },
+      { userId: 'reader', type: 'like', postId: 'p1', createdAt: '2026-01-01T00:00:00.000Z' },
+      { userId: 'reader', type: 'share', postId: 'p1', createdAt: '2026-01-01T00:00:00.000Z' },
+      { userId: 'reader', type: 'post', postId: 'p1', createdAt: '2026-01-01T00:00:00.000Z' },
+    ])
+    await db.collection('post_comments').insertMany([
+      { postId: 'p1', authorId: 'reader', deletedAt: '2026-01-03T00:00:00.000Z' },
+      { postId: 'p1', authorId: 'author' },
+      { postId: 'p1', authorId: 'alt' },
+    ])
+    await db.collection('post_likes').insertOne({ postId: 'p1', userId: 'bot' })
+
+    assert.equal(await backfillInfluence(db), 4)
+    assert.equal(await backfillInfluence(db), 0)
+    assert.equal(await postEarningsOf(db, 'author'), 1 + 2 + 2 + 3)
+    assert.deepEqual([...(await earningsByPost(db, ['p1', 'p2']))], [['p1', 8]])
+    const read = await db.collection(INFLUENCE_LEDGER).findOne({ postId: 'p1', action: 'read' })
+    assert.equal(read.createdAt, '2026-01-01T00:00:00.000Z')
+  }))
+
+test('回算迁移只执行一次', () =>
+  withDatabase(async (db) => {
+    await seedUsers(db)
+    await db.collection('posts').insertOne({ id: 'p1', authorId: 'author' })
+    await db.collection('post_likes').insertOne({ postId: 'p1', userId: 'reader' })
+    await ensureInfluenceLedger(db)
+    await db.collection('post_endorsements').insertOne({ postId: 'p1', userId: 'reader' })
+    await ensureInfluenceLedger(db)
+    assert.equal(await postEarningsOf(db, 'author'), 2)
+  }))
+
+test('Star 分红是话题影响力的 20%，向下取整', () => {
+  assert.equal(starDividendOf(0), 0)
+  assert.equal(starDividendOf(4), 0)
+  assert.equal(starDividendOf(5), 1)
+  assert.equal(starDividendOf(137), 27)
+})

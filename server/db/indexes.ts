@@ -1,5 +1,38 @@
+import { ensureInfluenceLedger } from '../influence/ledger'
 import { ensureMessageStore } from './messageStore'
 import type { Db } from 'mongodb'
+
+const STAR_OWNER_MIGRATION = 'star-owner-fields-v1'
+
+/** 把历史 firstWitness* 字段迁到 starOwner*；可重试，避免环依赖不放在 events.ts */
+async function ensureStarOwnerFields(db: Db): Promise<void> {
+  const events = db.collection('industry_events')
+  const migrations = db.collection<{ _id: string; completedAt: Date }>('schema_migrations')
+  if (!(await migrations.findOne({ _id: STAR_OWNER_MIGRATION }))) {
+    await events.updateMany(
+      { firstWitnessId: { $exists: true }, starOwnerId: { $exists: false } },
+      {
+        $rename: {
+          firstWitness: 'starOwner',
+          firstWitnessId: 'starOwnerId',
+          firstWitnessName: 'starOwnerName',
+          firstWitnessImage: 'starOwnerImage',
+        },
+      },
+    )
+    await events.updateMany(
+      { firstWitnessId: { $exists: true } },
+      { $unset: { firstWitness: '', firstWitnessId: '', firstWitnessName: '', firstWitnessImage: '' } },
+    )
+    await events.dropIndex('firstWitnessId_1').catch(() => {})
+    await migrations.updateOne(
+      { _id: STAR_OWNER_MIGRATION },
+      { $setOnInsert: { completedAt: new Date() } },
+      { upsert: true },
+    )
+  }
+  await events.createIndex({ starOwnerId: 1 })
+}
 
 export async function ensureDbIndexes(db: Db) {
   // 一个手机号可绑定多个账号：先移除历史唯一索引（存在才删），再建普通索引
@@ -34,7 +67,7 @@ await db.collection('users').createIndex({ phone: 1 })
   await db.collection('uploads').createIndex({ ownerId: 1, createdAt: -1 })
   await db.collection('posts').createIndex({ id: 1 }, { unique: true })
   await db.collection('industry_events').createIndex({ industryId: 1, eventDate: -1 })
-  await db.collection('industry_events').createIndex({ firstWitnessId: 1 })
+  await ensureStarOwnerFields(db)
   await db.collection('industry_events').createIndex({ dedupeKey: 1 }, { unique: true, sparse: true })
   await db.collection('event_evidence').createIndex({ authorId: 1, createdAt: 1 })
   await db.collection('event_evidence').createIndex({ eventId: 1, postId: 1 }, { unique: true })
@@ -86,4 +119,6 @@ await db.collection('users').createIndex({ phone: 1 })
   await db.collection('career_task_claims').createIndex({ userId: 1, dateKey: 1, taskId: 1 }, { unique: true })
   await db.collection('career_task_claims').createIndex({ userId: 1, createdAt: -1 })
   await db.collection('posts').createIndex({ kind: 1, visibility: 1, createdAt: -1 })
+  await db.collection('event_evidence').createIndex({ postId: 1 })
+  await ensureInfluenceLedger(db)
 }

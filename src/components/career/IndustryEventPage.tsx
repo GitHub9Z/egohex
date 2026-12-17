@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Eye, FileText, Sparkles } from 'lucide-react'
+import { FileText, Flame, Star } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ApiError, api } from '@/api/http'
 import { AvatarImage } from '@/components/AvatarImage'
@@ -36,10 +36,10 @@ export function IndustryEventPage({ eventId }: { eventId: string }) {
     setEvent((prev) => prev && { ...prev, posts: prev.posts.filter((item) => item.post.id !== id) })
 
   return (
-    <PageShell title="行业事件">
+    <PageShell title="话题">
       <div className="event-page">
         {error === 'missing' ? (
-          <EmptyState description="这个事件不存在或已被移除" />
+          <EmptyState description="这个话题不存在或已被移除" />
         ) : error ? (
           <EmptyState description="加载失败，请检查网络后重试">
             <button type="button" className="s-btn" onClick={() => setReloadKey((k) => k + 1)}>重试</button>
@@ -76,35 +76,35 @@ export function IndustryEventPage({ eventId }: { eventId: string }) {
                 </dl>
               ) : null}
               <div className="event-page__foot">
-                {event.firstWitness ? (
-                  <Link href={`/u/${event.firstWitness.id}`} className="event-page__witness">
-                    <AvatarImage src={event.firstWitness.image} alt="" className="event-page__avatar" />
-                    <span><strong>{event.firstWitness.name}</strong>首发见证</span>
+                {event.starOwner ? (
+                  <Link href={`/u/${event.starOwner.id}`} className="event-page__owner">
+                    <AvatarImage src={event.starOwner.image} alt="" className="event-page__avatar" />
+                    <span><strong>{event.starOwner.name}</strong>Star Owner</span>
                   </Link>
                 ) : <span />}
                 <span className="event-page__stats">
-                  <span title="相关帖子"><FileText size={13} aria-hidden />{event.evidenceCount}</span>
-                  <span title="查看次数"><Eye size={13} aria-hidden />{event.viewCount}</span>
-                  <span title="首发见证影响力"><Sparkles size={13} aria-hidden />+{event.witnessInfluence}</span>
+                  <span title="相关博客"><FileText size={13} aria-hidden />{event.evidenceCount}</span>
+                  <span title="话题影响力：话题下所有博客获得的影响力之和"><Flame size={13} aria-hidden />{event.topicInfluence}</span>
+                  <span title="Star 分红：话题影响力的 20%，额外分给 Star Owner"><Star size={13} aria-hidden />+{event.starDividend}</span>
                 </span>
               </div>
             </header>
 
             <section className="event-page__posts" aria-labelledby="event-posts-title">
-              <h2 id="event-posts-title">相关帖子<em>{event.posts.length}</em></h2>
+              <h2 id="event-posts-title">相关博客<em>{event.posts.length}</em></h2>
               {event.posts.length ? (
                 <ol>
                   {event.posts.map((item) => (
                     <li key={item.post.id}>
-                      <span className={`event-page__role${item.role === 'first' ? ' is-first' : ''}`}>
-                        {item.role === 'first' ? '首发见证' : '补充证据'}
-                      </span>
+                      {item.role === 'first' ? (
+                        <span className="event-page__star"><Star size={11} fill="currentColor" aria-hidden />Star</span>
+                      ) : null}
                       <PostCard post={item.post} onChange={updatePost} onDeleted={removePost} />
                     </li>
                   ))}
                 </ol>
               ) : (
-                <EmptyState compact description="相关帖子已删除，或仅作者好友可见" />
+                <EmptyState compact description="相关博客已删除，或仅作者好友可见" />
               )}
             </section>
           </>

@@ -270,6 +270,21 @@ export function CareerPage() {
               onClose={() => setEditingIndustry(false)}
             />
 
+            <section className="career-influence career-report__section" aria-labelledby="career-influence-title">
+              <div className="career-influence__head">
+                <p id="career-influence-title">影响力构成</p>
+                <Link href="/stars">我的 Star</Link>
+              </div>
+              <dl className="career-influence__grid">
+                <div><dt>博客收益</dt><dd>{career.influence.posts}</dd></div>
+                <div><dt>Star 分红</dt><dd>{career.influence.stars}</dd></div>
+                <div><dt>任务积分</dt><dd>{career.influence.tasks}</dd></div>
+              </dl>
+              <p className="career-influence__rule">
+                他人阅读 +1、点赞 +2、分享 +2、评论 +3、背书 +5，每人每篇每种只算一次；你首发的话题，话题下所有相关博客（含你自己后续发的）获得的影响力再额外分你 20%。
+              </p>
+            </section>
+
             <section className="career-replacement career-report__section">
               <div className="career-replacement__head">
                 <p>AI 可替代任务比例</p>

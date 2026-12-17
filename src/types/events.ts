@@ -10,7 +10,8 @@ export type IndustryEventType =
   | 'market'
   | 'other'
 
-export type IndustryEventWitness = {
+/** 话题的首发作者，获得这个话题的 Star */
+export type StarOwner = {
   id: string
   name: string
   image?: string
@@ -29,17 +30,21 @@ export type IndustryEvent = {
   impactMonths: number
   industryId: string
   industryName?: string
-  firstWitness: IndustryEventWitness | null
+  starOwner: StarOwner | null
+  /** 相关博客数 */
   evidenceCount: number
   viewCount: number
   confidence: number
   createdAt: string
+  /** 话题影响力：话题下所有相关博客的博客收益之和 */
+  topicInfluence: number
 }
 
 export type EventEvidence = {
   postId: string
   authorId: string
   authorName: string
+  /** first 是拿到 Star 的首帖，co 是后来加入话题的相关博客 */
   role: 'first' | 'co'
   quote: string
   createdAt: string
@@ -53,9 +58,18 @@ export type EventPost = {
 
 export type IndustryEventDetail = IndustryEvent & {
   evidence: EventEvidence[]
-  /** 当前观看者可见的相关帖子，按证据先后排列 */
+  /** 当前观看者可见的相关博客，按加入话题的先后排列 */
   posts: EventPost[]
-  witnessInfluence: number
+  /** Star Owner 从这个话题获得的分红 */
+  starDividend: number
+}
+
+export type MyStarItem = {
+  event: IndustryEvent
+  /** Star 首帖里支撑这个话题的原文 */
+  quote: string
+  postId: string
+  dividend: number
 }
 
 export type IndustryTrendPoint = {

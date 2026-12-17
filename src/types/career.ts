@@ -17,8 +17,16 @@ export type CareerActivity = {
   peerComments: number
   /** 同行背书数 */
   endorsements: number
-  /** 行业见证带来的持续影响力加分 */
-  witnessInfluence: number
+}
+
+/** 行业影响力的构成，三项相加就是影响力，只增不减 */
+export type InfluenceBreakdown = {
+  /** 博客收益：他人阅读 +1、点赞 +2、分享 +2、评论 +3、背书 +5 */
+  posts: number
+  /** Star 分红：名下话题影响力的 20% */
+  stars: number
+  /** 任务积分 */
+  tasks: number
 }
 
 export type CareerView = {
@@ -31,8 +39,9 @@ export type CareerView = {
   replacementPct: number
   /** 内部续航分 */
   score: number
-  /** 行业影响力，0-100 */
+  /** 行业影响力 = 博客收益 + Star 分红 + 任务积分，没有上限 */
   authority: number
+  influence: InfluenceBreakdown
   /** 预计还能工作的月份中位数与区间 */
   months: number
   monthsMin: number

@@ -4,11 +4,10 @@ import { getDb, mongoEnabled } from '@server/db/mongo'
 import { resolvePeople } from '@server/network/people'
 import { getUserCard, getUserCardsByIds, type UserCardDoc } from '@server/profile/cardRepository'
 import { INDUSTRIES, INDUSTRY_MODEL_VERSION, inferIndustry, industryPath, isIndustryId, replacementForIndustry } from '@/data/industryTaxonomy'
-import { TAG_CATEGORIES } from '@/data/presetTags'
-import { tagMetaKey } from '@/types/tagMeta'
 import { classifyIndustry } from '@server/industry/classify'
-import { industryEventShift, industryEventShifts, witnessInfluenceFor } from '@server/industry/events'
-import type { CareerActivity, CareerView, IndustryOverview, IndustryOverviewUser } from '@/types/career'
+import { industryEventShift, industryEventShifts, starDividendsFor } from '@server/industry/events'
+import { postEarningsOf } from '@server/influence/ledger'
+import type { CareerActivity, CareerView, IndustryOverview, IndustryOverviewUser, InfluenceBreakdown } from '@/types/career'
 import { taskPointsFor } from './tasks'
 import { AUTHORITY_VERSION, readAuthorityRank, type CareerScoreDoc } from './ranking'
 
@@ -123,7 +122,7 @@ export async function recordCareerEvent(userId: string, type: CareerEventType, p
 
 const pendingRefresh = new Map<string, ReturnType<typeof setTimeout>>()
 
-/** 作者的内容被点赞/评论/背书后刷新其影响力快照；短时间内的多次互动合并成一次计算 */
+/** 博客有了新收益后刷新作者和 Star Owner 的影响力快照；短时间内的多次互动合并成一次计算 */
 export function scheduleCareerRefresh(userId: string): void {
   if (!mongoEnabled() || !userId || pendingRefresh.has(userId)) return
   pendingRefresh.set(
@@ -149,7 +148,7 @@ async function activityFor(userId: string, industryId = ''): Promise<CareerActiv
   const empty: CareerActivity = {
     reads: 0, likes: 0, comments: 0, shares: 0, invites: 0, engagement: 0,
     posts: 0, similarPosts: 0, mediumPosts: 0,
-    qualityPosts: 0, peerLikes: 0, peerComments: 0, endorsements: 0, witnessInfluence: 0,
+    qualityPosts: 0, peerLikes: 0, peerComments: 0, endorsements: 0,
   }
   if (!mongoEnabled()) return empty
   const { db, events } = await careerCollections()
@@ -158,7 +157,6 @@ async function activityFor(userId: string, industryId = ''): Promise<CareerActiv
     .project<{ type: CareerEventType; weight?: number }>({ type: 1, weight: 1 })
     .toArray()
   const activity = { ...empty }
-  activity.witnessInfluence = await witnessInfluenceFor(userId)
   for (const row of rows) {
     const weight = Number(row.weight) || EVENT_WEIGHT[row.type] || 1
     if (row.type === 'read') activity.reads += 1
@@ -248,50 +246,32 @@ export function estimateCareerMonths(card: UserCardDoc): number {
   return Math.min(120, monthsFromScore(score) + adoptionLagMonths(industry.id))
 }
 
-/** 有上限的累计：越接近上限增长越慢，避免某一项刷满 */
-function saturate(raw: number, max: number, scale: number): number {
-  return max * (1 - Math.exp(-Math.max(0, raw) / scale))
-}
-
-/**
- * 行业影响力 0-100：
- * 资料完整度 ≤15、认证标签（最高 3 项）≤15 只是门槛；同行认可 ≤50 是主体；
- * 行业见证 ≤10、任务积分 ≤10 是长期补充。自己阅读/点赞不加影响力。
- */
-function authorityFor(card: UserCardDoc, activity: CareerActivity, taskPoints = 0): number {
-  const current = new Set(
-    TAG_CATEGORIES.flatMap((cat) => (card.tagGroups?.[cat] ?? []).map((tag) => tagMetaKey(cat, tag))),
-  )
-  const levels = Object.entries(card.tagMeta ?? {})
-    .filter(([key]) => current.has(key))
-    .map(([, meta]) => Number(meta?.level) || 1)
-    .sort((a, b) => b - a)
-    .slice(0, 3)
-  const tagPoints = Math.min(15, levels.reduce((sum, level) => sum + (level - 1), 0) * 1.25)
-  const recognition = saturate(
-    Math.min(10, activity.qualityPosts * 2) + activity.peerLikes + activity.peerComments * 1.5 + activity.endorsements * 3,
-    50,
-    40,
-  )
-  const witness = Math.min(10, activity.witnessInfluence * 0.25)
-  const tasks = saturate(taskPoints, 10, 200)
-  return Math.round(clamp(completeness(card) * 15 + tagPoints + recognition + witness + tasks, 0, 100))
+/** 行业影响力 = 博客收益 + Star 分红 + 任务积分；三项都是只增不减的累计值，资料和标签不计入 */
+async function influenceFor(userId: string): Promise<InfluenceBreakdown> {
+  if (!mongoEnabled()) return { posts: 0, stars: 0, tasks: 0 }
+  const [posts, stars, tasks] = await Promise.all([
+    getDb().then((db) => postEarningsOf(db, userId)),
+    starDividendsFor(userId),
+    taskPointsFor(userId),
+  ])
+  return { posts, stars, tasks }
 }
 
 /** 续航分：行业基准 + 原创与同行认可 + 资料完整度，参与行为只做少量修正 */
-function runwayScore(card: UserCardDoc, activity: CareerActivity, replacementPct: number): number {
+function runwayScore(card: UserCardDoc, activity: CareerActivity, influence: InfluenceBreakdown, replacementPct: number): number {
   const qualityBoost = Math.min(
     140,
     activity.qualityPosts * 18 + activity.peerLikes * 1.2 + activity.peerComments * 4 + activity.endorsements * 6,
   )
   const learningBoost = Math.min(8, activity.engagement * 0.1)
-  const activityBoost = qualityBoost + learningBoost + Math.min(60, activity.witnessInfluence * 1.5)
+  const activityBoost = qualityBoost + learningBoost + Math.min(60, influence.stars * 0.5)
   const profileBoost = completeness(card) * PROFILE_SCORE_WEIGHT
   return Math.round(clamp(baseScore(replacementPct) + activityBoost + profileBoost, 100, 980))
 }
 
 type CareerSnapshot = {
   activity: CareerActivity
+  influence: InfluenceBreakdown
   replacementPct: number
   score: number
   authority: number
@@ -300,17 +280,18 @@ type CareerSnapshot = {
 
 async function computeSnapshot(card: UserCardDoc, industryId: string): Promise<CareerSnapshot> {
   const replacementPct = replacementForIndustry(industryId, card.role)
-  const [activity, taskPoints, eventShift] = await Promise.all([
+  const [activity, influence, eventShift] = await Promise.all([
     activityFor(card.userId, industryId),
-    taskPointsFor(card.userId),
+    influenceFor(card.userId),
     industryEventShift(industryId).catch(() => 0),
   ])
-  const score = runwayScore(card, activity, replacementPct)
+  const score = runwayScore(card, activity, influence, replacementPct)
   return {
     activity,
+    influence,
     replacementPct,
     score,
-    authority: authorityFor(card, activity, taskPoints),
+    authority: influence.posts + influence.stars + influence.tasks,
     months: clamp(monthsFromScore(score) + adoptionLagMonths(industryId) + eventShift, 1, 120),
   }
 }
@@ -425,6 +406,7 @@ export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
     replacementPct: snap.replacementPct,
     score: snap.score,
     authority: snap.authority,
+    influence: snap.influence,
     months,
     monthsMin: Math.max(1, months - spread),
     monthsMax: Math.min(120, months + spread),

@@ -1,7 +1,7 @@
 import type { Collection } from 'mongodb'
 
 /** 影响力公式版本；快照版本不一致时会按当前公式重算 */
-export const AUTHORITY_VERSION = 2
+export const AUTHORITY_VERSION = 3
 
 export type CareerScoreDoc = {
   userId: string

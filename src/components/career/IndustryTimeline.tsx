@@ -40,9 +40,9 @@ export function IndustryTimeline({ industryId, currentMonths }: { industryId: st
     <section className="industry-timeline" aria-labelledby="industry-timeline-title">
       <div className="industry-timeline__head">
         <h2 id="industry-timeline-title">
-          行业事件{events.length ? <em>{events.length}</em> : null}
+          行业话题{events.length ? <em>{events.length}</em> : null}
         </h2>
-        <Link href="/witnesses" className="industry-timeline__mine">我的见证</Link>
+        <Link href="/stars" className="industry-timeline__mine">我的 Star</Link>
       </div>
       {loading ? (
         <p className="industry-timeline__empty">
@@ -50,7 +50,7 @@ export function IndustryTimeline({ industryId, currentMonths }: { industryId: st
         </p>
       ) : events.length === 0 ? (
         <p className="industry-timeline__empty">
-          还没有记录到事件。发布描述行业新动态的博客，系统会自动提炼成事件，你将成为首发见证人。
+          还没有话题。发布描述行业新动态的博客，系统会自动提炼成话题，第一个发布的人获得 Star。
         </p>
       ) : (
         <>
@@ -71,7 +71,8 @@ export function IndustryTimeline({ industryId, currentMonths }: { industryId: st
                       <strong>{event.title}</strong>
                       <span className="industry-event__meta">
                         <b>{EVENT_TYPE_LABEL[event.eventType] ?? '事件'}</b>
-                        {event.evidenceCount} 篇相关帖子
+                        {event.evidenceCount} 篇相关博客
+                        {event.topicInfluence ? ` · 影响力 ${event.topicInfluence}` : ''}
                       </span>
                     </span>
                     <span

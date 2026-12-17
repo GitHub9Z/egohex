@@ -28,7 +28,7 @@ npm run start
 - 动态服务对外继续使用 `@server/social/posts`，实现按读取、发布、互动和搜索拆到 `server/social/posts/`。内部直接引用对应模块，避免循环依赖。
 - `src/components/messages/` 下的 `useInbox` 管理收件箱请求和未读数，`DmPanel` 管理会话和草稿，`DmInbox`、`DmTimeline` 和 `DmComposer` 负责展示和输入。
 - `src/styles/social.css` 是共享样式入口。修改对应功能的样式时保留现有加载顺序。
-- 个人报告使用 `server/career/ranking.ts` 按综合分计算同行排名，同分并列。行业影响力榜保留独立的排序规则。
+- 行业影响力 = 博客收益 + Star 分红 + 任务积分，都是只增不减的累计值。博客收益记在 `server/influence/ledger.ts`：他人阅读 +1、点赞 +2、分享 +2、评论 +3、背书 +5，每人每篇每种只记一次；自己、AI 角色和同手机号/邮箱的账号不计。话题影响力是话题下所有相关博客的收益之和，首发作者（Star Owner）额外获得其中 20% 的分红。个人报告和影响力榜都用 `server/career/ranking.ts` 按影响力排名，同分并列。
 
 使用 Node.js 22.18 及以上的 22.x 或 Node.js 24 运行测试。
 
