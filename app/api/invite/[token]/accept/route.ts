@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server'
 import { getInvite } from '@server/invite/repository'
 import { areDirectFriends } from '@server/messages/requests'
+import { settlePendingFriendRequestsBetween } from '@server/network/friendRequests'
 import { connectUsers } from '@server/network/repository'
 import { recordCareerEvent } from '@server/career'
 import { listNetworkPeople } from '@server/network/people'
 import { toClientPeople } from '@server/sanitize/clientFacing'
 import { isBlockedEitherWay } from '@server/social/blocks'
+import { followUser } from '@server/social/follows'
 import { notify } from '@server/social/notifications'
 import { errorResponse, fail, requireUser } from '@server/http'
 
@@ -24,8 +26,15 @@ export async function POST(req: Request, { params }: Params) {
 
     const alreadyFriends = await areDirectFriends(invite.inviterUserId, user.id)
     await connectUsers(invite.inviterUserId, user.id, invite.token)
-    void recordCareerEvent(invite.inviterUserId, 'invite', invite.token).catch(() => {})
+
     if (!alreadyFriends) {
+      // 与好友申请通过一致：直接好友 + 双向关注
+      await Promise.all([
+        followUser(invite.inviterUserId, user.id, { silent: true }).catch(() => {}),
+        followUser(user.id, invite.inviterUserId, { silent: true }).catch(() => {}),
+      ])
+      void settlePendingFriendRequestsBetween(invite.inviterUserId, user.id).catch(() => {})
+      void recordCareerEvent(invite.inviterUserId, 'invite', invite.token).catch(() => {})
       void notify({
         userId: invite.inviterUserId,
         type: 'invite_joined',
@@ -33,6 +42,7 @@ export async function POST(req: Request, { params }: Params) {
         link: `/u/${encodeURIComponent(user.id)}`,
       })
     }
+
     const people = await listNetworkPeople(user.id)
     return NextResponse.json({
       ok: true,

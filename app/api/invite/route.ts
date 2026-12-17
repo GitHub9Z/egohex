@@ -13,7 +13,9 @@ export async function POST(req: Request) {
   try {
     const invite = await createInvite(user.id, user.displayName)
     const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? 'localhost:3000'
-    const proto = req.headers.get('x-forwarded-proto') ?? 'http'
+    const proto =
+      req.headers.get('x-forwarded-proto') ??
+      (new URL(req.url).protocol === 'https:' ? 'https' : 'http')
     const url = `${proto}://${host}/invite/${invite.token}`
     return NextResponse.json({ url, token: invite.token })
   } catch (e) {

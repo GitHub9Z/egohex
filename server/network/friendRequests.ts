@@ -79,6 +79,25 @@ export async function hasPendingFriendRequest(fromId: string, targetId: string):
   return Boolean(await (await col()).findOne(pendingToTarget(fromId, targetId), { projection: { _id: 1 } }))
 }
 
+/** 邀请加友成功后，清掉双方之间未处理的好友申请，避免收件箱残留 */
+export async function settlePendingFriendRequestsBetween(a: string, b: string): Promise<void> {
+  if (!mongoEnabled() || !a || !b || a === b) return
+  const now = new Date().toISOString()
+  await (await col()).updateMany(
+    {
+      kind: 'friend_request',
+      status: 'pending',
+      $or: [
+        { fromId: a, toId: b },
+        { fromId: b, toId: a },
+        { fromId: a, finalToId: b },
+        { fromId: b, finalToId: a },
+      ],
+    },
+    { $set: { status: 'accepted', respondedAt: now } },
+  )
+}
+
 export async function sendFriendRequest(fromId: string, toId: string, noteRaw?: string): Promise<FriendRequestDoc> {
   if (!mongoEnabled()) fail(503, '未启用数据库')
   if (fromId === toId) fail(400, '不能加自己为好友')

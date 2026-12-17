@@ -39,15 +39,17 @@ export function synthesizeProfileCardLocal(
         city
       : [draft.location.trim(), draft.province.trim(), draft.country.trim()].filter(Boolean).join(', ')
 
+  const topic = tags[0] || role || (locale === 'zh' ? '彼此领域' : 'shared interests')
   const scene =
     draft.scene.trim() ||
     (locale === 'zh'
-      ? `常在${region || '国内'}，欢迎围绕${tags[0] ?? role}交流。`
-      : `Based in ${region || 'your region'} — open to chats around ${tags[0] ?? role}.`)
+      ? `常在${region || '国内'}，欢迎围绕${topic}交流。`
+      : `Based in ${region || 'your region'} — open to chats around ${topic}.`)
 
   if (locale === 'zh') {
     const tagLine = tags.length ? `标签：${tags.join('、')}。` : ''
-    const bio = `${name}，${role}。${tagLine}${region ? `坐标 ${region}。` : ''}欢迎同名引荐与合作。`
+    const who = role ? `${name}，${role}。` : `${name}。`
+    const bio = `${who}${tagLine}${region ? `坐标 ${region}。` : ''}欢迎同名引荐与合作。`
     return {
       displayName: clip(name, 24),
       role: clip(role, 48),
@@ -57,7 +59,8 @@ export function synthesizeProfileCardLocal(
   }
 
   const tagLine = tags.length ? `Tags: ${tags.join(', ')}. ` : ''
-  const bio = `${name} — ${role}. ${tagLine}${region ? `Based in ${region}. ` : ''}Open to intros.`
+  const who = role ? `${name} — ${role}. ` : `${name}. `
+  const bio = `${who}${tagLine}${region ? `Based in ${region}. ` : ''}Open to intros.`
   return {
     displayName: clip(name, 24),
     role: clip(role, 48),

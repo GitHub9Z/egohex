@@ -28,6 +28,7 @@ type InviteJoinPageProps = {
 /**
  * 先确认身份，再决定要不要填名片：
  * 老用户登录后直接加好友，不会再走一遍引导覆盖已有名片。
+ * 已登录用户跳过短信，直接接受或补名片。
  */
 type Step = 'welcome' | 'guide' | 'done'
 
@@ -38,7 +39,7 @@ type AcceptState =
   | { kind: 'error'; message: string }
 
 export function InviteJoinPage({ token }: InviteJoinPageProps) {
-  const { requestSignIn, updateProfile } = useAuth()
+  const { requestSignIn, updateProfile, user, loading: authLoading } = useAuth()
   const { m } = useLocale()
   const si = m.social.invite
   const [loading, setLoading] = useState(true)
@@ -82,18 +83,48 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
     }
   }, [token, si.acceptFailed])
 
-  const afterSignIn = async (result: PhoneAuthResult) => {
+  /** 已有会话：有名片直接接受；确无名片才走引导；拉取失败不覆盖已有资料 */
+  const continueWithSession = useCallback(async (result: PhoneAuthResult) => {
     setSession(result)
     setBusy(true)
-    // 选择账号后再加载对应名片，老用户直接接受邀请。
-    const existingCard = result.isNewUser ? null : await fetchUserCardRemote().catch(() => null)
-    if (!existingCard) {
-      setDraft((d) => ({ ...d, displayName: d.displayName || result.user.displayName }))
-      setStep('guide')
+    setAccept({ kind: 'idle' })
+    try {
+      if (result.isNewUser) {
+        setDraft((d) => ({ ...d, displayName: d.displayName || result.user.displayName }))
+        setStep('guide')
+        return
+      }
+      let existingCard: UserCard | null = null
+      try {
+        existingCard = await fetchUserCardRemote()
+      } catch {
+        // 网络/服务异常时不要当成「无名片」去覆盖；直接尝试接受邀请
+        await runAccept()
+        return
+      }
+      if (!existingCard) {
+        setDraft((d) => ({ ...d, displayName: d.displayName || result.user.displayName }))
+        setStep('guide')
+        return
+      }
+      await runAccept()
+    } finally {
       setBusy(false)
+    }
+  }, [runAccept])
+
+  const handleWelcomeContinue = () => {
+    if (busy) return
+    if (user) {
+      void continueWithSession({
+        user,
+        token: '',
+        expiresAt: '',
+        isNewUser: false,
+      })
       return
     }
-    await runAccept()
+    requestSignIn({ onSuccess: (result) => { void continueWithSession(result) } })
   }
 
   const handleGuideComplete = useCallback(
@@ -101,10 +132,11 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
       if (!session) return
       const userId = session.user.id
       const displayName = guide.displayName.trim().slice(0, 24) || session.user.displayName
+      const role = guide.role.trim().slice(0, 48)
       const card: UserCard = {
         userId,
         displayName,
-        role: guide.role.trim().slice(0, 48),
+        role,
         bio: guide.bio.trim().slice(0, 280),
         tagGroups: guide.tagGroups,
         tagMeta: syncTagMeta(guide.tagGroups),
@@ -124,7 +156,7 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
     [session, updateProfile, runAccept],
   )
 
-  if (loading) {
+  if (loading || authLoading) {
     return (
       <main className="invite-join" aria-busy="true" aria-label={m.invite.loading}>
         <div className="invite-join__shell invite-join__shell--loading">
@@ -163,16 +195,18 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
             {step === 'welcome' ? (
               <>
                 <h1 className="invite-join__title">{m.invite.welcomeTitle(inviterName)}</h1>
-                <p className="invite-join__lead">{m.invite.welcomeLead}</p>
+                <p className="invite-join__lead">
+                  {user ? m.invite.welcomeLeadSignedIn : m.invite.welcomeLead}
+                </p>
                 <button
                   type="button"
                   className="invite-join__primary"
                   disabled={busy}
                   aria-busy={busy}
-                  onClick={() => requestSignIn({ onSuccess: afterSignIn })}
+                  onClick={handleWelcomeContinue}
                 >
                   {busy && <Loader2 className="auth-spinner" size={16} aria-hidden />}
-                  {m.invite.welcomeCta}
+                  {user ? m.invite.welcomeCtaSignedIn : m.invite.welcomeCta}
                 </button>
               </>
             ) : null}
@@ -200,7 +234,7 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
                 ) : accept.kind === 'error' ? (
                   <>
                     <p className="invite-join__error" role="alert">
-                      {si.acceptFailed}：{accept.message}
+                      {accept.message}
                     </p>
                     <button type="button" className="invite-join__ghost" disabled={busy} onClick={() => void runAccept()}>
                       {si.retry}
