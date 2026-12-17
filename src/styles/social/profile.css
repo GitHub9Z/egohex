@@ -80,6 +80,10 @@
   padding-bottom: 0.2rem;
 }
 
+.profile-page__actions .s-btn {
+  white-space: nowrap;
+}
+
 .profile-page__name {
   margin: 0.6rem 0 0;
   font-size: var(--eh-text-xl);

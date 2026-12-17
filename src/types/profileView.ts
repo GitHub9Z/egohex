@@ -20,6 +20,8 @@ export type ProfileView = {
     signedIn: boolean
     following: boolean
     friend: boolean
+    /** 我已向对方发出、仍在处理中的好友申请（含逐级引荐中） */
+    friendRequested: boolean
     blockedByMe: boolean
     dmAccess: DmAccess
   }

@@ -151,6 +151,7 @@ export function ProfilePage({ userId }: { userId: string }) {
   }
 
   const v = view.viewer
+  const friendRequested = friendState === 'sent' || v.friendRequested
   const region = regionFromPerson(person)
   const run = async (fn: () => Promise<unknown>, confirmText?: string) => {
     setMenuOpen(false)
@@ -270,13 +271,13 @@ export function ProfilePage({ userId }: { userId: string }) {
                 {v.dmAccess !== 'blocked' && !v.friend ? (
                   <button
                     type="button"
-                    className="s-btn s-btn--dark"
-                    disabled={friendState === 'sending'}
+                    className={`s-btn ${friendRequested ? 's-btn--ghost' : 's-btn--dark'}`}
+                    disabled={friendRequested || friendState === 'sending'}
                     onClick={() => {
                       if (requireLogin()) setConnectOpen(true)
                     }}
                   >
-                    {friendState === 'sent' ? m.profile.friendRequested : m.profile.addFriend}
+                    {friendRequested ? m.profile.friendPending : m.profile.addFriend}
                   </button>
                 ) : null}
                 <button

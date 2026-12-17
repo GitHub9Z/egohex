@@ -221,6 +221,7 @@ export const zhMessages = {
     noIncomingRequests: '暂无新的好友申请',
     friendRequest: '好友申请',
     friendRequested: '已发送，等待对方同意',
+    friendPending: '已申请',
     addFriend: '加好友',
     addFriendTitle: (name: string) => `添加「${name}」为好友？`,
     addFriendDesc: '对方同意后即可直接私信。私密账号会先经过人脉链路逐级引荐。',

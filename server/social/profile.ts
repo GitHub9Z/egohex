@@ -1,5 +1,6 @@
 import { findUserById } from '@server/auth/store'
 import { dmAccess, areDirectFriends } from '@server/messages/requests'
+import { hasPendingFriendRequest } from '@server/network/friendRequests'
 import { resolvePeople, resolvePersonById } from '@server/network/people'
 import { getUserCard } from '@server/profile/cardRepository'
 import { ensureUserCard } from '@server/profile/ensureCard'
@@ -56,13 +57,14 @@ export async function getProfileView(targetId: string, viewerId: string | null):
   }
 
   const followStatsVisible = isSelf || !card.hideFollowStats
-  const [stats, posts, following, friend, access, career] = await Promise.all([
+  const [stats, posts, following, friend, access, career, friendRequested] = await Promise.all([
     followStatsVisible ? followStats(targetId) : Promise.resolve({ followers: 0, following: 0 }),
     countUserPosts(targetId, viewerId),
     viewerId && !isSelf ? isFollowing(viewerId, targetId) : Promise.resolve(false),
     viewerId && !isSelf ? areDirectFriends(viewerId, targetId) : Promise.resolve(false),
     viewerId && !isSelf ? dmAccess(viewerId, targetId) : Promise.resolve('none' as const),
     isSelf ? careerForCard(card).catch(() => null) : Promise.resolve(null),
+    viewerId && !isSelf ? hasPendingFriendRequest(viewerId, targetId).catch(() => false) : Promise.resolve(false),
   ])
 
   return {
@@ -84,6 +86,7 @@ export async function getProfileView(targetId: string, viewerId: string | null):
       signedIn: Boolean(viewerId),
       following,
       friend,
+      friendRequested: !friend && friendRequested,
       blockedByMe: blocks.blockedByMe,
       dmAccess: access,
     },

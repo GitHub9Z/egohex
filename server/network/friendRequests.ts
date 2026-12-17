@@ -68,6 +68,22 @@ async function col() {
   return db.collection<FriendRequestDoc>(MESSAGE_COLLECTION)
 }
 
+/** 我发给 targetId 且仍在处理中的申请；引荐中的申请 toId 是中间人，目标在 finalToId */
+function pendingToTarget(fromId: string, targetId: string) {
+  return {
+    kind: 'friend_request' as const,
+    fromId,
+    status: 'pending' as const,
+    expiresAt: { $gt: new Date().toISOString() },
+    $or: [{ toId: targetId }, { finalToId: targetId }],
+  }
+}
+
+export async function hasPendingFriendRequest(fromId: string, targetId: string): Promise<boolean> {
+  if (!mongoEnabled()) return false
+  return Boolean(await (await col()).findOne(pendingToTarget(fromId, targetId), { projection: { _id: 1 } }))
+}
+
 /** 付费直连价格：12% 人脉价值，最低 88 EHC */
 export async function paidConnectPrice(targetId: string): Promise<number> {
   const person = await resolvePersonById(targetId)
@@ -88,13 +104,7 @@ export async function sendFriendRequest(
   if (!(await rateLimit(`friend-req:${fromId}`, 20, DAY))) fail(429, '今天申请太多了，明天再来')
 
   const rows = await col()
-  const existing = await rows.findOne({
-    kind: 'friend_request',
-    fromId,
-    toId,
-    status: 'pending',
-    expiresAt: { $gt: new Date().toISOString() },
-  })
+  const existing = await rows.findOne(pendingToTarget(fromId, toId))
   if (existing) return existing
   const reverse = await rows.findOne({
     kind: 'friend_request',
