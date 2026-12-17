@@ -65,6 +65,12 @@ function cardNode(doc: Document, card: LinkCard): HTMLAnchorElement {
 
 function placeCards(doc: Document, cards: LinkCard[]) {
   const card = (id: string) => cards[Number(id)]
+  // 兜底：占位符误进 img/src（例如 URL 也出现在 Markdown 图片里）时还原真实地址
+  doc.querySelectorAll('img[src]').forEach((img) => {
+    const m = /^EGOHEXLINKCARD(\d+)END$/.exec(img.getAttribute('src') ?? '')
+    const c = m ? card(m[1]!) : undefined
+    if (c) img.setAttribute('src', c.url)
+  })
   doc.querySelectorAll('a[href]').forEach((a) => {
     const m = /^EGOHEXLINKCARD(\d+)END$/.exec(a.getAttribute('href') ?? '')
     const c = m ? card(m[1]!) : undefined

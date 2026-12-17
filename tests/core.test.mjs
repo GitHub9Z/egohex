@@ -237,3 +237,14 @@ test('私信轮询保留待发送消息，数据不变时不触发重复滚动',
   assert.deepEqual(mergeThreadMessages([first, next], [first, pending]), [first, pending, next])
   assert.equal(mergeThreadMessages([{ ...first, body: '更新' }], current)[0].body, '更新')
 })
+
+test('链接卡片不把 Markdown/HTML 图片地址当成正文占位', async () => {
+  const { cardUrlIndex, isMediaUrlContext } = await import('../src/lib/linkCardText.ts')
+  const url = 'https://example.com/cover.png'
+  assert.equal(isMediaUrlContext(`![cover](${url})`, 9), true)
+  assert.equal(isMediaUrlContext(`<img src="${url}">`, 10), true)
+  assert.equal(isMediaUrlContext(`看这个 ${url}`, 4), false)
+  assert.equal(cardUrlIndex(`![cover](${url})`, url), -1)
+  assert.equal(cardUrlIndex(`看这个 ${url}`, url), 4)
+  assert.equal(cardUrlIndex(`![x](${url})\n${url}`, url), `![x](${url})\n`.length)
+})
