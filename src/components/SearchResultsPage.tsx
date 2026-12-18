@@ -87,7 +87,7 @@ export function SearchResultsPage({ result, onClose, dmEligibleIds, onOpenDm }: 
     return liveResult.matchedIds.map((id) => byId.get(id)).filter((p): p is Person => Boolean(p))
   }, [liveResult])
 
-  const refine = async (queryArg: string, context: SearchContext) => {
+  const refine = async (queryArg: string, _context: SearchContext) => {
     const query = (queryArg ?? '').trim()
     if (!query || busy) return false
     const current = ++revision.current
@@ -97,7 +97,7 @@ export function SearchResultsPage({ result, onClose, dmEligibleIds, onOpenDm }: 
     const history: SearchTurn[] = messages.map((m) => ({ role: m.role, text: m.text }))
     try {
       const [next, posts] = await Promise.all([
-        findPeopleClient(query, context, history),
+        findPeopleClient(query, history),
         searchPostsClient(query).catch(() => []),
       ])
       if (current !== revision.current) return false

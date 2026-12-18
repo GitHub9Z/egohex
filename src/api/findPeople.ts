@@ -1,9 +1,8 @@
 import { loadStoredToken } from '@/lib/authStorage'
-import type { FindPeopleResponse, SearchContext, SearchTurn } from '../types/person'
+import type { FindPeopleResponse, SearchTurn } from '../types/person'
 
 export async function findPeopleClient(
   query: string,
-  context: SearchContext = {},
   history: SearchTurn[] = [],
 ): Promise<FindPeopleResponse> {
   const token = loadStoredToken()

@@ -312,11 +312,11 @@ export async function updatePost(
   if (doc.authorId !== userId) fail(403, '只能编辑自己的博客')
   const body = input.body === undefined ? doc.body : String(input.body).trim().slice(0, 5000)
   if (!body) fail(400, '正文不能为空')
-  const format = input.format === 'markdown' || input.format === 'html' ? input.format : 'text'
+  const format: PostDoc['format'] = input.format === 'markdown' || input.format === 'html' ? input.format : 'text'
   const images = input.images === undefined
     ? doc.images
     : await filterOwnedUploadUrls(userId, [...new Set(input.images.map(String))].slice(0, 9), ['post'])
-  const visibility = input.visibility === 'friends' ? 'friends' : 'public'
+  const visibility: PostDoc['visibility'] = input.visibility === 'friends' ? 'friends' : 'public'
   const updatedAt = new Date().toISOString()
   const linkCards = cleanLinkCards(await buildLinkCards(body).catch(() => []))
   const bodyChanged = body !== doc.body
@@ -349,7 +349,7 @@ export async function updatePost(
       ...($unset.industryIds !== undefined ? { $unset } : {}),
     },
   )
-  const updated = {
+  const updated: PostDoc = {
     ...doc,
     body,
     format,
@@ -357,8 +357,9 @@ export async function updatePost(
     visibility,
     linkCards,
     updatedAt,
-    ...(nextIndustryIds?.length ? { industryIds: nextIndustryIds } : { industryIds: undefined }),
   }
+  if (nextIndustryIds?.length) updated.industryIds = nextIndustryIds
+  else delete updated.industryIds
   schedulePostEmbedding(updated)
   return getPost(postId, userId)
 }

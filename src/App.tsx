@@ -187,14 +187,14 @@ function App() {
   )
 
   const handleSearch = useCallback(
-    async (query: string, context: SearchContext) => {
+    async (query: string, _context: SearchContext) => {
       setOpenPersonId(null)
       setIsSearching(true)
       setSearchResults(null)
       setStatusMessage(null)
 
       try {
-        const result = await findPeopleClient(query, context)
+        const result = await findPeopleClient(query)
         setSearchResults(result)
         setStatusMessage(null)
         return true
