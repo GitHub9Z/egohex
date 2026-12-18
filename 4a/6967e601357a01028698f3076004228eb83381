@@ -1,0 +1,148 @@
+src/components/social/FollowListSheet.tsx
+  s_5ff413d0f5acc6::t_8bb773725ec63a 14
+  s_5ff413d0f5acc6::t_b6b3233b0cb0b3 130
+server/social/posts/write.ts
+  s_5ff413d0f5acc6::t_d8d7db43753fa2 118
+  s_5ff413d0f5acc6::t_fe537c4466883f 206
+src/data/presetTags.ts
+  s_41385164b77d14::t_accfe422f9e132 1,8
+src/lib/personValue.ts
+  s_5ff413d0f5acc6::t_c52a7ccd121b02 1,23-29,31-32,34-36,42,47,50-55,69,72-73,78-81
+src/lib/cardIndustryText.ts
+  s_5ff413d0f5acc6::t_895257e68ef2b8 1,3-8,11-27
+src/lib/synthesizeProfileLocal.ts
+  s_5ff413d0f5acc6::t_469914daf0b5ab 4-6,22,36-50,53,57-71,74
+server/social/posts/feed.ts
+  s_5ff413d0f5acc6::t_cdd78743394769 9
+  s_5ff413d0f5acc6::t_d589cb9661c1bf 59
+src/lib/userRegion.ts
+  s_5ff413d0f5acc6::t_630df6fee28239 216
+server/social/posts/interactions.ts
+  s_5ff413d0f5acc6::t_dbf9f9ec0dec0b 167,169
+  s_5ff413d0f5acc6::t_5a2b2e14b8d194 6
+  s_5ff413d0f5acc6::t_4fcc3772ea32fc 168
+  s_5ff413d0f5acc6::t_b4240317c610e7 5
+  s_5ff413d0f5acc6::t_e4b0078eefe544 11-12
+server/agent/blogAgent.ts
+  s_5ff413d0f5acc6::t_fc3e5cbd6f56d8 83
+server/profile/synthesizeCard.ts
+  s_5ff413d0f5acc6::t_ff03ea89cc5f87 47-48,52,63-70,88-91,118
+src/components/RecommendPanel.tsx
+  s_5ff413d0f5acc6::t_c913f7d11be352 86
+  s_5ff413d0f5acc6::t_5cf65f8a195a60 8
+src/i18n/messages/social.zh.ts
+  s_41385164b77d14::t_904601793eca50 128
+src/components/profile/ProfileAgentGuide.tsx
+  s_5ff413d0f5acc6::t_9cc11a4a0e4169 90,101,113,287
+src/types/profileExtras.ts
+  s_5ff413d0f5acc6::t_0a2a9ed1fb2ffe 1,7,12
+server/industry/classify.ts
+  s_5ff413d0f5acc6::t_58931860930bc0 125,127-130,134,138-139,183
+src/lib/rankPeople.ts
+  s_5ff413d0f5acc6::t_c269ed7354bd76 65
+  s_5ff413d0f5acc6::t_0d7bd5bc09abb3 50
+  s_5ff413d0f5acc6::t_5868d739f1eb8d 59
+server/profile/updateCard.ts
+  s_5ff413d0f5acc6::t_f361eb8f49703f 6,37,50-56,61-63,91
+src/lib/personDisplay.ts
+  s_5ff413d0f5acc6::t_1c92d79b3eb51b 1,37,40,43-45,47,53
+server/social/profile.ts
+  s_5ff413d0f5acc6::t_af998cd32c48bd 33
+  s_5ff413d0f5acc6::t_80a0933bafb410 72
+  s_5ff413d0f5acc6::t_477e24d1db4721 17
+server/messages/repository.ts
+  s_5ff413d0f5acc6::t_9ce493b0165c36 87,107
+server/search/postEmbeddings.ts
+  s_5ff413d0f5acc6::t_df786ca0477db6 171
+src/components/social/FindPeoplePicker.tsx
+  s_5ff413d0f5acc6::t_1f50164ad88e46 14
+  s_5ff413d0f5acc6::t_b69d96f96af624 128
+src/types/tagMeta.ts
+  s_41385164b77d14::t_76aea30585c09a 1
+src/lib/profileExtras.ts
+  s_5ff413d0f5acc6::t_07f5ca6962eb1b 1,12,16,18
+server/admin/inspect.ts
+  s_5ff413d0f5acc6::t_9edfb3fe50e882 139
+  s_5ff413d0f5acc6::t_cec6bcde84f385 300
+  s_5ff413d0f5acc6::t_76a01b91266c86 184
+  s_5ff413d0f5acc6::t_2b292c2a29cefa 93,95-100
+  s_5ff413d0f5acc6::t_c32d8fa4c9c68d 316
+src/i18n/messages/zh.ts
+  s_41385164b77d14::t_98682b3a9d4a7f 355
+src/i18n/messages/en.ts
+  s_41385164b77d14::t_4b200181559407 356
+app/api/keys/agent-prompt/route.ts
+  s_41385164b77d14::t_9be8fb9331423c 103
+src/lib/userCard.ts
+  s_5ff413d0f5acc6::t_a2804280490826 7,79,168,209
+src/components/UserProfileHub.tsx
+  s_5ff413d0f5acc6::t_bb4e5b74c6a586 234
+  s_5ff413d0f5acc6::t_0a3f4df59cc733 769
+src/components/PersonSpotlightCard.tsx
+  s_5ff413d0f5acc6::t_047408ee068411 40
+src/types/userCard.ts
+  s_5ff413d0f5acc6::t_1795659f803a33 31
+src/i18n/messages/social.en.ts
+  s_41385164b77d14::t_db0e925b8a4330 127
+server/search/personEmbeddings.ts
+  s_5ff413d0f5acc6::t_734a93ef15adb6 17
+app/api/ai/v1/me/route.ts
+  s_5ff413d0f5acc6::t_2b4986183af45d 19
+src/lib/profileGuideSteps.ts
+  s_5ff413d0f5acc6::t_22ca5582305654 40,60,77
+server/social/posts/hydrate.ts
+  s_5ff413d0f5acc6::t_2a975a3efe3c3c 16
+  s_5ff413d0f5acc6::t_2e6578ba1b454f 28,32
+server/network/friendRequests.ts
+  s_5ff413d0f5acc6::t_0239f3a4e36795 195
+src/components/social/PostCard.tsx
+  s_5ff413d0f5acc6::t_df4553dba69759 312
+  s_41385164b77d14::t_78e20053681526 353
+  s_5ff413d0f5acc6::t_c24b3f159d8f3d 8
+  s_5ff413d0f5acc6::t_4cec6ac6943ab2 306
+  s_5ff413d0f5acc6::t_18031a7db21c5d 7
+src/components/invite/InviteJoinPage.tsx
+  s_5ff413d0f5acc6::t_0d2586766a61b6 16
+server/career/index.ts
+  s_5ff413d0f5acc6::t_b36e707e0e89b6 212-216
+  s_5ff413d0f5acc6::t_a540c3382c4236 277
+  s_5ff413d0f5acc6::t_7d84130bcc7daa 355
+  s_5ff413d0f5acc6::t_15285c2ee376a9 504
+  s_5ff413d0f5acc6::t_7d025e6bcd4293 555
+  s_5ff413d0f5acc6::t_52cad7902e9f12 344
+  s_5ff413d0f5acc6::t_9a4ea5fb559322 223
+  s_5ff413d0f5acc6::t_009889ca5a5cc8 18-19
+  s_5ff413d0f5acc6::t_66a8d22c21dbcd 391
+  s_5ff413d0f5acc6::t_05903348509270 453
+server/network/people.ts
+  s_5ff413d0f5acc6::t_8db6ebd025222e 125
+server/profile/ensureCard.ts
+  s_5ff413d0f5acc6::t_8640142929d99f 28
+  s_5ff413d0f5acc6::t_82e150d9c411b9 22
+server/findPeople/llmRerank.ts
+  s_5ff413d0f5acc6::t_0d5cec2472982c 3,14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "4a6967e601357a01028698f3076004228eb83381",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    },
+    "s_5ff413d0f5acc6": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "669cc456-f203-4c72-8307-019b1bc1aac9",
+        "model": "composer-2.5"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
