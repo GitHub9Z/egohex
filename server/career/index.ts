@@ -334,8 +334,9 @@ async function refreshStaleScores(scores: Collection<CareerScoreDoc>, industryId
         await scores.deleteOne({ userId: row.userId })
         return
       }
-      // 保持用户自己的行业快照，不要把子孙用户重写成父行业
-      await writeSnapshot(scores, row.userId, row.industryId, await computeSnapshot(card, row.industryId))
+      // 快照跟随名片当前行业，避免改行后仍占旧行业榜
+      const industryId = isIndustryId(card.industryId) ? card.industryId : row.industryId
+      await writeSnapshot(scores, row.userId, industryId, await computeSnapshot(card, industryId))
     }),
   )
 }
@@ -521,12 +522,35 @@ export async function industryOverview(
   const { scores } = await careerCollections()
   // 父行业影响力榜与人数统计包含子孙行业体检用户
   const scope = industrySubtreeIds(industryId)
+  const scopeSet = new Set(scope)
   await refreshStaleScores(scores, scope).catch(() => {})
   const rows = await scores.find({ industryId: { $in: scope } }).limit(500).toArray()
-  const authorities = await liveAuthorities(rows.map((row) => row.userId))
-  const ranked = rows
+  const cards = await getUserCardsByIds(rows.map((row) => row.userId))
+  // 以名片当前行业为准；改行后仍挂在旧 industryId 上的脏快照会污染榜单
+  const eligible = rows.filter((row) => {
+    const card = cards.get(row.userId)
+    return Boolean(card && isIndustryId(card.industryId) && scopeSet.has(card.industryId))
+  })
+  const misplaced = rows.filter((row) => !eligible.includes(row))
+  if (misplaced.length) {
+    void Promise.all(
+      misplaced.map(async (row) => {
+        const card = cards.get(row.userId)
+        if (!card || !isIndustryId(card.industryId)) {
+          await scores.deleteOne({ userId: row.userId })
+          return
+        }
+        if (card.industryId !== row.industryId) {
+          await writeSnapshot(scores, row.userId, card.industryId, await computeSnapshot(card, card.industryId))
+        }
+      }),
+    ).catch(() => {})
+  }
+  const authorities = await liveAuthorities(eligible.map((row) => row.userId))
+  const ranked = eligible
     .map((row) => ({
       ...row,
+      industryId: cards.get(row.userId)!.industryId!,
       authority: authorities.get(row.userId) ?? row.authority ?? 0,
     }))
     .sort((a, b) => b.authority - a.authority || b.score - a.score || b.updatedAt.localeCompare(a.updatedAt))
@@ -537,7 +561,7 @@ export async function industryOverview(
     ranked.map((row) =>
       scores.updateOne(
         { userId: row.userId },
-        { $set: { authority: row.authority, updatedAt: now } },
+        { $set: { industryId: row.industryId, authority: row.authority, updatedAt: now } },
       ),
     ),
   ).catch(() => {})
