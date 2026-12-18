@@ -1,0 +1,55 @@
+src/components/social/PostCard.tsx
+  s_41385164b77d14::t_a09c4c7d5e1531 204-207
+server/social/posts/hydrate.ts
+  s_41385164b77d14::t_2cf5bbd108e0bb 34
+src/components/SearchResultsPage.css
+  s_41385164b77d14::t_7b934f6090c51a 233-236,238,245-252,254,258,263-264,268-269
+  s_41385164b77d14::t_9dfd9d6fdedda9 379-380
+src/styles/social/post-card.css
+  s_41385164b77d14::t_54a11382fdea85 57,59-63
+  s_41385164b77d14::t_1ab3548a9d68e8 44,54,58,64,68-70,73,75
+src/styles/social/timeline.css
+  s_41385164b77d14::t_d1528e4b387b78 152-154
+src/components/H5TabBar.tsx
+  s_41385164b77d14::t_62e1099d662f5c 59
+  s_41385164b77d14::t_1c90b4facb7ffe 5
+  s_41385164b77d14::t_de3ca0a6004fe0 94
+  s_41385164b77d14::t_b7b0e4eef97205 156,161,164
+  s_41385164b77d14::t_4377eeb51673c0 26,29,40-51,61-63,65,67,71,81,83,87-91,95-97,99-100
+  s_41385164b77d14::t_98980dd5d01f5e 86
+src/types/post.ts
+  s_41385164b77d14::t_f2ff6ab39968a0 3
+  s_41385164b77d14::t_a89eb22d65a4d1 111,113-114
+src/components/SearchResultsPage.tsx
+  s_41385164b77d14::t_0535892454c902 180-182
+src/components/H5TabBar.css
+  s_41385164b77d14::t_8643c2ce5d283a 39-41,45-49
+src/components/UserBadgePills.css
+  s_41385164b77d14::t_56f1e118ac055b 68-71,76
+  s_41385164b77d14::t_65ef749220f341 1-67,72-75,77-121
+src/components/UserBadgePills.tsx
+  s_41385164b77d14::t_13f2434e4b0e81 30
+  s_41385164b77d14::t_ecfb6001aaa010 3,8-9,12,15-19,24-29,31-32,34
+src/components/home/HomeSkeletons.tsx
+  s_41385164b77d14::t_28a94411bde79e 107
+src/lib/recommendations.ts
+  s_41385164b77d14::t_df4a84e53b26ca 24
+src/types/recommend.ts
+  s_41385164b77d14::t_27ad0306d53f28 3-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "52d46d2ca8400e4b0739262e9d06084095b031e1",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
