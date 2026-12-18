@@ -1,0 +1,76 @@
+server/games/play.ts
+  s_41385164b77d14::t_10531ff8ad24e4 42
+src/components/admin/AdminConsole.tsx
+  s_41385164b77d14::t_194d29a1db4a56 76-91,100
+  s_41385164b77d14::t_e18e7510e5f86a 183-195,198-199
+  s_41385164b77d14::t_87883458c2be73 6
+  s_41385164b77d14::t_e544f281f2034e 312
+  s_41385164b77d14::t_cd2f51c9131a68 117-121,124,128
+  s_41385164b77d14::t_954563fc33c9a1 471-501
+  s_41385164b77d14::t_1dcfccae66c5f0 535-574
+src/components/ModuleTour.tsx
+  s_41385164b77d14::t_3ca54c74f3534f 3,45-49,59,64,75-80,82,104,118-127,131
+server/llm/chatText.ts
+  s_41385164b77d14::t_b80f8980b8e519 2,8-14,17-30,33,49-82,84-120
+server/llm/newsAgent.ts
+  s_41385164b77d14::t_b28fee4f804e19 2,42-59,69,72-84,94-95,109,111-123,126,135-151,153-166,169-179,183-199
+server/automation/run.ts
+  s_41385164b77d14::t_a1c93c2bc54748 55
+server/profile/synthesizeCard.ts
+  s_41385164b77d14::t_5e45766043a6b2 89-100
+  s_41385164b77d14::t_2e140f4f2d2c0d 1
+server/industry/events.ts
+  s_41385164b77d14::t_d7c46828919ea7 37
+  s_41385164b77d14::t_971c74e6c8e693 158-159,167,278-292
+app/api/admin/llm-logs/route.ts
+  s_41385164b77d14::t_192ce817f0118a 2-5,10-13,15-33
+src/styles/social/timeline.css
+  s_41385164b77d14::t_9160c482fcb9f9 156-160
+server/news/search.ts
+  s_41385164b77d14::t_782991d2822761 22-35,38,46,48-59,63,74-90,106-116,119-128,136-137
+  s_41385164b77d14::t_db15005c03e30f 1-2
+server/agent/blogAgent.ts
+  s_41385164b77d14::t_933786fbfb4ddf 2
+  s_41385164b77d14::t_4981e7f08f4740 108-113,115-121
+server/industry/ingestBlog.ts
+  s_41385164b77d14::t_f1419169ff89c8 1-63
+server/industry/classify.ts
+  s_41385164b77d14::t_126b8ce306e444 124-136,146-160
+server/findPeople/llmRerank.ts
+  s_41385164b77d14::t_04124f3ba9858a 44
+package.json
+  s_41385164b77d14::t_d3e5f7977c94ee 26
+server/llm/logger.ts
+  s_41385164b77d14::t_8e9825ce530fff 9-10
+  s_41385164b77d14::t_7043d50a9d045a 1-8,11-43,45-46,49-104
+  s_41385164b77d14::t_cf3e0dfba6fb02 44,47-48
+server/db/indexes.ts
+  s_41385164b77d14::t_8bdcd62a2e5458 106-107
+  s_41385164b77d14::t_a08bb34e5c07be 103-105
+server/games/generate.ts
+  s_41385164b77d14::t_ccac5b9469f61c 87
+server/findPeople/llmIntent.ts
+  s_41385164b77d14::t_310a5300a83261 35
+server/llm/chatJson.ts
+  s_41385164b77d14::t_f16f0c3f442991 2,7-12,15-28,30,50-82,85-138,141
+server/social/posts/write.ts
+  s_41385164b77d14::t_5d2b0d5075b7bd 225
+  s_41385164b77d14::t_d991950a45bd9e 28
+  s_41385164b77d14::t_9aa0dcea37f60b 160-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "dad761f610511e9f1d0e714dc6bdbf09aad8346c",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
