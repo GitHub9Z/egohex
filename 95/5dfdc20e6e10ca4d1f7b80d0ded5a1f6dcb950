@@ -1,0 +1,20 @@
+src/styles/social/post-card.css
+  s_41385164b77d14::t_ce479baba696d2 189
+  s_41385164b77d14::t_6006fa2ac11a1a 163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "955dfdc20e6e10ca4d1f7b80d0ded5a1f6dcb950",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
