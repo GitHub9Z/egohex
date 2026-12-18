@@ -104,7 +104,7 @@ export function RecommendStripSkeleton() {
     <div className="recommend-skel" aria-hidden>
       <div className="recommend-skel__toolbar">
         <div className="recommend-skel__tabs">
-          {Array.from({ length: 3 }, (_, i) => (
+          {Array.from({ length: 2 }, (_, i) => (
             <Skeleton key={i} className="recommend-skel__tab" />
           ))}
         </div>

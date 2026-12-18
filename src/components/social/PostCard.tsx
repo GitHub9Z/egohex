@@ -23,6 +23,7 @@ import { AutomationTaskDialog } from './AutomationTaskDialog'
 import { AGENT_BRANDS, isAgentSource, type TaskAgent } from '@/lib/agentBrand'
 import { GamepadIcon } from '@/components/GamepadIcon'
 import { FindPeoplePicker } from './FindPeoplePicker'
+import { UserBadgePills } from '@/components/UserBadgePills'
 import { useConfirm } from '@/hooks/useConfirm'
 import './GameCard.css'
 
@@ -200,7 +201,10 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         </Link>
         <Link href={authorHref} className="post-card__who">
           <span className="post-card__name-row">
-            <span className="post-card__name">{post.author.name}</span>
+            <span className="post-card__name-cluster">
+              <span className="post-card__name">{post.author.name}</span>
+              <UserBadgePills badges={post.author.badges} compact />
+            </span>
             <span className="post-card__meta">
               {formatRelative(post.createdAt, locale, m)}
               {post.visibility === 'friends' ? ` · ${s.visibility.friends}` : ''}

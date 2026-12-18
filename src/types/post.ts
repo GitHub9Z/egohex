@@ -1,5 +1,6 @@
 import type { TagCategory } from '@/data/presetTags'
 import type { TagItemLevel } from '@/types/tagMeta'
+import type { UserBadge } from '@/types/userBadge'
 
 /** 四种博客共用一张 posts 表，只是展示和附加字段不同 */
 export type PostType = 'note' | 'tag_verify' | 'service_offer' | 'service_request'
@@ -107,8 +108,10 @@ export type PostAuthor = {
   image: string
   bio?: string
   role?: string
-  /** 作者细分行业名，用于名字右侧 tag */
+  /** 作者细分行业名，用于简介行 */
   industryName?: string
+  /** 后台配置的身份标签 */
+  badges?: UserBadge[]
 }
 
 export type ClientPost = Omit<PostDoc, 'deletedAt' | 'game'> & {

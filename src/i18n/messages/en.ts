@@ -75,7 +75,6 @@ export const enMessages = {
     shuffle: 'Refresh',
     filters: {
       pick: 'For you',
-      near: 'Closer',
       resonance: 'In sync',
     },
     snippets: {
@@ -86,7 +85,6 @@ export const enMessages = {
         'Worth a casual hello',
         'Might be a great 30-minute chat',
       ],
-      near: ['Within 1–2 hops', 'One friend can intro', 'Without a long detour'],
       pick: [
         (n: number) => `${n} people you both know`,
         'Likely to show up in the same room',

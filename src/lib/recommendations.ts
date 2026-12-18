@@ -14,16 +14,14 @@ export function getRecommendFilters(locale: Locale) {
   const m = getMessages(locale)
   return [
     { id: 'pick' as const, label: m.recommend.filters.pick },
-    { id: 'near' as const, label: m.recommend.filters.near },
     { id: 'resonance' as const, label: m.recommend.filters.resonance },
   ]
 }
 
 function assignFilter(person: Person, seed: string): RecommendFilter {
-  if (person.degree === 1 || person.canDm) return 'near'
   if (person.degree === 2 || person.visibility === 'public') return 'resonance'
   const roll = hash(person.id + seed) % 10
-  if (roll < 6) return 'pick'
+  if (roll < 6 || person.degree === 1 || person.canDm) return 'pick'
   return 'resonance'
 }
 
@@ -35,7 +33,6 @@ function reasonFor(
 ): string {
   const sn = getMessages(locale).recommend.snippets
   const h = hash(personId + filter + seed)
-  if (filter === 'near') return sn.near[h % sn.near.length]!
   if (filter === 'resonance') return sn.resonance[h % sn.resonance.length]!
   const pick = sn.pick[h % sn.pick.length]!
   return typeof pick === 'function' ? pick((h % 3) + 2) : pick

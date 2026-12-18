@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { uiSession } from '@/lib/uiSession'
 import { api } from '@/api/http'
 import { startVoiceRecording, type VoiceRecorder } from '@/lib/voiceRecorder'
@@ -23,8 +23,10 @@ export function H5TabBar() {
   const unread = useInboxUnread(h5 && isH5TabRoute(pathname))
   const holdTimer = useRef<number | null>(null)
   const longPressed = useRef(false)
+  const holdArmed = useRef(false)
   const recorderRef = useRef<VoiceRecorder | null>(null)
   const releasedRef = useRef(false)
+  const originRef = useRef<{ x: number; y: number } | null>(null)
   const [holding, setHolding] = useState(false)
   const [transcribing, setTranscribing] = useState(false)
 
@@ -35,6 +37,18 @@ export function H5TabBar() {
     }
   }
 
+  const cancelHold = () => {
+    clearHold()
+    holdArmed.current = false
+    originRef.current = null
+    if (!longPressed.current) {
+      releasedRef.current = true
+      setHolding(false)
+      recorderRef.current?.cancel()
+      recorderRef.current = null
+    }
+  }
+
   useEffect(() => () => {
     if (holdTimer.current !== null) window.clearTimeout(holdTimer.current)
     releasedRef.current = true
@@ -42,13 +56,19 @@ export function H5TabBar() {
     recorderRef.current = null
   }, [pathname])
 
-  const startHold = () => {
+  const startHold = (e: ReactPointerEvent<HTMLAnchorElement>) => {
     if (transcribing || holding) return
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    // 锁住指针，避免手指微移触发浏览器拖链接 / leave 打断
+    e.currentTarget.setPointerCapture?.(e.pointerId)
     longPressed.current = false
+    holdArmed.current = true
     releasedRef.current = false
+    originRef.current = { x: e.clientX, y: e.clientY }
     setHolding(true)
     clearHold()
     holdTimer.current = window.setTimeout(() => {
+      if (!holdArmed.current || releasedRef.current) return
       longPressed.current = true
       void startVoiceRecording()
         .then((recorder) => {
@@ -58,12 +78,26 @@ export function H5TabBar() {
         .catch(() => {
           toast(m.agentInput.voiceFailed)
           setHolding(false)
+          holdArmed.current = false
         })
-    }, 300)
+    }, 320)
   }
 
-  const endHold = () => {
+  const moveHold = (e: ReactPointerEvent<HTMLAnchorElement>) => {
+    if (!holdArmed.current || longPressed.current || !originRef.current) return
+    const dx = e.clientX - originRef.current.x
+    const dy = e.clientY - originRef.current.y
+    // 明显滑动则取消长按，交给页面滚动，避免和拖拽抢手势
+    if (dx * dx + dy * dy > 100) cancelHold()
+  }
+
+  const endHold = (e?: ReactPointerEvent<HTMLAnchorElement>) => {
+    if (e?.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    }
     clearHold()
+    holdArmed.current = false
+    originRef.current = null
     releasedRef.current = true
     setHolding(false)
     if (!longPressed.current) return
@@ -119,13 +153,15 @@ export function H5TabBar() {
       <Link
         href="/app"
         prefetch
+        draggable={false}
         className={`h5-tab-bar__item h5-tab-bar__item--primary${searchActive ? ' is-active' : ''}${holding ? ' is-holding' : ''}`}
         aria-label={tabs.search}
         aria-current={searchActive ? 'page' : undefined}
         onPointerDown={startHold}
+        onPointerMove={moveHold}
         onPointerUp={endHold}
-        onPointerLeave={endHold}
         onPointerCancel={endHold}
+        onDragStart={(e) => e.preventDefault()}
         onContextMenu={(e) => e.preventDefault()}
         onClick={(e) => {
           if (longPressed.current) {

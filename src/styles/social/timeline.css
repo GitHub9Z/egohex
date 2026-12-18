@@ -149,7 +149,9 @@
 .post-list .post-card__head > a:first-child { flex: none; }
 .feed-stream .post-card__head > a:first-child { position: absolute; left: var(--post-pad); top: 1.05rem; }
 .feed-stream .post-card .post-card__avatar { width: var(--post-avatar); height: var(--post-avatar); }
-.page-shell--feed .post-card__name { font-weight: 700; font-size: var(--eh-text-base); }
+.page-shell--feed .post-card__name { font-weight: 700; font-size: var(--eh-text-base); line-height: 1.25; }
+.page-shell--feed .post-card__name-row { align-items: center; min-height: 1.45rem; }
+.page-shell--feed .post-card__meta { height: 1.45rem; }
 .page-shell--feed .post-card__who:hover .post-card__name { text-decoration: underline; }
 .page-shell--feed .post-card__meta { margin-left: 0; font-size: var(--eh-text-sm); }
 .page-shell--feed .post-card__meta::before { content: '· '; }

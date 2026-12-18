@@ -230,25 +230,43 @@
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
+  box-sizing: border-box;
+  width: 14rem;
+  max-width: 14rem;
+  min-width: 0;
   padding: 0.6rem 0.7rem;
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 0.7rem;
   color: var(--text-primary);
   text-decoration: none;
 }
 .search-results__post:hover { background: var(--surface-hover); }
-.search-results__post strong { font-size: var(--eh-text-sm); }
+.search-results__post strong {
+  display: block;
+  overflow: hidden;
+  font-size: var(--eh-text-sm);
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .search-results__post > span:last-child {
+  display: block;
   overflow: hidden;
   color: var(--text-muted);
   font-size: var(--eh-text-xs);
+  line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .search-results__post-type {
+  display: block;
+  overflow: hidden;
   color: var(--eh-brand);
   font-size: var(--eh-text-xs);
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .search-results__composer {
@@ -358,6 +376,8 @@
 
 .search-results__post {
   flex: 0 0 14rem;
+  width: 14rem;
+  max-width: 14rem;
 }
 
 .search-results__chat {

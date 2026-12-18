@@ -1,7 +1,7 @@
 import type { Person } from './person'
 
-/** 轻量推荐维度（非职场社交标签） */
-export type RecommendFilter = 'pick' | 'near' | 'resonance'
+/** 轻量推荐维度：精选 / 同频 */
+export type RecommendFilter = 'pick' | 'resonance'
 
 export type RecommendItem = {
   person: Person

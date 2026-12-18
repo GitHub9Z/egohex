@@ -75,7 +75,6 @@ export const zhMessages = {
     shuffle: '换一批',
     filters: {
       pick: '精选',
-      near: '更近',
       resonance: '同频',
     },
     snippets: {
@@ -86,7 +85,6 @@ export const zhMessages = {
         '适合随便打个招呼',
         '也许能聊上半小时',
       ],
-      near: ['1～2 层内可达', '经一位朋友可引荐', '不必绕太远的关系'],
       pick: [
         (n: number) => `${n} 位你们都认识`,
         '像会在同一场合出现的人',

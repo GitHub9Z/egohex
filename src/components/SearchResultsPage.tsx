@@ -11,7 +11,6 @@ import { h5StackEnterTransition, h5StackExitTransition } from '@/lib/h5StackMoti
 import { AnimatePresence, motion } from 'framer-motion'
 import type { SearchContext } from '@/types/person'
 import { findPeopleClient } from '@/api/findPeople'
-import { inSearchScope } from '@/lib/searchScope'
 import { searchPostsClient } from '@/api/searchPosts'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
@@ -46,7 +45,6 @@ export function SearchResultsPage({ result, onClose, dmEligibleIds, onOpenDm }: 
   const { user } = useAuth()
   const [selected, setSelected] = useState<Person | null>(null)
   const [portalReady, setPortalReady] = useState(false)
-  const [onlyNetwork, setOnlyNetwork] = useState(false)
   const revision = useRef(0)
   const [liveResult, setLiveResult] = useState(result)
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -88,7 +86,6 @@ export function SearchResultsPage({ result, onClose, dmEligibleIds, onOpenDm }: 
     const byId = new Map(liveResult.people.map((p) => [p.id, p]))
     return liveResult.matchedIds.map((id) => byId.get(id)).filter((p): p is Person => Boolean(p))
   }, [liveResult])
-  const visibleMatches = onlyNetwork ? matches.filter((p) => inSearchScope(p, 1)) : matches
 
   const refine = async (queryArg: string, context: SearchContext) => {
     const query = (queryArg ?? '').trim()
@@ -180,18 +177,9 @@ export function SearchResultsPage({ result, onClose, dmEligibleIds, onOpenDm }: 
             ))}
           </div>
 
-          <div className="search-results__filters" role="group" aria-label={m.searchResults.title}>
-            <button type="button" className={`s-chip${onlyNetwork ? '' : ' is-active'}`} aria-pressed={!onlyNetwork} onClick={() => setOnlyNetwork(false)}>
-              {m.searchResults.all}
-            </button>
-            <button type="button" className={`s-chip${onlyNetwork ? ' is-active' : ''}`} aria-pressed={onlyNetwork} onClick={() => setOnlyNetwork(true)}>
-              {m.searchResults.networkOnly}
-            </button>
-          </div>
-
-          {visibleMatches.length ? (
-            <div className="search-results__people" aria-label={m.searchResults.matches(visibleMatches.length)}>
-              {visibleMatches.map((person) => (
+          {matches.length ? (
+            <div className="search-results__people" aria-label={m.searchResults.matches(matches.length)}>
+              {matches.map((person) => (
                 <button key={person.id} type="button" className="search-results__person" onClick={() => router.push(`/u/${person.id}`)}>
                   <AvatarImage src={person.image} alt={person.name} className="search-results__avatar" />
                   <span className="search-results__person-name">{person.name}</span>

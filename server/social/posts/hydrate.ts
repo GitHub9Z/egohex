@@ -31,6 +31,7 @@ export async function authorMap(ids: string[]): Promise<Map<string, PostAuthor>>
     map.set(id, {
       id, name: p.name, image: p.image, bio: p.bio,
       ...(industryName ? { industryName } : {}),
+      ...(p.badges?.length ? { badges: p.badges } : {}),
     })
   }
   return map
