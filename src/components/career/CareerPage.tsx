@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Activity, Check, Loader2, LockKeyhole, Pencil, RefreshCw, Trophy } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Activity, Check, Loader2, LockKeyhole, Pencil, RefreshCw } from 'lucide-react'
 import { api } from '@/api/http'
 import { PageShell } from '@/components/social/PageShell'
 import { AvatarImage } from '@/components/AvatarImage'
@@ -34,9 +34,6 @@ export function CareerPage() {
   const [claiming, setClaiming] = useState<string | null>(null)
   const [editingIndustry, setEditingIndustry] = useState(false)
   const [influenceOpen, setInfluenceOpen] = useState(false)
-  const [overviewUpdatedAt, setOverviewUpdatedAt] = useState<number | null>(null)
-  const rankingRef = useRef<HTMLDivElement>(null)
-  const rankingScrolledIndustry = useRef('')
   const { toast } = useToast()
 
   const load = useCallback(async () => {
@@ -50,7 +47,6 @@ export function CareerPage() {
       ])
       setCareer(data.career)
       setOverview(industryData.overview)
-      setOverviewUpdatedAt(Date.now())
       if (taskData) {
         setTasks(taskData.tasks)
         setStreak(taskData.streak)
@@ -72,7 +68,6 @@ export function CareerPage() {
         `/api/career/industry-overview?t=${Date.now()}`,
       )
       setOverview(data.overview)
-      setOverviewUpdatedAt(Date.now())
     } catch {
       /* 榜单刷新失败保留上一次结果 */
     }
@@ -103,20 +98,6 @@ export function CareerPage() {
       document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [career?.industryId, refreshCareer, refreshOverview])
-
-  // 默认把榜单滚到自己的行业，页面位置不变
-  useEffect(() => {
-    if (!overview || !rankingRef.current) return
-    if (rankingScrolledIndustry.current === overview.industryId) return
-    rankingScrolledIndustry.current = overview.industryId
-    const viewport = rankingRef.current
-    const mine = viewport.querySelector<HTMLElement>('.career-ranking__row.is-mine')
-    if (!mine) return
-    const frame = window.requestAnimationFrame(() => {
-      viewport.scrollTop = Math.max(0, mine.offsetTop - viewport.clientHeight / 2 + mine.offsetHeight / 2)
-    })
-    return () => window.cancelAnimationFrame(frame)
-  }, [overview])
 
   const changeIndustry = async (industryId: string) => {
     if (!career || industryId === career.industryId || saving) return
@@ -160,22 +141,12 @@ export function CareerPage() {
     }
   }
 
-  const rankMark = (rank: number) => {
-    if (rank <= 3) {
-      const medal = rank === 1 ? 'is-gold' : rank === 2 ? 'is-silver' : 'is-bronze'
-      return (
-        <span className={`career-ranking__rank career-ranking__rank--trophy ${medal}`} aria-label={`第 ${rank} 名`}>
-          <Trophy size={13} strokeWidth={2} aria-hidden />
-        </span>
-      )
-    }
-    return <span className="career-ranking__rank" aria-label={`第 ${rank} 名`}><b>{rank}</b></span>
-  }
-
   const baselineDelta =
     overview && overview.months > 0 && career
       ? Math.round(((career.months - overview.months) / overview.months) * 100)
       : null
+  const influenceRank = overview?.viewerRank ?? career?.rank ?? null
+  const influencePeers = overview?.userCount ?? career?.sampleSize ?? 0
 
   return (
     <PageShell
@@ -258,12 +229,19 @@ export function CareerPage() {
               </div>
               <button
                 type="button"
-                className="career-summary__item career-summary__item--action"
+                className="career-summary__item career-summary__item--action career-summary__influence"
                 onClick={() => setInfluenceOpen(true)}
+                aria-label={`行业影响力 ${career.authority}${influenceRank ? `，第 ${influenceRank} 名` : ''}，共 ${influencePeers} 位同行，点击查看明细`}
               >
                 <span>行业影响力</span>
-                <strong>{career.authority}</strong>
-                <small>点击看收益明细 · 同行前 {Math.max(1, 101 - career.percentile)}%</small>
+                <strong className="career-summary__metrics">
+                  <b>{career.authority}</b>
+                  <i aria-hidden>/</i>
+                  <b>{influenceRank ? `#${influenceRank}` : '—'}</b>
+                  <i aria-hidden>/</i>
+                  <b>{influencePeers}</b>
+                </strong>
+                <small>点击查看明细</small>
               </button>
             </section>
             <IndustryPickerSheet
@@ -276,26 +254,6 @@ export function CareerPage() {
               onClose={() => setEditingIndustry(false)}
             />
 
-            <section className="career-influence career-report__section" aria-labelledby="career-influence-title">
-              <div className="career-influence__head">
-                <p id="career-influence-title">影响力构成</p>
-                <Link href="/stars">我的 Star</Link>
-              </div>
-              <button
-                type="button"
-                className="career-influence__grid career-influence__grid--action"
-                onClick={() => setInfluenceOpen(true)}
-                aria-label="查看收益明细"
-              >
-                <span><span>博客收益</span><strong>{career.influence.posts}</strong></span>
-                <span><span>Star 分红</span><strong>{career.influence.stars}</strong></span>
-                <span><span>任务积分</span><strong>{career.influence.tasks}</strong></span>
-              </button>
-              <p className="career-influence__rule">
-                发布 +5，阅读 +1，点赞/分享 +2，评论 +3，每人每篇每种只算一次；你首发的事件再额外分你相关博客影响力的 20%。点击可看行为明细。
-              </p>
-            </section>
-
             <section className="career-replacement career-report__section">
               <div className="career-replacement__head">
                 <p>AI 可替代任务比例</p>
@@ -304,60 +262,6 @@ export function CareerPage() {
               <ExposureMeter percent={career.replacementPct} />
               <p className="career-replacement__desc">
                 行业里的重复分析、标准化内容和基础执行任务，正在被 AI 压缩。比例越高，越需要把时间转移到判断、关系和原创输出上。
-              </p>
-            </section>
-
-            <section className="career-ranking career-report__section">
-              <div className="career-ranking__head">
-                <div>
-                  <p className="career-section-label">
-                    <span className="career-ranking__live-dot" aria-hidden />
-                    行业影响力榜
-                  </p>
-                  <h2>{overview?.industryName ?? career.industryPath[career.industryPath.length - 1]}</h2>
-                </div>
-                <span className="career-ranking__count">{overview?.userCount ?? 0} 位同行</span>
-              </div>
-              <div className="career-ranking__viewport" ref={rankingRef} aria-live="polite">
-                {overview?.topUsers.length ? overview.topUsers.map((item) => (
-                  <div
-                    key={item.id}
-                    className={`career-ranking__row${item.isViewer ? ' is-mine' : ''}`}
-                    aria-current={item.isViewer ? 'true' : undefined}
-                  >
-                    {rankMark(item.rank)}
-                    <AvatarImage src={item.image} alt="" className="career-ranking__avatar" />
-                    <span className="career-ranking__who">
-                      <span className="career-ranking__name">
-                        {item.name}
-                        {item.isViewer ? <em className="career-ranking__you">你</em> : null}
-                      </span>
-                      <small className="career-ranking__role">{item.role || '同行'}</small>
-                    </span>
-                    <span className="career-ranking__score">
-                      <b>{item.authority}</b>
-                      <small>影响力</small>
-                    </span>
-                  </div>
-                )) : <p className="career-ranking__empty">还没有同行完成体检</p>}
-                {overview?.viewerRank && overview.viewerAuthority != null && !overview.topUsers.some((item) => item.isViewer) ? (
-                  <div className="career-ranking__row is-mine">
-                    {rankMark(overview.viewerRank)}
-                    <AvatarImage src={career.image} alt="" className="career-ranking__avatar" />
-                    <span className="career-ranking__who">
-                      <span className="career-ranking__name">{career.displayName}<em className="career-ranking__you">你</em></span>
-                      <small className="career-ranking__role">{career.role || '我的排名'}</small>
-                    </span>
-                    <span className="career-ranking__score">
-                      <b>{overview.viewerAuthority}</b>
-                      <small>影响力</small>
-                    </span>
-                  </div>
-                ) : null}
-              </div>
-              <p className="career-ranking__hint">
-                按行业影响力排序
-                {overviewUpdatedAt ? <span> · {new Date(overviewUpdatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })} 更新</span> : null}
               </p>
             </section>
 

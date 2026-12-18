@@ -10,9 +10,15 @@ const PLATFORMS: { name: string; hosts: string[] }[] = [
 ]
 
 export function extractSharedUrl(text: string): string | null {
-  const match = text.match(/https?:\/\/[^\s<>"'）】,，。；;]+/i)
+  // 规则与 src/lib/httpUrls.ts 保持一致：路径中的英文逗号保留
+  const match = text.match(/https?:\/\/[^\s<>"'，。；、）】》」』]+/i)
   if (!match) return null
-  return match[0].replace(/[.)\]}>，。；;]+$/, '')
+  let url = match[0]
+  for (;;) {
+    const next = url.replace(/[)\]}>，。；、）』」》】]+$/, '').replace(/[.,;:!?]+$/, '')
+    if (next === url) return url
+    url = next
+  }
 }
 
 export function sharedPlatform(url: string): string | null {

@@ -166,6 +166,7 @@ export const socialZh = {
       unit: (pts: number) => `+${pts}/次`,
       hint: '发布博客 +5；他人阅读 +1、点赞 +2、分享 +2、评论 +3，每人每篇每种只算一次；你首发的事件，事件下相关博客的影响力再额外分你 20%。',
       openCareer: '查看职业体检',
+      openStars: '我的 Star',
     },
     follow: '关注',
     unfollow: '取消关注',

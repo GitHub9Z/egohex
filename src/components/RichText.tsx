@@ -4,7 +4,7 @@ import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 import { useEffect, useRef, useState } from 'react'
 import type { LinkCard, PostFormat } from '@/types/post'
-import { cardUrlIndex } from '@/lib/linkCardText'
+import { cardUrlIndex, expandCardUrlSpan } from '@/lib/linkCardText'
 import { ImageLightbox } from '@/components/social/ImageLightbox'
 import './RichText.css'
 
@@ -20,18 +20,20 @@ const cardToken = (index: number) => `EGOHEXLINKCARD${index}END`
 const CARD_TOKEN = /EGOHEXLINKCARD(\d+)END/g
 
 /** 先把卡片 URL 换成占位符再解析，Markdown 不会把它自动转成普通链接 */
-function withCardTokens(raw: string, cards: LinkCard[]): string {
+function withCardTokens(raw: string, cards: LinkCard[]): { text: string; hrefs: Map<number, string> } {
   let out = raw
+  const hrefs = new Map<number, string>()
   const order = cards.map((card, index) => ({ card, index })).sort((a, b) => b.card.url.length - a.card.url.length)
   for (const { card, index } of order) {
     if (!/^https?:\/\//i.test(card.url)) continue
     const at = cardUrlIndex(out, card.url)
     if (at < 0) continue
-    const end = at + card.url.length
+    const { end, href } = expandCardUrlSpan(out, at, card.url)
+    hrefs.set(index, href)
     const bracketed = out[at - 1] === '<' && out[end] === '>'
     out = out.slice(0, bracketed ? at - 1 : at) + cardToken(index) + out.slice(bracketed ? end + 1 : end)
   }
-  return out
+  return { text: out, hrefs }
 }
 
 function cardNode(doc: Document, card: LinkCard): HTMLAnchorElement {
@@ -63,8 +65,13 @@ function cardNode(doc: Document, card: LinkCard): HTMLAnchorElement {
   return a
 }
 
-function placeCards(doc: Document, cards: LinkCard[]) {
-  const card = (id: string) => cards[Number(id)]
+function placeCards(doc: Document, cards: LinkCard[], hrefs?: Map<number, string>) {
+  const card = (id: string) => {
+    const c = cards[Number(id)]
+    if (!c) return undefined
+    const href = hrefs?.get(Number(id))
+    return href && href !== c.url ? { ...c, url: href } : c
+  }
   // 兜底：占位符误进 img/src（例如 URL 也出现在 Markdown 图片里）时还原真实地址
   doc.querySelectorAll('img[src]').forEach((img) => {
     const m = /^EGOHEXLINKCARD(\d+)END$/.exec(img.getAttribute('src') ?? '')
@@ -106,7 +113,8 @@ export function RichText({ text, className, format, linkCards }: { text: string;
   const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null)
 
   useEffect(() => {
-    const raw = linkCards?.length ? withCardTokens(text.trim(), linkCards) : text.trim()
+    const tokenized = linkCards?.length ? withCardTokens(text.trim(), linkCards) : null
+    const raw = tokenized?.text ?? text.trim()
     if (!raw) {
       setHtml('')
       return
@@ -127,7 +135,7 @@ export function RichText({ text, className, format, linkCards }: { text: string;
       FORBID_ATTR: ['style', 'onerror', 'onload', 'onclick'],
     })
     const doc = new DOMParser().parseFromString(clean, 'text/html')
-    if (linkCards?.length) placeCards(doc, linkCards)
+    if (linkCards?.length) placeCards(doc, linkCards, tokenized?.hrefs)
     doc.querySelectorAll('a').forEach((a) => {
       a.setAttribute('target', '_blank')
       a.setAttribute('rel', 'noopener noreferrer nofollow')

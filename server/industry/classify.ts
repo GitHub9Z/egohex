@@ -1,7 +1,19 @@
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { chatJsonCompletion } from '@server/llm/chatJson'
 import { embedTexts, embeddingHash, embeddingSpec } from '@server/search/embedding'
-import { INDUSTRIES, industryPath, inferIndustry, isIndustryId, type IndustryNode } from '@/data/industryTaxonomy'
+import {
+  INDUSTRIES,
+  POST_INDUSTRY_MAX,
+  POST_INDUSTRY_MIN_SIM,
+  industryPath,
+  inferIndustry,
+  isIndustryId,
+  pickIndustryHits,
+  type IndustryNode,
+  type RankedIndustry,
+} from '@/data/industryTaxonomy'
+
+export { pickIndustryHits, type RankedIndustry } from '@/data/industryTaxonomy'
 
 export type IndustrySource = 'llm+vector' | 'vector' | 'keyword'
 
@@ -10,6 +22,8 @@ export type IndustryClassification = {
   confidence: number
   source: IndustrySource
   reason: string
+  /** 与行业描述向量的余弦相似度；关键词回退时没有 */
+  similarity?: number
 }
 
 type LlmIndustryPayload = {
@@ -120,7 +134,70 @@ function clampConfidence(value: number): number {
   return Math.max(0.15, Math.min(0.97, Number.isFinite(value) ? value : 0.5))
 }
 
-/** LLM 给候选，向量负责校验；任何一步不可用都自动回退，不阻塞编辑/发布 */
+function inputText(input: {
+  displayName?: string
+  bio?: string
+  location?: string
+  title?: string
+}): string {
+  return [input.displayName, input.bio, input.location, input.title].filter(Boolean).join(' \n').slice(0, 2000)
+}
+
+async function rankByVector(text: string): Promise<RankedIndustry[]> {
+  if (!text.trim()) return []
+  try {
+    const [queryVec] = (await embedTexts([text])) ?? []
+    const vectors = await industryVectors()
+    if (!queryVec || !vectors) return []
+    return [...vectors.entries()]
+      .map(([id, vec]) => ({ id, similarity: cosine(queryVec, vec) }))
+      .sort((a, b) => b.similarity - a.similarity)
+  } catch {
+    return []
+  }
+}
+
+/**
+ * 发帖用：只靠向量相似度判行业，可返回多个；向量不可用时回退关键词单行业。
+ * 不调大模型，省掉候选行业长 prompt。
+ */
+export async function classifyIndustries(
+  input: {
+    displayName?: string
+    bio?: string
+    location?: string
+    title?: string
+    role?: string
+    scene?: string
+    tags?: string[]
+  },
+  options?: { max?: number },
+): Promise<IndustryClassification[]> {
+  const text = inputText(input)
+  const keywordBio = [input.displayName, input.bio, input.location].filter(Boolean).join(' ')
+  const keyword = inferIndustry({ bio: keywordBio, role: input.role, scene: input.scene, tags: input.tags })
+  if (!text.trim()) {
+    return keyword.id === 'other'
+      ? []
+      : [{ id: keyword.id, confidence: keyword.confidence, source: 'keyword', reason: '资料内容不足' }]
+  }
+
+  const ranked = await rankByVector(text)
+  const hits = pickIndustryHits(ranked, { max: options?.max ?? POST_INDUSTRY_MAX })
+  if (hits.length) {
+    return hits.map((hit) => ({
+      id: hit.id,
+      confidence: clampConfidence(0.45 + 0.55 * hit.similarity),
+      source: 'vector' as const,
+      reason: '正文与行业描述语义接近',
+      similarity: hit.similarity,
+    }))
+  }
+  if (keyword.id === 'other') return []
+  return [{ id: keyword.id, confidence: keyword.confidence, source: 'keyword', reason: '语义判断不可用，使用关键词回退' }]
+}
+
+/** 名片等场景：LLM 给候选，向量校验；发帖请用 classifyIndustries */
 export async function classifyIndustry(
   input: {
     displayName?: string
@@ -134,50 +211,36 @@ export async function classifyIndustry(
   },
   options?: { skipLlm?: boolean; purpose?: string; meta?: Record<string, string | number | boolean | null> },
 ): Promise<IndustryClassification> {
-  const text = [input.displayName, input.bio, input.location, input.title]
-    .filter(Boolean)
-    .join(' \n')
-    .slice(0, 2000)
+  const text = inputText(input)
   const keywordBio = [input.displayName, input.bio, input.location].filter(Boolean).join(' ')
   const keyword = inferIndustry({ bio: keywordBio, role: input.role, scene: input.scene, tags: input.tags })
   if (!text.trim()) return { id: keyword.id, confidence: keyword.confidence, source: 'keyword', reason: '资料内容不足' }
 
+  if (options?.skipLlm) {
+    const [hit] = await classifyIndustries(input, { max: 1 })
+    return hit ?? { id: keyword.id, confidence: keyword.confidence, source: 'keyword', reason: '语义判断不可用，使用关键词回退' }
+  }
+
   let llm: LlmIndustryPayload | null = null
-  if (!options?.skipLlm) {
-    try {
-      llm = await chatJsonCompletion<LlmIndustryPayload>(
-        SYSTEM,
-        `资料：\n${text}\n\n候选行业：\n${candidateText()}`,
-        {
-          temperature: 0.1,
-          maxTokens: 500,
-          purpose: options?.purpose ?? 'industry_classify',
-          meta: options?.meta,
-        },
-      )
-    } catch {
-      llm = null
-    }
-  }
-
-  let queryVec: number[] | null = null
-  let vectors: Map<string, number[]> | null = null
   try {
-    const [v] = (await embedTexts([text])) ?? []
-    queryVec = v ?? null
-    vectors = await industryVectors()
+    llm = await chatJsonCompletion<LlmIndustryPayload>(
+      SYSTEM,
+      `资料：\n${text}\n\n候选行业：\n${candidateText()}`,
+      {
+        temperature: 0.1,
+        maxTokens: 500,
+        purpose: options?.purpose ?? 'industry_classify',
+        meta: options?.meta,
+      },
+    )
   } catch {
-    queryVec = null
+    llm = null
   }
 
-  const ranked = queryVec && vectors
-    ? [...vectors.entries()]
-        .map(([id, vec]) => ({ id, similarity: cosine(queryVec!, vec) }))
-        .sort((a, b) => b.similarity - a.similarity)
-    : []
+  const ranked = await rankByVector(text)
   const vectorTop = ranked[0]
   const llmId = isIndustryId(llm?.industryId) ? llm!.industryId! : null
-  const chosen = llmId ?? (vectorTop && vectorTop.similarity >= 0.46 ? vectorTop.id : null)
+  const chosen = llmId ?? (vectorTop && vectorTop.similarity >= POST_INDUSTRY_MIN_SIM ? vectorTop.id : null)
   if (!chosen) {
     return { id: keyword.id, confidence: keyword.confidence, source: 'keyword', reason: '语义判断不可用，使用关键词回退' }
   }
@@ -189,5 +252,5 @@ export async function classifyIndustry(
     : clampConfidence(llmConfidence * (0.62 + 0.38 * Math.max(0, chosenSim)))
   const source: IndustrySource = llmId ? 'llm+vector' : 'vector'
   const reason = String(llm?.reason ?? (vectorTop ? '行业描述与资料语义接近' : '')).trim().slice(0, 160) || '行业描述与资料语义接近'
-  return { id: chosen, confidence, source, reason }
+  return { id: chosen, confidence, source, reason, ...(chosenSim != null ? { similarity: chosenSim } : {}) }
 }

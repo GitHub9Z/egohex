@@ -357,6 +357,45 @@ export function isIndustryId(value: unknown): value is string {
   return typeof value === 'string' && BY_ID.has(value)
 }
 
+export type RankedIndustry = { id: string; similarity: number }
+
+/** 发帖向量多行业：绝对阈值、相对榜首差距、最多条数 */
+export const POST_INDUSTRY_MIN_SIM = 0.46
+export const POST_INDUSTRY_REL_GAP = 0.07
+export const POST_INDUSTRY_MAX = 3
+
+/**
+ * 从相似度排序里挑多个行业：去掉 other、去掉已被更具体子孙覆盖的祖先，
+ * 只保留接近榜首的若干条。
+ */
+export function pickIndustryHits(
+  ranked: RankedIndustry[],
+  options?: { minSim?: number; relGap?: number; max?: number },
+): RankedIndustry[] {
+  const minSim = options?.minSim ?? POST_INDUSTRY_MIN_SIM
+  const relGap = options?.relGap ?? POST_INDUSTRY_REL_GAP
+  const max = options?.max ?? POST_INDUSTRY_MAX
+  const top = ranked.find((row) => row.id !== 'other' && row.similarity >= minSim)
+  if (!top) return []
+  const floor = Math.max(minSim, top.similarity - relGap)
+  const pool = ranked.filter((row) => row.id !== 'other' && row.similarity >= floor)
+  const picked: RankedIndustry[] = []
+  for (const row of pool) {
+    if (picked.some((p) => industriesRelated(p.id, row.id))) {
+      const ancestorIdx = picked.findIndex(
+        (p) => industryIdPath(row.id).includes(p.id) && p.id !== row.id,
+      )
+      if (ancestorIdx >= 0 && industryIdPath(row.id).length > industryIdPath(picked[ancestorIdx]!.id).length) {
+        picked[ancestorIdx] = row
+      }
+      continue
+    }
+    picked.push(row)
+    if (picked.length >= max) break
+  }
+  return picked.sort((a, b) => b.similarity - a.similarity)
+}
+
 export type RoleRisk = { keywords: string[]; delta: number }
 
 /** 行业风险之外，再按岗位词做温和修正；不做个人裁员预测 */

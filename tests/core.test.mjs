@@ -59,6 +59,19 @@ test('第三方分享链接识别', () => {
   assert.equal(extractSharedUrl('没有链接'), null)
 })
 
+test('正文 URL 提取保留路径中的英文逗号', async () => {
+  const { extractHttpUrls, cleanHttpUrl, linkCardUrlTruncated } = await import('../src/lib/httpUrls.ts')
+  const east = 'https://finance.eastmoney.com/news/1352,202612173958262556.html'
+  assert.equal(extractHttpUrls(`来源 ${east}\n下一行`)[0], east)
+  assert.equal(cleanHttpUrl(`${east}。`), east)
+  assert.equal(cleanHttpUrl(`https://example.com/a）`), 'https://example.com/a')
+  assert.equal(
+    linkCardUrlTruncated(east, 'https://finance.eastmoney.com/news/1352'),
+    true,
+  )
+  assert.equal(linkCardUrlTruncated(east, east), false)
+})
+
 
 test('细分行业识别与 AI 替代比例', () => {
   const ai = inferIndustry({ role: 'AI Agent 产品经理', bio: '做 RAG 和企业知识库', tags: ['Agent', '企业服务'] })
@@ -256,4 +269,24 @@ test('链接卡片不把 Markdown/HTML 图片地址当成正文占位', async ()
   assert.equal(cardUrlIndex(`![cover](${url})`, url), -1)
   assert.equal(cardUrlIndex(`看这个 ${url}`, url), 4)
   assert.equal(cardUrlIndex(`![x](${url})\n${url}`, url), `![x](${url})\n`.length)
+})
+
+test('发帖行业向量多选：保留接近榜首的多行业，祖先被子孙替换', async () => {
+  const { pickIndustryHits } = await import('../src/data/industryTaxonomy.ts')
+  const multi = pickIndustryHits([
+    { id: 'banking', similarity: 0.72 },
+    { id: 'web-frontend', similarity: 0.69 },
+    { id: 'preschool', similarity: 0.4 },
+  ])
+  assert.deepEqual(multi.map((r) => r.id), ['banking', 'web-frontend'])
+
+  const preferLeaf = pickIndustryHits([
+    { id: 'software', similarity: 0.7 },
+    { id: 'web-frontend', similarity: 0.68 },
+    { id: 'banking', similarity: 0.67 },
+  ])
+  assert.deepEqual(preferLeaf.map((r) => r.id).sort(), ['banking', 'web-frontend'].sort())
+
+  const none = pickIndustryHits([{ id: 'other', similarity: 0.9 }, { id: 'banking', similarity: 0.3 }])
+  assert.deepEqual(none, [])
 })

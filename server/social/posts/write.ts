@@ -24,7 +24,7 @@ import { deletePostEmbedding, schedulePostEmbedding, searchPostVectors } from '@
 import { matchFindPost } from '@server/search/findPostMatches'
 import { recordCareerEvent, scheduleCareerRefresh } from '@server/career'
 import { inferIndustry } from '@/data/industryTaxonomy'
-import { classifyIndustry } from '@server/industry/classify'
+import { classifyIndustries } from '@server/industry/classify'
 import { ingestBlogIntelligence } from '@server/industry/ingestBlog'
 import { recordPublishEarning } from './engagement'
 import { collections } from './store'
@@ -157,18 +157,16 @@ export async function createPost(
   const now = new Date().toISOString()
   const createdAt = (opts.createdAt ? parsePostCreatedAt(opts.createdAt) : null) ?? now
   const postTags = cleanTagRefs(input.tags).map((t) => t.tag)
-  // 博客入稿：发布路径只做关键词/向量快判；行业+事件由一次联合 LLM 异步完成
-  const inferredIndustry = await classifyIndustry(
-    {
-      bio: body.slice(0, 1500),
-      tags: postTags,
-    },
-    {
-      skipLlm: kind === 'blog',
-      purpose: 'industry_classify',
-      meta: { userId: authorId, kind },
-    },
-  ).catch(() => inferIndustry({ bio: body.slice(0, 1500), tags: postTags }))
+  // 发帖行业：向量相似度（可多选），不调大模型；事件抽取另走异步 LLM
+  const inferredIndustries = await classifyIndustries({
+    bio: body.slice(0, 1500),
+    title: title || undefined,
+    tags: postTags,
+  }).catch(() => {
+    const fallback = inferIndustry({ bio: body.slice(0, 1500), tags: postTags })
+    return fallback.id === 'other' ? [] : [{ id: fallback.id, confidence: fallback.confidence, source: 'keyword' as const, reason: '关键词回退' }]
+  })
+  const industryIds = inferredIndustries.map((row) => row.id).filter((id) => id !== 'other')
   const similar = kind === 'blog' && body
     ? await searchPostVectors(body, 3).catch(() => [])
     : []
@@ -194,7 +192,7 @@ export async function createPost(
     tags: cleanTagRefs(input.tags),
     ...(opts.automation ? { automation: opts.automation } : {}),
     ...(linkCards.length ? { linkCards } : {}),
-    ...(inferredIndustry.id !== 'other' ? { industryIds: [inferredIndustry.id] } : {}),
+    ...(industryIds.length ? { industryIds } : {}),
     ...(closest && closest.similarity >= 0.84
       ? { similarity: { postId: closest.postId, score: closest.similarity } }
       : {}),
@@ -225,7 +223,7 @@ export async function createPost(
     void ingestBlogIntelligence(doc).catch((e) => console.error('[events] ingest failed', e))
     recordPublishEarning(doc)
   }
-  if (inferredIndustry.id !== 'other') {
+  if (industryIds.length) {
     void recordCareerEvent(
       authorId,
       closest && closest.similarity >= 0.92 ? 'similar_post' : closest && closest.similarity >= 0.84 ? 'medium_post' : 'post',

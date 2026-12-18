@@ -1,4 +1,5 @@
 import type { LinkCard } from '@/types/post'
+import { extractHttpUrls } from '@/lib/httpUrls'
 
 const TIMEOUT_MS = 4000
 const PREVIEW_TIMEOUT_MS = 2500
@@ -125,15 +126,7 @@ const ASSET_URL = /\.(?:png|jpe?g|gif|webp|svg|mp4|mov|webm|pdf)(?:[?#]|$)/i
 
 /** 从普通正文提取 URL，最多 6 个；图片/视频等资源链接不生成文章卡片 */
 export async function buildLinkCards(text: string): Promise<LinkCard[]> {
-  const urls: string[] = []
-  const seen = new Set<string>()
-  for (const match of text.matchAll(/https?:\/\/[^\s<>"'）】,，。；;]+/gi)) {
-    const clean = match[0].replace(/[.)\]}>，。；;]+$/, '')
-    if (!clean || ASSET_URL.test(clean) || seen.has(clean)) continue
-    seen.add(clean)
-    urls.push(clean)
-    if (urls.length >= 6) break
-  }
+  const urls = extractHttpUrls(text, 6).filter((url) => !ASSET_URL.test(url))
   return Promise.all(urls.map((url) => fetchLinkCard(url)))
 }
 

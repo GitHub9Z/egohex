@@ -378,7 +378,7 @@ export function FeedPage() {
               </button>
             </div>
             {mode === 'industry' && industryPulse ? (
-              <>
+              <aside className="feed-aside">
                 <IndustryPulseCard
                   overview={industryPulse}
                   industrySwitch={{
@@ -389,7 +389,7 @@ export function FeedPage() {
                   }}
                 />
                 <IndustryTimeline industryId={industryPulse.industryId} currentMonths={industryPulse.months} />
-              </>
+              </aside>
             ) : null}
             <div className="feed-stream">
               {(mode === 'following' || mode === 'industry') && !user && !authLoading ? (

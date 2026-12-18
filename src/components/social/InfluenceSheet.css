@@ -94,6 +94,26 @@
   font-variant-numeric: tabular-nums;
 }
 
+.influence-sheet__link {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  color: var(--eh-brand);
+  text-decoration: none;
+  font-weight: 550;
+}
+
+.influence-sheet__link:hover {
+  text-decoration: underline;
+}
+
+.influence-sheet__link small {
+  color: var(--eh-brand);
+  font-weight: 500;
+  opacity: 0.75;
+}
+
 .influence-sheet__rows--actions dd {
   font-weight: 550;
 }

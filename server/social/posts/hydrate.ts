@@ -17,6 +17,7 @@ import { cardIndustryText } from '@/lib/cardIndustryText'
 import { inferIndustry, industryNode } from '@/data/industryTaxonomy'
 import { collections } from './store'
 import { claimExpired, cleanLinkCards } from './rules'
+import { linkCardUrlTruncated } from '@/lib/httpUrls'
 
 export async function authorMap(ids: string[]): Promise<Map<string, PostAuthor>> {
   const unique = [...new Set(ids.filter(Boolean))]
@@ -37,11 +38,15 @@ export async function authorMap(ids: string[]): Promise<Map<string, PostAuthor>>
   return map
 }
 
-/** 兼容历史博客：首次读取时补齐正文 URL 卡片，并异步写回 */
+function needsLinkCardHydrate(p: ClientPost): boolean {
+  if (p.game || !/https?:\/\//i.test(p.body)) return false
+  if (!p.linkCards?.length) return true
+  return p.linkCards.some((c) => linkCardUrlTruncated(p.body, c.url))
+}
+
+/** 兼容历史博客：补齐或修复被截断的链接卡片，并写回 */
 async function hydrateMissingLinkCards(items: ClientPost[]): Promise<void> {
-  const targets = items
-    .filter((p) => !p.game && !p.linkCards?.length && /https?:\/\/[^\s]+/i.test(p.body))
-    .slice(0, 6)
+  const targets = items.filter(needsLinkCardHydrate).slice(0, 6)
   if (!targets.length) return
   const { posts } = await collections()
   await Promise.all(

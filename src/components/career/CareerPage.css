@@ -760,6 +760,28 @@
   letter-spacing: -0.03em;
 }
 
+.career-summary__metrics {
+  display: flex;
+  align-items: baseline;
+  gap: 0.28rem;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.career-summary__metrics b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.career-summary__metrics i {
+  flex: none;
+  color: var(--text-muted);
+  font-style: normal;
+  font-weight: 500;
+}
+
 .career-summary__item > small {
   overflow: hidden;
   text-overflow: ellipsis;

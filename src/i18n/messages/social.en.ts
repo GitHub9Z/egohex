@@ -165,6 +165,7 @@ export const socialEn: SocialMessages = {
       unit: (pts: number) => `+${pts} each`,
       hint: 'Publishing a post +5; reads +1, likes +2, shares +2, comments +3 — once per person per post per action. For events you first published, you also get 20% of related-post influence.',
       openCareer: 'Open career check',
+      openStars: 'My Stars',
     },
     follow: 'Follow',
     unfollow: 'Unfollow',

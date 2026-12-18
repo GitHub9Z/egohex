@@ -25,6 +25,7 @@ import { GamepadIcon } from '@/components/GamepadIcon'
 import { FindPeoplePicker } from './FindPeoplePicker'
 import { UserBadgePills } from '@/components/UserBadgePills'
 import { useConfirm } from '@/hooks/useConfirm'
+import { industryNode } from '@/data/industryTaxonomy'
 import './GameCard.css'
 
 type PostCardProps = {
@@ -404,6 +405,22 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
 
       {error ? <p className="s-error" role="alert">{error}</p> : null}
       {taskAgent ? <AutomationTaskDialog initialAgent={taskAgent} onClose={() => setTaskAgent(null)} /> : null}
+
+      {full && post.industryIds?.length ? (
+        <nav className="post-card__industries" aria-label="相关行业">
+          {post.industryIds
+            .filter((id) => id !== 'other' && industryNode(id))
+            .map((id) => (
+              <Link
+                key={id}
+                href={`/feed?mode=industry&industryId=${encodeURIComponent(id)}`}
+                className="post-card__industry"
+              >
+                {industryNode(id)!.name}
+              </Link>
+            ))}
+        </nav>
+      ) : null}
 
       <footer className="post-card__actions">
         {post.viewer.isAuthor ? (

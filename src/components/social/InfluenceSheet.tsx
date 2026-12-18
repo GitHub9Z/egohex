@@ -102,7 +102,16 @@ export function InfluenceSheet({ open, influence, isSelf, onClose, showCareerLin
 
           <dl className="influence-sheet__rows">
             <div>
-              <dt>{d.stars}</dt>
+              <dt>
+                {isSelf ? (
+                  <Link href="/stars" className="influence-sheet__link" onClick={onClose}>
+                    {d.stars}
+                    <small>{d.openStars}</small>
+                  </Link>
+                ) : (
+                  d.stars
+                )}
+              </dt>
               <dd>{formatCount(influence.stars, locale)}</dd>
             </div>
             <div>
