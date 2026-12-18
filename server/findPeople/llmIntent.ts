@@ -32,7 +32,7 @@ export async function resolveFindIntent(
       localSummary: local.summary,
       conversation: history.slice(-8).map((t) => ({ role: t.role, text: t.text.slice(0, 300) })),
     }) + attach,
-    { temperature: 0.3, maxTokens: 600 },
+    { temperature: 0.3, maxTokens: 600, purpose: 'find_people_intent' },
   )
 
   if (!parsed) return { intent: local, llmUsed: false }

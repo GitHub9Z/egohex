@@ -1,4 +1,4 @@
-import { resolveLlmConfig } from '@server/llm/config'
+import { chatJsonCompletion } from '@server/llm/chatJson'
 
 export type GuideTranscriptLine = { role: 'agent' | 'user'; text: string }
 
@@ -81,50 +81,23 @@ async function callOpenAiCompatibleCard(
   transcript: GuideTranscriptLine[],
   locale: 'zh' | 'en',
 ): Promise<SynthesizedCard | null> {
-  const { apiKey, base, model } = resolveLlmConfig()
-
   const system =
     locale === 'zh'
       ? `你是 EgoHex 名片助手。根据用户与 Agent 的对话，生成简短、好读、像人话的名片简介。输出必须是单行 JSON 对象，键：displayName, bio。不要编造地点；bio 80–160 字为宜，含能帮什么、在忙什么、想认识谁。`
       : `You are EgoHex profile assistant. From the Q&A, output a JSON object with keys displayName, bio. Sound human, not résumé-like. Do not invent location; keep bio ~2–4 sentences.`
 
-  const userPayload = { locale, draft, transcript }
-
-  const res = await fetch(`${base}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.6,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: JSON.stringify(userPayload) },
-      ],
-    }),
-  })
-
-  if (!res.ok) return null
-  const data = (await res.json()) as {
-    choices?: { message?: { content?: string } }[]
-  }
-  const raw = data.choices?.[0]?.message?.content
-  if (!raw) return null
-
-  try {
-    const parsed = JSON.parse(raw) as { displayName?: string; bio?: string }
-    const bio = (parsed.bio ?? '').trim()
-    if (bio.length < 8) return null
-    return {
-      displayName: clip(parsed.displayName ?? draft.displayName, 24),
-      bio: clip(bio, 280),
-      source: 'llm',
-    }
-  } catch {
-    return null
+  const parsed = await chatJsonCompletion<{ displayName?: string; bio?: string }>(
+    system,
+    JSON.stringify({ locale, draft, transcript }),
+    { temperature: 0.6, maxTokens: 800, purpose: 'profile_synthesize' },
+  )
+  if (!parsed) return null
+  const bio = (parsed.bio ?? '').trim()
+  if (bio.length < 8) return null
+  return {
+    displayName: clip(parsed.displayName ?? draft.displayName, 24),
+    bio: clip(bio, 280),
+    source: 'llm',
   }
 }
 

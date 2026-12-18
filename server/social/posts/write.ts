@@ -25,7 +25,7 @@ import { matchFindPost } from '@server/search/findPostMatches'
 import { recordCareerEvent, scheduleCareerRefresh } from '@server/career'
 import { inferIndustry } from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
-import { extractAndRecordEvent } from '@server/industry/events'
+import { ingestBlogIntelligence } from '@server/industry/ingestBlog'
 import { recordPublishEarning } from './engagement'
 import { collections } from './store'
 import { cleanLinkCards } from './rules'
@@ -157,10 +157,18 @@ export async function createPost(
   const now = new Date().toISOString()
   const createdAt = (opts.createdAt ? parsePostCreatedAt(opts.createdAt) : null) ?? now
   const postTags = cleanTagRefs(input.tags).map((t) => t.tag)
-  const inferredIndustry = await classifyIndustry({
-    bio: body.slice(0, 1500),
-    tags: postTags,
-  }).catch(() => inferIndustry({ bio: body.slice(0, 1500), tags: postTags }))
+  // 博客入稿：发布路径只做关键词/向量快判；行业+事件由一次联合 LLM 异步完成
+  const inferredIndustry = await classifyIndustry(
+    {
+      bio: body.slice(0, 1500),
+      tags: postTags,
+    },
+    {
+      skipLlm: kind === 'blog',
+      purpose: 'industry_classify',
+      meta: { userId: authorId, kind },
+    },
+  ).catch(() => inferIndustry({ bio: body.slice(0, 1500), tags: postTags }))
   const similar = kind === 'blog' && body
     ? await searchPostVectors(body, 3).catch(() => [])
     : []
@@ -214,7 +222,7 @@ export async function createPost(
   await posts.insertOne(doc)
   schedulePostEmbedding(doc)
   if (kind === 'blog') {
-    void extractAndRecordEvent(doc).catch((e) => console.error('[events] extract failed', e))
+    void ingestBlogIntelligence(doc).catch((e) => console.error('[events] ingest failed', e))
     recordPublishEarning(doc)
   }
   if (inferredIndustry.id !== 'other') {

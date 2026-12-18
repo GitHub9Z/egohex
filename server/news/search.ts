@@ -1,4 +1,5 @@
-import { resolveNewsConfig } from '@server/llm/config'
+import { resolveNewsConfig, resolveLlmConfig } from '@server/llm/config'
+import { recordLlmCall } from '@server/llm/logger'
 
 export type NewsItem = {
   title: string
@@ -18,9 +19,23 @@ const SEARCH_TIMEOUT_MS = 12_000
  */
 async function searchDeepSeek(query: string, count: number): Promise<NewsItem[] | null> {
   const { apiKey, root } = resolveNewsConfig()
-  if (!apiKey) return null
+  const model = resolveLlmConfig().model
+  if (!apiKey) {
+    recordLlmCall({
+      purpose: 'news_search',
+      model,
+      status: 'skipped',
+      durationMs: 0,
+      systemPrompt: 'DeepSeek /v1/tools/search',
+      userPrompt: query,
+      error: 'missing api key',
+      meta: { count },
+    })
+    return null
+  }
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), SEARCH_TIMEOUT_MS)
+  const started = Date.now()
   try {
     const res = await fetch(`${root}/v1/tools/search`, {
       method: 'POST',
@@ -28,11 +43,24 @@ async function searchDeepSeek(query: string, count: number): Promise<NewsItem[] 
       body: JSON.stringify({ query, count, need_content: false }),
       signal: controller.signal,
     })
+    const rawBody = await res.text().catch(() => '')
     if (!res.ok) {
+      recordLlmCall({
+        purpose: 'news_search',
+        model,
+        status: 'error',
+        durationMs: Date.now() - started,
+        systemPrompt: 'DeepSeek /v1/tools/search',
+        userPrompt: query,
+        responseText: rawBody,
+        httpStatus: res.status,
+        error: `http ${res.status}`,
+        meta: { count },
+      })
       console.warn('[news] search failed', res.status)
       return null
     }
-    const data = (await res.json()) as {
+    let data: {
       results?: Array<{
         title?: string
         url?: string
@@ -42,6 +70,23 @@ async function searchDeepSeek(query: string, count: number): Promise<NewsItem[] 
         date?: string | null
         rerank_score?: number
       }>
+    }
+    try {
+      data = JSON.parse(rawBody) as typeof data
+    } catch {
+      recordLlmCall({
+        purpose: 'news_search',
+        model,
+        status: 'error',
+        durationMs: Date.now() - started,
+        systemPrompt: 'DeepSeek /v1/tools/search',
+        userPrompt: query,
+        responseText: rawBody,
+        httpStatus: res.status,
+        error: 'invalid json envelope',
+        meta: { count },
+      })
+      return null
     }
     const items: NewsItem[] = []
     for (const r of data.results ?? []) {
@@ -58,13 +103,38 @@ async function searchDeepSeek(query: string, count: number): Promise<NewsItem[] 
         score: typeof r.rerank_score === 'number' ? r.rerank_score : 0,
       })
     }
+    recordLlmCall({
+      purpose: 'news_search',
+      model,
+      status: items.length ? 'ok' : 'empty',
+      durationMs: Date.now() - started,
+      systemPrompt: 'DeepSeek /v1/tools/search',
+      userPrompt: query,
+      responseText: JSON.stringify(compactSearchLog(items)),
+      httpStatus: res.status,
+      meta: { count, results: items.length },
+    })
     return items
   } catch (e) {
+    recordLlmCall({
+      purpose: 'news_search',
+      model,
+      status: 'error',
+      durationMs: Date.now() - started,
+      systemPrompt: 'DeepSeek /v1/tools/search',
+      userPrompt: query,
+      error: e instanceof Error ? e.message : 'search failed',
+      meta: { count },
+    })
     console.warn('[news] search error', e instanceof Error ? e.message : e)
     return null
   } finally {
     clearTimeout(timer)
   }
+}
+
+function compactSearchLog(items: NewsItem[]) {
+  return items.slice(0, 8).map((it) => ({ title: it.title, url: it.url, site: it.site }))
 }
 
 /** 仅用于本地演示与冒烟测试：不联网，内容明显标注「演示」 */

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useH5Stack } from '@/hooks/useH5Stack'
@@ -42,6 +42,11 @@ function hasSeen(): boolean {
   }
 }
 
+function pathMatchesStep(pathname: string, stepId: TourStepId): boolean {
+  const href = STEP_HREF[stepId]
+  return pathname === href || pathname.startsWith(`${href}/`)
+}
+
 export function ModuleTour() {
   const h5 = useH5Stack()
   const pathname = usePathname() ?? '/'
@@ -51,10 +56,12 @@ export function ModuleTour() {
   const [open, setOpen] = useState(false)
   const [stepIndex, setStepIndex] = useState(0)
   const [hole, setHole] = useState<Hole | null>(null)
+  const activeRef = useRef(false)
 
   const stepId = TOUR_STEPS[stepIndex] ?? TOUR_STEPS[0]
   const stepCopy = copy.steps[stepId]
   const isLast = stepIndex >= TOUR_STEPS.length - 1
+  const onStepPage = pathMatchesStep(pathname, stepId)
 
   useBodyScrollLock(open)
 
@@ -65,8 +72,14 @@ export function ModuleTour() {
       uiSession.removeItem(PENDING_KEY)
       return
     }
-    setOpen(true)
+    // 路由随步骤切换时不要重置步数，否则会一直卡在第 1 步
+    if (activeRef.current) {
+      setOpen(true)
+      return
+    }
+    activeRef.current = true
     setStepIndex(0)
+    setOpen(true)
   }, [h5, pathname])
 
   const measure = useCallback(() => {
@@ -88,7 +101,7 @@ export function ModuleTour() {
 
   useLayoutEffect(() => {
     measure()
-  }, [measure, pathname])
+  }, [measure, pathname, onStepPage])
 
   useEffect(() => {
     if (!open) return
@@ -102,14 +115,20 @@ export function ModuleTour() {
   }, [open, measure])
 
   useEffect(() => {
-    if (!open) return
-    const href = STEP_HREF[stepId]
-    if (pathname === href || pathname.startsWith(`${href}/`)) return
-    router.push(href)
-  }, [open, stepId, pathname, router])
+    if (!open || onStepPage) return
+    router.push(STEP_HREF[stepId])
+  }, [open, stepId, onStepPage, router])
+
+  // 等目标页渲染后再量一次高亮，避免切页瞬间错位
+  useEffect(() => {
+    if (!open || !onStepPage) return
+    const id = window.requestAnimationFrame(() => measure())
+    return () => window.cancelAnimationFrame(id)
+  }, [open, onStepPage, stepId, measure])
 
   const finish = () => {
     markSeen()
+    activeRef.current = false
     setOpen(false)
     setHole(null)
   }

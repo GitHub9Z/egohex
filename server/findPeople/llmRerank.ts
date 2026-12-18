@@ -41,7 +41,7 @@ export async function rerankFindCandidates(
       intent: intentSummary,
       candidates: slice.map(candidateBlurb),
     }),
-    { temperature: 0.25, maxTokens: 1400 },
+    { temperature: 0.25, maxTokens: 1400, purpose: 'find_people_rerank' },
   )
 
   if (!parsed?.rankings?.length) return null

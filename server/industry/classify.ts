@@ -121,16 +121,19 @@ function clampConfidence(value: number): number {
 }
 
 /** LLM 给候选，向量负责校验；任何一步不可用都自动回退，不阻塞编辑/发布 */
-export async function classifyIndustry(input: {
-  displayName?: string
-  bio?: string
-  location?: string
-  title?: string
-  /** 兼容旧测试 / 调用方 */
-  role?: string
-  scene?: string
-  tags?: string[]
-}): Promise<IndustryClassification> {
+export async function classifyIndustry(
+  input: {
+    displayName?: string
+    bio?: string
+    location?: string
+    title?: string
+    /** 兼容旧测试 / 调用方 */
+    role?: string
+    scene?: string
+    tags?: string[]
+  },
+  options?: { skipLlm?: boolean; purpose?: string; meta?: Record<string, string | number | boolean | null> },
+): Promise<IndustryClassification> {
   const text = [input.displayName, input.bio, input.location, input.title]
     .filter(Boolean)
     .join(' \n')
@@ -140,14 +143,21 @@ export async function classifyIndustry(input: {
   if (!text.trim()) return { id: keyword.id, confidence: keyword.confidence, source: 'keyword', reason: '资料内容不足' }
 
   let llm: LlmIndustryPayload | null = null
-  try {
-    llm = await chatJsonCompletion<LlmIndustryPayload>(
-      SYSTEM,
-      `资料：\n${text}\n\n候选行业：\n${candidateText()}`,
-      { temperature: 0.1, maxTokens: 500 },
-    )
-  } catch {
-    llm = null
+  if (!options?.skipLlm) {
+    try {
+      llm = await chatJsonCompletion<LlmIndustryPayload>(
+        SYSTEM,
+        `资料：\n${text}\n\n候选行业：\n${candidateText()}`,
+        {
+          temperature: 0.1,
+          maxTokens: 500,
+          purpose: options?.purpose ?? 'industry_classify',
+          meta: options?.meta,
+        },
+      )
+    } catch {
+      llm = null
+    }
   }
 
   let queryVec: number[] | null = null

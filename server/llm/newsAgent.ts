@@ -1,4 +1,5 @@
 import { resolveLlmConfig } from './config'
+import { recordLlmCall } from './logger'
 import { searchIndustryNews, type NewsItem } from '@server/news/search'
 
 type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } }
@@ -38,6 +39,24 @@ function compact(items: NewsItem[]) {
   }))
 }
 
+function promptSnapshot(messages: ChatMessage[]): { system: string; user: string } {
+  const system = messages.find((m) => m.role === 'system')
+  const userParts = messages
+    .filter((m) => m.role !== 'system')
+    .map((m) => {
+      if (m.role === 'tool') return `[tool ${m.tool_call_id}] ${m.content}`
+      if (m.role === 'assistant') {
+        const tools = m.tool_calls?.map((c) => c.function.name).join(',') ?? ''
+        return `[assistant${tools ? ` tools=${tools}` : ''}] ${m.content ?? ''}`
+      }
+      return `[user] ${m.content}`
+    })
+  return {
+    system: system && 'content' in system ? String(system.content) : '',
+    user: userParts.join('\n\n').slice(0, 24_000),
+  }
+}
+
 /**
  * 思考模式 + 新闻检索工具：模型最多搜 2 次，再写正文。
  * 返回正文与工具实际返回过的新闻，调用方据此做链接白名单。
@@ -47,9 +66,22 @@ export async function runNewsAgent(opts: {
   user: string
   maxTokens?: number
   maxSearches?: number
+  meta?: Record<string, string | number | boolean | null>
 }): Promise<{ text: string; items: NewsItem[] } | null> {
   const { apiKey, base, model } = resolveLlmConfig()
-  if (!apiKey) return null
+  if (!apiKey) {
+    recordLlmCall({
+      purpose: 'news_agent',
+      model,
+      status: 'skipped',
+      durationMs: 0,
+      systemPrompt: opts.system,
+      userPrompt: opts.user,
+      error: 'missing api key',
+      meta: opts.meta,
+    })
+    return null
+  }
   let maxSearches = opts.maxSearches ?? 2
   const items: NewsItem[] = []
   const seen = new Set<string>()
@@ -59,6 +91,8 @@ export async function runNewsAgent(opts: {
   ]
 
   for (let turn = 0; turn < 5; turn++) {
+    const snap = promptSnapshot(messages)
+    const started = Date.now()
     const res = await fetch(`${base}/chat/completions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
@@ -72,11 +106,24 @@ export async function runNewsAgent(opts: {
         max_tokens: opts.maxTokens ?? 1800,
       }),
     })
+    const rawBody = await res.text().catch(() => '')
     if (!res.ok) {
-      console.warn('[news-agent] chat failed', res.status, (await res.text().catch(() => '')).slice(0, 200))
+      recordLlmCall({
+        purpose: 'news_agent',
+        model,
+        status: 'error',
+        durationMs: Date.now() - started,
+        systemPrompt: snap.system,
+        userPrompt: snap.user,
+        responseText: rawBody,
+        httpStatus: res.status,
+        error: `http ${res.status}`,
+        meta: { ...opts.meta, turn },
+      })
+      console.warn('[news-agent] chat failed', res.status, rawBody.slice(0, 200))
       return null
     }
-    const data = (await res.json()) as {
+    let data: {
       choices?: {
         message?: {
           content?: string | null
@@ -85,12 +132,71 @@ export async function runNewsAgent(opts: {
         }
       }[]
     }
+    try {
+      data = JSON.parse(rawBody) as typeof data
+    } catch {
+      recordLlmCall({
+        purpose: 'news_agent',
+        model,
+        status: 'error',
+        durationMs: Date.now() - started,
+        systemPrompt: snap.system,
+        userPrompt: snap.user,
+        responseText: rawBody,
+        httpStatus: res.status,
+        error: 'invalid json envelope',
+        meta: { ...opts.meta, turn },
+      })
+      return null
+    }
     const msg = data.choices?.[0]?.message
-    if (!msg) return null
+    if (!msg) {
+      recordLlmCall({
+        purpose: 'news_agent',
+        model,
+        status: 'empty',
+        durationMs: Date.now() - started,
+        systemPrompt: snap.system,
+        userPrompt: snap.user,
+        responseText: rawBody,
+        httpStatus: res.status,
+        meta: { ...opts.meta, turn },
+      })
+      return null
+    }
     if (!msg.tool_calls?.length) {
       const text = (msg.content ?? '').trim()
+      recordLlmCall({
+        purpose: 'news_agent',
+        model,
+        status: text ? 'ok' : 'empty',
+        durationMs: Date.now() - started,
+        systemPrompt: snap.system,
+        userPrompt: snap.user,
+        responseText: msg.content ?? '',
+        httpStatus: res.status,
+        meta: { ...opts.meta, turn, final: true },
+      })
       return text ? { text, items } : null
     }
+
+    recordLlmCall({
+      purpose: 'news_agent',
+      model,
+      status: 'ok',
+      durationMs: Date.now() - started,
+      systemPrompt: snap.system,
+      userPrompt: snap.user,
+      responseText: JSON.stringify({
+        content: msg.content,
+        tool_calls: msg.tool_calls.map((c) => ({
+          name: c.function.name,
+          arguments: c.function.arguments,
+        })),
+      }),
+      httpStatus: res.status,
+      meta: { ...opts.meta, turn, toolCalls: msg.tool_calls.length },
+    })
 
     messages.push({
       role: 'assistant',

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
-import { Activity, BarChart3, Database, LogOut, Plus, RefreshCw, Search, Trash2, Users, X } from 'lucide-react'
+import { Activity, BarChart3, Bot, Database, LogOut, Plus, RefreshCw, Search, Trash2, Users, X } from 'lucide-react'
 import { UserBadgePills } from '@/components/UserBadgePills'
 import {
   USER_BADGE_LIMITS,
@@ -73,7 +73,22 @@ type UserDetail = UserSummary & {
   events: EventRow[]
 }
 
-type Tab = 'overview' | 'users' | 'events'
+type LlmLogRow = {
+  id: string
+  createdAt: string
+  purpose: string
+  model: string
+  status: string
+  durationMs: number
+  systemPrompt: string
+  userPrompt: string
+  responseText?: string
+  httpStatus?: number
+  error?: string
+  meta?: Record<string, string | number | boolean | null>
+}
+
+type Tab = 'overview' | 'users' | 'events' | 'llm'
 
 const fmt = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'
@@ -82,6 +97,7 @@ const nav: { id: Tab; label: string; icon: typeof BarChart3 }[] = [
   { id: 'overview', label: '数据概览', icon: BarChart3 },
   { id: 'users', label: '用户管理', icon: Users },
   { id: 'events', label: '事件流', icon: Activity },
+  { id: 'llm', label: '大模型日志', icon: Bot },
 ]
 
 export function AdminConsole() {
@@ -98,12 +114,18 @@ export function AdminConsole() {
   const [eventUser, setEventUser] = useState('')
   const [eventType, setEventType] = useState('')
   const [selectedEvent, setSelectedEvent] = useState<EventRow | null>(null)
+  const [llmLogs, setLlmLogs] = useState<LlmLogRow[] | null>(null)
+  const [llmPurpose, setLlmPurpose] = useState('')
+  const [llmStatus, setLlmStatus] = useState('')
+  const [llmQuery, setLlmQuery] = useState('')
+  const [selectedLlm, setSelectedLlm] = useState<LlmLogRow | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const drawerOpen = Boolean(token && (selectedEvent || detail))
+  const drawerOpen = Boolean(token && (selectedEvent || detail || selectedLlm))
   useBodyScrollLock(drawerOpen)
   useEscapeKey(drawerOpen, () => {
     if (detail) setDetail(null)
+    else if (selectedLlm) setSelectedLlm(null)
     else setSelectedEvent(null)
   })
 
@@ -158,10 +180,23 @@ export function AdminConsole() {
     finally { setLoading(false) }
   }, [request])
 
+  const loadLlmLogs = useCallback(async (bearer: string, purpose = '', status = '', q = '') => {
+    setLoading(true); setError(null)
+    try {
+      const params = new URLSearchParams({ limit: '100' })
+      if (purpose.trim()) params.set('purpose', purpose.trim())
+      if (status.trim()) params.set('status', status.trim())
+      if (q.trim()) params.set('q', q.trim())
+      const data = await request<{ logs: LlmLogRow[] }>(`/api/admin/llm-logs?${params}`, bearer)
+      setLlmLogs(data.logs)
+    } catch (e) { setError(e instanceof Error ? e.message : '加载失败') }
+    finally { setLoading(false) }
+  }, [request])
+
   useEffect(() => {
     if (!token) return
-    void loadOverview(token); void loadUsers(token); void loadEvents(token)
-  }, [token, loadOverview, loadUsers, loadEvents])
+    void loadOverview(token); void loadUsers(token); void loadEvents(token); void loadLlmLogs(token)
+  }, [token, loadOverview, loadUsers, loadEvents, loadLlmLogs])
 
   const openUser = async (id: string) => {
     try {
@@ -274,6 +309,7 @@ export function AdminConsole() {
             void loadOverview(token)
             if (tab === 'users') void loadUsers(token, userQuery)
             if (tab === 'events') void loadEvents(token, eventUser, eventType)
+            if (tab === 'llm') void loadLlmLogs(token, llmPurpose, llmStatus, llmQuery)
           }}>
             <RefreshCw size={15} /> {loading ? '刷新中' : '刷新'}
           </button>
@@ -432,6 +468,37 @@ export function AdminConsole() {
           </div>
         ) : null}
 
+        {tab === 'llm' ? (
+          <div className="console-stack">
+            <div className="toolbar">
+              <input className="field" value={llmPurpose} onChange={(e) => setLlmPurpose(e.target.value)} placeholder="purpose，如 post_ingest" />
+              <input className="field" value={llmStatus} onChange={(e) => setLlmStatus(e.target.value)} placeholder="status：ok/error/empty" />
+              <input className="field" value={llmQuery} onChange={(e) => setLlmQuery(e.target.value)} placeholder="搜索 prompt / postId" />
+              <button type="button" className="console-btn" onClick={() => void loadLlmLogs(token, llmPurpose, llmStatus, llmQuery)}>筛选</button>
+            </div>
+            <section className="panel panel--flush">
+              <table>
+                <thead><tr><th>时间</th><th>用途</th><th>模型</th><th>状态</th><th>耗时</th><th>摘要</th></tr></thead>
+                <tbody>
+                  {(llmLogs ?? []).map((row) => (
+                    <tr key={row.id} onClick={() => setSelectedLlm(row)}>
+                      <td className="muted">{fmt(row.createdAt)}</td>
+                      <td><span className="tag">{row.purpose}</span></td>
+                      <td className="muted">{row.model}</td>
+                      <td>{row.status}</td>
+                      <td className="muted">{row.durationMs}ms</td>
+                      <td className="muted">{(row.error || row.userPrompt || '').slice(0, 72)}</td>
+                    </tr>
+                  ))}
+                  {llmLogs && !llmLogs.length ? (
+                    <tr><td colSpan={6} className="muted">暂无日志</td></tr>
+                  ) : null}
+                </tbody>
+              </table>
+            </section>
+          </div>
+        ) : null}
+
       </section>
 
       {selectedEvent ? (
@@ -460,6 +527,46 @@ export function AdminConsole() {
                   查看该用户全部事件
                 </button>
               ) : null}
+            </div>
+          </aside>
+        </>
+      ) : null}
+
+      {selectedLlm ? (
+        <>
+          <button type="button" className="drawer-mask" aria-label="关闭" onClick={() => setSelectedLlm(null)} />
+          <aside className="drawer">
+            <header>
+              <div>
+                <h2>{selectedLlm.purpose}</h2>
+                <p>{fmt(selectedLlm.createdAt)} · {selectedLlm.model} · {selectedLlm.status} · {selectedLlm.durationMs}ms</p>
+              </div>
+              <button type="button" onClick={() => setSelectedLlm(null)} aria-label="关闭"><X size={18} /></button>
+            </header>
+            <div className="drawer-body">
+              <div className="detail-stats">
+                <div><p>HTTP</p><strong>{selectedLlm.httpStatus ?? '—'}</strong></div>
+                <div><p>状态</p><strong>{selectedLlm.status}</strong></div>
+                <div><p>耗时</p><strong>{selectedLlm.durationMs}ms</strong></div>
+              </div>
+              {selectedLlm.error ? (
+                <>
+                  <h3>错误</h3>
+                  <p className="muted">{selectedLlm.error}</p>
+                </>
+              ) : null}
+              {selectedLlm.meta ? (
+                <>
+                  <h3>Meta</h3>
+                  <pre className="event-meta">{JSON.stringify(selectedLlm.meta, null, 2)}</pre>
+                </>
+              ) : null}
+              <h3>System Prompt</h3>
+              <pre className="event-meta">{selectedLlm.systemPrompt || '—'}</pre>
+              <h3>User Prompt</h3>
+              <pre className="event-meta">{selectedLlm.userPrompt || '—'}</pre>
+              <h3>Response</h3>
+              <pre className="event-meta">{selectedLlm.responseText || '—'}</pre>
             </div>
           </aside>
         </>

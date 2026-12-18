@@ -34,7 +34,7 @@ import type { Db } from 'mongodb'
 
 const EVENT_TYPES: IndustryEventType[] = ['policy', 'technology', 'product', 'capital', 'organization', 'regulation', 'market', 'other']
 
-type Extracted = {
+export type ExtractedEvent = {
   isEvent?: boolean
   title?: string
   eventType?: string
@@ -155,23 +155,16 @@ function dedupeCandidateScope(industryId: string): string[] {
   return industrySubtreeIds(root)
 }
 
-export async function extractAndRecordEvent(post: PostDoc): Promise<string | null> {
+/** 把已解析的事件写入时间轴（不再单独调 LLM） */
+export async function recordExtractedEvent(post: PostDoc, parsed: ExtractedEvent): Promise<string | null> {
   if (!mongoEnabled() || !post.body || post.body.length < 60) return null
   if (!post.industryIds?.length) return null
-  if (!resolveLlmConfig().apiKey) return null
-  const card = await getUserCard(post.authorId)
-  // Star 归首发者，后续共建证不抢 Star
-
-  const parsed = await chatJsonCompletion<Extracted>(
-    SYSTEM,
-    `发布日期：${post.createdAt.slice(0, 10)}\n标题：${post.title ?? ''}\n正文：\n${post.body.slice(0, 4000)}\n\n候选行业：\n${industryCandidatesText()}`,
-    { temperature: 0.1, maxTokens: 800 },
-  ).catch(() => null)
   if (!parsed?.isEvent || !parsed.title || !parsed.evidenceQuote) return null
   const confidence = Number(parsed.confidence ?? 0)
   if (confidence < 0.72) return null
   if (!normalizeText(post.body).includes(normalizeText(parsed.evidenceQuote))) return null
 
+  const card = await getUserCard(post.authorId)
   const eventType: IndustryEventType = EVENT_TYPES.includes(parsed.eventType as IndustryEventType)
     ? (parsed.eventType as IndustryEventType)
     : 'other'
@@ -281,6 +274,22 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
   })
   return eventId
 }
+
+/** @deprecated 发帖入稿已改为一次联合调用；保留仅供兼容旧引用 */
+export async function extractAndRecordEvent(post: PostDoc): Promise<string | null> {
+  if (!mongoEnabled() || !post.body || post.body.length < 60) return null
+  if (!post.industryIds?.length) return null
+  if (!resolveLlmConfig().apiKey) return null
+  const parsed = await chatJsonCompletion<ExtractedEvent>(
+    SYSTEM,
+    `发布日期：${post.createdAt.slice(0, 10)}\n标题：${post.title ?? ''}\n正文：\n${post.body.slice(0, 4000)}\n\n候选行业：\n${industryCandidatesText()}`,
+    { temperature: 0.1, maxTokens: 800, purpose: 'event_extract', meta: { postId: post.id, userId: post.authorId } },
+  ).catch(() => null)
+  if (!parsed) return null
+  return recordExtractedEvent(post, parsed)
+}
+
+export { industryCandidatesText, SYSTEM as EVENT_EXTRACT_SYSTEM }
 
 function starOwnerIdOf(doc: EventDoc): string {
   return doc.starOwnerId || doc.starOwner?.id || ''
@@ -742,120 +751,3 @@ export async function industryTrend(industryId: string, baselineMonths: number):
   return points
 }
 
-const BACKFILL_AI_EVENTS = 'backfill-ai-user-events-v1'
-const BACKFILL_JOB = 'backfill-ai-user-events'
-const BACKFILL_LOCK_MS = 2 * 60 * 60 * 1000
-
-export type AiEventBackfillResult = {
-  scanned: number
-  recorded: number
-  skipped: number
-  failed: number
-  remaining: number
-}
-
-/** 找出原 AI 人设 / 行业账号自动化帖里还没进时间轴的博客 */
-async function listFormerAiPostsMissingEvents(db: Db, limit: number): Promise<PostDoc[]> {
-  const [personaAuthors, digestAuthors, apiAuthors, phoneUsers] = await Promise.all([
-    db.collection('automation_tasks').distinct('userId', { kind: 'persona' }),
-    db.collection('posts').distinct('authorId', { 'automation.kind': 'persona_digest' }),
-    db.collection('posts').distinct('authorId', { 'automation.kind': 'api' }),
-    db
-      .collection<{ id: string }>('users')
-      .find({ phone: /^13800002/ })
-      .project<{ id: string }>({ _id: 0, id: 1 })
-      .toArray(),
-  ])
-  const authorIds = [
-    ...new Set(
-      [...personaAuthors, ...digestAuthors, ...apiAuthors, ...phoneUsers.map((u) => u.id)].filter(
-        (id): id is string => typeof id === 'string' && id.length > 0,
-      ),
-    ),
-  ]
-  if (!authorIds.length) return []
-
-  const evidenced = new Set(await db.collection('event_evidence').distinct('postId'))
-  const rows = await db
-    .collection<PostDoc>('posts')
-    .find({
-      authorId: { $in: authorIds },
-      deletedAt: { $exists: false },
-      kind: { $nin: ['find_people', 'game'] },
-      industryIds: { $exists: true, $ne: [] },
-    })
-    .sort({ createdAt: 1 })
-    .limit(Math.max(limit * 4, 400))
-    .toArray()
-
-  return rows.filter((p) => String(p.body ?? '').length >= 60 && !evidenced.has(p.id)).slice(0, limit)
-}
-
-/**
- * 回填原 AI 人设 / 行业自动化账号未进时间轴的博客事件。
- * 幂等：已有 event_evidence 的帖会跳过；LLM 判定非事件记为 skipped。
- */
-export async function backfillFormerAiUserEvents(
-  opts: { limit?: number; db?: Db } = {},
-): Promise<AiEventBackfillResult> {
-  if (!mongoEnabled()) return { scanned: 0, recorded: 0, skipped: 0, failed: 0, remaining: 0 }
-  if (!resolveLlmConfig().apiKey) {
-    console.warn('[events] ai backfill skipped: no llm key')
-    return { scanned: 0, recorded: 0, skipped: 0, failed: 0, remaining: 0 }
-  }
-  const db = opts.db ?? (await getDb())
-  const limit = Math.max(1, Math.min(opts.limit ?? 80, 300))
-  const posts = await listFormerAiPostsMissingEvents(db, limit)
-  let recorded = 0
-  let skipped = 0
-  let failed = 0
-  for (const post of posts) {
-    try {
-      const eventId = await extractAndRecordEvent(post)
-      if (eventId) recorded += 1
-      else skipped += 1
-    } catch (e) {
-      failed += 1
-      console.warn('[events] ai backfill post failed', post.id, e instanceof Error ? e.message : e)
-    }
-  }
-  const remaining = (await listFormerAiPostsMissingEvents(db, 1)).length > 0 ? 1 : 0
-  return { scanned: posts.length, recorded, skipped, failed, remaining }
-}
-
-/** 部署后异步回填；用 jobs 锁避免多实例抢跑，分批直到完成再写 migration */
-export async function scheduleFormerAiEventBackfill(db: Db): Promise<void> {
-  const migrations = db.collection<{ _id: string; completedAt: Date }>('schema_migrations')
-  if (await migrations.findOne({ _id: BACKFILL_AI_EVENTS })) return
-  try {
-    await db.collection('jobs').insertOne({
-      _id: BACKFILL_JOB as unknown as never,
-      expiresAt: new Date(Date.now() + BACKFILL_LOCK_MS),
-    })
-  } catch (e) {
-    if ((e as { code?: number }).code === 11000) return
-    throw e
-  }
-  void (async () => {
-    try {
-      let rounds = 0
-      while (rounds < 40) {
-        rounds += 1
-        const result = await backfillFormerAiUserEvents({ limit: 40, db })
-        console.log('[events] ai backfill batch', { rounds, ...result })
-        if (result.scanned === 0 || result.remaining === 0) {
-          await migrations.updateOne(
-            { _id: BACKFILL_AI_EVENTS },
-            { $setOnInsert: { completedAt: new Date() } },
-            { upsert: true },
-          )
-          break
-        }
-      }
-    } catch (e) {
-      console.error('[events] ai backfill crashed', e)
-    } finally {
-      await db.collection('jobs').deleteOne({ _id: BACKFILL_JOB as unknown as never }).catch(() => {})
-    }
-  })()
-}

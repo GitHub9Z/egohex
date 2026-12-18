@@ -39,7 +39,7 @@ async function answerWithLlm(game: GameDoc, question: string, history: GameTurn[
   const data = await chatJsonCompletion<{ verdict?: string; reply?: string; solved?: boolean; closeness?: number }>(
     system,
     `游戏标题：${postTitle}\n${recent ? `之前的对话：\n${recent}\n` : ''}玩家新问题：${question}`,
-    { temperature: 0.2, maxTokens: 280 },
+    { temperature: 0.2, maxTokens: 280, purpose: 'game_play' },
   )
   if (!data?.reply) return null
   const verdict = ['是', '否', '无关', '接近', '正确'].includes(String(data.verdict)) ? String(data.verdict) : '无关'

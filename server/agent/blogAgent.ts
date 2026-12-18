@@ -1,5 +1,5 @@
 import { getDb, mongoEnabled } from '@server/db/mongo'
-import { resolveLlmConfig } from '@server/llm/config'
+import { chatText } from '@server/llm/chatText'
 import { getUserCard } from '@server/profile/cardRepository'
 import { listThreadMessages } from '@server/messages/repository'
 
@@ -54,8 +54,6 @@ export async function generateBlogAgentReply(
   visitorId: string,
   latestText: string,
 ): Promise<string | null> {
-  const { apiKey, base, model } = resolveLlmConfig()
-  if (!apiKey) return null
   const card = await getUserCard(ownerId)
   if (!card) return null
   const db = await getDb()
@@ -107,27 +105,18 @@ export async function generateBlogAgentReply(
   ].join('\n\n')
 
   const history = await listThreadMessages(ownerId, visitorId, 8)
-  const messages = [
-    { role: 'system' as const, content: system },
-    ...history.map((m) => ({
-      role: m.senderId === ownerId ? ('assistant' as const) : ('user' as const),
-      content: m.body,
-    })),
-    { role: 'user' as const, content: latestText },
-  ]
+  const historyText = history
+    .map((m) => `${m.senderId === ownerId ? '我' : '对方'}：${m.body}`)
+    .join('\n')
+  const user = [historyText ? `最近对话：\n${historyText}` : '', `对方最新消息：${latestText}`]
+    .filter(Boolean)
+    .join('\n\n')
 
-  try {
-    const res = await fetch(`${base}/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({ model, temperature: 0.6, max_tokens: 400, messages }),
-      signal: AbortSignal.timeout(25_000),
-    })
-    if (!res.ok) return null
-    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] }
-    const text = data.choices?.[0]?.message?.content?.trim()
-    return text ? text.slice(0, 800) : null
-  } catch {
-    return null
-  }
+  const text = await chatText(system, user, {
+    temperature: 0.6,
+    maxTokens: 400,
+    purpose: 'blog_agent',
+    meta: { userId: ownerId, peerId: visitorId },
+  })
+  return text ? text.slice(0, 800) : null
 }

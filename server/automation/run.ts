@@ -52,6 +52,7 @@ async function generate(
     user: `用户的要求：\n${task.prompt}`,
     maxTokens: 2000,
     maxSearches: 2,
+    meta: { userId: task.userId, taskId: task.id },
   })
   if (!agent) return null
 

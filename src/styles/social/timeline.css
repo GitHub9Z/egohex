@@ -153,8 +153,11 @@
 .page-shell--feed .post-card__name-row { align-items: center; min-height: 1.45rem; }
 .page-shell--feed .post-card__meta { height: 1.45rem; }
 .page-shell--feed .post-card__who:hover .post-card__name { text-decoration: underline; }
-.page-shell--feed .post-card__meta { margin-left: 0; font-size: var(--eh-text-sm); }
-.page-shell--feed .post-card__meta::before { content: '· '; }
+.page-shell--feed .post-card__meta {
+  margin-left: auto;
+  font-size: var(--eh-text-sm);
+  text-align: right;
+}
 .page-shell--feed .post-card__author-bio { font-size: var(--eh-text-sm); }
 .page-shell--feed .post-card__body { margin: 0.35rem 0 0; line-height: 1.55; font-size: var(--eh-text-base); }
 .page-shell--feed .post-card__body p { margin-block: 0.25rem; }

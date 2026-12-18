@@ -84,7 +84,7 @@ export async function generateGame(type: GameType, topicRaw?: string): Promise<G
   const raw = await chatJsonCompletion<Partial<Record<keyof Seed, unknown>>>(
     system,
     `主题/偏好：${topic || '随机，尽量有趣且大众可玩'}`,
-    { temperature: 0.9, maxTokens: 700 },
+    { temperature: 0.9, maxTokens: 700, purpose: 'game_generate' },
   )
   const generated = raw ? normalize(type, raw) : null
   return generated ?? fallback(type)
