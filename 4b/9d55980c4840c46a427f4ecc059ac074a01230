@@ -1,0 +1,20 @@
+server/career/index.ts
+  s_41385164b77d14::t_9124290a464437 337-339
+  s_41385164b77d14::t_4e40630037bf31 525,528-550,553,564
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "4b9d55980c4840c46a427f4ecc059ac074a01230",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
