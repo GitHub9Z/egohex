@@ -1,0 +1,78 @@
+tests/core.test.mjs
+  s_41385164b77d14::t_2ef913b78d75ef 62-74
+  s_41385164b77d14::t_4af9d5e325fcd7 273-274,276-292
+  s_41385164b77d14::t_5cdd12f43a133c 275
+server/industry/ingestBlog.ts
+  s_41385164b77d14::t_329f6a0532c24e 8-10,13-14,20-27,31,33,36-46
+src/styles/social/timeline.css
+  s_41385164b77d14::t_df497d1f716161 195,202,205-215
+src/components/social/InfluenceSheet.tsx
+  s_41385164b77d14::t_3d27e92eff9b23 105-114
+src/components/social/FeedPage.tsx
+  s_41385164b77d14::t_6520eab5aed157 381,392
+src/components/career/CareerPage.tsx
+  s_41385164b77d14::t_af1957975b4bac 232,234,237-244
+  s_41385164b77d14::t_35d82dbaeb4e1b 4-5
+  s_41385164b77d14::t_4de6e52217fe35 148-149
+src/lib/sharedLink.ts
+  s_41385164b77d14::t_5f84a6490e60a3 13,16-21
+  s_41385164b77d14::t_f96f7c14223c89 14
+server/news/linkImage.ts
+  s_41385164b77d14::t_1211cf28a5ac5f 2
+  s_41385164b77d14::t_556eac9e1517a9 129
+server/social/posts/write.ts
+  s_41385164b77d14::t_cbfc43ccb8d789 160-169,195
+  s_41385164b77d14::t_66c1d400292075 27
+  s_41385164b77d14::t_a1d2db35d313ae 226
+server/social/posts/hydrate.ts
+  s_41385164b77d14::t_cd981c49bae1ea 41-47,49
+  s_41385164b77d14::t_46e9b87940e5ab 20
+src/data/industryTaxonomy.ts
+  s_41385164b77d14::t_12951223edffdf 360-398
+src/i18n/messages/social.zh.ts
+  s_41385164b77d14::t_aa1eda67f49436 169
+src/components/career/CareerPage.css
+  s_41385164b77d14::t_010a31ede5acfa 763-784
+src/components/social/InfluenceSheet.css
+  s_41385164b77d14::t_e824bcb5c0183e 97-116
+src/lib/httpUrls.ts
+  s_41385164b77d14::t_a32914da409e86 4,6,11
+  s_41385164b77d14::t_3365f64a6b4951 1-3,5,7-10,12-36
+src/lib/linkCardText.ts
+  s_41385164b77d14::t_615f2278516c0c 1,18-21,25-31,35-42
+server/industry/classify.ts
+  s_41385164b77d14::t_96d42286962d02 186
+  s_41385164b77d14::t_e5983db1c37a96 4,25-26
+  s_41385164b77d14::t_a48deba1f9a3fc 6-7,11,13,15
+  s_41385164b77d14::t_6058230c2331c5 5,8-10,12,14,16
+  s_41385164b77d14::t_aaab5a2b7ce515 137-185,187-200,214,219-221,224,226-235,237,240,255
+  s_41385164b77d14::t_a5c995ccce4c52 243
+src/components/social/PostCard.tsx
+  s_41385164b77d14::t_9ec23816ea5e11 409-424
+  s_41385164b77d14::t_b7874411080bec 28
+src/components/RichText.tsx
+  s_41385164b77d14::t_0da83cc1588744 7
+  s_41385164b77d14::t_61053a04a84c0d 68-74
+  s_41385164b77d14::t_bde4106b2788b4 23,25,31-32,36
+  s_41385164b77d14::t_934ce889905ea6 116-117,138
+src/styles/social/post-card.css
+  s_41385164b77d14::t_65be1ce06f2de2 152-188
+src/i18n/messages/social.en.ts
+  s_41385164b77d14::t_58d9e656ccaed5 168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "13804f79d7b2b2228bd375d81469d35d9d20d3f9",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
