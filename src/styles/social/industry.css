@@ -55,7 +55,7 @@
   text-decoration: none;
 }
 
-/* 行业标签样式以 post-card.css 为准，避免旧胶囊覆盖极简线框 */
+/* 行业标签样式以 post-card.css 为准 */
 
 .composer__similarity {
   margin-top: 0.8rem;
