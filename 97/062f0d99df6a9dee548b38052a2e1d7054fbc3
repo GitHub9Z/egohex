@@ -1,0 +1,27 @@
+src/components/social/FollowListSheet.css
+  s_41385164b77d14::t_3c22b8675ca685 120-123
+postcss.config.mjs
+  s_41385164b77d14::t_bdcafa197d8a38 4,9
+scripts/postcss-hover-fine-only.cjs
+  s_41385164b77d14::t_cc46f2eb3979df 1-82
+app/h5.css
+  s_41385164b77d14::t_3c08e2bdba4f57 6-7
+src/components/career/IndustryPickerSheet.css
+  s_41385164b77d14::t_0f558b66c030ec 203-208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "97062f0d99df6a9dee548b38052a2e1d7054fbc3",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
