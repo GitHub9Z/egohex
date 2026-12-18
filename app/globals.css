@@ -114,7 +114,7 @@ html.egohex-scroll-lock body {
 
 /* 页面实际滚动在各自的容器内。个人中心只锁整页版本，保留弹层内的列表滚动。 */
 html.egohex-scroll-lock :is(
-  .page-shell__scroll, .feed-layout .industry-pulse, .feed-layout .industry-timeline, .feed-layout .feed-aside,
+  .page-shell__scroll, .feed-layout .industry-pulse, .feed-layout .feed-aside,
   .app-center, .app-header__nav,
   .recommend-panel--dock .recommend-panel__list, .invite-join,
   .eh-hub-page :is(.me-app-home, .profile-hub__panel, .profile-hub__network-scroll, .dm-inbox__list, .dm-chat__feed,

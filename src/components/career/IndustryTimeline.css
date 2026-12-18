@@ -90,8 +90,31 @@
   font-weight: 600;
   line-height: 1.45;
 }
-.industry-event__meta { display: flex; align-items: center; gap: 0.4rem; color: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-.industry-event__meta b { padding: 0.02rem 0.4rem; border-radius: 999px; background: var(--eh-brand-soft); color: var(--eh-brand); font-weight: 600; }
+/* 类型标签不换行；子行业 + 篇数挤不下时整段省略 */
+.industry-event__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.industry-event__meta b {
+  flex: none;
+  padding: 0.02rem 0.4rem;
+  border-radius: 999px;
+  background: var(--eh-brand-soft);
+  color: var(--eh-brand);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.industry-event__meta-rest {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .industry-event__impact {
   padding-top: 0.1rem;
   color: var(--text-muted);

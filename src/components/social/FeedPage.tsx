@@ -388,10 +388,12 @@ export function FeedPage() {
                     onChange: chooseIndustry,
                   }}
                 />
-                <IndustryTimeline industryId={industryPulse.industryId} currentMonths={industryPulse.months} />
               </aside>
             ) : null}
             <div className="feed-stream">
+              {mode === 'industry' && industryPulse ? (
+                <IndustryTimeline industryId={industryPulse.industryId} currentMonths={industryPulse.months} />
+              ) : null}
               {(mode === 'following' || mode === 'industry') && !user && !authLoading ? (
                 <EmptyState inCard description={mode === 'industry' ? s.feed.signInIndustry : s.feed.signInForFollowing}>
                   <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn()}>

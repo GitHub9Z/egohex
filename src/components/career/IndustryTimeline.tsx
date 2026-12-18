@@ -85,10 +85,12 @@ export function IndustryTimeline({ industryId, currentMonths }: { industryId: st
                       <strong>{event.title}</strong>
                       <span className="industry-event__meta">
                         <b>{EVENT_TYPE_LABEL[event.eventType] ?? '事件'}</b>
-                        {event.industryId !== industryId && event.industryName
-                          ? ` · ${event.industryName}`
-                          : ''}
-                        {` · ${event.evidenceCount} 篇相关博客`}
+                        <span className="industry-event__meta-rest">
+                          {event.industryId !== industryId && event.industryName
+                            ? `${event.industryName} · `
+                            : ''}
+                          {`${event.evidenceCount} 篇`}
+                        </span>
                       </span>
                     </span>
                     <span
