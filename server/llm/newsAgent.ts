@@ -58,8 +58,7 @@ function promptSnapshot(messages: ChatMessage[]): { system: string; user: string
 }
 
 /**
- * 新闻检索工具：模型最多搜 2 次，再写正文。
- * 默认关闭 thinking（DeepSeek 默认会开，成本高）；设 LLM_THINKING=1 才启用。
+ * 思考模式 + 新闻检索工具：模型最多搜 2 次，再写正文。
  * 返回正文与工具实际返回过的新闻，调用方据此做链接白名单。
  */
 export async function runNewsAgent(opts: {
@@ -69,7 +68,6 @@ export async function runNewsAgent(opts: {
   maxSearches?: number
   meta?: Record<string, string | number | boolean | null>
 }): Promise<{ text: string; items: NewsItem[] } | null> {
-  const thinkingOn = /^(1|true|yes|on)$/i.test(process.env.LLM_THINKING ?? '')
   const { apiKey, base, model } = resolveLlmConfig()
   if (!apiKey) {
     recordLlmCall({
@@ -103,10 +101,8 @@ export async function runNewsAgent(opts: {
         messages,
         tools: [NEWS_TOOL],
         tool_choice: 'auto',
-        thinking: { type: thinkingOn ? 'enabled' : 'disabled' },
-        ...(thinkingOn
-          ? { reasoning_effort: process.env.LLM_REASONING_EFFORT || 'low' }
-          : {}),
+        thinking: { type: 'enabled' },
+        reasoning_effort: process.env.LLM_REASONING_EFFORT || 'low',
         max_tokens: opts.maxTokens ?? 1800,
       }),
     })

@@ -15,7 +15,6 @@ export async function findPeopleClient(
     headers,
     body: JSON.stringify({
       query,
-      attachmentNames: context.attachmentNames ?? [],
       history,
     }),
   })

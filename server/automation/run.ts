@@ -1,5 +1,4 @@
 import { resolveLlmConfig } from '@server/llm/config'
-import { chatText } from '@server/llm/chatText'
 import { runNewsAgent } from '@server/llm/newsAgent'
 import { DAY, rateLimit } from '@server/rateLimit'
 import { attachLinkImages } from '@server/news/linkImage'
@@ -32,30 +31,11 @@ function keepKnownLinks(body: string, allowed: Set<string>): string {
   })
 }
 
-async function generatePlain(
-  task: AutomationTaskDoc,
-): Promise<{ title: string; body: string } | null> {
-  const system = [
-    '你是用户委托的写作助手，要替用户在主页发一篇博客。',
-    '规则：',
-    '- 第一行只写标题（不超过 20 字），空一行后写正文（不超过 900 字）。',
-    '- 用第一人称、像真人在说话，不要客服腔，不要提“AI”“自动化”“提示词”。',
-    '- 只输出可以直接发布的内容，不要解释、不要加引号或代码块。',
-    '- 不需要检索新闻；按用户要求写即可，不要编造具体新闻链接。',
-  ].join('\n')
-  const text = await chatText(system, `用户的要求：\n${task.prompt}`, {
-    temperature: 0.7,
-    maxTokens: 1600,
-    purpose: 'automation_plain',
-    meta: { userId: task.userId, taskId: task.id },
-  })
-  if (!text) return null
-  return parseDraft(text)
-}
-
-async function generateWithNews(
+async function generate(
   task: AutomationTaskDoc,
 ): Promise<{ title: string; body: string; links?: LinkCard[] } | null> {
+  if (!resolveLlmConfig().apiKey) return null
+
   const system = [
     '你是用户委托的写作助手，要替用户在主页发一篇博客。',
     '规则：',
@@ -96,15 +76,6 @@ async function generateWithNews(
   return { ...parsed, body, links: await attachLinkImages(links) }
 }
 
-async function generate(
-  task: AutomationTaskDoc,
-): Promise<{ title: string; body: string; links?: LinkCard[] } | null> {
-  if (!resolveLlmConfig().apiKey) return null
-  // 未开资讯：普通写作，不联网、不深度思考
-  if (!task.useNews) return generatePlain(task)
-  return generateWithNews(task)
-}
-
 /**
  * 执行一个任务。
  * publish：占位（taskId+dateKey 唯一）→ 生成 → 发博客；同一天不会重复发。
@@ -130,7 +101,7 @@ export async function runTask(
   const runs = await runsCol()
   // 先占位：唯一索引保证同一任务同一天只发一篇
   try {
-    await runs.insertOne({ taskId: task.id, userId: task.userId, dateKey, postId: '', createdAt: new Date().toISOString() })
+    await runs.insertOne({ taskId: task.id, dateKey, userId: task.userId, postId: '', createdAt: new Date().toISOString() })
   } catch (e) {
     if ((e as { code?: number }).code === 11000) return { ok: false, error: '今天已经运行过了', already: true }
     throw e

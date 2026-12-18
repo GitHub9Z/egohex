@@ -1,3 +1,4 @@
+import { isLeafIndustry, POST_INDUSTRY_MIN_SIM, POST_INDUSTRY_REL_GAP } from '@/data/industryTaxonomy'
 import { embedTexts, embeddingSpec } from '@server/search/embedding'
 import { cosine, industryVectors } from './classify'
 
@@ -5,9 +6,9 @@ export type IndustrySemanticHit = { industryId: string; similarity: number }
 
 export const INDUSTRY_QUERY_MAX = 60
 const MAX_HITS = 8
-/** 低于该相似度视为无关；与第一名差距过大的长尾也不返回 */
-const MIN_SIMILARITY = 0.35
-const MAX_SPREAD = 0.1
+/** 与发帖/名片向量归类同一门槛，避免搜得到却挂不上 */
+const MIN_SIMILARITY = POST_INDUSTRY_MIN_SIM
+const MAX_SPREAD = POST_INDUSTRY_REL_GAP
 const QUERY_CACHE_MAX = 300
 const queryCache = new Map<string, number[]>()
 
@@ -35,6 +36,7 @@ export async function semanticIndustrySearch(query: string): Promise<IndustrySem
   if (!vector || !vectors?.size) return null
   const ranked = [...vectors]
     .map(([industryId, industryVector]) => ({ industryId, similarity: cosine(vector, industryVector) }))
+    .filter((row) => isLeafIndustry(row.industryId))
     .sort((a, b) => b.similarity - a.similarity)
   const floor = Math.max(MIN_SIMILARITY, (ranked[0]?.similarity ?? 0) - MAX_SPREAD)
   return ranked

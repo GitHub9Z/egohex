@@ -6,8 +6,7 @@ import { POST_TYPES, type ClientPost, type FeedMode, type PostDoc, type PostType
 import { hiddenUserIds } from '../blocks'
 import { listFolloweeIds } from '../follows'
 import { careerForCard } from '@server/career'
-import { cardIndustryText } from '@/lib/cardIndustryText'
-import { INDUSTRY_MODEL_VERSION, inferIndustry, isIndustryId } from '@/data/industryTaxonomy'
+import { INDUSTRY_MODEL_VERSION, isIndustryId } from '@/data/industryTaxonomy'
 import { collections } from './store'
 import { hydratePosts } from './hydrate'
 
@@ -55,9 +54,7 @@ export async function listFeed(opts: {
   } else if (opts.mode === 'industry') {
     if (!viewerId) fail(401, '登录后查看本行业内容')
     const card = await getUserCard(viewerId)
-    let industryId = opts.industryId && isIndustryId(opts.industryId) ? opts.industryId : card?.industryId || (card
-      ? inferIndustry({ bio: cardIndustryText(card).bio }).id
-      : '')
+    let industryId = opts.industryId && isIndustryId(opts.industryId) ? opts.industryId : card?.industryId || ''
     // 行业模型升级后，信息流也先触发一次重新判断，避免继续用旧行业过滤
     if (card && card.industrySource !== 'manual' && card.industryVersion !== INDUSTRY_MODEL_VERSION) {
       const refreshed = await careerForCard(card).catch(() => null)
@@ -86,6 +83,67 @@ export async function listFeed(opts: {
     and.push({ visibility: 'public' })
   }
 
+  if (opts.mode === 'industry' && !industryFilter) return { posts: [], nextCursor: null }
+
+  // 行业流：多轮扫描直到滤满一页；游标跟「扫到的最后一条原始帖」走，避免漏掉已取出的匹配帖
+  if (industryFilter) {
+    const collected: ClientPost[] = []
+    let scanCursor = opts.cursor
+    let lastExamined: { createdAt: string; id: string } | null = null
+    let exhausted = false
+    const batchSize = Math.min(limit * 3, 60)
+    for (let round = 0; round < 6 && collected.length < limit && !exhausted; round++) {
+      const filter: Filter<PostDoc>[] = [...and]
+      if (scanCursor) {
+        const [createdAt, id] = scanCursor.split('|')
+        if (createdAt && id) {
+          filter.push({ $or: [{ createdAt: { $lt: createdAt } }, { createdAt, id: { $lt: id } }] })
+        }
+      }
+      const docs = await posts
+        .find({ $and: filter })
+        .sort({ createdAt: -1, id: -1 })
+        .limit(batchSize + 1)
+        .toArray()
+      const page = docs.slice(0, batchSize)
+      const hasMore = docs.length > batchSize
+      if (!page.length) {
+        exhausted = true
+        break
+      }
+
+      const hydrated = await hydratePosts(page, viewerId)
+      const byId = new Map(hydrated.map((p) => [p.id, p]))
+      for (const doc of page) {
+        lastExamined = { createdAt: doc.createdAt, id: doc.id }
+        let p = byId.get(doc.id)
+        if (!p) continue
+        const authorHit = industryAuthorIds.has(p.author.id)
+        const tagHit = p.industryIds?.includes(industryFilter)
+        if (!tagHit && !authorHit) continue
+        if (authorHit && !tagHit) {
+          p = { ...p, industryIds: [...(p.industryIds ?? []), industryFilter] }
+        }
+        collected.push(p)
+        if (collected.length >= limit) break
+      }
+      if (collected.length >= limit) {
+        exhausted = !hasMore && page[page.length - 1]?.id === lastExamined?.id
+        break
+      }
+      if (!hasMore) {
+        exhausted = true
+        break
+      }
+      const last = page[page.length - 1]!
+      scanCursor = `${last.createdAt}|${last.id}`
+    }
+    return {
+      posts: spreadAuthors(collected.slice(0, limit)),
+      nextCursor: exhausted || !lastExamined ? null : `${lastExamined.createdAt}|${lastExamined.id}`,
+    }
+  }
+
   if (opts.cursor) {
     const [createdAt, id] = opts.cursor.split('|')
     if (createdAt && id) {
@@ -93,29 +151,17 @@ export async function listFeed(opts: {
     }
   }
 
-  if (opts.mode === 'industry' && !industryFilter) return { posts: [], nextCursor: null }
-  const fetchLimit = industryFilter ? limit * 4 : limit
   const docs = await posts
     .find({ $and: and })
     .sort({ createdAt: -1, id: -1 })
-    .limit(fetchLimit + 1)
+    .limit(limit + 1)
     .toArray()
-  const page = docs.slice(0, fetchLimit)
+  const page = docs.slice(0, limit)
   const last = page[page.length - 1]
-  let hydrated = await hydratePosts(page, viewerId)
-  if (industryFilter) {
-    hydrated = hydrated
-      .filter((p) => p.industryIds?.includes(industryFilter) || industryAuthorIds.has(p.author.id))
-      // 前端会按 industryIds 再做一次精确过滤；给作者匹配的博客补上当前行业
-      .map((p) =>
-        industryAuthorIds.has(p.author.id) && !p.industryIds?.includes(industryFilter)
-          ? { ...p, industryIds: [...(p.industryIds ?? []), industryFilter] }
-          : p,
-      )
-  }
+  const hydrated = await hydratePosts(page, viewerId)
   return {
     posts: opts.mode === 'author' ? hydrated : spreadAuthors(hydrated),
-    nextCursor: docs.length > fetchLimit && last ? `${last.createdAt}|${last.id}` : null,
+    nextCursor: docs.length > limit && last ? `${last.createdAt}|${last.id}` : null,
   }
 }
 

@@ -2,11 +2,10 @@ import { recordCareerEvent, scheduleCareerRefresh } from '@server/career'
 import { getDb } from '@server/db/mongo'
 import { starOwnersOfPost } from '@server/industry/events'
 import { recordInfluence, recordPublishInfluence, type InfluenceAction } from '@server/influence/ledger'
-import { inferIndustry } from '@/data/industryTaxonomy'
 import type { PostDoc } from '@/types/post'
 
 export function postIndustryId(doc: Pick<PostDoc, 'industryIds' | 'body' | 'tags'>): string {
-  return doc.industryIds?.[0] ?? inferIndustry({ bio: doc.body.slice(0, 1500), tags: doc.tags.map((t) => t.tag) }).id
+  return doc.industryIds?.[0] ?? 'other'
 }
 
 /** 他人的互动记入作者的博客收益，再刷新作者和所在话题 Star Owner 的影响力；不阻塞请求 */

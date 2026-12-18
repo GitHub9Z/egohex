@@ -23,7 +23,6 @@ import { createGameContest } from '@server/games/contest'
 import { deletePostEmbedding, schedulePostEmbedding, searchPostVectors } from '@server/search/postEmbeddings'
 import { matchFindPost } from '@server/search/findPostMatches'
 import { recordCareerEvent, scheduleCareerRefresh } from '@server/career'
-import { inferIndustry } from '@/data/industryTaxonomy'
 import { classifyIndustries } from '@server/industry/classify'
 import { ingestBlogIntelligence } from '@server/industry/ingestBlog'
 import { recordPublishEarning } from './engagement'
@@ -157,7 +156,7 @@ export async function createPost(
   const now = new Date().toISOString()
   const createdAt = (opts.createdAt ? parsePostCreatedAt(opts.createdAt) : null) ?? now
   const postTags = cleanTagRefs(input.tags).map((t) => t.tag)
-  // 发帖行业：向量相似度（可多选），不调大模型；事件抽取另走异步 LLM
+  // 发帖行业：向量相似度可挂最多 3 个不相关行业；同树只留更细的一条
   const inferredIndustries = await classifyIndustries({
     bio: body.slice(0, 1500),
     title: title || undefined,
@@ -170,10 +169,7 @@ export async function createPost(
       ...(opts.automation?.taskId ? { taskId: opts.automation.taskId } : {}),
       ...(opts.automation?.kind ? { automationKind: opts.automation.kind } : {}),
     },
-  }).catch(() => {
-    const fallback = inferIndustry({ bio: body.slice(0, 1500), tags: postTags })
-    return fallback.id === 'other' ? [] : [{ id: fallback.id, confidence: fallback.confidence, source: 'keyword' as const, reason: '关键词回退' }]
-  })
+  }).catch(() => [])
   const industryIds = inferredIndustries.map((row) => row.id).filter((id) => id !== 'other')
   const similar = kind === 'blog' && body
     ? await searchPostVectors(body, 3).catch(() => [])
@@ -323,11 +319,47 @@ export async function updatePost(
   const visibility = input.visibility === 'friends' ? 'friends' : 'public'
   const updatedAt = new Date().toISOString()
   const linkCards = cleanLinkCards(await buildLinkCards(body).catch(() => []))
+  const bodyChanged = body !== doc.body
+  const $set: Record<string, unknown> = { body, format, images, visibility, linkCards, updatedAt }
+  const $unset: Record<string, ''> = {}
+  let nextIndustryIds = doc.industryIds
+  if (bodyChanged) {
+    const hits = await classifyIndustries(
+      {
+        bio: body.slice(0, 1500),
+        title: doc.title || undefined,
+        tags: (doc.tags ?? []).map((t) => t.tag),
+      },
+      {
+        purpose: 'post_industry_vector_edit',
+        meta: { userId, postId },
+      },
+    ).catch(() => null)
+    if (hits) {
+      const industryIds = hits.map((row) => row.id).filter((id) => id !== 'other')
+      nextIndustryIds = industryIds
+      if (industryIds.length) $set.industryIds = industryIds
+      else $unset.industryIds = ''
+    }
+  }
   await posts.updateOne(
     { id: postId },
-    { $set: { body, format, images, visibility, linkCards, updatedAt } },
+    {
+      $set,
+      ...($unset.industryIds !== undefined ? { $unset } : {}),
+    },
   )
-  schedulePostEmbedding({ ...doc, body, format, images, visibility, linkCards, updatedAt })
+  const updated = {
+    ...doc,
+    body,
+    format,
+    images,
+    visibility,
+    linkCards,
+    updatedAt,
+    ...(nextIndustryIds?.length ? { industryIds: nextIndustryIds } : { industryIds: undefined }),
+  }
+  schedulePostEmbedding(updated)
   return getPost(postId, userId)
 }
 

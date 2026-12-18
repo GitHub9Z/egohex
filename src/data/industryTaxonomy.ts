@@ -21,7 +21,7 @@ const n = (
   gb?: string[],
 ): IndustryNode => ({ id, name, parentId, replacementPct, keywords, ...(gb ? { gb } : {}) })
 
-export const INDUSTRY_MODEL_VERSION = 3
+export const INDUSTRY_MODEL_VERSION = 4
 
 /** id 会写进名片、帖子和行业事件，只能新增或改名，不能删除或改 id */
 export const INDUSTRIES: IndustryNode[] = [
@@ -158,10 +158,10 @@ export const INDUSTRIES: IndustryNode[] = [
   n('building-install', '建筑安装', 'construction', 30, ['机电安装', '暖通', '给排水', '消防工程', '弱电'], ['49']),
   n('decoration', '装修与装饰', 'construction', 32, ['装修', '家装', '工装', '软装', '装饰公司'], ['50']),
 
-  n('realestate', '房地产', null, 29, ['房产', '房地产', '地产', '楼盘'], ['K', '70']),
-  n('property-dev', '房地产开发', 'realestate', 32, ['开发商', '地产开发', '房企', '投拓', '营销策划']),
+  n('realestate', '房地产', null, 29, ['房产', '房地产', '地产', '楼盘', '楼市', '房价', '土拍', '二手房', '新房', '住宅用地'], ['K', '70']),
+  n('property-dev', '房地产开发', 'realestate', 32, ['开发商', '地产开发', '房企', '投拓', '营销策划', '涉宅地', '预售', '土地款']),
   n('property-mgmt', '物业管理', 'realestate', 30, ['物业', '物业管理', '物业服务']),
-  n('property-agency', '房产经纪', 'realestate', 40, ['房产中介', '房产经纪', '经纪人', '链家', '贝壳', '租房']),
+  n('property-agency', '房产经纪', 'realestate', 40, ['房产中介', '房产经纪', '经纪人', '链家', '贝壳', '租房', '换房']),
 
   n('energy', '能源与公用事业', null, 30, ['能源', '电力', '光伏', '储能', '石油', '碳中和'], ['D']),
   n('power', '电力与电网', 'energy', 27, ['电力', '电网', '发电', '输配电'], ['44']),
@@ -256,6 +256,16 @@ export function industriesRelated(a: string | null | undefined, b: string | null
   const pathA = industryIdPath(a)
   const pathB = industryIdPath(b)
   return pathA.includes(b) || pathB.includes(a)
+}
+
+/** 祖孙相关，或同一父节点下的兄弟叶子（如前端/后端） */
+export function industriesPeerScope(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (industriesRelated(a, b)) return true
+  if (!a || !b) return false
+  const pathA = industryIdPath(a)
+  const pathB = industryIdPath(b)
+  if (pathA.length < 2 || pathB.length < 2) return false
+  return pathA[pathA.length - 2] === pathB[pathB.length - 2]
 }
 
 /**
@@ -357,6 +367,11 @@ export function isIndustryId(value: unknown): value is string {
   return typeof value === 'string' && BY_ID.has(value)
 }
 
+/** 没有子行业的节点才可被帖子/名片匹配；父级只用于展示与上卷 */
+export function isLeafIndustry(id: string): boolean {
+  return BY_ID.has(id) && !(CHILDREN.get(id)?.length)
+}
+
 export type RankedIndustry = { id: string; similarity: number }
 
 /** 发帖向量多行业：绝对阈值、相对榜首差距、最多条数 */
@@ -365,8 +380,8 @@ export const POST_INDUSTRY_REL_GAP = 0.07
 export const POST_INDUSTRY_MAX = 3
 
 /**
- * 从相似度排序里挑多个行业：去掉 other、去掉已被更具体子孙覆盖的祖先，
- * 只保留接近榜首的若干条。
+ * 从相似度排序里挑多个行业：只保留叶子节点，去掉 other，
+ * 同树只留一条，且须接近榜首。
  */
 export function pickIndustryHits(
   ranked: RankedIndustry[],
@@ -375,10 +390,11 @@ export function pickIndustryHits(
   const minSim = options?.minSim ?? POST_INDUSTRY_MIN_SIM
   const relGap = options?.relGap ?? POST_INDUSTRY_REL_GAP
   const max = options?.max ?? POST_INDUSTRY_MAX
-  const top = ranked.find((row) => row.id !== 'other' && row.similarity >= minSim)
+  const leaves = ranked.filter((row) => row.id !== 'other' && isLeafIndustry(row.id))
+  const top = leaves.find((row) => row.similarity >= minSim)
   if (!top) return []
   const floor = Math.max(minSim, top.similarity - relGap)
-  const pool = ranked.filter((row) => row.id !== 'other' && row.similarity >= floor)
+  const pool = leaves.filter((row) => row.similarity >= floor)
   const picked: RankedIndustry[] = []
   for (const row of pool) {
     if (picked.some((p) => industriesRelated(p.id, row.id))) {
@@ -407,40 +423,6 @@ export const ROLE_RISKS: RoleRisk[] = [
   { keywords: ['医生', '护理', '教师', '咨询师', '手工艺', '厨师'], delta: -7 },
   { keywords: ['产品', '设计', '市场', '运营', '编辑', '分析'], delta: 2 },
 ]
-
-function profileText(parts: (string | undefined)[]): string {
-  return parts.filter(Boolean).join(' ').toLowerCase()
-}
-
-export type IndustryInference = {
-  id: string
-  confidence: number
-  matched: string[]
-}
-
-/** 先用关键词做可解释的本地推断，LLM/向量只作为后续增强 */
-export function inferIndustry(input: {
-  role?: string
-  bio?: string
-  scene?: string
-  tags?: string[]
-}): IndustryInference {
-  const text = profileText([input.role, input.bio, input.scene, ...(input.tags ?? [])])
-  if (!text.trim()) return { id: 'other', confidence: 0.2, matched: [] }
-
-  let best: { id: string; score: number; matched: string[] } = { id: 'other', score: 0, matched: [] }
-  for (const industry of INDUSTRIES) {
-    const matched = industry.keywords.filter((k) => text.includes(k.toLowerCase()))
-    if (!matched.length) continue
-    // 越细的行业命中权重越高，避免「AI」大类抢走「AI 客服」细分
-    const depth = industryPath(industry.id).length
-    const score = matched.length * 10 + depth * 2
-    if (score > best.score) best = { id: industry.id, score, matched }
-  }
-  if (!best.score) return { id: 'other', confidence: 0.25, matched: [] }
-  const confidence = Math.min(0.95, 0.55 + best.score * 0.025)
-  return { id: best.id, confidence, matched: best.matched }
-}
 
 export function replacementForIndustry(id: string, role = ''): number {
   const node = industryNode(id) ?? industryNode('other')!

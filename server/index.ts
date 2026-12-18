@@ -53,9 +53,8 @@ const server = createServer(async (req, res) => {
       for await (const chunk of req) chunks.push(chunk as Buffer)
       const body = JSON.parse(Buffer.concat(chunks).toString() || '{}') as {
         query?: string
-        attachmentNames?: string[]
       }
-      const result = await findPeople(body.query ?? '', body.attachmentNames ?? [])
+      const result = await findPeople(body.query ?? '')
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify(result))
     } catch (err) {

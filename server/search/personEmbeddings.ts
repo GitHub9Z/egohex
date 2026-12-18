@@ -3,6 +3,9 @@ import type { Person } from '@/types/person'
 import { embedTexts, embeddingHash, embeddingSpec } from './embedding'
 import { upsertPersonVector } from './ossVectors'
 
+/** 找人正向检索与资料反匹共用同一相似度门槛 */
+export const PERSON_VECTOR_MIN_SIM = 0.45
+
 type Row = {
   userId: string
   hash: string
@@ -13,8 +16,29 @@ type Row = {
   updatedAt: string
 }
 
+/** 名片嵌入文案：正向检索与反匹找人帖统一口径 */
+export function personEmbedText(input: {
+  name?: string
+  displayName?: string
+  bio?: string
+  location?: string
+  province?: string
+  country?: string
+}): string {
+  return [
+    input.displayName ?? input.name,
+    input.bio,
+    input.location,
+    input.province,
+    input.country,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+    .slice(0, 1200)
+}
+
 function personText(p: Person): string {
-  return [p.name, p.bio, p.location].filter(Boolean).join(' · ').slice(0, 1200)
+  return personEmbedText(p)
 }
 
 function cosine(a: number[], b: number[]): number {

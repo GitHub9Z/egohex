@@ -77,7 +77,7 @@ export const zhMessages = {
     done: '检索完成',
     failed: '检索失败',
     flow: {
-      parse: '解析找人意图与人脉范围…',
+      parse: '按语义匹配人脉…',
       search: '在关系图谱中检索…',
       rank: '按匹配度与距离排序…',
     },

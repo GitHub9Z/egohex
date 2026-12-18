@@ -8,7 +8,7 @@ const BACKFILL_LIMIT = 3
 export async function matchFindPost(authorId: string, body: string): Promise<string[]> {
   if (!mongoEnabled() || !body.trim()) return []
   const { findPeople } = await import('@server/findPeople')
-  const result = await findPeople(body, [], authorId)
+  const result = await findPeople(body, authorId)
   return [...new Set(result.matchedIds)]
     .filter((id) => id && id !== authorId)
     .slice(0, MAX_MATCHES)

@@ -145,8 +145,7 @@ export function normalizeDraft(raw: Partial<AutomationDraft> & { time?: string |
     timeMinutes: parseTime(raw.time ?? raw.timeMinutes),
     ...(weekday !== undefined ? { weekday } : {}),
     visibility: raw.visibility === 'friends' ? 'friends' : 'public',
-    // 默认关闭联网搜资讯；需要时由任务显式打开
-    useNews: raw.useNews === true,
+    useNews: true,
     tags: cleanTags(raw.tags),
     enabled: raw.enabled === false ? false : true,
   }

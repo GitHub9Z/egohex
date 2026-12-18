@@ -39,9 +39,7 @@ export type Person = {
   value?: PersonValue
 }
 
-export type SearchContext = {
-  attachmentNames?: string[]
-}
+export type SearchContext = Record<string, never>
 
 export type SearchTurn = { role: 'user' | 'assistant'; text: string }
 

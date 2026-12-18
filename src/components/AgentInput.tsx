@@ -1,15 +1,13 @@
-import { ArrowUp, Loader2, Mic, Paperclip, X } from 'lucide-react'
+import { ArrowUp, Loader2, Mic, X } from 'lucide-react'
 import { deleteSearchHistory, fetchSearchHistory } from '@/api/social'
 import {
   useCallback,
   useEffect,
-  useId,
   useRef,
   useState,
   type FormEvent,
   type KeyboardEvent,
 } from 'react'
-import { Attachment } from '@/components/ui/motif/attachment'
 import { useToast } from '@/components/Toast'
 import { uiSession } from '@/lib/uiSession'
 import { api } from '@/api/http'
@@ -19,12 +17,6 @@ import { useLocale } from '@/context/LocaleContext'
 import { focusInputSmooth } from '@/lib/focusInputSmooth'
 import { cn } from '@/lib/utils'
 import type { SearchContext } from '@/types/person'
-
-type ComposerAttachment = {
-  id: string
-  name: string
-  src?: string
-}
 
 type AgentInputProps = {
   onSubmit: (query: string, context: SearchContext) => Promise<boolean>
@@ -36,12 +28,8 @@ type AgentInputProps = {
 export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = false }: AgentInputProps) {
   const { user } = useAuth()
   const { m } = useLocale()
-  const inputId = useId()
-  const fileRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const objectUrls = useRef<Set<string>>(new Set())
   const [value, setValue] = useState('')
-  const [attachments, setAttachments] = useState<ComposerAttachment[]>([])
   const [recent, setRecent] = useState<string[]>([])
   const { toast } = useToast()
   const [voice, setVoice] = useState<'idle' | 'recording' | 'transcribing'>('idle')
@@ -74,40 +62,6 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
     }
   }, [user, busy])
 
-  useEffect(() => {
-    const urls = objectUrls.current
-    return () => {
-      urls.forEach((u) => URL.revokeObjectURL(u))
-      urls.clear()
-    }
-  }, [])
-
-  const removeAttachment = useCallback((id: string) => {
-    setAttachments((list) => {
-      const item = list.find((a) => a.id === id)
-      if (item?.src?.startsWith('blob:')) {
-        URL.revokeObjectURL(item.src)
-        objectUrls.current.delete(item.src)
-      }
-      return list.filter((a) => a.id !== id)
-    })
-  }, [])
-
-  const onFilesSelected = (files: FileList | null) => {
-    if (!files?.length || thinking) return
-    Array.from(files).forEach((file) => {
-      const id = crypto.randomUUID()
-      const isImage = file.type.startsWith('image/')
-      let src: string | undefined
-      if (isImage) {
-        src = URL.createObjectURL(file)
-        objectUrls.current.add(src)
-      }
-      setAttachments((list) => [...list, { id, name: file.name, src }])
-    })
-    if (fileRef.current) fileRef.current.value = ''
-  }
-
   const submitQuery = async (raw: string) => {
     const q = raw.trim()
     if (!q || thinking || voice !== 'idle') return
@@ -115,12 +69,8 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
       onRequireAuth?.()
       return
     }
-    const attachmentNames = attachments.map((a) => a.name)
-    if (!(await onSubmit(q, { attachmentNames }))) return
+    if (!(await onSubmit(q, {}))) return
     setValue('')
-    objectUrls.current.forEach((url) => URL.revokeObjectURL(url))
-    objectUrls.current.clear()
-    setAttachments([])
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -220,26 +170,6 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
             thinking && 'border-neutral-200 bg-neutral-50/80',
           )}
         >
-          {attachments.length > 0 && (
-            <div
-              className="agent-input__attachments flex flex-wrap gap-2 border-b border-neutral-100 px-3.5 pt-3.5 pb-2.5"
-              role="list"
-              aria-label={m.agentInput.attach}
-            >
-              <span className="agent-input__file-hint">{m.agentInput.fileHint}</span>
-              {attachments.map((file) => (
-                <Attachment
-                  key={file.id}
-                  className="rounded-2xl"
-                  name={file.name}
-                  src={file.src}
-                  status="ready"
-                  onRemove={() => removeAttachment(file.id)}
-                />
-              ))}
-            </div>
-          )}
-
           <div className="agent-input__field px-4 pt-3 pb-1.5">
             <textarea
               ref={textareaRef}
@@ -263,30 +193,6 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
 
           <div className="agent-input__toolbar flex items-center justify-between gap-2 border-t border-neutral-100 px-2.5 py-2">
             <div className="flex items-center gap-0.5">
-              <input
-                ref={fileRef}
-                id={inputId}
-                type="file"
-                className="sr-only"
-                multiple
-                accept="image/*,.pdf,.doc,.docx,.txt,.md"
-                onChange={(e) => onFilesSelected(e.target.files)}
-                disabled={thinking}
-                tabIndex={-1}
-              />
-              <button
-                type="button"
-                className={cn(
-                  'inline-flex size-8 items-center justify-center rounded-full',
-                  'text-[color:var(--text-secondary)] transition-colors hover:bg-neutral-100 hover:text-[color:var(--text-primary)]',
-                  'disabled:pointer-events-none disabled:opacity-40',
-                )}
-                disabled={thinking}
-                aria-label={m.agentInput.addAttachment}
-                onClick={() => fileRef.current?.click()}
-              >
-                <Paperclip className="size-[17px]" strokeWidth={1.75} />
-              </button>
               <button
                 type="button"
                 className={cn(

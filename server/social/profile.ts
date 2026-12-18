@@ -14,8 +14,7 @@ import { blockState } from './blocks'
 import { followStats, isFollowing } from './follows'
 import { countUserPosts } from './posts'
 import { careerForCard, publicInfluenceFor } from '@server/career'
-import { cardIndustryText } from '@/lib/cardIndustryText'
-import { industryNode, inferIndustry, isIndustryId } from '@/data/industryTaxonomy'
+import { industryNode, isIndustryId } from '@/data/industryTaxonomy'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -28,9 +27,7 @@ export async function getProfileView(targetId: string, viewerId: string | null):
   if (!card) return null
 
   const isSelf = viewerId === targetId
-  const industryId = isIndustryId(card.industryId)
-    ? card.industryId
-    : inferIndustry({ bio: cardIndustryText(card).bio }).id
+  const industryId = isIndustryId(card.industryId) ? card.industryId : 'other'
   const blocks = viewerId && !isSelf ? await blockState(viewerId, targetId) : { blockedByMe: false, blockedMe: false }
   if (blocks.blockedMe) return null
 

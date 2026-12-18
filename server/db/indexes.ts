@@ -95,7 +95,6 @@ await db.collection('users').createIndex({ phone: 1 })
   // 动态导入，避免 indexes ↔ events 静态环依赖
   await import('../industry/events')
     .then(async (m) => {
-      await m.repairMismatchedEventIndustries(db)
       await m.clampOversizedEventImpacts(db)
       await m.mergeDuplicateIndustryEvents(db)
     })

@@ -7,7 +7,7 @@ import { cardIndustryFingerprint, cardIndustryText } from '@/lib/cardIndustryTex
 import { normalizeRegion } from '@/lib/userRegion'
 import { toClientUserCard } from '@server/sanitize/clientFacing'
 import { matchProfileToFindPosts } from '@server/search/postEmbeddings'
-import { INDUSTRY_MODEL_VERSION, inferIndustry, isIndustryId } from '@/data/industryTaxonomy'
+import { INDUSTRY_MODEL_VERSION, isIndustryId, isLeafIndustry } from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
 
 export type ProfileCardUpdate = {
@@ -58,18 +58,32 @@ export async function updateProfileCard(userId: string, body: ProfileCardUpdate)
   const textChanged =
     !existing ||
     cardIndustryFingerprint(existing) !== cardIndustryFingerprint(industryFields)
-  const manualIndustry = isIndustryId(body.industryId) ? body.industryId : null
-  const keepManual = !manualIndustry && existing?.industrySource === 'manual' && isIndustryId(existing?.industryId)
-  // 仅改名/头像等：简介与地区未变则不重判；文案变了必须再调一次
+  // 用户行业只落叶子节点；父级不可手选、也不可沿用旧的自动结果
+  const manualIndustry =
+    isIndustryId(body.industryId) && isLeafIndustry(body.industryId) ? body.industryId : null
+  const keepManual =
+    !manualIndustry &&
+    existing?.industrySource === 'manual' &&
+    isIndustryId(existing?.industryId) &&
+    isLeafIndustry(existing.industryId)
+  // 仅改名/头像等：简介与地区未变且模型版本未变则不重判；版本 bump 必须再判
+  const versionStale = existing?.industryVersion !== INDUSTRY_MODEL_VERSION
   const keepAuto =
     !manualIndustry &&
     !keepManual &&
     !textChanged &&
-    isIndustryId(existing?.industryId)
+    !versionStale &&
+    isIndustryId(existing?.industryId) &&
+    isLeafIndustry(existing.industryId)
   const inferred =
     manualIndustry || keepManual || keepAuto
       ? null
-      : await classifyIndustry(industryInput).catch(() => inferIndustry({ bio: industryInput.bio }))
+      : await classifyIndustry(industryInput).catch(() => ({
+          id: 'other' as const,
+          confidence: 0.2,
+          source: 'vector' as const,
+          reason: '语义判断不可用',
+        }))
   const industryId =
     manualIndustry ??
     (keepManual || keepAuto ? existing!.industryId! : inferred!.id)
@@ -83,9 +97,12 @@ export async function updateProfileCard(userId: string, body: ProfileCardUpdate)
   const industryReason =
     manualIndustry || keepManual || keepAuto
       ? existing?.industryReason
-      : 'reason' in inferred!
-        ? inferred.reason
-        : '关键词匹配'
+      : inferred!.reason
+  // 未真正重判时不抬 industryVersion，避免「假升级」挡住后续刷新
+  const industryVersion =
+    keepAuto || keepManual
+      ? (existing?.industryVersion ?? INDUSTRY_MODEL_VERSION)
+      : INDUSTRY_MODEL_VERSION
 
   const card: UserCardDoc = await upsertUserCard({
     userId,
@@ -99,7 +116,7 @@ export async function updateProfileCard(userId: string, body: ProfileCardUpdate)
     industryConfidence,
     industrySource,
     industryReason,
-    industryVersion: INDUSTRY_MODEL_VERSION,
+    industryVersion,
     ...extras,
     isPublicAccount: existing?.isPublicAccount ?? true,
     publicAccountEnabledAt: existing?.publicAccountEnabledAt,

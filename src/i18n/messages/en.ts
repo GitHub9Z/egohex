@@ -77,7 +77,7 @@ export const enMessages = {
     done: 'Search complete',
     failed: 'Search failed',
     flow: {
-      parse: 'Parsing intent and network scope…',
+      parse: 'Matching people by meaning…',
       search: 'Scanning the relationship graph…',
       rank: 'Ranking by fit and distance…',
     },

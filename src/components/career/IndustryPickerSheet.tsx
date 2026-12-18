@@ -7,6 +7,7 @@ import { industryNode } from '@/data/industryTaxonomy'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { fuseIndustryHits, searchIndustries } from './industrySearch'
+import { isLeafIndustry } from '@/data/industryTaxonomy'
 import './IndustryPickerSheet.css'
 
 export type IndustryPickerOption = {
@@ -123,7 +124,11 @@ export function IndustryPickerSheet({ open, options, value, mine, title = '切�
 
   if (!mounted) return null
 
-  const pick = (id: string) => { onSelect(id); onClose() }
+  const pick = (id: string) => {
+    if (!isLeafIndustry(id)) return
+    onSelect(id)
+    onClose()
+  }
   const currentTrail = new Set([...ancestorsOf(value), value])
   const crumbs = level ? [...ancestorsOf(level), level] : []
   const levelNode = level ? byId.get(level) : undefined
@@ -223,7 +228,7 @@ export function IndustryPickerSheet({ open, options, value, mine, title = '切�
 
         <div className="industry-picker__list" ref={listRef} key={searching ? 'search' : level ?? 'root'}>
           {searching ? (
-            results.length ? results.map(({ option, keyword }) => {
+            results.length ? results.filter(({ option }) => isLeafIndustry(option.industryId)).map(({ option, keyword }) => {
               const selected = value === option.industryId
               const detail = [option.path.slice(0, -1).join(' / '), keyword ? `匹配「${keyword}」` : ''].filter(Boolean).join(' · ')
               return (
@@ -257,16 +262,6 @@ export function IndustryPickerSheet({ open, options, value, mine, title = '切�
                 ) : null}
               </div>
             )
-          ) : levelNode ? (
-            <button
-              type="button"
-              className={`industry-picker__row industry-picker__row--all${value === levelNode.industryId ? ' is-selected' : ''}`}
-              onClick={() => pick(levelNode.industryId)}
-            >
-              <span className="industry-picker__name">全部「{levelNode.name}」</span>
-              <span className="industry-picker__meta">AI 可替代 {levelNode.replacementPct}%</span>
-              {value === levelNode.industryId ? <Check size={17} strokeWidth={2.4} className="industry-picker__check" aria-hidden /> : null}
-            </button>
           ) : null}
           {searching ? null : rows.map((row) => {
             const sub = children.get(row.industryId)?.length ?? 0

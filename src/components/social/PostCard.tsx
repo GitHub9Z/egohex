@@ -409,10 +409,11 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
       {error ? <p className="s-error" role="alert">{error}</p> : null}
       {taskAgent ? <AutomationTaskDialog initialAgent={taskAgent} onClose={() => setTaskAgent(null)} /> : null}
 
-      {full && post.industryIds?.length ? (
+      {post.industryIds?.length ? (
         <nav className="post-card__industries" aria-label="相关行业">
           {post.industryIds
             .filter((id) => id !== 'other' && industryNode(id))
+            .slice(0, 3)
             .map((id) => (
               <Link
                 key={id}

@@ -8,10 +8,11 @@ import {
   INDUSTRY_MODEL_VERSION,
   industryAdoptionLagMonths,
   industryBaselineMonths,
-  inferIndustry,
+  industriesPeerScope,
   industryPath,
   industrySubtreeIds,
   isIndustryId,
+  isLeafIndustry,
   replacementForIndustry,
 } from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
@@ -173,10 +174,8 @@ async function activityFor(userId: string, industryId = ''): Promise<CareerActiv
     const textLength = (post.title ?? '').length + post.body.trim().length
     if (textLength < 180 && !(post.images?.length) && !post.video) return false
     if (!industryId) return true
-    const ids = post.industryIds?.length
-      ? post.industryIds
-      : [inferIndustry({ bio: post.body.slice(0, 1500) }).id]
-    return ids.includes(industryId)
+    const ids = post.industryIds ?? []
+    return ids.some((id) => industriesPeerScope(id, industryId))
   })
   activity.qualityPosts = quality.length
   if (!quality.length) return activity
@@ -196,7 +195,9 @@ async function activityFor(userId: string, industryId = ''): Promise<CareerActiv
   const isPeer = (id: string) => {
     if (id === userId) return false
     const card = cards.get(id)
-    return Boolean(card) && (!industryId || card!.industryId === industryId)
+    if (!card) return false
+    if (!industryId) return true
+    return Boolean(card.industryId) && industriesPeerScope(card.industryId!, industryId)
   }
   // 点赞/背书按人去重，评论按「人 + 博客」去重，避免同一人反复互动刷分
   activity.peerLikes = new Set(likeRows.map((row) => row.userId).filter(isPeer)).size
@@ -219,10 +220,10 @@ function completeness(card: UserCardDoc): number {
 
 /** 信息流作者 tag 用：不查活动、不写排名，快速估算月数 */
 export function estimateCareerMonths(card: UserCardDoc): number {
-  const industry = keywordIndustry(card)
-  const replacementPct = replacementForIndustry(industry.id, bioFirstLine(card.bio))
+  const industryId = isIndustryId(card.industryId) ? card.industryId : 'other'
+  const replacementPct = replacementForIndustry(industryId, bioFirstLine(card.bio))
   const score = Math.round(clamp(baseScore(replacementPct) + completeness(card) * PROFILE_SCORE_WEIGHT, 100, 980))
-  return Math.min(120, monthsFromScore(score) + industryAdoptionLagMonths(industry.id))
+  return Math.min(120, monthsFromScore(score) + industryAdoptionLagMonths(industryId))
 }
 
 const EMPTY_POST_ACTIONS = { publish: 0, read: 0, like: 0, share: 0, comment: 0 }
@@ -341,19 +342,27 @@ async function refreshStaleScores(scores: Collection<CareerScoreDoc>, industryId
   )
 }
 
-function keywordIndustry(card: UserCardDoc): { id: string; confidence: number; reason: string } {
-  const inferred = inferIndustry({ bio: cardIndustryText(card).bio })
-  return { id: inferred.id, confidence: inferred.confidence, reason: '关键词匹配' }
-}
-
 async function resolveIndustry(card: UserCardDoc): Promise<{ id: string; confidence: number }> {
-  if (isIndustryId(card.industryId) && card.industrySource === 'manual') {
+  if (
+    isIndustryId(card.industryId) &&
+    isLeafIndustry(card.industryId) &&
+    card.industrySource === 'manual'
+  ) {
     return { id: card.industryId, confidence: card.industryConfidence ?? 1 }
   }
-  if (isIndustryId(card.industryId) && card.industryReason && card.industryVersion === INDUSTRY_MODEL_VERSION) {
+  if (
+    isIndustryId(card.industryId) &&
+    isLeafIndustry(card.industryId) &&
+    card.industryReason &&
+    card.industryVersion === INDUSTRY_MODEL_VERSION
+  ) {
     return { id: card.industryId, confidence: card.industryConfidence ?? 0.8 }
   }
-  const classified = await classifyIndustry(cardIndustryText(card)).catch(() => keywordIndustry(card))
+  const classified = await classifyIndustry(cardIndustryText(card)).catch(() => ({
+    id: 'other' as const,
+    confidence: 0.2,
+    reason: '语义判断不可用',
+  }))
   // 首次访问时把模型判断写回名片，后续不再重复调用
   if (mongoEnabled()) {
     await getDb()
@@ -448,11 +457,7 @@ export type IndustryRankingItem = {
 /** 全行业基准续航榜；只用于横向比较，不代表个人结果 */
 export async function industryRanking(viewerId: string | null): Promise<IndustryRankingItem[]> {
   const card = viewerId && mongoEnabled() ? await getUserCard(viewerId) : null
-  const mine = card
-    ? card.industryId && isIndustryId(card.industryId)
-      ? card.industryId
-      : inferIndustry({ bio: cardIndustryText(card).bio }).id
-    : ''
+  const mine = card && isIndustryId(card.industryId) ? card.industryId : ''
   const shifts = await industryEventShifts().catch(() => new Map<string, number>())
   const rows = INDUSTRIES.map((node, order) => {
     const replacementPct = replacementForIndustry(node.id)
@@ -499,11 +504,7 @@ export async function industryOverview(
 ): Promise<IndustryOverview | null> {
   if (!mongoEnabled()) return null
   const card = viewerId ? await getUserCard(viewerId) : null
-  const viewerIndustry = card
-    ? card.industryId && isIndustryId(card.industryId)
-      ? card.industryId
-      : inferIndustry({ bio: cardIndustryText(card).bio }).id
-    : null
+  const viewerIndustry = card && isIndustryId(card.industryId) ? card.industryId : null
   let industryId = isIndustryId(requestedIndustryId) ? requestedIndustryId : viewerIndustry
   if (
     !isIndustryId(requestedIndustryId) &&

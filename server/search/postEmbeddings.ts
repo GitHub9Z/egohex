@@ -3,6 +3,7 @@ import { notify } from '@server/social/notifications'
 import { getUserCard } from '@server/profile/cardRepository'
 import { embedTexts, embeddingHash, embeddingSpec } from './embedding'
 import { ossVectorsReadEnabled, queryPostVectors, upsertPostVector } from './ossVectors'
+import { PERSON_VECTOR_MIN_SIM, personEmbedText } from './personEmbeddings'
 import type { PostDoc } from '@/types/post'
 
 type PostEmbeddingRow = {
@@ -174,7 +175,13 @@ export async function matchProfileToFindPosts(userId: string): Promise<void> {
   if (!mongoEnabled()) return
   const card = await getUserCard(userId)
   if (!card) return
-  const profileText = [card.displayName, card.bio, card.location, card.province, card.country].filter(Boolean).join(' · ').slice(0, 1200)
+  const profileText = personEmbedText({
+    displayName: card.displayName,
+    bio: card.bio,
+    location: card.location,
+    province: card.province,
+    country: card.country,
+  })
   if (profileText.length < 12) return
   const [profileVec] = (await embedTexts([profileText], {
     purpose: 'find_people_profile_embed',
@@ -187,7 +194,7 @@ export async function matchProfileToFindPosts(userId: string): Promise<void> {
   for (const post of posts) {
     if (post.authorId === userId) continue
     const v = vectors.get(post.id)
-    if (!v || cosine(profileVec, v) < 0.55) continue
+    if (!v || cosine(profileVec, v) < PERSON_VECTOR_MIN_SIM) continue
     try {
       await db.collection<MatchRow>('find_match_events').insertOne({ postId: post.id, userId, createdAt: new Date().toISOString() })
     } catch (e) {

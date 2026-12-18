@@ -11,7 +11,6 @@ export async function POST(req: Request) {
   try {
     const body = (await req.json().catch(() => ({}))) as {
       query?: string
-      attachmentNames?: string[]
       history?: { role?: string; text?: string }[]
     }
     const token = bearerTokenFromRequest(req)
@@ -22,7 +21,7 @@ export async function POST(req: Request) {
           .slice(-8)
           .map((t) => ({ role: t.role as 'user' | 'assistant', text: t.text!.slice(0, 500) }))
       : []
-    const result = await findPeople(body.query ?? '', body.attachmentNames ?? [], user?.id ?? null, history)
+    const result = await findPeople(body.query ?? '', user?.id ?? null, history)
 
     void saveSearch({
       userId: user?.id ?? null,

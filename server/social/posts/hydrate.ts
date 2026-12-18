@@ -13,8 +13,7 @@ import { hiddenUserIds } from '../blocks'
 import { attachLinkImages, buildLinkCards } from '@server/news/linkImage'
 import { buildAdjacency, loadAllConnections } from '@server/network/connectionGraph'
 import { ensureFindPostMatches } from '@server/search/findPostMatches'
-import { cardIndustryText } from '@/lib/cardIndustryText'
-import { inferIndustry, industryNode } from '@/data/industryTaxonomy'
+import { industryNode } from '@/data/industryTaxonomy'
 import { attachLinkedEvents } from '@server/industry/postLinkedEvents'
 import { collections } from './store'
 import { claimExpired, cleanLinkCards } from './rules'
@@ -26,9 +25,7 @@ export async function authorMap(ids: string[]): Promise<Map<string, PostAuthor>>
   const map = new Map<string, PostAuthor>()
   for (const [id, p] of people) {
     const card = cards.get(id)
-    const industryId = card
-      ? card.industryId ?? inferIndustry({ bio: cardIndustryText(card).bio }).id
-      : 'other'
+    const industryId = card?.industryId && card.industryId !== 'other' ? card.industryId : 'other'
     const industryName = industryNode(industryId)?.name
     map.set(id, {
       id, name: p.name, image: p.image, bio: p.bio,
@@ -127,15 +124,7 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
     const author = authors.get(d.authorId)
     if (!author) continue
     const { deletedAt: _omit, game: gameDoc, ...rest } = d
-    const inferred = d.industryIds?.length
-      ? d.industryIds
-      : (() => {
-          const hit = inferIndustry({
-            bio: d.body.slice(0, 1500),
-            tags: (d.tags ?? []).map((t) => t.tag),
-          })
-          return hit.id !== 'other' ? [hit.id] : []
-        })()
+    const inferred = d.industryIds?.length ? d.industryIds : []
     let game: Omit<GameDoc, 'answer'> | undefined
     if (gameDoc) {
       const { answer: _secret, ...publicGame } = gameDoc

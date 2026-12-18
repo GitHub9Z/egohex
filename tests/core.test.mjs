@@ -5,7 +5,7 @@ import { bioFirstLine } from '../src/lib/bioDisplay.ts'
 import { AGENT_BRANDS, isAgentSource } from '../src/lib/agentBrand.ts'
 import { parseFindIntentLocal } from '../src/lib/findIntent.ts'
 import { extractSharedUrl, sharedPlatform } from '../src/lib/sharedLink.ts'
-import { INDUSTRIES, eventImpactForViewer, industriesRelated, inferIndustry, industryBaselineMonths, industryPath, industryRollupWeight, industrySubtreeIds, replacementForIndustry } from '../src/data/industryTaxonomy.ts'
+import { INDUSTRIES, eventImpactForViewer, industriesPeerScope, industriesRelated, industryBaselineMonths, industryNode, industryPath, industryRollupWeight, industrySubtreeIds, replacementForIndustry } from '../src/data/industryTaxonomy.ts'
 import { INDUSTRY_EXPOSURE } from '../src/data/industryExposureSnapshot.js'
 
 test('手机号归一化与脱敏', () => {
@@ -73,19 +73,17 @@ test('正文 URL 提取保留路径中的英文逗号', async () => {
 })
 
 
-test('细分行业识别与 AI 替代比例', () => {
-  const ai = inferIndustry({ role: 'AI Agent 产品经理', bio: '做 RAG 和企业知识库', tags: ['Agent', '企业服务'] })
-  assert.equal(ai.id, 'ai-agent')
-  assert.ok(ai.confidence > 0.7)
-  assert.deepEqual(industryPath(ai.id).slice(-2), ['大模型应用', 'AI Agent'])
-  assert.ok(replacementForIndustry(ai.id, '产品经理') > 40)
-  assert.equal(inferIndustry({ role: '幼儿园老师', bio: '儿童教育' }).id, 'preschool')
-  assert.equal(inferIndustry({ role: 'Trip Frontend Engineer', bio: 'React / TypeScript / Web' }).id, 'web-frontend')
-  assert.equal(inferIndustry({ role: '测试开发工程师' }).id, 'qa-testing')
-  assert.equal(inferIndustry({ role: '心理咨询师' }).id, 'mental-health')
-  assert.equal(inferIndustry({ role: '健身教练' }).id, 'sports')
-  assert.equal(inferIndustry({ role: '快递员' }).id, 'express')
-  assert.equal(inferIndustry({ role: '公务员' }).id, 'civil-service')
+test('细分行业路径与 AI 替代比例', () => {
+  assert.ok(industryNode('ai-agent'))
+  assert.deepEqual(industryPath('ai-agent').slice(-2), ['大模型应用', 'AI Agent'])
+  assert.ok(replacementForIndustry('ai-agent', '产品经理') > 40)
+  assert.equal(industryNode('preschool')?.name, '学前教育')
+  assert.equal(industryNode('web-frontend')?.name, '前端开发')
+  assert.equal(industryNode('qa-testing')?.name, '软件测试')
+  assert.ok(industryNode('mental-health'))
+  assert.ok(industryNode('sports'))
+  assert.ok(industryNode('express'))
+  assert.ok(industryNode('civil-service'))
 })
 
 test('行业子树上卷包含自身与子孙', () => {
@@ -105,15 +103,13 @@ test('子孙事件上卷到父行业寿命时按深度递减', () => {
   assert.equal(industryRollupWeight('banking', 'web-frontend'), 0)
 })
 
-test('行业血缘相关判定与宽泛词推断', () => {
+test('行业血缘相关判定', () => {
   assert.equal(industriesRelated('web-frontend', 'software'), true)
   assert.equal(industriesRelated('banking', 'media'), false)
-  // 「开发」单独命中时不应被视为足够具体的行业信号（事件纠偏会忽略这类弱匹配）
-  const weak = inferIndustry({ bio: '要求暂缓新模型开发', tags: ['OpenAI'] })
-  assert.deepEqual(weak.matched, ['开发'])
-  const strong = inferIndustry({ bio: '蛋白质动态结构预测大模型 IDPFold2', tags: ['蛋白质'] })
-  assert.ok(strong.matched.includes('大模型'))
-  assert.notEqual(strong.id, 'banking')
+  assert.equal(industriesRelated('property-dev', 'realestate'), true)
+  assert.equal(industriesRelated('web-frontend', 'web-backend'), false)
+  assert.equal(industriesPeerScope('web-frontend', 'web-backend'), true)
+  assert.equal(industriesPeerScope('web-frontend', 'banking'), false)
 })
 
 test('行业抽屉搜索按名称、关键词和职位命中', async () => {
@@ -277,8 +273,12 @@ test('LLM JSON 原文可去掉 fence 再解析', async () => {
   assert.deepEqual(parseLlmJsonObject('废话 {"ok":true,"n":2} 结尾'), { ok: true, n: 2 })
 })
 
-test('发帖行业向量多选：保留接近榜首的多行业，祖先被子孙替换', async () => {
-  const { pickIndustryHits } = await import('../src/data/industryTaxonomy.ts')
+test('发帖行业向量多选：只留叶子，保留接近榜首的多行业', async () => {
+  const { isLeafIndustry, pickIndustryHits } = await import('../src/data/industryTaxonomy.ts')
+  assert.equal(isLeafIndustry('web-frontend'), true)
+  assert.equal(isLeafIndustry('software'), false)
+  assert.equal(isLeafIndustry('tech'), false)
+
   const multi = pickIndustryHits([
     { id: 'banking', similarity: 0.72 },
     { id: 'web-frontend', similarity: 0.69 },
@@ -286,12 +286,16 @@ test('发帖行业向量多选：保留接近榜首的多行业，祖先被子�
   ])
   assert.deepEqual(multi.map((r) => r.id), ['banking', 'web-frontend'])
 
-  const preferLeaf = pickIndustryHits([
-    { id: 'software', similarity: 0.7 },
+  const ignoreParent = pickIndustryHits([
+    { id: 'software', similarity: 0.9 },
     { id: 'web-frontend', similarity: 0.68 },
     { id: 'banking', similarity: 0.67 },
   ])
-  assert.deepEqual(preferLeaf.map((r) => r.id).sort(), ['banking', 'web-frontend'].sort())
+  assert.deepEqual(ignoreParent.map((r) => r.id).sort(), ['banking', 'web-frontend'].sort())
+  assert.ok(!ignoreParent.some((r) => r.id === 'software'))
+
+  const parentOnly = pickIndustryHits([{ id: 'software', similarity: 0.9 }, { id: 'tech', similarity: 0.88 }])
+  assert.deepEqual(parentOnly, [])
 
   const none = pickIndustryHits([{ id: 'other', similarity: 0.9 }, { id: 'banking', similarity: 0.3 }])
   assert.deepEqual(none, [])

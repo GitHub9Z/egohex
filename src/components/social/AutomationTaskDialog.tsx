@@ -55,7 +55,6 @@ export function AutomationTaskDialog({ onClose, initialAgent = 'EGOHEX', editing
   const [time, setTime] = useState(editing ? minutesToTime(editing.timeMinutes) : '09:00')
   const [weekday, setWeekday] = useState(editing?.weekday ?? 1)
   const [visibility, setVisibility] = useState<PostVisibility>(editing?.visibility ?? 'public')
-  const [useNews, setUseNews] = useState(editing?.useNews ?? false)
   const [template, setTemplate] = useState<Record<string, string>>({})
   const [manual, setManual] = useState('')
   const [busy, setBusy] = useState(false)
@@ -104,7 +103,7 @@ ${prompt.trim()}
       time,
       weekday: schedule === 'weekly' ? weekday : undefined,
       visibility,
-      useNews,
+      useNews: true,
       // 新建不再收集标签；编辑时保留原标签以免误清空
       tags: editing?.tags ?? [],
     }
@@ -229,16 +228,6 @@ ${prompt.trim()}
                 ))}
               </div>
             </div>
-
-            {external ? null : (
-              <label className="task-dialog__field task-dialog__field--check">
-                <input type="checkbox" checked={useNews} onChange={(e) => setUseNews(e.target.checked)} />
-                <span>
-                  <strong className="task-dialog__label">{s.useNews}</strong>
-                  <small className="task-dialog__hint">{s.useNewsHint}</small>
-                </span>
-              </label>
-            )}
 
             <p className="task-dialog__hint">{external ? s.externalHint(taskAgentLabel(agent)) : s.egohexHint}</p>
             {error ? <p className="task-dialog__error" role="alert">{error}</p> : null}

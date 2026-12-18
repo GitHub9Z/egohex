@@ -10,14 +10,14 @@ import { earningsByPost, starDividendOf } from '@server/influence/ledger'
 import {
   INDUSTRIES,
   eventImpactForViewer,
-  industriesRelated,
   industryIdPath,
   industryLabel,
   industryNode,
   industrySubtreeIds,
   isIndustryId,
 } from '@/data/industryTaxonomy'
-import { industryKeywordHit, resolveEventIndustry } from '@/lib/resolveEventIndustry'
+import { pickBestIndustryAmong } from '@server/industry/classify'
+import { resolveEventIndustry } from '@/lib/resolveEventIndustry'
 export { resolveEventIndustry } from '@/lib/resolveEventIndustry'
 import type {
   EventEvidence,
@@ -169,16 +169,18 @@ export async function recordExtractedEvent(post: PostDoc, parsed: ExtractedEvent
   const entities = (Array.isArray(parsed.entities) ? parsed.entities : []).map((x) => String(x).trim()).filter(Boolean).slice(0, 8)
   const affectedRoles = (Array.isArray(parsed.affectedRoles) ? parsed.affectedRoles : []).map((x) => String(x).trim()).filter(Boolean).slice(0, 8)
   const title = String(parsed.title).trim().slice(0, 48)
-  // 事件行业不靠 LLM：事件正文关键词纠偏，否则回落到帖子向量行业
+  // 多行业帖：用事件正文在已挂叶子里向量选最贴的一条
   const industryId =
+    (await pickBestIndustryAmong([title, summary, ...entities].join(' '), post.industryIds ?? [], {
+      purpose: 'event_industry_pick',
+      meta: { postId: post.id },
+    }).catch(() => null)) ??
     resolveEventIndustry({
       title,
       summary,
       entities,
       postIndustryIds: post.industryIds,
-    }) ??
-    post.industryIds?.find((id) => isIndustryId(id) && id !== 'other') ??
-    null
+    })
   if (!industryId || !isIndustryId(industryId)) return null
   const rawImpact = Math.round(Number(parsed.lifespanImpactMonths ?? 0))
   const impactMonths = Number.isFinite(rawImpact) ? Math.max(-EVENT_IMPACT_LIMIT, Math.min(EVENT_IMPACT_LIMIT, rawImpact)) : 0
@@ -484,81 +486,8 @@ export async function listMyStars(userId: string): Promise<{ items: MyStarItem[]
   }
 }
 
-const EVENT_INDUSTRY_REPAIR = 'event-industry-from-content-v1'
 const EVENT_IMPACT_CLAMP_REPAIR = 'event-impact-clamp-v2'
 const EVENT_DEDUP_MERGE_REPAIR = 'event-dedupe-merge-v1'
-
-/**
- * 一次性纠偏：标题/摘要明显不属于当前 industryId 的事件，改挂到关键词推断行业；
- * 若目标行业已有同题事件则软删，避免时间轴继续串台。
- */
-export async function repairMismatchedEventIndustries(db?: Db): Promise<{ moved: number; removed: number }> {
-  if (!mongoEnabled()) return { moved: 0, removed: 0 }
-  const database = db ?? (await getDb())
-  const migrations = database.collection<{ _id: string; completedAt: Date }>('schema_migrations')
-  if (await migrations.findOne({ _id: EVENT_INDUSTRY_REPAIR })) return { moved: 0, removed: 0 }
-
-  const events = database.collection<EventDoc>('industry_events')
-  const rows = await events.find({ deletedAt: { $exists: false } }).limit(3000).toArray()
-  let moved = 0
-  let removed = 0
-  const now = new Date().toISOString()
-
-  for (const row of rows) {
-    const entities = row.entities ?? []
-    const text = [row.title, row.summary, ...entities].join(' ')
-    const nextId = resolveEventIndustry({
-      title: row.title,
-      summary: row.summary,
-      entities,
-      postIndustryIds: [row.industryId],
-    })
-    if (!nextId) {
-      if (!industryKeywordHit(row.industryId, text)) {
-        await events.updateOne({ id: row.id }, { $set: { deletedAt: now, updatedAt: now } })
-        removed += 1
-      }
-      continue
-    }
-    if (nextId === row.industryId || industriesRelated(nextId, row.industryId)) continue
-
-    const dedupeKey = `${nextId}|${row.eventDate}|${normalizeText(row.title)}`
-    const clash = await events.findOne({ dedupeKey, deletedAt: { $exists: false } })
-    if (clash && clash.id !== row.id) {
-      await events.updateOne({ id: row.id }, { $set: { deletedAt: now, updatedAt: now } })
-      removed += 1
-      continue
-    }
-    try {
-      await events.updateOne(
-        { id: row.id },
-        {
-          $set: {
-            industryId: nextId,
-            industryName: industryNode(nextId)?.name ?? industryLabel(nextId),
-            dedupeKey,
-            updatedAt: now,
-          },
-        },
-      )
-      moved += 1
-    } catch (e) {
-      if ((e as { code?: number }).code === 11000) {
-        await events.updateOne({ id: row.id }, { $set: { deletedAt: now, updatedAt: now } })
-        removed += 1
-      } else {
-        throw e
-      }
-    }
-  }
-
-  await migrations.updateOne(
-    { _id: EVENT_INDUSTRY_REPAIR },
-    { $setOnInsert: { completedAt: new Date() } },
-    { upsert: true },
-  )
-  return { moved, removed }
-}
 
 /**
  * 合并历史重复事件节点：同一根行业子树内、标题/摘要高度相似的事件收成一条，
