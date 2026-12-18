@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { Camera, Loader2 } from 'lucide-react'
 import {
   GUIDE_STEP_COUNT,
   GUIDE_STEP_ORDER,
@@ -12,7 +13,9 @@ import {
 } from '@/lib/profileGuideSteps'
 import { synthesizeProfileCardLocal } from '@/lib/synthesizeProfileLocal'
 import { regionFilled as regionPartsFilled } from '@/lib/userRegion'
+import { uploadImage } from '@/api/social'
 import { useLocale } from '@/context/LocaleContext'
+import { AvatarImage } from '@/components/AvatarImage'
 import { RegionPicker } from '@/components/RegionPicker'
 import { Select } from '@/components/ui/Select'
 import './ProfileAgentGuide.css'
@@ -54,6 +57,7 @@ function buildInitialDraft(
     ...example,
     ...initialDraft,
     bio: (initialDraft?.bio?.trim() || example.bio || '').slice(0, 280),
+    image: initialDraft?.image?.trim() || '',
     country: initialDraft?.country?.trim() || base.country,
   }
 }
@@ -73,8 +77,11 @@ export function ProfileAgentGuide({
   const [stepIndex, setStepIndex] = useState(0)
   const [name, setName] = useState(seed.displayName)
   const [bio, setBio] = useState(seed.bio)
+  const [image, setImage] = useState(seed.image)
+  const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [finishing, setFinishing] = useState(false)
+  const avatarInputRef = useRef<HTMLInputElement>(null)
 
   const step = GUIDE_STEP_ORDER[stepIndex] ?? 'region'
   const tagsStep = isTagsStep(step)
@@ -105,12 +112,34 @@ export function ProfileAgentGuide({
       ...draft,
       displayName: name.trim().slice(0, 24),
       bio: bio.trim().slice(0, 280),
+      image: image.trim(),
       helpOffer: draft.helpOffer.trim(),
       country: draft.country.trim().slice(0, 32) || '中国',
       province: draft.province.trim().slice(0, 32),
       location: draft.location.trim().slice(0, 32),
     }
-  }, [draft, name, bio])
+  }, [draft, name, bio, image])
+
+  const pickAvatar = () => {
+    if (uploadingAvatar || finishing) return
+    avatarInputRef.current?.click()
+  }
+
+  const onAvatarFile = async (file: File | undefined) => {
+    if (!file || uploadingAvatar) return
+    setUploadingAvatar(true)
+    setError(null)
+    try {
+      const uploaded = await uploadImage(file, 'avatar')
+      setImage(uploaded.url)
+      setDraft((d) => ({ ...d, image: uploaded.url }))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : pa.avatarFailed)
+    } finally {
+      setUploadingAvatar(false)
+      if (avatarInputRef.current) avatarInputRef.current.value = ''
+    }
+  }
 
   const finish = () => {
     void (async () => {
@@ -149,6 +178,7 @@ export function ProfileAgentGuide({
         ...d,
         displayName: name.trim().slice(0, 24),
         bio: bio.trim().slice(0, 280),
+        image: image.trim(),
       }))
     }
     if (stepIndex >= GUIDE_STEP_ORDER.length - 1) {
@@ -191,6 +221,43 @@ export function ProfileAgentGuide({
 
         {step === 'identity' ? (
           <div className="profile-agent__fields">
+            {inviteMode ? (
+              <div className="profile-agent__avatar-block">
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="profile-agent__avatar-input"
+                  aria-hidden
+                  tabIndex={-1}
+                  onChange={(e) => void onAvatarFile(e.target.files?.[0])}
+                />
+                <button
+                  type="button"
+                  className="profile-agent__avatar-btn"
+                  disabled={uploadingAvatar || finishing}
+                  onClick={pickAvatar}
+                  aria-label={pa.fieldAvatar}
+                >
+                  {image ? (
+                    <AvatarImage src={image} alt="" className="profile-agent__avatar-img" />
+                  ) : (
+                    <span className="profile-agent__avatar-placeholder" aria-hidden>
+                      <Camera size={22} strokeWidth={1.7} />
+                    </span>
+                  )}
+                  {uploadingAvatar ? (
+                    <span className="profile-agent__avatar-busy">
+                      <Loader2 size={16} className="auth-spinner" aria-hidden />
+                    </span>
+                  ) : null}
+                </button>
+                <div className="profile-agent__avatar-copy">
+                  <strong>{pa.fieldAvatar}</strong>
+                  <span>{image ? pa.avatarChange : pa.avatarHint}</span>
+                </div>
+              </div>
+            ) : null}
             <label className="profile-agent__field">
               <span className="profile-agent__label">{pa.fieldName}</span>
               <input

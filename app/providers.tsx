@@ -11,6 +11,7 @@ import { NativeBootstrap } from '@/components/NativeBootstrap'
 import { UrlDeepLinkBootstrap } from '@/components/UrlDeepLinkBootstrap'
 import { H5AppShell } from '@/components/H5AppShell'
 import { H5TabBar } from '@/components/H5TabBar'
+import { ModuleTour } from '@/components/ModuleTour'
 import { ToastProvider } from '@/components/Toast'
 import { AnalyticsBootstrap } from '@/components/AnalyticsBootstrap'
 import { ScrollTopOnHeaderClick } from '@/components/ScrollTopOnHeaderClick'
@@ -30,6 +31,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <PwaInstallHint />
         <H5AppShell>{children}</H5AppShell>
         <H5TabBar />
+        <ModuleTour />
         </ToastProvider>
       </AuthProvider>
     </LocaleProvider>

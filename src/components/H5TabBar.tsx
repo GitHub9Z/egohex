@@ -138,13 +138,13 @@ export function H5TabBar() {
 
   return (
     <nav className="h5-tab-bar" aria-label={tabs.aria}>
-      <Link href="/feed" aria-current={feedActive ? 'page' : undefined} prefetch className={`h5-tab-bar__item${feedActive ? ' is-active' : ''}`}>
+      <Link href="/feed" data-tour="feed" aria-current={feedActive ? 'page' : undefined} prefetch className={`h5-tab-bar__item${feedActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
           <House size={25} strokeWidth={1.8} />
         </span>
         <span className="h5-tab-bar__label">{tabs.feed}</span>
       </Link>
-      <Link href="/network" aria-current={networkActive ? 'page' : undefined} prefetch className={`h5-tab-bar__item${networkActive ? ' is-active' : ''}`}>
+      <Link href="/network" data-tour="network" aria-current={networkActive ? 'page' : undefined} prefetch className={`h5-tab-bar__item${networkActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
           <Users size={25} strokeWidth={1.8} />
         </span>
@@ -152,6 +152,7 @@ export function H5TabBar() {
       </Link>
       <Link
         href="/app"
+        data-tour="search"
         prefetch
         draggable={false}
         className={`h5-tab-bar__item h5-tab-bar__item--primary${searchActive ? ' is-active' : ''}${holding ? ' is-holding' : ''}`}
@@ -178,14 +179,14 @@ export function H5TabBar() {
           <span className="h5-tab-bar__voice-pill">{transcribing ? (locale === 'zh' ? '识别中…' : 'Listening…') : (locale === 'zh' ? '松开填入' : 'Release to fill')}</span>
         ) : null}
       </Link>
-      <Link href="/messages" aria-label={unread ? `${tabs.messages} · ${m.messages.unread(unread)}` : tabs.messages} aria-current={messagesActive ? 'page' : undefined} prefetch className={`h5-tab-bar__item${messagesActive ? ' is-active' : ''}`}>
+      <Link href="/messages" data-tour="messages" aria-label={unread ? `${tabs.messages} · ${m.messages.unread(unread)}` : tabs.messages} aria-current={messagesActive ? 'page' : undefined} prefetch className={`h5-tab-bar__item${messagesActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
           <Mail size={25} strokeWidth={1.8} />
         </span>
         <span className="h5-tab-bar__label">{tabs.messages}</span>
         {unread > 0 ? <span className="h5-tab-bar__badge">{unread > 99 ? '99+' : unread}</span> : null}
       </Link>
-      <Link href="/me" aria-current={meActive ? 'page' : undefined} prefetch className={`h5-tab-bar__item${meActive ? ' is-active' : ''}`}>
+      <Link href="/me" data-tour="me" aria-current={meActive ? 'page' : undefined} prefetch className={`h5-tab-bar__item${meActive ? ' is-active' : ''}`}>
         <span className="h5-tab-bar__icon" aria-hidden>
           <UserRound size={25} strokeWidth={1.8} />
         </span>

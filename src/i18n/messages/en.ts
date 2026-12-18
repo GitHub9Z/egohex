@@ -17,6 +17,34 @@ export const enMessages = {
     messages: 'Messages',
     me: 'Me',
   },
+  moduleTour: {
+    progress: (current: number, total: number) => `Tour ${current} / ${total}`,
+    next: 'Next',
+    skip: 'Skip',
+    done: 'Got it',
+    steps: {
+      feed: {
+        title: 'Feed',
+        body: 'See industry updates and posts from people you know.',
+      },
+      network: {
+        title: 'Network',
+        body: 'Browse friends and industry connections to grow your graph.',
+      },
+      search: {
+        title: 'AI Find',
+        body: 'Describe who you need in plain language; long-press for voice.',
+      },
+      messages: {
+        title: 'Messages',
+        body: 'Chat with connections and follow up on invites.',
+      },
+      me: {
+        title: 'Me',
+        body: 'Manage your card, influence, and settings.',
+      },
+    },
+  },
   account: {
     signIn: 'Sign in',
     card: 'Profile card',
@@ -253,6 +281,10 @@ export const enMessages = {
     fieldName: 'What to call you',
     fieldRole: 'What you do',
     fieldBio: 'Short intro',
+    fieldAvatar: 'Photo',
+    avatarHint: 'Tap to upload so people recognize you',
+    avatarChange: 'Tap to change',
+    avatarFailed: 'Upload failed. Please try again.',
     fieldRegion: 'Where you are',
     fieldCountry: 'Country / region',
     fieldCity: 'City',
@@ -264,7 +296,7 @@ export const enMessages = {
       region: 'Location',
     },
     stepHints: {
-      identity: 'Name and intro help us identify your industry—edit the sample text.',
+      identity: 'Add a photo, then your name and intro so we can place you in the right industry.',
       tags: 'Tap labels that fit. At least one.',
       region: 'Pick from dropdowns, same as the profile editor.',
     },

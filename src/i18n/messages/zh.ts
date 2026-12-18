@@ -17,6 +17,34 @@ export const zhMessages = {
     messages: '消息',
     me: '我的',
   },
+  moduleTour: {
+    progress: (current: number, total: number) => `引导 ${current} / ${total}`,
+    next: '下一步',
+    skip: '跳过',
+    done: '开始使用',
+    steps: {
+      feed: {
+        title: '动态',
+        body: '浏览行业动态与好友更新，跟上圈子里正在发生的事。',
+      },
+      network: {
+        title: '人脉',
+        body: '查看好友与行业关系，扩展你的职业网络。',
+      },
+      search: {
+        title: 'AI 找人',
+        body: '用自然语言描述需求，让 AI 帮你找到合适的人；长按可语音输入。',
+      },
+      messages: {
+        title: '消息',
+        body: '与朋友私信沟通，承接邀请与协作。',
+      },
+      me: {
+        title: '我的',
+        body: '管理名片、影响力与个人设置，展示你的专业形象。',
+      },
+    },
+  },
   account: {
     signIn: '登录',
     card: '名片',
@@ -252,6 +280,10 @@ export const zhMessages = {
     fieldName: '怎么称呼你',
     fieldRole: '你在做什么',
     fieldBio: '一句话介绍',
+    fieldAvatar: '头像',
+    avatarHint: '点一下上传，方便别人认出你',
+    avatarChange: '点击可更换',
+    avatarFailed: '头像上传失败，请重试',
     fieldRegion: '你在哪儿',
     fieldCountry: '国家 / 地区',
     fieldCity: '城市',
@@ -263,7 +295,7 @@ export const zhMessages = {
       region: '所在地',
     },
     stepHints: {
-      identity: '称呼和简介会用来识别你的行业，可先改示例文案。',
+      identity: '上传头像，并填写称呼和简介，便于识别行业。',
       tags: '点选贴近你的标签，至少 1 个即可。',
       region: '用下拉选择所在地，与资料编辑页一致。',
     },

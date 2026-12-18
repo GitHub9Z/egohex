@@ -3,6 +3,8 @@ import { regionFilled as regionPartsFilled } from '@/lib/userRegion'
 export type ProfileGuideDraft = {
   displayName: string
   bio: string
+  /** 头像 URL；空则保存时用默认头像 */
+  image: string
   /** 一步自述（合成简介用） */
   helpOffer: string
   currentFocus: string
@@ -27,6 +29,7 @@ export function emptyGuideDraft(): ProfileGuideDraft {
   return {
     displayName: '',
     bio: '',
+    image: '',
     helpOffer: '',
     currentFocus: '',
     meetIntent: '',

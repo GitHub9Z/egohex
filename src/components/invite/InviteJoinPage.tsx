@@ -16,6 +16,7 @@ import { ProfileAgentGuide } from '@/components/profile/ProfileAgentGuide'
 import { defaultAvatarForUser, saveUserCardAsync } from '@/lib/userCard'
 import { emptyGuideDraft, inviteExampleProfile, type ProfileGuideDraft } from '@/lib/profileGuideSteps'
 import { regionFilled } from '@/lib/userRegion'
+import { uiSession } from '@/lib/uiSession'
 import { EMPTY_PROFILE_EXTRAS } from '@/types/profileExtras'
 import type { PhoneAuthResult } from '@/types/auth'
 import type { UserCard } from '@/types/userCard'
@@ -35,6 +36,7 @@ function draftFromCard(card: UserCard, locale: 'zh' | 'en'): ProfileGuideDraft {
     ...emptyGuideDraft(),
     displayName: card.displayName?.trim() || '',
     bio: card.bio?.trim() || example.bio,
+    image: card.image?.trim() || '',
     country: card.country?.trim() || '中国',
     province: card.province?.trim() || '',
     location: card.location?.trim() || '',
@@ -174,7 +176,7 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
         country: guide.country.trim().slice(0, 32),
         province: guide.province.trim().slice(0, 32),
         location: guide.location.trim().slice(0, 32),
-        image: defaultAvatarForUser(userId, displayName),
+        image: guide.image.trim() || defaultAvatarForUser(userId, displayName),
         extras: { ...EMPTY_PROFILE_EXTRAS },
         updatedAt: new Date().toISOString(),
       }
@@ -272,9 +274,10 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
                   </>
                 ) : null}
                 <Link
-                  href="/app"
+                  href="/feed"
                   className="invite-join__primary"
                   style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: '1rem' }}
+                  onClick={() => uiSession.setItem('egohex:show-module-tour', '1')}
                 >
                   {m.invite.doneCta}
                 </Link>
