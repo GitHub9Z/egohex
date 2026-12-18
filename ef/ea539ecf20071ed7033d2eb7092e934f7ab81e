@@ -1,0 +1,27 @@
+app/globals.css
+  s_41385164b77d14::t_a6f57614c896d7 117
+src/components/career/IndustryTimeline.css
+  s_41385164b77d14::t_4ba7869e29f9de 93-117
+src/components/social/FeedPage.tsx
+  s_41385164b77d14::t_a31ef1989d95c2 394-396
+src/components/career/IndustryTimeline.tsx
+  s_41385164b77d14::t_1427caaef8987e 88-93
+src/styles/social/timeline.css
+  s_41385164b77d14::t_5b4eff3cd5113c 195,208-212
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "efea539ecf20071ed7033d2eb7092e934f7ab81e",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
