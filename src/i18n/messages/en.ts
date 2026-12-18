@@ -410,7 +410,7 @@ export const enMessages = {
     sceneContextPlaceholder: 'e.g. coffee chats, late-night brainstorms',
     accountTitle: 'Claim your spot',
     accountHint: 'Sign in with a phone code—your card saves automatically.',
-    doneTitle: 'You’re in',
+    doneTitle: 'You’re all set',
     doneLead: 'Your card is ready—see who’s around on home.',
     doneCta: 'Open EgoHex',
     prompts: ['I can help with…', 'Lately I’m…', 'Looking to meet…', 'You’ll find me at…'],

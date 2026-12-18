@@ -40,6 +40,8 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
   const a = m.auth
   const dialog = useRef<HTMLDialogElement>(null)
   const phoneInput = useRef<HTMLInputElement>(null)
+  /** 中文输入法组字期间不改写 value，避免受控输入重复插入 */
+  const composingRef = useRef(false)
   const [step, setStep] = useState<Step>('phone')
   const [channel, setChannel] = useState<Channel>('phone')
   const [phone, setPhone] = useState('')
@@ -284,17 +286,34 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
                     aria-expanded={emailMode ? suggestions.length > 0 : undefined}
                     aria-controls={emailMode ? 'phone-auth-suggestions' : undefined}
                     aria-activedescendant={activeSuggestion >= 0 && suggestions[activeSuggestion] ? `phone-auth-suggestion-${activeSuggestion}` : undefined}
+                    onCompositionStart={() => {
+                      composingRef.current = true
+                    }}
+                    onCompositionEnd={(e) => {
+                      composingRef.current = false
+                      if (!emailMode) return
+                      const next = e.currentTarget.value.replace(/\s+/g, '')
+                      setEmail(next)
+                      setSuggestOpen(true)
+                      setActiveSuggestion(-1)
+                      setError('')
+                    }}
                     onChange={(e) => {
                       if (emailMode) {
-                        setEmail(e.target.value.replace(/\s+/g, ''))
-                        setSuggestOpen(true)
-                        setActiveSuggestion(-1)
+                        // 组字中只同步原文；结束后再去空格，避免 IME 与受控 value 打架导致重复
+                        const raw = e.target.value
+                        setEmail(composingRef.current ? raw : raw.replace(/\s+/g, ''))
+                        if (!composingRef.current) {
+                          setSuggestOpen(true)
+                          setActiveSuggestion(-1)
+                        }
                       } else {
                         setPhone(mobileDigits(e.target.value))
                       }
                       setError('')
                     }}
                     onKeyDown={(e) => {
+                      if (e.nativeEvent.isComposing || e.keyCode === 229) return
                       if (!suggestions.length) return
                       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                         e.preventDefault()
@@ -310,8 +329,14 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
                       }
                     }}
                     onBlur={() => {
-                      setSuggestOpen(false)
-                      if (identifier && !phoneOk) setError(invalidMessage)
+                      // 等 pointer 选建议先跑完，再关下拉（避免 mousedown 选中前 blur 卸掉列表）
+                      window.setTimeout(() => {
+                        if (document.activeElement === phoneInput.current) return
+                        setSuggestOpen(false)
+                        const id = emailMode ? email.trim() : phone
+                        const ok = emailMode ? EMAIL_RE.test(id) : isMainlandMobile(phone)
+                        if (id && !ok) setError(emailMode ? a.emailInvalid : a.phoneInvalid)
+                      }, 0)
                     }}
                     aria-invalid={!!error && !phoneOk}
                     aria-describedby={error ? 'phone-auth-error' : undefined}
@@ -326,8 +351,11 @@ export function PhoneAuthPanel({ onCancel, onVerified }: Props) {
                         id={`phone-auth-suggestion-${i}`}
                         role="option"
                         aria-selected={i === activeSuggestion}
-                        onPointerDown={(e) => e.preventDefault()}
-                        onClick={() => pickSuggestion(item)}
+                        onMouseDown={(e) => {
+                          // 用 mousedown 选中并挡住 blur；pointerdown+click 在部分浏览器会点不中
+                          e.preventDefault()
+                          pickSuggestion(item)
+                        }}
                       >
                         {item.slice(0, item.indexOf('@'))}<b>{item.slice(item.indexOf('@'))}</b>
                       </li>

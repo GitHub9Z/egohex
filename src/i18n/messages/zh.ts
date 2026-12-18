@@ -409,7 +409,7 @@ export const zhMessages = {
     sceneContextPlaceholder: '例如：线下咖啡局、深夜线上脑暴',
     accountTitle: '收下你的席位',
     accountHint: '用手机号验证码登录即可，资料会自动保存。',
-    doneTitle: '你已在场',
+    doneTitle: '加入成功',
     doneLead: '名片已就绪，去首页看看你周围还有谁。',
     doneCta: '进入 EgoHex',
     prompts: ['我能帮你…', '最近在忙…', '想认识…', '我一般出没在…'],
