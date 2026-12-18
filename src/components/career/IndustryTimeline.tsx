@@ -89,7 +89,6 @@ export function IndustryTimeline({ industryId, currentMonths }: { industryId: st
                           ? ` · ${event.industryName}`
                           : ''}
                         {` · ${event.evidenceCount} 篇相关博客`}
-                        {event.topicInfluence ? ` · 影响力 ${event.topicInfluence}` : ''}
                       </span>
                     </span>
                     <span
