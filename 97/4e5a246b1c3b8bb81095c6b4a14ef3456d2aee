@@ -1,0 +1,102 @@
+server/network/publicDirectory.ts
+  s_41385164b77d14::t_85e41a2f310aa4 13
+  s_41385164b77d14::t_bbffcc4c83f513 45
+src/components/career/IndustryPulseCard.tsx
+  s_41385164b77d14::t_7779aac869980d 104
+  s_41385164b77d14::t_25dcd9ed5003a6 83-84,86
+server/automation/tasks.ts
+  s_41385164b77d14::t_eb8753638335dd 244
+  s_41385164b77d14::t_006a8c08ab72d5 249
+app/api/cron/daily-digest/route.ts
+  s_41385164b77d14::t_6e2ac9557f8837 19
+tests/influence.test.mjs
+  s_41385164b77d14::t_55d6da266a9fa4 48-56
+  s_41385164b77d14::t_a06a84c6ef12c9 38,42
+  s_41385164b77d14::t_56caacdbf78ac7 10
+server/admin/inspect.ts
+  s_41385164b77d14::t_c313b46052bdf1 133
+src/components/career/CareerPage.tsx
+  s_41385164b77d14::t_1ab8da65d76db2 359
+  s_41385164b77d14::t_c82b6ba3f1299d 9
+  s_41385164b77d14::t_0da4ff5853e524 423-431
+  s_41385164b77d14::t_156b48302d5b9a 259-263,266-267
+  s_41385164b77d14::t_8bae12308a1938 36
+  s_41385164b77d14::t_67fd45d7b926a6 284-289,293,295
+  s_41385164b77d14::t_d2ab90ff9f9344 290-292
+server/messages/aiDmReply.ts
+  s_41385164b77d14::t_0160daabced226 2-9,15,20
+src/i18n/messages/zh.ts
+  s_41385164b77d14::t_1deb8ba1e27238 226
+server/sanitize/clientFacing.ts
+  s_41385164b77d14::t_26a0570352c10a 6,13,16,19-20,23-25
+server/automation/bootstrap.ts
+  s_41385164b77d14::t_69575afb9679af 8
+src/types/career.ts
+  s_41385164b77d14::t_7e6f7d001ed1a1 24
+src/i18n/messages/social.en.ts
+  s_41385164b77d14::t_73b441b36f5571 159
+server/db/indexes.ts
+  s_41385164b77d14::t_d791dbdaa6d989 6-29
+  s_41385164b77d14::t_90ecc1726aafbe 72
+server/influence/ledger.ts
+  s_41385164b77d14::t_1abd61aba9b09f 29
+  s_41385164b77d14::t_088e74e6b4cf5a 36,40-45,48,50
+  s_41385164b77d14::t_72551f343bf22e 81-88,100-105
+  s_41385164b77d14::t_e222d4f4fd59be 198-224,230-241
+  s_41385164b77d14::t_64fe67ecaa9b01 3,5,7
+src/i18n/messages/social.zh.ts
+  s_41385164b77d14::t_200babb36739b6 162
+server/llm/chatText.ts
+  s_41385164b77d14::t_f66da6a26fa49a 3
+server/automation/run.ts
+  s_41385164b77d14::t_509c91245d5540 94
+  s_41385164b77d14::t_7d7bc3da3e93e0 110,114,131
+server/social/posts/write.ts
+  s_41385164b77d14::t_8e63714bd6551a 246
+  s_41385164b77d14::t_5b8fecbd1937f6 297,299
+  s_41385164b77d14::t_939796309ee237 31
+src/components/career/CareerPage.css
+  s_41385164b77d14::t_7bc6bedfbbf9ce 771-791
+  s_41385164b77d14::t_9be878866df3e0 839-857,867-872,877-878
+server/social/posts/engagement.ts
+  s_41385164b77d14::t_1908f903000930 4,14,22-27
+server/network/friendRequests.ts
+  s_41385164b77d14::t_769e022f6eb1e3 96,104,107
+  s_41385164b77d14::t_c683c6ec11f1c8 25
+server/industry/events.ts
+  s_41385164b77d14::t_35ac6577305771 163
+src/types/automation.ts
+  s_41385164b77d14::t_64903b4745f22f 7,9,19,78,80
+server/automation/scheduler.ts
+  s_41385164b77d14::t_e2cb0d038a37c7 4,39
+src/components/social/InfluenceSheet.tsx
+  s_41385164b77d14::t_d55ddd41b80317 20-21
+  s_41385164b77d14::t_8c0ed24f02ed17 87
+  s_41385164b77d14::t_20075692632bd8 26
+src/lib/recommendations.ts
+  s_41385164b77d14::t_c014f5fd488b15 71-72
+server/messages/repository.ts
+  s_41385164b77d14::t_9cb40f3bb55bb7 317
+src/i18n/messages/en.ts
+  s_41385164b77d14::t_efe19a338407ef 226
+scripts/reset-and-seed.mjs
+  s_41385164b77d14::t_52122b20535bfb 497,499
+app/api/messages/[peerId]/route.ts
+  s_41385164b77d14::t_c6e662a41b545b 2,55,69,81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "974e5a246b1c3b8bb81095c6b4a14ef3456d2aee",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
