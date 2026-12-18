@@ -1,0 +1,40 @@
+src/lib/feedScroll.ts
+  s_41385164b77d14::t_ce66c7a0f98b82 23-24
+  s_41385164b77d14::t_1681c15b0c9af4 5-11,16-20,27,31-43
+src/components/social/PostEventChips.tsx
+  s_41385164b77d14::t_b7bfd9f6e59c9f 5,36,40
+src/components/social/FeedPage.tsx
+  s_41385164b77d14::t_06fd393caed587 109-125
+  s_41385164b77d14::t_8a49fc8f1ce006 161-162,164-181,183-184,187-193,195
+  s_41385164b77d14::t_21c514d0f513e4 65,68-80
+  s_41385164b77d14::t_433bc6c6964244 342,350
+  s_41385164b77d14::t_91519487b28f64 89,92,94,96
+  s_41385164b77d14::t_cce0c7b67fcb85 19
+  s_41385164b77d14::t_97aa01cd611496 105,156,159-160,163,182,185-186,194,196
+src/components/social/PostCard.tsx
+  s_41385164b77d14::t_0b18d9ba406e83 125
+  s_41385164b77d14::t_848069afedb6c9 199-202
+  s_41385164b77d14::t_1f460e06e23699 425-434
+  s_41385164b77d14::t_94a9a0d21b8602 14
+src/styles/social/post-card.css
+  s_41385164b77d14::t_a540d39aff31f7 152,156-157,161-162,164-168,173-174,177,184,189-191,196-197,204,206-207,212-214
+  s_41385164b77d14::t_e7cf2142813c1c 221-222,229-234,236,246-249,253
+src/styles/social/industry.css
+  s_41385164b77d14::t_0744fc80533777 58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "8a00bd00bb45de47938cb2385a6f59f0c68ab07f",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
