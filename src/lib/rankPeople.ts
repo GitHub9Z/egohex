@@ -47,7 +47,7 @@ function scorePerson(
   labels: string[],
   degree: number,
 ): { score: number; hits: number } {
-  const hay = `${person.name} ${person.role} ${person.bio} ${person.location ?? ''} ${(person.highlights ?? []).join(' ')}`.toLowerCase()
+  const hay = `${person.name} ${person.bio} ${person.location ?? ''}`.toLowerCase()
   let score = 38
   let hits = 0
 
@@ -56,13 +56,13 @@ function scorePerson(
     if (hay.includes(needle)) {
       score += 10
       hits += 1
-      if (person.role.toLowerCase().includes(needle) || person.bio.toLowerCase().includes(needle)) score += 4
+      if (person.bio.toLowerCase().includes(needle)) score += 4
       if (!labels.includes(t)) labels.push(t)
     }
   }
 
   for (const hint of ROLE_HINTS) {
-    if (hint.pattern.test(query) && (hint.pattern.test(hay) || hint.pattern.test(person.role))) {
+    if (hint.pattern.test(query) && hint.pattern.test(hay)) {
       score += hint.boost * 8
       if (!labels.includes(hint.label)) labels.push(hint.label)
     }

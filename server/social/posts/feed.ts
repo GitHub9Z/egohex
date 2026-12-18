@@ -6,6 +6,7 @@ import { POST_TYPES, type ClientPost, type FeedMode, type PostDoc, type PostType
 import { hiddenUserIds } from '../blocks'
 import { listFolloweeIds } from '../follows'
 import { careerForCard } from '@server/career'
+import { cardIndustryText } from '@/lib/cardIndustryText'
 import { INDUSTRY_MODEL_VERSION, inferIndustry, isIndustryId } from '@/data/industryTaxonomy'
 import { collections } from './store'
 import { hydratePosts } from './hydrate'
@@ -55,12 +56,7 @@ export async function listFeed(opts: {
     if (!viewerId) fail(401, '登录后查看本行业内容')
     const card = await getUserCard(viewerId)
     let industryId = opts.industryId && isIndustryId(opts.industryId) ? opts.industryId : card?.industryId || (card
-      ? inferIndustry({
-          role: card.role,
-          bio: card.bio,
-          scene: card.scene,
-          tags: Object.values(card.tagGroups ?? {}).flat(),
-        }).id
+      ? inferIndustry({ bio: cardIndustryText(card).bio }).id
       : '')
     // 行业模型升级后，信息流也先触发一次重新判断，避免继续用旧行业过滤
     if (card && card.industrySource !== 'manual' && card.industryVersion !== INDUSTRY_MODEL_VERSION) {

@@ -192,7 +192,7 @@ export async function listFriendRequests(userId: string): Promise<ClientFriendRe
         id: otherId,
         name: p?.name ?? '用户',
         image: p?.image ?? '',
-        role: p?.role ?? '',
+        role: '',
       },
     }
   })

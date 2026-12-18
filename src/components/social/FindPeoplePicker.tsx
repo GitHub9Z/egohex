@@ -11,6 +11,7 @@ import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useToast } from '@/components/Toast'
 import { defaultAvatar } from '@/lib/defaultAvatar'
+import { bioFirstLine } from '@/lib/bioDisplay'
 import type { Person } from '@/types/person'
 import './FindPeoplePicker.css'
 
@@ -43,7 +44,6 @@ export function FindPeoplePicker({ postId, open, existingIds, onClose, onAdded }
         const self: Person = {
           id: user.id,
           name: user.displayName,
-          role: '我',
           bio: '以自己身份报名',
           image: defaultAvatar(`${user.id}-${user.displayName}`),
           source: 'local',
@@ -125,7 +125,7 @@ export function FindPeoplePicker({ postId, open, existingIds, onClose, onAdded }
                       {person.name}
                       {isSelf ? <em>我</em> : null}
                     </span>
-                    <span className="find-picker__role">{person.role || '人脉'}</span>
+                    <span className="find-picker__role">{person.bio ? bioFirstLine(person.bio) : '人脉'}</span>
                   </span>
                   {already ? <span className="find-picker__existing">已加入</span> : (
                     <span className="find-picker__check" aria-hidden>{active ? <Check size={15} /> : null}</span>

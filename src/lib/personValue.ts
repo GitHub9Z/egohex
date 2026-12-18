@@ -1,11 +1,5 @@
-import { buildPersonDisplay } from './personDisplay'
-import {
-  aggregateTagLevel,
-  computeTagScoreFromMeta,
-  networkBoostFromTagMeta,
-} from '@/lib/tagMeta'
+import { bioFirstLine } from '@/lib/bioDisplay'
 import type { Person } from '@/types/person'
-import type { UserTagMeta } from '@/types/tagMeta'
 import type { PersonValue, TagLevel } from '@/types/value'
 
 const TAG_LEVEL_NAMES: Record<TagLevel, string> = {
@@ -26,48 +20,39 @@ function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n))
 }
 
-function tagLevelFromPerson(person: Person): { level: TagLevel; score: number } {
-  const display = buildPersonDisplay(person)
-  const richness = display.tags.length + (person.highlights?.length ?? 0)
-  const depth =
-    (person.bio.length > 48 ? 1 : 0) +
-    (person.role.length > 6 ? 1 : 0) +
-    (richness >= 4 ? 2 : richness >= 2 ? 1 : 0)
+function bioRichness(bio: string): number {
+  const line = bioFirstLine(bio)
+  if (line.length > 120) return 3
+  if (line.length > 48) return 2
+  if (line.length > 12) return 1
+  return 0
+}
 
+function tagLevelFromPerson(person: Person): { level: TagLevel; score: number } {
+  const depth = bioRichness(person.bio)
   let level: TagLevel = 1
-  if (richness >= 5 || depth >= 3) level = 4
-  else if (richness >= 3 || depth >= 2) level = 3
-  else if (richness >= 1) level = 2
+  if (depth >= 3) level = 4
+  else if (depth >= 2) level = 3
+  else if (depth >= 1) level = 2
 
   const score = clamp(28 + level * 18 + (hash(person.id) % 12), 0, 100)
   return { level, score }
 }
 
-function networkQualityFromPerson(person: Person, tagMeta?: UserTagMeta | null): number {
+function networkQualityFromPerson(person: Person): number {
   const degree = person.degree ?? (hash(person.id) % 3) + 1
   const degreeBase = degree === 1 ? 78 : degree === 2 ? 58 : 42
   const matchBoost = (person.matchScore ?? 50) * 0.22
   const jitter = (hash(person.id + 'nq') % 11) - 5
-  const tagBoost = tagMeta ? networkBoostFromTagMeta(tagMeta) : 0
-  return clamp(Math.round(degreeBase + matchBoost + jitter + tagBoost), 0, 100)
+  return clamp(Math.round(degreeBase + matchBoost + jitter), 0, 100)
 }
 
-/** 总价值：人脉分受标签等级/认证加成 */
-export function computePersonValue(person: Person, tagMeta?: UserTagMeta | null): PersonValue {
-  const meta = tagMeta ?? person.tagMeta ?? null
-  let networkQuality = networkQualityFromPerson(person, meta)
-  let tagLevel: TagLevel
-  let tagScore: number
-
-  if (meta && Object.keys(meta).length > 0) {
-    tagScore = computeTagScoreFromMeta(meta)
-    tagLevel = aggregateTagLevel(meta) as TagLevel
-  } else {
-    const legacy = tagLevelFromPerson(person)
-    tagLevel = legacy.level
-    tagScore = legacy.score
-  }
-
+/** 总价值：账号资料丰富度 + 人脉度数 */
+export function computePersonValue(person: Person): PersonValue {
+  const networkQuality = networkQualityFromPerson(person)
+  const legacy = tagLevelFromPerson(person)
+  const tagLevel = legacy.level
+  const tagScore = legacy.score
   const totalValue = Math.round(networkQuality * 14 + tagScore * 11 + (hash(person.id + person.name) % 90))
 
   return {
@@ -81,40 +66,19 @@ export function computePersonValue(person: Person, tagMeta?: UserTagMeta | null)
 
 export function withPersonValue(person: Person): Person {
   if (person.value) return person
-  return { ...person, value: computePersonValue(person, person.tagMeta) }
+  return { ...person, value: computePersonValue(person) }
 }
 
-/** 登录用户：结合名片 tagMeta */
-export function computeAccountHolderValue(
-  userId: string,
-  createdAt: string,
-  tagMeta?: UserTagMeta | null,
-): PersonValue {
-  if (tagMeta && Object.keys(tagMeta).length > 0) {
-    const networkQuality = clamp(
-      52 + networkBoostFromTagMeta(tagMeta) + (hash(userId) % 12),
-      0,
-      100,
-    )
-    const tagLevel = aggregateTagLevel(tagMeta) as TagLevel
-    const tagScore = computeTagScoreFromMeta(tagMeta)
-    const totalValue = Math.round(networkQuality * 14 + tagScore * 11)
-    return {
-      networkQuality,
-      tagLevel,
-      tagLevelName: TAG_LEVEL_NAMES[tagLevel],
-      tagScore,
-      totalValue,
-    }
-  }
-
+/** 登录用户：结合账号年龄与简介丰富度 */
+export function computeAccountHolderValue(userId: string, createdAt: string, cardBio = ''): PersonValue {
   const ageDays = Math.max(
     1,
     Math.floor((Date.now() - new Date(createdAt).getTime()) / (86400 * 1000)),
   )
-  const networkQuality = clamp(48 + Math.min(ageDays, 60) + (hash(userId) % 18), 0, 100)
-  const tagLevel = clamp(1 + Math.floor(ageDays / 45) + (hash(userId) % 2), 1, 4) as TagLevel
-  const tagScore = clamp(32 + tagLevel * 16, 0, 100)
+  const richness = bioRichness(cardBio)
+  const networkQuality = clamp(48 + Math.min(ageDays, 60) + richness * 6 + (hash(userId) % 18), 0, 100)
+  const tagLevel = clamp(1 + Math.floor(ageDays / 45) + richness + (hash(userId) % 2), 1, 4) as TagLevel
+  const tagScore = clamp(32 + tagLevel * 16 + richness * 8, 0, 100)
   const totalValue = Math.round(networkQuality * 14 + tagScore * 11 + ageDays * 3)
 
   return {

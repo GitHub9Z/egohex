@@ -1,5 +1,3 @@
-import type { UserTagGroups } from '@/data/presetTags'
-import type { UserTagMeta } from '@/types/tagMeta'
 import type { ProfileExtras } from '@/types/profileExtras'
 import type { UserBadge } from '@/types/userBadge'
 import { getDb, mongoEnabled } from '@server/db/mongo'
@@ -7,14 +5,10 @@ import { getDb, mongoEnabled } from '@server/db/mongo'
 export type UserCardDoc = Partial<ProfileExtras> & {
   userId: string
   displayName: string
-  role: string
   bio: string
-  tagGroups: UserTagGroups
-  tagMeta?: UserTagMeta
   country: string
   province: string
   location: string
-  scene: string
   image: string
   /** 细分行业 id（industryTaxonomy） */
   industryId?: string
@@ -23,7 +17,6 @@ export type UserCardDoc = Partial<ProfileExtras> & {
   industrySource?: 'auto' | 'manual'
   industryReason?: string
   industryVersion?: number
-  valuePanelStyle?: string
   isPublicAccount?: boolean
   /** 是否允许被全站自然语言搜索，默认 true */
   discoverable?: boolean

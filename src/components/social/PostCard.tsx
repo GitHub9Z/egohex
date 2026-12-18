@@ -4,11 +4,10 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Fragment, useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
-import { ArrowRight, ArrowUpRight, ChevronRight, Eye, Heart, MessageCircle, MoreHorizontal, Plus, Share2, Users } from 'lucide-react'
-import { deletePost, endorsePost, fetchPost, recordPostShare, setPostLiked, setServiceStatus } from '@/api/social'
+import { ArrowUpRight, ChevronRight, Eye, Heart, MessageCircle, MoreHorizontal, Plus, Share2, Users } from 'lucide-react'
+import { deletePost, fetchPost, recordPostShare, setPostLiked, setServiceStatus } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
-import { TagLevelMark } from '@/components/TagLevelMark'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { openDmWith } from '@/lib/dmDeepLink'
@@ -152,19 +151,6 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
     }
   }
 
-  const endorse = async () => {
-    if (!requireLogin()) return
-    setBusy(true)
-    setError(null)
-    try {
-      onChange?.(await endorsePost(post.id))
-    } catch (e) {
-      setError(e instanceof Error ? e.message : s.common.loadFailed)
-    } finally {
-      setBusy(false)
-    }
-  }
-
   const toggleService = async () => {
     if (!post.service) return
     setBusy(true)
@@ -205,10 +191,6 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
       post.type === 'service_offer' ? s.post.contactDraftOffer(title) : s.post.contactDraftRequest(title)
     openDmWith(post.author.id, draft)
   }
-
-  const claim = post.tagClaim
-  const required = Math.max(1, post.requiredEndorsements ?? 1)
-  const progress = claim ? Math.min(100, Math.round((claim.endorsementCount / required) * 100)) : 0
 
   return (
     <article className={`post-card${flat ? ' post-card--flat' : ' s-card'}`}>
@@ -252,57 +234,6 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
             </div>
             <p>{post.repost.body.replace(/<[^>]+>/g, '').slice(0, 180)}</p>
           </Link>
-        </div>
-      ) : null}
-
-      {claim ? (
-        <div className="claim-box">
-          <div className="claim-box__head">
-            <span className="claim-box__levels">
-              <span className="claim-box__tag">{claim.tag}</span>
-              <TagLevelMark level={claim.fromLevel} />
-              <ArrowRight size={12} strokeWidth={1.75} aria-hidden />
-              <TagLevelMark level={claim.toLevel} />
-              {claim.valueGain ? <span className="claim-box__gain">{s.post.claimGain(claim.valueGain)}</span> : null}
-            </span>
-            <span className={`claim-box__status claim-box__status--${claim.status}`}>
-              {s.post.claimStatus[claim.status]}
-            </span>
-          </div>
-          {claim.status === 'approved' ? null : (
-            <>
-            <div className="claim-box__bar" aria-hidden>
-              <span style={{ width: `${progress}%` }} />
-            </div>
-            <div className="claim-box__foot">
-              <span>{s.post.claimProgress(Math.min(claim.endorsementCount, required), required)}</span>
-              {post.endorsers?.length ? (
-                <span className="claim-box__endorsers">
-                  {post.endorsers.map((a) => (
-                    <AvatarImage key={a.id} src={a.image} alt={a.name} title={a.name} />
-                  ))}
-                </span>
-              ) : null}
-              {claim.status === 'pending' && !post.viewer.isAuthor ? (
-                <span className="claim-box__cta">
-                  {post.viewer.endorsed ? (
-                    <span>{s.post.endorsed}</span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="s-btn s-btn--sm s-btn--dark"
-                      disabled={busy || !post.viewer.canEndorse}
-                      title={post.viewer.canEndorse ? undefined : s.post.endorseHint}
-                      onClick={() => void endorse()}
-                    >
-                      {s.post.endorse}
-                    </button>
-                  )}
-                </span>
-              ) : null}
-            </div>
-            </>
-          )}
         </div>
       ) : null}
 
@@ -372,13 +303,13 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
                   <Link
                     href={`/u/${person.id}`}
                     className={`find-match-box__person${full ? ' find-match-box__person--full' : ''}`}
-                    title={person.role || person.name}
+                    title={person.bio ? bioFirstLine(person.bio) : person.name}
                   >
                     <AvatarImage src={person.image} alt="" className="find-match-box__avatar" />
                     {full ? (
                       <span className="find-match-box__info">
                         <span className="find-match-box__name">{person.name}</span>
-                        {person.role ? <span className="find-match-box__role">{person.role}</span> : null}
+                        {person.bio ? <span className="find-match-box__role">{bioFirstLine(person.bio)}</span> : null}
                         {person.bio ? <span className="find-match-box__bio">{bioFirstLine(person.bio)}</span> : null}
                       </span>
                     ) : (
@@ -419,7 +350,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
             </div>
           ) : null}
           <div className="service-box__item">
-            <span className="service-box__label">{m.social.extras.status}</span>
+            <span className="service-box__label">{s.post.serviceStatusLabel}</span>
             <span className={`service-box__value service-box__value--${post.service.status}`}>
               {s.post.serviceStatus[post.service.status]}
             </span>

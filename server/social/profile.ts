@@ -14,6 +14,7 @@ import { blockState } from './blocks'
 import { followStats, isFollowing } from './follows'
 import { countUserPosts } from './posts'
 import { careerForCard, publicInfluenceFor } from '@server/career'
+import { cardIndustryText } from '@/lib/cardIndustryText'
 import { industryNode, inferIndustry, isIndustryId } from '@/data/industryTaxonomy'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -29,12 +30,7 @@ export async function getProfileView(targetId: string, viewerId: string | null):
   const isSelf = viewerId === targetId
   const industryId = isIndustryId(card.industryId)
     ? card.industryId
-    : inferIndustry({
-        role: card.role,
-        bio: card.bio,
-        scene: card.scene,
-        tags: Object.values(card.tagGroups ?? {}).flat(),
-      }).id
+    : inferIndustry({ bio: cardIndustryText(card).bio }).id
   const blocks = viewerId && !isSelf ? await blockState(viewerId, targetId) : { blockedByMe: false, blockedMe: false }
   if (blocks.blockedMe) return null
 
@@ -73,7 +69,7 @@ export async function getProfileView(targetId: string, viewerId: string | null):
       ...withPersonValue({ ...person, canDm: friend }),
       ...(degree ? { degree } : {}),
       ...(pathNames ? { pathNames } : {}),
-      value: computeAccountHolderValue(targetId, user.createdAt, card.tagMeta),
+      value: computeAccountHolderValue(targetId, user.createdAt, card.bio),
     }),
     extras: pickProfileExtras(card),
     isPublicAccount: Boolean(card.isPublicAccount),

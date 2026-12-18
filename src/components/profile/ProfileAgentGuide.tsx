@@ -13,14 +13,6 @@ import {
 import { synthesizeProfileCardLocal } from '@/lib/synthesizeProfileLocal'
 import { regionFilled as regionPartsFilled } from '@/lib/userRegion'
 import { useLocale } from '@/context/LocaleContext'
-import type { zhMessages } from '@/i18n/messages/zh'
-import {
-  ONBOARDING_QUICK_TAGS,
-  PRESET_TAGS,
-  categoryForPresetTag,
-  flattenTagGroups,
-  sanitizeTagGroups,
-} from '@/data/presetTags'
 import { RegionPicker } from '@/components/RegionPicker'
 import { Select } from '@/components/ui/Select'
 import './ProfileAgentGuide.css'
@@ -31,8 +23,6 @@ export type ProfileAgentGuideProps = {
   initialDraft?: Partial<ProfileGuideDraft>
   onComplete: (draft: ProfileGuideDraft) => void | Promise<void>
 }
-
-const QUICK_TAG_MAX = 4
 
 const COUNTRY_OPTIONS = [
   '中国',
@@ -52,15 +42,6 @@ const COUNTRY_OPTIONS = [
   '其他',
 ].map((c) => ({ value: c, label: c }))
 
-function labelForQuickTag(tag: string, locale: 'zh' | 'en', presetTags: typeof zhMessages.presetTags) {
-  if (locale === 'zh') return tag
-  const cat = categoryForPresetTag(tag)
-  if (!cat) return tag
-  const idx = PRESET_TAGS[cat].indexOf(tag)
-  if (idx < 0) return tag
-  return presetTags[cat][idx] ?? tag
-}
-
 function buildInitialDraft(
   variant: 'invite' | 'onboarding',
   locale: 'zh' | 'en',
@@ -72,10 +53,8 @@ function buildInitialDraft(
     ...base,
     ...example,
     ...initialDraft,
-    role: (initialDraft?.role?.trim() || '').slice(0, 48),
     bio: (initialDraft?.bio?.trim() || example.bio || '').slice(0, 280),
     country: initialDraft?.country?.trim() || base.country,
-    tagGroups: sanitizeTagGroups(initialDraft?.tagGroups ?? base.tagGroups),
   }
 }
 
@@ -93,7 +72,6 @@ export function ProfileAgentGuide({
   const [draft, setDraft] = useState<ProfileGuideDraft>(seed)
   const [stepIndex, setStepIndex] = useState(0)
   const [name, setName] = useState(seed.displayName)
-  const [role] = useState(seed.role)
   const [bio, setBio] = useState(seed.bio)
   const [error, setError] = useState<string | null>(null)
   const [finishing, setFinishing] = useState(false)
@@ -101,33 +79,7 @@ export function ProfileAgentGuide({
   const step = GUIDE_STEP_ORDER[stepIndex] ?? 'region'
   const tagsStep = isTagsStep(step)
   const stepProgressPercent = Math.round(((stepIndex + 1) / GUIDE_STEP_COUNT) * 100)
-  const selectedQuickTags = useMemo(() => flattenTagGroups(draft.tagGroups), [draft.tagGroups])
   const country = draft.country.trim() || '中国'
-
-  const toggleQuickTag = (tag: string) => {
-    const cat = categoryForPresetTag(tag)
-    if (!cat) return
-    setDraft((prev) => {
-      const flat = flattenTagGroups(prev.tagGroups)
-      if (flat.includes(tag)) {
-        return {
-          ...prev,
-          tagGroups: {
-            ...prev.tagGroups,
-            [cat]: prev.tagGroups[cat].filter((t) => t !== tag),
-          },
-        }
-      }
-      if (flat.length >= QUICK_TAG_MAX) return prev
-      const limit = prev.tagGroups[cat].length
-      const max = cat === 'hobby' ? 4 : cat === 'career' ? 3 : 5
-      if (limit >= max) return prev
-      return {
-        ...prev,
-        tagGroups: { ...prev.tagGroups, [cat]: [...prev.tagGroups[cat], tag] },
-      }
-    })
-  }
 
   const canNext = useMemo(() => {
     if (step === 'identity') {
@@ -135,7 +87,7 @@ export function ProfileAgentGuide({
       if (inviteMode) return bio.trim().length >= 8
       return true
     }
-    if (tagsStep) return selectedQuickTags.length >= 1
+    if (tagsStep) return false
     if (step === 'region') {
       const c = draft.country.trim() || '中国'
       if (c === '中国') return Boolean(draft.province.trim() && draft.location.trim())
@@ -146,21 +98,19 @@ export function ProfileAgentGuide({
       })
     }
     return false
-  }, [name, bio, draft.country, draft.province, draft.location, selectedQuickTags.length, step, tagsStep, inviteMode])
+  }, [name, bio, draft.country, draft.province, draft.location, step, tagsStep, inviteMode])
 
   const buildDraftFromFields = useCallback((): ProfileGuideDraft => {
     return {
       ...draft,
       displayName: name.trim().slice(0, 24),
-      role: role.trim().slice(0, 48),
       bio: bio.trim().slice(0, 280),
       helpOffer: draft.helpOffer.trim(),
       country: draft.country.trim().slice(0, 32) || '中国',
       province: draft.province.trim().slice(0, 32),
       location: draft.location.trim().slice(0, 32),
-      tagGroups: sanitizeTagGroups(draft.tagGroups),
     }
-  }, [draft, name, role, bio])
+  }, [draft, name, bio])
 
   const finish = () => {
     void (async () => {
@@ -181,9 +131,7 @@ export function ProfileAgentGuide({
       const finalized: ProfileGuideDraft = {
         ...merged,
         displayName: card.displayName || merged.displayName,
-        role: merged.role.trim() || card.role,
         bio: merged.bio.trim().length >= 8 ? merged.bio.trim() : card.bio,
-        scene: card.scene || merged.scene,
       }
       try {
         await onComplete(finalized)
@@ -200,7 +148,6 @@ export function ProfileAgentGuide({
       setDraft((d) => ({
         ...d,
         displayName: name.trim().slice(0, 24),
-        role: role.trim().slice(0, 48),
         bio: bio.trim().slice(0, 280),
       }))
     }
@@ -269,31 +216,6 @@ export function ProfileAgentGuide({
                 <span className="profile-agent__meta">{pa.bioExampleHint}</span>
               </label>
             ) : null}
-          </div>
-        ) : null}
-
-        {tagsStep ? (
-          <div className="profile-agent__tag-groups profile-agent__tag-groups--quick">
-            <p className="profile-agent__meta">
-              {pa.quickTagMeta(selectedQuickTags.length, QUICK_TAG_MAX)}
-            </p>
-            <div className="profile-agent__chips">
-              {ONBOARDING_QUICK_TAGS.map((tag) => {
-                const on = selectedQuickTags.includes(tag)
-                const disabled = !on && selectedQuickTags.length >= QUICK_TAG_MAX
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    className={`profile-agent__chip${on ? ' is-on' : ''}`}
-                    disabled={disabled || finishing}
-                    onClick={() => toggleQuickTag(tag)}
-                  >
-                    {labelForQuickTag(tag, locale, m.presetTags)}
-                  </button>
-                )
-              })}
-            </div>
           </div>
         ) : null}
 

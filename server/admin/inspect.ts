@@ -77,8 +77,6 @@ type CardRow = {
   image?: string
   isPublicAccount?: boolean
   badges?: UserBadge[]
-  tagGroups?: Record<string, string[]>
-  tagMeta?: Record<string, { level?: number; source?: string }>
 }
 
 function escapeRegex(q: string) {
@@ -92,9 +90,14 @@ async function nameMap(ids: string[]): Promise<Map<string, { name: string; role:
   const rows = await db
     .collection<CardRow>('user_cards')
     .find({ userId: { $in: unique } })
-    .project({ userId: 1, displayName: 1, role: 1, _id: 0 })
+    .project({ userId: 1, displayName: 1, bio: 1, _id: 0 })
     .toArray()
-  const map = new Map(rows.map((r) => [r.userId, { name: r.displayName ?? '', role: r.role ?? '' }]))
+  const map = new Map(
+    rows.map((r) => [
+      r.userId,
+      { name: r.displayName ?? '', role: (r.bio ?? '').trim().slice(0, 48) },
+    ]),
+  )
   const missing = unique.filter((id) => !map.has(id))
   if (missing.length) {
     const users = await db
@@ -133,7 +136,7 @@ export async function listAdminUsers(q = '', limit = 40): Promise<AdminUserSumma
     db
       .collection<CardRow>('user_cards')
       .find({ userId: { $in: ids } })
-      .project({ userId: 1, displayName: 1, tagGroups: 1, badges: 1, _id: 0 })
+      .project({ userId: 1, displayName: 1, badges: 1, _id: 0 })
       .toArray(),
     db
       .collection('posts')
@@ -178,9 +181,7 @@ export async function listAdminUsers(q = '', limit = 40): Promise<AdminUserSumma
   return users.map((u) => {
     const id = u.id ?? ''
     const card = cardMap.get(id)
-    const tags = card?.tagGroups
-      ? (Object.values(card.tagGroups).flat() as string[]).slice(0, 8)
-      : []
+    const tags: string[] = []
     return {
       id,
       phoneMasked: u.phoneMasked ?? '',
@@ -296,19 +297,7 @@ export async function getAdminUserDetail(id: string): Promise<AdminUserDetail | 
   ]
   const names = await nameMap(peerIds)
 
-  const tagItems = card?.tagGroups
-    ? Object.entries(card.tagGroups).flatMap(([category, tags]) =>
-        (tags ?? []).map((tag) => {
-          const meta = card.tagMeta?.[`${category}:${tag}`]
-          return {
-            category,
-            tag,
-            level: meta?.level ?? 1,
-            verified: meta?.source === 'verified',
-          }
-        }),
-      )
-    : []
+  const tagItems: { category: string; tag: string; level: number; verified: boolean }[] = []
 
   return {
     id,
@@ -324,7 +313,7 @@ export async function getAdminUserDetail(id: string): Promise<AdminUserDetail | 
     lastActiveAt: events[0]?.createdAt ?? null,
     card: card
       ? {
-          role: card.role ?? '',
+          role: (card.bio ?? '').trim().slice(0, 48),
           bio: card.bio ?? '',
           region: [card.province, card.location].filter(Boolean).join(' · '),
           image: card.image ?? '',

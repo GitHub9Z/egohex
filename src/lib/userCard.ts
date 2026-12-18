@@ -4,25 +4,12 @@ import type { UserCard, UserCardView, NetworkLink } from '@/types/userCard'
 import type { UserProfile } from '@/types/auth'
 import { EMPTY_PROFILE_EXTRAS, type ProfileExtras } from '@/types/profileExtras'
 import { pickProfileExtras, sanitizeProfileExtras } from '@/lib/profileExtras'
+import { bioFirstLine } from '@/lib/bioDisplay'
 import { shareOrigin } from '@/lib/personShare'
 import { computeAccountHolderValue, computePersonValue } from '@/lib/personValue'
-import {
-  defaultTagGroups,
-  flattenTagGroups,
-  migrateLegacyFlatTags,
-  sanitizeTagGroups,
-  TAG_CATEGORIES,
-  type UserTagGroups,
-} from '@/data/presetTags'
-import { syncTagMeta } from '@/lib/tagMeta'
 import type { Locale } from '@/i18n'
 import { getMessages } from '@/i18n'
 import { formatUserRegion, migrateLegacyRegion, normalizeRegion } from '@/lib/userRegion'
-import {
-  resolveValuePanelStyle,
-  VALUE_PANEL_STYLES,
-  type ValuePanelStyle,
-} from '@/types/valuePanelStyle'
 import { fetchUserCardRemote, saveUserCardRemote } from '@/api/profileCard'
 import { mongoEnabledClient } from '@/lib/runtimeFlags'
 
@@ -32,15 +19,10 @@ const CARDS_KEY = 'egohex.user.cards'
 
 export const isServerProfileEnabled = () => mongoEnabledClient()
 
-
 function hash(s: string) {
   let h = 0
   for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0
   return Math.abs(h)
-}
-
-export function defaultValuePanelStyleForUser(userId: string): ValuePanelStyle {
-  return VALUE_PANEL_STYLES[hash(userId) % VALUE_PANEL_STYLES.length]!
 }
 
 export function defaultAvatarForUser(userId: string, displayName: string): string {
@@ -68,37 +50,22 @@ export function defaultUserCard(user: UserProfile, locale: Locale = 'en'): UserC
   return {
     userId: user.id,
     displayName,
-    role: d.role,
     bio: d.bio,
-    tagGroups: defaultTagGroups(),
-    tagMeta: syncTagMeta(defaultTagGroups()),
     country: '',
     province: '',
     location: '',
-    scene: d.scene,
     image: defaultAvatarForUser(user.id, displayName),
-    valuePanelStyle: defaultValuePanelStyleForUser(user.id),
     extras: { ...EMPTY_PROFILE_EXTRAS },
     updatedAt: now,
   }
 }
 
 type StoredUserCard = Partial<Omit<UserCard, 'extras'>> & Partial<ProfileExtras> & {
-  tags?: string[]
   extras?: Partial<ProfileExtras>
 }
 
 function normalizeStoredCard(raw: StoredUserCard, user: UserProfile, locale: Locale): UserCard {
   const defaults = defaultUserCard(user, locale)
-  let tagGroups: UserTagGroups
-  if (raw.tagGroups) {
-    tagGroups = sanitizeTagGroups(raw.tagGroups, { allowCustom: true })
-  } else if (raw.tags?.length) {
-    tagGroups = migrateLegacyFlatTags(raw.tags)
-  } else {
-    tagGroups = defaultTagGroups()
-  }
-
   const region = normalizeRegion(
     migrateLegacyRegion({
       country: raw.country ?? defaults.country,
@@ -106,24 +73,17 @@ function normalizeStoredCard(raw: StoredUserCard, user: UserProfile, locale: Loc
       location: raw.location ?? defaults.location,
     }),
   )
-  const tagMeta = syncTagMeta(tagGroups, raw.tagMeta ?? defaults.tagMeta)
 
   return {
     userId: user.id,
-    displayName: user.displayName,
-    role: raw.role ?? defaults.role,
+    displayName: raw.displayName ?? user.displayName,
     bio: raw.bio ?? defaults.bio,
-    tagGroups,
-    tagMeta,
     country: region.country,
     province: region.province,
     location: region.location,
-    scene: raw.scene ?? defaults.scene,
     image: raw.image ?? defaultAvatarForUser(user.id, user.displayName),
-    valuePanelStyle: resolveValuePanelStyle(raw.valuePanelStyle ?? defaults.valuePanelStyle),
     isPublicAccount: Boolean(raw.isPublicAccount),
     publicAccountEnabledAt: raw.publicAccountEnabledAt,
-    // 服务端把扩展字段平铺在名片上，本地缓存放在 extras 里，两种都认
     extras: sanitizeProfileExtras({ ...pickProfileExtras(raw), ...(raw.extras ?? {}) }),
     updatedAt: raw.updatedAt ?? new Date().toISOString(),
   }
@@ -166,16 +126,11 @@ export function saveUserCard(card: UserCard): UserCard {
   const trimmed: UserCard = {
     ...card,
     displayName: card.displayName.trim().slice(0, 24) || card.displayName,
-    role: card.role.trim().slice(0, 48),
     bio: card.bio.trim().slice(0, 3000),
     country: region.country.slice(0, 32),
     province: region.province.slice(0, 32),
     location: region.location.slice(0, 32),
-    scene: card.scene.trim().slice(0, 80),
-    tagGroups: sanitizeTagGroups(card.tagGroups, { allowCustom: true }),
-    tagMeta: syncTagMeta(sanitizeTagGroups(card.tagGroups, { allowCustom: true }), card.tagMeta),
     extras: sanitizeProfileExtras(card.extras),
-    valuePanelStyle: resolveValuePanelStyle(card.valuePanelStyle),
     updatedAt: new Date().toISOString(),
   }
   const map = loadAllCards()
@@ -193,17 +148,12 @@ export function userCardToPerson(card: UserCard): Person {
   return {
     id: card.userId,
     name: card.displayName,
-    role: card.role,
     bio: card.bio,
     image: card.image,
     location: formatUserRegion(card),
     country: region.country,
     province: region.province,
     regionCity: region.location,
-    valuePanelStyle: card.valuePanelStyle,
-    highlights: flattenTagGroups(card.tagGroups),
-    tagGroups: card.tagGroups,
-    tagMeta: card.tagMeta,
     degree: 1,
     source: 'local',
   }
@@ -215,7 +165,7 @@ export function buildUserCardView(
   locale: Locale = 'en',
 ): UserCardView {
   const base = card ?? loadUserCard(user, locale)
-  const value = computeAccountHolderValue(user.id, user.createdAt, base.tagMeta)
+  const value = computeAccountHolderValue(user.id, user.createdAt, base.bio)
   const shareSlug = user.id
 
   return {
@@ -227,17 +177,6 @@ export function buildUserCardView(
   }
 }
 
-function formatShareTags(groups: UserTagGroups, locale: Locale): string {
-  const m = getMessages(locale)
-  const sep = locale === 'zh' ? '：' : ': '
-  const lines = TAG_CATEGORIES.map((cat) => {
-    const list = groups[cat]
-    if (!list.length) return ''
-    return `${m.tagCategories[cat]}${sep}${list.join(' · ')}`
-  }).filter(Boolean)
-  return lines.join('\n')
-}
-
 export function buildShareText(view: UserCardView, locale: Locale = 'en'): string {
   const m = getMessages(locale)
   const v = view.value
@@ -245,9 +184,7 @@ export function buildShareText(view: UserCardView, locale: Locale = 'en'): strin
   const url = `${shareOrigin()}/u/${view.shareSlug}`
   return [
     m.share.header(view.displayName),
-    view.role,
     view.bio,
-    formatShareTags(view.tagGroups, locale),
     formatUserRegion(view, m.userCardDefaults.location),
     m.share.scoreLine(v.networkQuality, tagLevelName),
     url,
@@ -269,7 +206,7 @@ export function peopleToNetworkLinks(
     return {
       personId: p.id,
       name: p.name,
-      role: p.role,
+      subtitle: bioFirstLine(p.bio),
       image: p.image,
       relation: relations[hash(p.id) % relations.length]!,
       degree,

@@ -1,13 +1,9 @@
-import type { UserTagGroups } from '@/data/presetTags'
-import type { UserTagMeta } from '@/types/tagMeta'
 import type { UserBadge } from '@/types/userBadge'
-import type { ValuePanelStyle } from '@/types/valuePanelStyle'
 import type { PersonValue } from './value'
 
 export type Person = {
   id: string
   name: string
-  role: string
   bio: string
   image: string
   location?: string
@@ -16,9 +12,6 @@ export type Person = {
   province?: string
   /** 城市，与 UserCard.location 一致 */
   regionCity?: string
-  highlights?: string[]
-  tagGroups?: UserTagGroups
-  tagMeta?: UserTagMeta
   /** 后台身份标签 */
   badges?: UserBadge[]
   url?: string
@@ -35,7 +28,6 @@ export type Person = {
   pathNames?: string[]
   /** 人脉质量 × 标签等级 → 总价值 */
   value?: PersonValue
-  valuePanelStyle?: ValuePanelStyle
 }
 
 export type SearchContext = {

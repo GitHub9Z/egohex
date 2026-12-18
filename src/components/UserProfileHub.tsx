@@ -29,7 +29,6 @@ import type { ProfileGuideDraft } from '@/lib/profileGuideSteps'
 import type { HubTab } from '@/types/profileHub'
 import type { Person } from '@/types/person'
 import type { UserCard } from '@/types/userCard'
-import { syncTagMeta } from '@/lib/tagMeta'
 import { regionFilled } from '@/lib/userRegion'
 import { pinyin } from 'pinyin-pro'
 import { IndexBar } from 'antd-mobile'
@@ -43,8 +42,6 @@ import { MePageSkeleton, NetworkListSkeleton } from '@/components/skeletons/Page
 import { DmPanel } from '@/components/messages/DmPanel'
 import { RichText } from '@/components/RichText'
 import { bioFirstLine } from '@/lib/bioDisplay'
-import '@/styles/value-figure.css'
-import '@/styles/value-panel.css'
 import './UserProfileHub.css'
 
 type UserProfileHubProps = {
@@ -234,7 +231,7 @@ export function UserProfileHub({
     const q = networkQuery.trim().toLowerCase()
     if (!q) return network
     return network.filter(
-      (link) => link.name.toLowerCase().includes(q) || link.role.toLowerCase().includes(q),
+      (link) => link.name.toLowerCase().includes(q) || link.subtitle.toLowerCase().includes(q),
     )
   }, [network, networkQuery])
 
@@ -260,18 +257,13 @@ export function UserProfileHub({
     (guide: ProfileGuideDraft) => {
       if (!draft || !user) return
       setSetupError(null)
-      const tagGroups = guide.tagGroups
       const merged: UserCard = {
         ...draft,
         displayName: guide.displayName,
-        role: guide.role,
         bio: guide.bio,
-        tagGroups,
-        tagMeta: syncTagMeta(tagGroups, draft.tagMeta),
         country: guide.country,
         province: guide.province,
         location: guide.location,
-        scene: guide.scene,
         updatedAt: new Date().toISOString(),
       }
       return saveUserCardAsync(merged)
@@ -774,7 +766,7 @@ export function UserProfileHub({
                                           </span>
                                         ) : null}
                                       </span>
-                                      {link.role && <span className="profile-hub__network-card-role">{link.role}</span>}
+                                      {link.subtitle ? <span className="profile-hub__network-card-role">{link.subtitle}</span> : null}
                                     </span>
                                     <span className="profile-hub__network-card-aside">
                                       <ChevronRight

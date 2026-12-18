@@ -1,19 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { getDb } from '@server/db/mongo'
 import { fail } from '@server/errors'
-import { listPeerIds } from '@server/network/repository'
 import { HOUR, MINUTE, rateLimit } from '@server/rateLimit'
-import { syncTagMeta, verifiedTagLevel } from '@/lib/tagMeta'
-import { tagMetaKey } from '@/types/tagMeta'
-import { requiredEndorsementsFor, type ClientComment, type ClientPost } from '@/types/post'
-import { hiddenUserIds, isBlockedEitherWay } from '../blocks'
+import { type ClientComment, type ClientPost } from '@/types/post'
+import { hiddenUserIds } from '../blocks'
 import { notify } from '../notifications'
 import { countLikes, toggleLike, type CommentLikeDoc } from './commentLikes'
 import { type CommentDoc, collections, isDup } from './store'
-import { claimExpired } from './rules'
 import { authorMap } from './hydrate'
-import { loadVisiblePost, getPost } from './read'
-import { recordEarning, recordEngagement } from './engagement'
+import { loadVisiblePost } from './read'
+import { recordEngagement } from './engagement'
 
 export async function likePost(postId: string, userId: string): Promise<void> {
   const doc = await loadVisiblePost(postId, userId)
@@ -168,50 +164,7 @@ export async function deleteComment(postId: string, commentId: string, userId: s
   await posts.updateOne({ id: postId, commentCount: { $gt: 0 } }, { $inc: { commentCount: -1 } })
 }
 
-/** 背书：只有作者的直接好友可以；人数达标的那一次请求负责升级标签 */
-export async function endorsePost(postId: string, userId: string): Promise<ClientPost> {
-  const { posts, endorsements, cards } = await collections()
-  const doc = await posts.findOne({ id: postId, type: 'tag_verify', deletedAt: { $exists: false } })
-  if (!doc?.tagClaim) fail(404, '认证申请不存在')
-  if (doc.authorId === userId) fail(400, '不能为自己背书')
-  if (claimExpired(doc) || doc.tagClaim.status !== 'pending') fail(409, '这条认证申请已结束')
-  if (await isBlockedEitherWay(userId, doc.authorId)) fail(403, '当前无法为对方背书')
-  if (!(await listPeerIds(userId)).includes(doc.authorId)) fail(403, '只有对方的直接好友才能背书')
-
-  try {
-    await endorsements.insertOne({ postId, userId, createdAt: new Date().toISOString() })
-  } catch (e) {
-    if (isDup(e)) fail(409, '你已经背书过了')
-    throw e
-  }
-  await posts.updateOne({ id: postId }, { $inc: { 'tagClaim.endorsementCount': 1 } })
-  recordEarning(doc, userId, 'endorse')
-
-  const required = requiredEndorsementsFor(doc.tagClaim.toLevel)
-  // 用状态做条件：并发背书时只有一个请求能把 pending 翻成 approved
-  const approved = await posts.findOneAndUpdate(
-    { id: postId, 'tagClaim.status': 'pending', 'tagClaim.endorsementCount': { $gte: required } },
-    { $set: { 'tagClaim.status': 'approved', updatedAt: new Date().toISOString() } },
-    { returnDocument: 'after' },
-  )
-
-  const { category, tag, toLevel } = doc.tagClaim
-  if (approved) {
-    const card = await cards.findOne({ userId: doc.authorId })
-    if (card?.tagGroups?.[category]?.includes(tag)) {
-      const meta = syncTagMeta(card.tagGroups, card.tagMeta)
-      const key = tagMetaKey(category, tag)
-      if ((meta[key]?.level ?? 1) < toLevel) {
-        meta[key] = verifiedTagLevel(toLevel, postId)
-        await cards.updateOne(
-          { userId: doc.authorId },
-          { $set: { tagMeta: meta, updatedAt: new Date().toISOString() } },
-        )
-      }
-    }
-    void notify({ userId: doc.authorId, type: 'tag_upgraded', text: tag, link: `/p/${postId}` })
-  } else {
-    void notify({ userId: doc.authorId, type: 'endorse', actorId: userId, text: tag, link: `/p/${postId}` })
-  }
-  return getPost(postId, userId)
+/** 历史 tag_verify 帖不再接受背书（不再升级名片标签） */
+export async function endorsePost(_postId: string, _userId: string): Promise<ClientPost> {
+  fail(410, '标签认证背书已下线')
 }

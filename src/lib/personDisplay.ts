@@ -1,3 +1,4 @@
+import { bioFirstLine } from '@/lib/bioDisplay'
 import type { Person } from '../types/person'
 
 const CITIES = ['上海', '北京', '深圳', '杭州', '成都', '广州', '新加坡', '纽约', '伦敦', '东京']
@@ -33,21 +34,21 @@ function hash(s: string) {
 }
 
 export function buildPersonDisplay(person: Person): PersonDisplay {
+  const bioLine = bioFirstLine(person.bio)
   const location =
     person.location ??
-    CITIES.find((c) => person.bio.includes(c) || person.role.includes(c)) ??
+    CITIES.find((c) => person.bio.includes(c) || bioLine.includes(c)) ??
     ''
 
-  const fromBio = SKILL_SNIPPETS.filter((t) => person.bio.includes(t) || person.role.includes(t))
-  const fromRole = person.role.split(/[、/·\s]+/).filter((s) => s.length >= 2 && s.length <= 12)
-  const extra = person.highlights ?? []
-  const tags = [...new Set([...fromRole.slice(0, 2), ...fromBio.slice(0, 3), ...extra])].slice(0, 5)
+  const fromBio = SKILL_SNIPPETS.filter((t) => person.bio.includes(t) || bioLine.includes(t))
+  const headlineBits = bioLine.split(/[、/·\s]+/).filter((s) => s.length >= 2 && s.length <= 12)
+  const tags = [...new Set([...headlineBits.slice(0, 2), ...fromBio.slice(0, 3)])].slice(0, 5)
 
-  const isWeb = person.id.startsWith('web-mock') || person.role.includes('公开资料')
+  const isWeb = person.id.startsWith('web-mock')
   const provenance = isWeb ? '公开线索' : '人脉图谱'
 
   const scenes = ['常回应产品合作', '适合技术交流', '可聊早期项目', '欢迎同行引荐', '近期活跃']
   const scene = scenes[hash(person.id) % scenes.length]
 
-  return { location, tags: tags.length ? tags : [person.role], provenance, scene }
+  return { location, tags: tags.length ? tags : [bioLine.slice(0, 12)], provenance, scene }
 }

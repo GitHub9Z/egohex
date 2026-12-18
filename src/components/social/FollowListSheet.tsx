@@ -11,6 +11,7 @@ import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { ListRowsSkeleton } from '@/components/skeletons/PageSkeletons'
 import { formatCount } from '@/lib/socialFormat'
+import { bioFirstLine } from '@/lib/bioDisplay'
 import type { Person } from '@/types/person'
 import './FollowListSheet.css'
 
@@ -126,7 +127,7 @@ export function FollowListSheet({ userId, kind, counts, onKindChange, onClose }:
                     <AvatarImage src={p.image} alt="" className="follow-sheet__avatar" />
                     <span className="follow-sheet__main">
                       <span className="follow-sheet__name">{p.name}</span>
-                      {p.role ? <span className="follow-sheet__role">{p.role}</span> : null}
+                      {p.bio ? <span className="follow-sheet__role">{bioFirstLine(p.bio)}</span> : null}
                     </span>
                   </Link>
                 </li>

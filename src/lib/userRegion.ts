@@ -213,7 +213,7 @@ const BIO_CITY_REGION: { token: string; region: RegionParts }[] = [
 ]
 
 function regionFromBio(person: Person): RegionParts | null {
-  const hay = `${person.bio} ${person.role}`
+  const hay = person.bio
   for (const { token, region } of BIO_CITY_REGION) {
     if (hay.includes(token)) return region
   }

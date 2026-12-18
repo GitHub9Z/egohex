@@ -5,6 +5,7 @@ import {
   filterRecommendations,
   getRecommendFilters,
 } from '@/lib/recommendations'
+import { bioFirstLine } from '@/lib/bioDisplay'
 import type { Person } from '@/types/person'
 import type { RecommendFilter } from '@/types/recommend'
 import { AvatarImage } from './AvatarImage'
@@ -82,7 +83,7 @@ export function RecommendPanel({
               />
               <span className="recommend-panel__body">
                 <span className="recommend-panel__name">{item.person.name}</span>
-                <span className="recommend-panel__role">{item.person.role}</span>
+                <span className="recommend-panel__role">{bioFirstLine(item.person.bio)}</span>
                 <span className="recommend-panel__reason">{item.reason}</span>
               </span>
             </button>

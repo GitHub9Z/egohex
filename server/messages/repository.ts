@@ -9,6 +9,7 @@ import { fail } from '@server/errors'
 import { listPeerIds } from '@server/network/repository'
 import { findUserById } from '@server/auth/store'
 import { getUserCard, getUserCardsByIds } from '@server/profile/cardRepository'
+import { bioFirstLine } from '@/lib/bioDisplay'
 import { hiddenUserIds } from '@server/social/blocks'
 import type { DmAccess } from '@/types/messages'
 import { authorizeDmSend, dmAccess, listIncomingRequests, listRequestPeerIds } from './requests'
@@ -83,7 +84,7 @@ async function resolvePeerSummary(peerId: string): Promise<DmPeerSummary> {
   return {
     peerId,
     name,
-    role: card?.role?.trim() || '',
+    role: card?.bio ? bioFirstLine(card.bio) : '',
     image: card?.image?.trim() || avatarForUser(peerId, name),
   }
 }
@@ -103,7 +104,7 @@ async function resolvePeerSummaries(peerIds: string[]): Promise<Map<string, DmPe
       map.set(id, {
         peerId: id,
         name,
-        role: card?.role?.trim() || '',
+        role: card?.bio ? bioFirstLine(card.bio) : '',
         image: card?.image?.trim() || avatarForUser(id, name),
       })
     }),

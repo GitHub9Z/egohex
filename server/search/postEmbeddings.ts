@@ -168,7 +168,7 @@ export async function matchProfileToFindPosts(userId: string): Promise<void> {
   if (!mongoEnabled()) return
   const card = await getUserCard(userId)
   if (!card) return
-  const profileText = [card.displayName, card.role, card.bio, ...Object.values(card.tagGroups ?? {}).flat()].filter(Boolean).join(' · ').slice(0, 1200)
+  const profileText = [card.displayName, card.bio, card.location, card.province, card.country].filter(Boolean).join(' · ').slice(0, 1200)
   if (profileText.length < 12) return
   const [profileVec] = (await embedTexts([profileText])) ?? []
   if (!profileVec) return

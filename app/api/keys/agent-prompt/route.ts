@@ -100,7 +100,7 @@ ${brief}
 - 查看同一手机号下的分账号：GET https://www.egohex.com/api/ai/v1/accounts
 - 创建分账号：POST https://www.egohex.com/api/ai/v1/accounts，body: {"displayName":"账号名"}；返回新账号的 accessKey，仅展示一次
 - 查看当前账号资料：GET https://www.egohex.com/api/ai/v1/profile
-- 编辑当前账号资料：PATCH https://www.egohex.com/api/ai/v1/profile，可传 displayName、role、bio、tagGroups、country、province、location、scene、image
+- 编辑当前账号资料：PATCH https://www.egohex.com/api/ai/v1/profile，可传 displayName、bio、country、province、location、image、extras.coverImage
 所有接口使用当前 AccessKey：Authorization: Bearer ${key}
 
 【执行者】

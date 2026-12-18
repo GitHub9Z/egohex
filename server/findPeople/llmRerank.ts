@@ -1,21 +1,19 @@
 import type { Person } from '@/types/person'
 import { chatJsonCompletion } from '@server/llm/chatJson'
-import { flattenTagGroups } from '@/data/presetTags'
+import { bioFirstLine } from '@/lib/bioDisplay'
 
 type RerankPayload = {
   rankings?: { id: string; score: number; reason: string }[]
 }
 
 function candidateBlurb(p: Person): string {
-  const tags = p.tagGroups ? flattenTagGroups(p.tagGroups).slice(0, 12) : (p.highlights ?? []).slice(0, 8)
   const loc = [p.country, p.province, p.regionCity ?? p.location].filter(Boolean).join('·')
   return [
     `id: ${p.id}`,
     `name: ${p.name}`,
-    `role: ${p.role}`,
+    `headline: ${bioFirstLine(p.bio)}`,
     `bio: ${p.bio.slice(0, 160)}`,
     loc ? `region: ${loc}` : '',
-    tags.length ? `tags: ${tags.join(', ')}` : '',
     p.degree != null ? `degree: ${p.degree}` : p.visibility === 'public' ? 'public: yes' : '',
   ]
     .filter(Boolean)

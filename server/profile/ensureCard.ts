@@ -12,17 +12,14 @@ export async function ensureUserCard(user: Pick<AccountUser, 'id' | 'displayName
   const card: UserCardDoc = {
     userId: user.id,
     displayName: user.displayName.trim() || '新用户',
-    role: '',
     bio: '',
-    tagGroups: { career: [], skill: [], hobby: [] },
     country: '中国',
     province: '',
     location: '',
-    scene: '',
     image: defaultAvatar(`${user.id}-${user.displayName}`),
     discoverable: true,
     isPublicAccount: true,
-    ...EMPTY_PROFILE_EXTRAS,
+    coverImage: EMPTY_PROFILE_EXTRAS.coverImage,
     updatedAt: now,
   }
   const saved = await upsertUserCard(card)

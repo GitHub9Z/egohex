@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   return NextResponse.json({
     userId: who.userId,
     displayName: card?.displayName ?? '',
-    role: card?.role ?? '',
+    bio: card?.bio ?? '',
     postUrl: '/api/ai/v1/posts',
     accountsUrl: '/api/ai/v1/accounts',
     profileUrl: '/api/ai/v1/profile',

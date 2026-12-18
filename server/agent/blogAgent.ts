@@ -79,11 +79,8 @@ export async function generateBlogAgentReply(
 
   const profile = [
     `昵称：${card.displayName}`,
-    card.role ? `角色：${card.role}` : '',
     card.bio ? `简介：${card.bio}` : '',
-    card.tagGroups
-      ? `标签：${Object.values(card.tagGroups).flat().slice(0, 10).join('、')}`
-      : '',
+    [card.country, card.province, card.location].filter(Boolean).join('·'),
   ]
     .filter(Boolean)
     .join('\n')

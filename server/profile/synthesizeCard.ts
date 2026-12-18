@@ -1,28 +1,22 @@
-import { sanitizeTagGroups, type UserTagGroups } from '@/data/presetTags'
 import { resolveLlmConfig } from '@server/llm/config'
 
 export type GuideTranscriptLine = { role: 'agent' | 'user'; text: string }
 
 export type GuideDraftPayload = {
   displayName: string
-  role: string
   bio: string
   helpOffer: string
   currentFocus: string
   meetIntent: string
   hangout: string
-  tagGroups: UserTagGroups
   country: string
   province: string
   location: string
-  scene: string
 }
 
 export type SynthesizedCard = {
   displayName: string
-  role: string
   bio: string
-  scene: string
   source: 'llm' | 'local'
 }
 
@@ -36,7 +30,6 @@ export function synthesizeProfileCardLocal(
   locale: 'zh' | 'en',
 ): SynthesizedCard {
   const hangout = draft.hangout.trim()
-  const scene = draft.scene.trim() || hangout
 
   if (locale === 'zh') {
     const story = draft.helpOffer.trim()
@@ -51,21 +44,12 @@ export function synthesizeProfileCardLocal(
           hangout ? `常出没：${hangout}` : '',
         ].filter(Boolean)
     const bio =
-      (splitStory
-        ? `${draft.displayName.trim()}，${draft.role.trim()}。${story}`
-        : bits.join('。')) ||
-      `${draft.displayName.trim()}，${draft.role.trim()}。${draft.currentFocus.trim()}`
-    const bioClipped = bio.slice(0, 280)
-    const role =
-      draft.role.trim().length >= 2
-        ? draft.role.trim()
-        : clip(draft.currentFocus || draft.helpOffer, 48)
+      (splitStory ? `${draft.displayName.trim()}。${story}` : bits.join('。')) ||
+      `${draft.displayName.trim()}。${draft.currentFocus.trim() || draft.helpOffer.trim()}`
 
     return {
       displayName: clip(draft.displayName, 24),
-      role: clip(role, 48),
-      bio: clip(bioClipped, 280),
-      scene: clip(scene, 80),
+      bio: clip(bio, 280),
       source: 'local',
     }
   }
@@ -76,25 +60,18 @@ export function synthesizeProfileCardLocal(
   const bits = splitStoryEn
     ? []
     : [
-    draft.helpOffer.trim() ? `I help with: ${draft.helpOffer.trim()}` : '',
-    draft.currentFocus.trim() ? `Focused on: ${draft.currentFocus.trim()}` : '',
-    draft.meetIntent.trim() ? `Looking to meet: ${draft.meetIntent.trim()}` : '',
-    hangout ? `Often around: ${hangout}` : '',
-  ].filter(Boolean)
-  const bioRaw =
-    (splitStoryEn
-      ? `${draft.displayName.trim()} — ${draft.role.trim()}. ${storyEn}`
-      : bits.join(' · ')) ||
-    `${draft.displayName.trim()} — ${draft.role.trim()}. ${draft.currentFocus.trim()}`
-  const bio = bioRaw.slice(0, 280)
-  const role =
-    draft.role.trim().length >= 2 ? draft.role.trim() : clip(draft.currentFocus || draft.helpOffer, 48)
+        draft.helpOffer.trim() ? `I help with: ${draft.helpOffer.trim()}` : '',
+        draft.currentFocus.trim() ? `Focused on: ${draft.currentFocus.trim()}` : '',
+        draft.meetIntent.trim() ? `Looking to meet: ${draft.meetIntent.trim()}` : '',
+        hangout ? `Often around: ${hangout}` : '',
+      ].filter(Boolean)
+  const bio =
+    (splitStoryEn ? `${draft.displayName.trim()}. ${storyEn}` : bits.join('. ')) ||
+    `${draft.displayName.trim()}. ${draft.currentFocus.trim() || draft.helpOffer.trim()}`
 
   return {
     displayName: clip(draft.displayName, 24),
-    role: clip(role, 48),
     bio: clip(bio, 280),
-    scene: clip(scene, 80),
     source: 'local',
   }
 }
@@ -106,23 +83,12 @@ async function callOpenAiCompatibleCard(
 ): Promise<SynthesizedCard | null> {
   const { apiKey, base, model } = resolveLlmConfig()
 
-  const tagGroups = sanitizeTagGroups(draft.tagGroups)
-  const tags = [...tagGroups.career, ...tagGroups.skill, ...tagGroups.hobby]
-
   const system =
     locale === 'zh'
-      ? `你是 EgoHex 名片助手。根据用户与 Agent 的对话，生成简短、好读、像人话的名片字段。输出必须是单行 JSON 对象，键：displayName, role, bio, scene。不要编造地点与标签；bio 80–160 字为宜，含能帮什么、在忙什么、想认识谁；scene 可为空字符串。`
-      : `You are EgoHex profile assistant. From the Q&A, output a JSON object with keys displayName, role, bio, scene. Sound human, not résumé-like. Do not invent location or tags; keep bio ~2–4 sentences; scene may be empty.`
+      ? `你是 EgoHex 名片助手。根据用户与 Agent 的对话，生成简短、好读、像人话的名片简介。输出必须是单行 JSON 对象，键：displayName, bio。不要编造地点；bio 80–160 字为宜，含能帮什么、在忙什么、想认识谁。`
+      : `You are EgoHex profile assistant. From the Q&A, output a JSON object with keys displayName, bio. Sound human, not résumé-like. Do not invent location; keep bio ~2–4 sentences.`
 
-  const userPayload = {
-    locale,
-    draft: {
-      ...draft,
-      tagGroups,
-      tags,
-    },
-    transcript,
-  }
+  const userPayload = { locale, draft, transcript }
 
   const res = await fetch(`${base}/chat/completions`, {
     method: 'POST',
@@ -149,19 +115,12 @@ async function callOpenAiCompatibleCard(
   if (!raw) return null
 
   try {
-    const parsed = JSON.parse(raw) as {
-      displayName?: string
-      role?: string
-      bio?: string
-      scene?: string
-    }
+    const parsed = JSON.parse(raw) as { displayName?: string; bio?: string }
     const bio = (parsed.bio ?? '').trim()
     if (bio.length < 8) return null
     return {
       displayName: clip(parsed.displayName ?? draft.displayName, 24),
-      role: clip(parsed.role ?? draft.role, 48),
       bio: clip(bio, 280),
-      scene: clip(parsed.scene ?? draft.scene, 80),
       source: 'llm',
     }
   } catch {

@@ -14,7 +14,7 @@ type Row = {
 }
 
 function personText(p: Person): string {
-  return [p.name, p.role, p.bio, ...(p.highlights ?? [])].filter(Boolean).join(' · ').slice(0, 1200)
+  return [p.name, p.bio, p.location].filter(Boolean).join(' · ').slice(0, 1200)
 }
 
 function cosine(a: number[], b: number[]): number {

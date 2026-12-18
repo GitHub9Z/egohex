@@ -13,6 +13,7 @@ import { hiddenUserIds } from '../blocks'
 import { attachLinkImages, buildLinkCards } from '@server/news/linkImage'
 import { buildAdjacency, loadAllConnections } from '@server/network/connectionGraph'
 import { ensureFindPostMatches } from '@server/search/findPostMatches'
+import { cardIndustryText } from '@/lib/cardIndustryText'
 import { inferIndustry, industryNode } from '@/data/industryTaxonomy'
 import { collections } from './store'
 import { claimExpired, cleanLinkCards } from './rules'
@@ -24,12 +25,11 @@ export async function authorMap(ids: string[]): Promise<Map<string, PostAuthor>>
   for (const [id, p] of people) {
     const card = cards.get(id)
     const industryId = card
-      ? card.industryId ??
-        inferIndustry({ role: card.role, bio: card.bio, scene: card.scene, tags: Object.values(card.tagGroups ?? {}).flat() }).id
+      ? card.industryId ?? inferIndustry({ bio: cardIndustryText(card).bio }).id
       : 'other'
     const industryName = industryNode(industryId)?.name
     map.set(id, {
-      id, name: p.name, image: p.image, bio: p.bio, role: p.role,
+      id, name: p.name, image: p.image, bio: p.bio,
       ...(industryName ? { industryName } : {}),
     })
   }

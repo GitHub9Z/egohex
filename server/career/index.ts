@@ -15,6 +15,8 @@ import {
   replacementForIndustry,
 } from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
+import { cardIndustryText } from '@/lib/cardIndustryText'
+import { bioFirstLine } from '@/lib/bioDisplay'
 import { industryEventShift, industryEventShifts, starDividendsFor } from '@server/industry/events'
 import { postEarningsBreakdown } from '@server/influence/ledger'
 import type { CareerActivity, CareerView, IndustryOverview, IndustryOverviewUser, InfluenceBreakdown } from '@/types/career'
@@ -207,19 +209,18 @@ async function activityFor(userId: string, industryId = ''): Promise<CareerActiv
 
 function completeness(card: UserCardDoc): number {
   let score = 0
-  if (card.role) score += 0.15
-  if (card.bio) score += 0.2
-  if (card.tagGroups && Object.values(card.tagGroups).some((list) => list?.length)) score += 0.25
-  if (card.scene) score += 0.1
-  if (card.location) score += 0.1
-  if (card.experiences?.length) score += 0.2
+  if (card.bio?.trim()) score += 0.45
+  if (card.location?.trim()) score += 0.15
+  if (card.image?.trim()) score += 0.1
+  if (card.displayName?.trim()) score += 0.1
+  if (bioFirstLine(card.bio).length >= 24) score += 0.2
   return Math.min(1, score)
 }
 
 /** 信息流作者 tag 用：不查活动、不写排名，快速估算月数 */
 export function estimateCareerMonths(card: UserCardDoc): number {
   const industry = keywordIndustry(card)
-  const replacementPct = replacementForIndustry(industry.id, card.role)
+  const replacementPct = replacementForIndustry(industry.id, bioFirstLine(card.bio))
   const score = Math.round(clamp(baseScore(replacementPct) + completeness(card) * PROFILE_SCORE_WEIGHT, 100, 980))
   return Math.min(120, monthsFromScore(score) + industryAdoptionLagMonths(industry.id))
 }
@@ -273,7 +274,7 @@ type CareerSnapshot = {
 }
 
 async function computeSnapshot(card: UserCardDoc, industryId: string): Promise<CareerSnapshot> {
-  const replacementPct = replacementForIndustry(industryId, card.role)
+  const replacementPct = replacementForIndustry(industryId, bioFirstLine(card.bio))
   const [activity, influence, eventShift] = await Promise.all([
     activityFor(card.userId, industryId),
     influenceFor(card.userId),
@@ -340,12 +341,7 @@ async function refreshStaleScores(scores: Collection<CareerScoreDoc>, industryId
 }
 
 function keywordIndustry(card: UserCardDoc): { id: string; confidence: number; reason: string } {
-  const inferred = inferIndustry({
-    role: card.role,
-    bio: card.bio,
-    scene: card.scene,
-    tags: Object.values(card.tagGroups ?? {}).flat(),
-  })
+  const inferred = inferIndustry({ bio: cardIndustryText(card).bio })
   return { id: inferred.id, confidence: inferred.confidence, reason: '关键词匹配' }
 }
 
@@ -356,12 +352,7 @@ async function resolveIndustry(card: UserCardDoc): Promise<{ id: string; confide
   if (isIndustryId(card.industryId) && card.industryReason && card.industryVersion === INDUSTRY_MODEL_VERSION) {
     return { id: card.industryId, confidence: card.industryConfidence ?? 0.8 }
   }
-  const classified = await classifyIndustry({
-    role: card.role,
-    bio: card.bio,
-    scene: card.scene,
-    tags: Object.values(card.tagGroups ?? {}).flat(),
-  }).catch(() => keywordIndustry(card))
+  const classified = await classifyIndustry(cardIndustryText(card)).catch(() => keywordIndustry(card))
   // 首次访问时把模型判断写回名片，后续不再重复调用
   if (mongoEnabled()) {
     await getDb()
@@ -397,7 +388,7 @@ export async function careerForCard(card: UserCardDoc): Promise<CareerView> {
   const viewBase: CareerView = {
     displayName: card.displayName,
     image: card.image,
-    role: card.role,
+    role: bioFirstLine(card.bio),
     industryId: industry.id,
     industryPath: industryPath(industry.id),
     replacementPct: snap.replacementPct,
@@ -459,12 +450,7 @@ export async function industryRanking(viewerId: string | null): Promise<Industry
   const mine = card
     ? card.industryId && isIndustryId(card.industryId)
       ? card.industryId
-      : inferIndustry({
-          role: card.role,
-          bio: card.bio,
-          scene: card.scene,
-          tags: Object.values(card.tagGroups ?? {}).flat(),
-        }).id
+      : inferIndustry({ bio: cardIndustryText(card).bio }).id
     : ''
   const shifts = await industryEventShifts().catch(() => new Map<string, number>())
   const rows = INDUSTRIES.map((node, order) => {
@@ -515,12 +501,7 @@ export async function industryOverview(
   const viewerIndustry = card
     ? card.industryId && isIndustryId(card.industryId)
       ? card.industryId
-      : inferIndustry({
-          role: card.role,
-          bio: card.bio,
-          scene: card.scene,
-          tags: Object.values(card.tagGroups ?? {}).flat(),
-        }).id
+      : inferIndustry({ bio: cardIndustryText(card).bio }).id
     : null
   let industryId = isIndustryId(requestedIndustryId) ? requestedIndustryId : viewerIndustry
   if (
@@ -571,7 +552,7 @@ export async function industryOverview(
         id: row.userId,
         name: person.name,
         image: person.image,
-        role: person.role,
+        role: bioFirstLine(person.bio),
         bio: person.bio,
         score: row.score,
         authority: row.authority,

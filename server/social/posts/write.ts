@@ -4,8 +4,6 @@ import { getUserCard } from '@server/profile/cardRepository'
 import { DAY, rateLimit } from '@server/rateLimit'
 import { filterOwnedUploadUrls } from '@server/uploads/store'
 import { TAG_CATEGORIES, cleanCustomTag, type TagCategory } from '@/data/presetTags'
-import { syncTagMeta, tagValueGain, verifiedTagLevel } from '@/lib/tagMeta'
-import { TAG_LEVEL_MAX, tagMetaKey, type TagItemLevel } from '@/types/tagMeta'
 import {
   GAME_TYPES,
   POST_TYPES,
@@ -117,7 +115,7 @@ export async function createPost(
   const card = await getUserCard(authorId)
   if (!card) fail(400, '请先完善名片再发布')
 
-  const { posts, cards } = await collections()
+  const { posts } = await collections()
   let game = null
   if (kind === 'game') {
     const gameType = input.game?.type
@@ -205,38 +203,12 @@ export async function createPost(
   if (kind === 'find_people' && body.length < 8) fail(400, '请描述你想找的人，至少 8 个字')
 
   if (type === 'tag_verify') {
-    const claim = input.claim
-    const category = claim?.category
-    const tag = claim?.tag?.trim()
-    if (!category || !tag || !card.tagGroups?.[category]?.includes(tag)) {
-      fail(400, '只能为名片上已有的标签申请认证')
-    }
-    if (body.length < 30) fail(400, '请写至少 30 字的凭据说明：做过什么、成果如何')
-    const meta = syncTagMeta(card.tagGroups, card.tagMeta)[tagMetaKey(category, tag)]
-    const fromLevel = (meta?.level ?? 1) as TagItemLevel
-    if (fromLevel >= TAG_LEVEL_MAX) fail(400, '这个标签已经是最高等级')
-    const toLevel = (fromLevel + 1) as TagItemLevel
-
-    // 自觉认证：发布即生效，不做人工审核，也不要求好友背书
-    doc.tagClaim = { category, tag, fromLevel, toLevel, status: 'approved', endorsementCount: 0 }
-    doc.tags = [{ category, tag }]
+    fail(400, '标签认证已下线，请发布普通笔记')
   }
 
   if (type === 'service_offer' || type === 'service_request') {
     if (!title) fail(400, type === 'service_offer' ? '请填写服务名称' : '请填写需求标题')
     doc.service = cleanService(type, input.service)
-  }
-
-  let upgradedMeta: ReturnType<typeof syncTagMeta> | null = null
-  if (doc.tagClaim) {
-    const { category, tag, toLevel } = doc.tagClaim
-    const meta = syncTagMeta(card.tagGroups, card.tagMeta)
-    const key = tagMetaKey(category, tag)
-    if ((meta[key]?.level ?? 1) < toLevel) {
-      upgradedMeta = { ...meta, [key]: verifiedTagLevel(toLevel, doc.id) }
-      const gain = tagValueGain(meta, upgradedMeta)
-      if (gain > 0) doc.tagClaim.valueGain = gain
-    }
   }
 
   await posts.insertOne(doc)
@@ -258,9 +230,6 @@ export async function createPost(
     )
   }
 
-  if (upgradedMeta) {
-    await cards.updateOne({ userId: authorId }, { $set: { tagMeta: upgradedMeta, updatedAt: now } })
-  }
   scheduleCareerRefresh(authorId)
 
   const [hydrated] = await hydratePosts([doc], authorId)

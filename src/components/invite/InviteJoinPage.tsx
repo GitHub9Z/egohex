@@ -13,8 +13,7 @@ import { useLocale } from '@/context/LocaleContext'
 import { AppBrand } from '@/components/AppBrand'
 import { Skeleton, SkeletonLines } from '@/components/ui/Skeleton'
 import { ProfileAgentGuide } from '@/components/profile/ProfileAgentGuide'
-import { syncTagMeta } from '@/lib/tagMeta'
-import { defaultAvatarForUser, defaultValuePanelStyleForUser, saveUserCardAsync } from '@/lib/userCard'
+import { defaultAvatarForUser, saveUserCardAsync } from '@/lib/userCard'
 import { emptyGuideDraft, inviteExampleProfile, type ProfileGuideDraft } from '@/lib/profileGuideSteps'
 import { regionFilled } from '@/lib/userRegion'
 import { EMPTY_PROFILE_EXTRAS } from '@/types/profileExtras'
@@ -35,13 +34,10 @@ function draftFromCard(card: UserCard, locale: 'zh' | 'en'): ProfileGuideDraft {
   return {
     ...emptyGuideDraft(),
     displayName: card.displayName?.trim() || '',
-    role: card.role?.trim() || '',
     bio: card.bio?.trim() || example.bio,
-    tagGroups: card.tagGroups ?? emptyGuideDraft().tagGroups,
     country: card.country?.trim() || '中国',
     province: card.province?.trim() || '',
     location: card.location?.trim() || '',
-    scene: card.scene?.trim() || '',
   }
 }
 
@@ -171,20 +167,14 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
       if (!session) return
       const userId = session.user.id
       const displayName = guide.displayName.trim().slice(0, 24) || session.user.displayName
-      const role = guide.role.trim().slice(0, 48)
       const card: UserCard = {
         userId,
         displayName,
-        role,
         bio: guide.bio.trim().slice(0, 280),
-        tagGroups: guide.tagGroups,
-        tagMeta: syncTagMeta(guide.tagGroups),
         country: guide.country.trim().slice(0, 32),
         province: guide.province.trim().slice(0, 32),
         location: guide.location.trim().slice(0, 32),
-        scene: guide.scene.trim().slice(0, 80),
         image: defaultAvatarForUser(userId, displayName),
-        valuePanelStyle: defaultValuePanelStyleForUser(userId),
         extras: { ...EMPTY_PROFILE_EXTRAS },
         updatedAt: new Date().toISOString(),
       }

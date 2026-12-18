@@ -122,17 +122,21 @@ function clampConfidence(value: number): number {
 
 /** LLM 给候选，向量负责校验；任何一步不可用都自动回退，不阻塞编辑/发布 */
 export async function classifyIndustry(input: {
-  role?: string
+  displayName?: string
   bio?: string
+  location?: string
+  title?: string
+  /** 兼容旧测试 / 调用方 */
+  role?: string
   scene?: string
   tags?: string[]
-  title?: string
 }): Promise<IndustryClassification> {
-  const text = [input.title, input.role, input.bio, input.scene, ...(input.tags ?? [])]
+  const text = [input.displayName, input.bio, input.location, input.title]
     .filter(Boolean)
     .join(' \n')
     .slice(0, 2000)
-  const keyword = inferIndustry(input)
+  const keywordBio = [input.displayName, input.bio, input.location].filter(Boolean).join(' ')
+  const keyword = inferIndustry({ bio: keywordBio, role: input.role, scene: input.scene, tags: input.tags })
   if (!text.trim()) return { id: keyword.id, confidence: keyword.confidence, source: 'keyword', reason: '资料内容不足' }
 
   let llm: LlmIndustryPayload | null = null

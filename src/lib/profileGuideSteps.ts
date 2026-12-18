@@ -1,21 +1,16 @@
-import type { TagCategory, UserTagGroups } from '@/data/presetTags'
-import { defaultTagGroups } from '@/data/presetTags'
 import { regionFilled as regionPartsFilled } from '@/lib/userRegion'
 
 export type ProfileGuideDraft = {
   displayName: string
-  role: string
   bio: string
   /** 一步自述（合成简介用） */
   helpOffer: string
   currentFocus: string
   meetIntent: string
   hangout: string
-  tagGroups: UserTagGroups
   country: string
   province: string
   location: string
-  scene: string
 }
 
 export type GuideStepId = 'identity' | 'region'
@@ -31,21 +26,18 @@ export function isTagsStep(_step: GuideStepId): false {
 export function emptyGuideDraft(): ProfileGuideDraft {
   return {
     displayName: '',
-    role: '',
     bio: '',
     helpOffer: '',
     currentFocus: '',
     meetIntent: '',
     hangout: '',
-    tagGroups: defaultTagGroups(),
     country: '中国',
     province: '',
     location: '',
-    scene: '',
   }
 }
 
-/** 邀请流程预填的示例简介（角色字段已废弃，不再收集） */
+/** 邀请流程预填的示例简介 */
 export function inviteExampleProfile(locale: 'zh' | 'en'): Pick<ProfileGuideDraft, 'bio'> {
   if (locale === 'en') {
     return {
@@ -65,7 +57,7 @@ export function regionFilled(draft: ProfileGuideDraft): boolean {
   })
 }
 
-/** 引导问答是否收齐（邀请须含简介，便于识别行业；角色字段已废弃） */
+/** 引导问答是否收齐（邀请须含简介，便于识别行业） */
 export function isGuideInputComplete(
   draft: ProfileGuideDraft,
   variant: 'invite' | 'onboarding' = 'onboarding',
@@ -82,8 +74,4 @@ export function isGuideDraftComplete(
   variant: 'invite' | 'onboarding' = 'onboarding',
 ): boolean {
   return isGuideInputComplete(draft, variant) && draft.bio.trim().length >= 8
-}
-
-export function tagCategoryForStep(_step: GuideStepId): TagCategory | null {
-  return null
 }

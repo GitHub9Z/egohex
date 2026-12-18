@@ -8,8 +8,6 @@ import { buildPersonDisplay } from '../lib/personDisplay'
 import { withPersonValue } from '../lib/personValue'
 import { useLocale } from '@/context/LocaleContext'
 import { useToast } from '@/components/Toast'
-import { defaultTagGroups } from '@/data/presetTags'
-import { syncTagMeta, demoTagMetaForShowcase } from '@/lib/tagMeta'
 import { canDmPerson, hasRevealedNetworkPath } from '@/lib/personRelation'
 import { AvatarImage } from './AvatarImage'
 import { RelationPathGraph } from './RelationPathGraph'
@@ -17,8 +15,6 @@ import { regionFromPerson } from '@/lib/userRegion'
 import { UserRegionDisplay } from './UserRegionDisplay'
 import { buildPersonShareText } from '@/lib/personShare'
 import { bioFirstLine } from '@/lib/bioDisplay'
-import '@/styles/value-figure.css'
-import '@/styles/value-panel.css'
 import './PersonSpotlightCard.css'
 
 type PersonSpotlightCardProps = {
@@ -41,16 +37,7 @@ export function PersonSpotlightCard({
   stackMode = false,
 }: PersonSpotlightCardProps) {
   const { locale, m } = useLocale()
-  const tagGroups = person.tagGroups ?? {
-    ...defaultTagGroups(),
-    skill: (person.highlights ?? []).slice(0, 5),
-  }
-  const tagMeta =
-    person.tagMeta ??
-    (person.source === 'local'
-      ? syncTagMeta(tagGroups)
-      : demoTagMetaForShowcase(person.id, tagGroups))
-  const enriched = withPersonValue({ ...person, tagGroups, tagMeta, value: undefined })
+  const enriched = withPersonValue({ ...person, value: undefined })
   const display = buildPersonDisplay(enriched)
   const region = regionFromPerson(person)
   const score = enriched.matchScore ?? 0
