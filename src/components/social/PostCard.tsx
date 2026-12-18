@@ -23,6 +23,7 @@ import { AutomationTaskDialog } from './AutomationTaskDialog'
 import { AGENT_BRANDS, isAgentSource, type TaskAgent } from '@/lib/agentBrand'
 import { GamepadIcon } from '@/components/GamepadIcon'
 import { FindPeoplePicker } from './FindPeoplePicker'
+import { PostEventChips } from './PostEventChips'
 import { UserBadgePills } from '@/components/UserBadgePills'
 import { useConfirm } from '@/hooks/useConfirm'
 import { industryNode } from '@/data/industryTaxonomy'
@@ -334,6 +335,8 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         </div>
       ) : null}
       {trailingCards.length ? <LinkCardList cards={trailingCards} /> : null}
+
+      {post.events?.length ? <PostEventChips events={post.events} full={full} /> : null}
 
       {post.service ? (
         <div className="service-box">

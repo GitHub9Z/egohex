@@ -15,6 +15,7 @@ import { buildAdjacency, loadAllConnections } from '@server/network/connectionGr
 import { ensureFindPostMatches } from '@server/search/findPostMatches'
 import { cardIndustryText } from '@/lib/cardIndustryText'
 import { inferIndustry, industryNode } from '@/data/industryTaxonomy'
+import { attachLinkedEvents } from '@server/industry/postLinkedEvents'
 import { collections } from './store'
 import { claimExpired, cleanLinkCards } from './rules'
 import { linkCardUrlTruncated } from '@/lib/httpUrls'
@@ -210,6 +211,7 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
     }
   }
   await hydrateMissingLinkCards(out)
+  await attachLinkedEvents(out)
   scheduleLinkImageBackfill(out)
   return out
 }

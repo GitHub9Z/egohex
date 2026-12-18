@@ -50,6 +50,18 @@ export type EventEvidence = {
   createdAt: string
 }
 
+/** 博客卡片上的极简事件摘要（列表/详情 hydrate 附带） */
+export type PostLinkedEvent = {
+  id: string
+  title: string
+  eventType: IndustryEventType
+  eventDate: string
+  timePrecision: IndustryEvent['timePrecision']
+  industryId: string
+  industryName?: string
+  role: EventEvidence['role']
+}
+
 export type EventPost = {
   role: 'first' | 'co'
   quote: string

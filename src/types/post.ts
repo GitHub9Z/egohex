@@ -1,4 +1,5 @@
 import type { TagCategory } from '@/data/presetTags'
+import type { PostLinkedEvent } from '@/types/events'
 import type { TagItemLevel } from '@/types/tagMeta'
 import type { UserBadge } from '@/types/userBadge'
 
@@ -126,6 +127,8 @@ export type ClientPost = Omit<PostDoc, 'deletedAt' | 'game'> & {
   /** 认证博客：需要多少位好友背书 */
   requiredEndorsements?: number
   endorsers?: PostAuthor[]
+  /** 关联的行业事件（有则展示极简事件卡） */
+  events?: PostLinkedEvent[]
   viewer: {
     liked: boolean
     endorsed: boolean
