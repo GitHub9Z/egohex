@@ -16,6 +16,7 @@ import { RelationPathGraph } from '@/components/RelationPathGraph'
 import { useAuth } from '@/context/AuthContext'
 import { useToast } from '@/components/Toast'
 import { ConfirmPrompt } from '@/components/ConfirmPrompt'
+import { useConfirm } from '@/hooks/useConfirm'
 import { bioFirstLine } from '@/lib/bioDisplay'
 import { RichText } from '@/components/RichText'
 import { useLocale } from '@/context/LocaleContext'
@@ -25,6 +26,7 @@ import { regionFromPerson } from '@/lib/userRegion'
 import type { ClientPost } from '@/types/post'
 import type { ProfileView } from '@/types/profileView'
 import { FollowListSheet } from './FollowListSheet'
+import { UserBadgePills } from '@/components/UserBadgePills'
 import { InfluenceSheet } from './InfluenceSheet'
 import { EmptyState } from '@/components/EmptyState'
 import { ProfilePageSkeleton } from '@/components/skeletons/PageSkeletons'
@@ -52,6 +54,7 @@ export function ProfilePage({ userId }: { userId: string }) {
   const [influenceOpen, setInfluenceOpen] = useState(false)
   const [friendState, setFriendState] = useState<'idle' | 'sending' | 'sent'>('idle')
   const [connectOpen, setConnectOpen] = useState(false)
+  const { ask, dialog: confirmDialog } = useConfirm()
   const avatarInput = useRef<HTMLInputElement>(null)
   const coverInput = useRef<HTMLInputElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -156,9 +159,21 @@ export function ProfilePage({ userId }: { userId: string }) {
   const friendRequested = friendState === 'sent' || v.friendRequested
   const industryHref = view.industryId ? `/feed?mode=industry&industryId=${encodeURIComponent(view.industryId)}` : null
   const region = regionFromPerson(person)
-  const run = async (fn: () => Promise<unknown>, confirmText?: string) => {
+  const run = async (
+    fn: () => Promise<unknown>,
+    confirm?: { title: string; description: string; confirmLabel: string },
+  ) => {
     setMenuOpen(false)
-    if (confirmText && !window.confirm(confirmText)) return
+    if (confirm) {
+      const ok = await ask({
+        title: confirm.title,
+        description: confirm.description,
+        confirmLabel: confirm.confirmLabel,
+        cancelLabel: s.common.cancel,
+        tone: 'danger',
+      })
+      if (!ok) return
+    }
     setBusy(true)
     setActionError(null)
     try {
@@ -313,7 +328,13 @@ export function ProfilePage({ userId }: { userId: string }) {
                             type="button"
                             role="menuitem"
                             className="menu-pop__item"
-                            onClick={() => void run(() => removeFriend(userId), s.profile.removeFriendConfirm(person.name))}
+                            onClick={() =>
+                              void run(() => removeFriend(userId), {
+                                title: s.profile.removeFriend,
+                                description: s.profile.removeFriendConfirm(person.name),
+                                confirmLabel: s.profile.removeFriend,
+                              })
+                            }
                           >
                             {s.profile.removeFriend}
                           </button>
@@ -322,7 +343,13 @@ export function ProfilePage({ userId }: { userId: string }) {
                           type="button"
                           role="menuitem"
                           className="menu-pop__item menu-pop__item--danger"
-                          onClick={() => void run(() => setBlocked(userId, true), s.profile.blockConfirm(person.name))}
+                          onClick={() =>
+                            void run(() => setBlocked(userId, true), {
+                              title: s.profile.block,
+                              description: s.profile.blockConfirm(person.name),
+                              confirmLabel: s.profile.block,
+                            })
+                          }
                         >
                           {s.profile.block}
                         </button>
@@ -337,24 +364,27 @@ export function ProfilePage({ userId }: { userId: string }) {
 
         <div className="profile-page__name-row">
           <h2 className="profile-page__name">{person.name}</h2>
-          {view.industryName ? (
+          {person.badges?.length || view.industryName ? (
             <span className="profile-page__name-tags">
-              {industryHref ? (
-                <Link
-                  href={industryHref}
-                  className="profile-page__tag profile-page__tag--link"
-                  onClick={(e) => {
-                    if (user) return
-                    e.preventDefault()
-                    requestSignIn({ onSuccess: () => router.push(industryHref) })
-                  }}
-                >
-                  <span>{view.industryName}</span>
-                  <ChevronRight size={11} strokeWidth={2.25} aria-hidden />
-                </Link>
-              ) : (
-                <span className="profile-page__tag">{view.industryName}</span>
-              )}
+              <UserBadgePills badges={person.badges} />
+              {view.industryName ? (
+                industryHref ? (
+                  <Link
+                    href={industryHref}
+                    className="profile-page__tag profile-page__tag--link"
+                    onClick={(e) => {
+                      if (user) return
+                      e.preventDefault()
+                      requestSignIn({ onSuccess: () => router.push(industryHref) })
+                    }}
+                  >
+                    <span>{view.industryName}</span>
+                    <ChevronRight size={11} strokeWidth={2.25} aria-hidden />
+                  </Link>
+                ) : (
+                  <span className="profile-page__tag">{view.industryName}</span>
+                )
+              ) : null}
             </span>
           ) : null}
         </div>
@@ -444,6 +474,7 @@ export function ProfilePage({ userId }: { userId: string }) {
         open={connectOpen}
         title={m.profile.addFriendTitle(person.name)}
         description={m.profile.addFriendDesc}
+        cancelLabel={s.common.cancel}
         onClose={() => setConnectOpen(false)}
         actions={[
           {
@@ -465,6 +496,7 @@ export function ProfilePage({ userId }: { userId: string }) {
           },
         ]}
       />
+      {confirmDialog}
     </PageShell>
   )
 }

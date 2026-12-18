@@ -3,7 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
-import { Activity, BarChart3, Database, LogOut, RefreshCw, Search, Users, X } from 'lucide-react'
+import { Activity, BarChart3, Database, LogOut, Plus, RefreshCw, Search, Trash2, Users, X } from 'lucide-react'
+import { UserBadgePills } from '@/components/UserBadgePills'
+import {
+  USER_BADGE_LIMITS,
+  USER_BADGE_PRESETS,
+  type UserBadge,
+  type UserBadgeInput,
+} from '@/types/userBadge'
 
 const STORAGE_KEY = 'egohex.admin.opsToken'
 
@@ -29,6 +36,7 @@ type UserSummary = {
   displayName: string
   createdAt: string
   tags: string[]
+  badges: UserBadge[]
   posts: number
   connections: number
   followers: number
@@ -84,6 +92,8 @@ export function AdminConsole() {
   const [users, setUsers] = useState<UserSummary[] | null>(null)
   const [userQuery, setUserQuery] = useState('')
   const [detail, setDetail] = useState<UserDetail | null>(null)
+  const [badgeDraft, setBadgeDraft] = useState<UserBadgeInput[]>([])
+  const [badgeSaving, setBadgeSaving] = useState(false)
   const [events, setEvents] = useState<EventRow[] | null>(null)
   const [eventUser, setEventUser] = useState('')
   const [eventType, setEventType] = useState('')
@@ -102,8 +112,19 @@ export function AdminConsole() {
     if (saved) setToken(saved)
   }, [])
 
-  const request = useCallback(async <T,>(path: string, bearer: string): Promise<T> => {
-    const res = await fetch(path, { headers: { Authorization: `Bearer ${bearer}` } })
+  const request = useCallback(async <T,>(
+    path: string,
+    bearer: string,
+    init?: RequestInit,
+  ): Promise<T> => {
+    const res = await fetch(path, {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${bearer}`,
+        ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(init?.headers ?? {}),
+      },
+    })
     const body = (await res.json().catch(() => ({}))) as T & { error?: string }
     if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`)
     return body
@@ -146,7 +167,41 @@ export function AdminConsole() {
     try {
       const data = await request<{ user: UserDetail }>(`/api/admin/users/${encodeURIComponent(id)}`, token)
       setDetail(data.user)
+      setBadgeDraft(data.user.badges?.map((b) => ({ ...b })) ?? [])
     } catch (e) { setError(e instanceof Error ? e.message : '加载失败') }
+  }
+
+  const saveBadges = async () => {
+    if (!detail) return
+    setBadgeSaving(true)
+    setError(null)
+    try {
+      const data = await request<{ user: UserDetail; badges: UserBadge[] }>(
+        `/api/admin/users/${encodeURIComponent(detail.id)}/badges`,
+        token,
+        { method: 'PUT', body: JSON.stringify({ badges: badgeDraft }) },
+      )
+      setDetail(data.user)
+      setBadgeDraft(data.badges.map((b) => ({ ...b })))
+      setUsers((prev) =>
+        prev
+          ? prev.map((u) => (u.id === data.user.id ? { ...u, badges: data.badges } : u))
+          : prev,
+      )
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '保存标签失败')
+    } finally {
+      setBadgeSaving(false)
+    }
+  }
+
+  const addBadge = (preset?: Omit<UserBadge, 'id'>) => {
+    if (badgeDraft.length >= USER_BADGE_LIMITS.max) return
+    const base = preset ?? { text: '新标签', color: '#1f2937', background: '#f3f4f6', border: '#d1d5db' }
+    setBadgeDraft((rows) => [
+      ...rows,
+      { id: `tmp_${Date.now()}`, text: base.text, color: base.color, background: base.background, border: base.border },
+    ])
   }
 
   const jumpToUserEvents = (userId: string) => {
@@ -315,17 +370,18 @@ export function AdminConsole() {
             <section className="panel panel--flush">
               <table className="user-table">
                 <thead>
-                  <tr><th>用户</th><th>发布</th><th>人脉</th><th>粉丝</th><th>最近活跃</th><th>加入时间</th></tr>
+                  <tr><th>用户</th><th>身份标签</th><th>发布</th><th>人脉</th><th>粉丝</th><th>最近活跃</th><th>加入时间</th></tr>
                 </thead>
                 <tbody>
                   {(users ?? []).map((u) => (
-                    <tr key={u.id} onClick={() => jumpToUserEvents(u.id)} title="查看该用户事件流">
+                    <tr key={u.id} onClick={() => void openUser(u.id)} title="查看用户详情 / 打标签">
                       <td>
                         <div className="user-cell">
                           <span className="avatar">{u.displayName.slice(0, 1)}</span>
                           <span><strong>{u.displayName}</strong><small>{u.phoneMasked}</small></span>
                         </div>
                       </td>
+                      <td>{u.badges?.length ? <UserBadgePills badges={u.badges} /> : <span className="muted">—</span>}</td>
                       <td>{u.posts}</td>
                       <td>{u.connections}</td>
                       <td>{u.followers}</td>
@@ -428,6 +484,112 @@ export function AdminConsole() {
                 ].map(([l, v]) => <div key={l as string}><p>{l}</p><strong>{v as number}</strong></div>)}
               </div>
               {detail.card?.bio ? <p className="detail-bio">{detail.card.bio}</p> : null}
+
+              <h3>身份标签</h3>
+              <p className="badge-editor__hint">自定义文案与颜色，最多 {USER_BADGE_LIMITS.max} 个；展示在用户主页昵称旁。</p>
+              <div className="badge-editor__presets">
+                {USER_BADGE_PRESETS.map((preset) => (
+                  <button
+                    key={preset.text}
+                    type="button"
+                    className="badge-editor__preset"
+                    disabled={badgeDraft.length >= USER_BADGE_LIMITS.max}
+                    onClick={() => addBadge(preset)}
+                  >
+                    <UserBadgePills badges={[{ id: preset.text, ...preset }]} />
+                  </button>
+                ))}
+              </div>
+              <div className="badge-editor__list">
+                {badgeDraft.map((badge, index) => (
+                  <div key={badge.id ?? index} className="badge-editor__row">
+                    <input
+                      className="field"
+                      value={badge.text}
+                      maxLength={USER_BADGE_LIMITS.text}
+                      placeholder="标签文案"
+                      onChange={(e) =>
+                        setBadgeDraft((rows) =>
+                          rows.map((row, i) => (i === index ? { ...row, text: e.target.value } : row)),
+                        )
+                      }
+                    />
+                    <label className="badge-editor__color">
+                      字
+                      <input
+                        type="color"
+                        value={badge.color}
+                        onChange={(e) =>
+                          setBadgeDraft((rows) =>
+                            rows.map((row, i) => (i === index ? { ...row, color: e.target.value } : row)),
+                          )
+                        }
+                      />
+                    </label>
+                    <label className="badge-editor__color">
+                      底
+                      <input
+                        type="color"
+                        value={badge.background}
+                        onChange={(e) =>
+                          setBadgeDraft((rows) =>
+                            rows.map((row, i) => (i === index ? { ...row, background: e.target.value } : row)),
+                          )
+                        }
+                      />
+                    </label>
+                    <label className="badge-editor__color">
+                      边
+                      <input
+                        type="color"
+                        value={badge.border || badge.color}
+                        onChange={(e) =>
+                          setBadgeDraft((rows) =>
+                            rows.map((row, i) => (i === index ? { ...row, border: e.target.value } : row)),
+                          )
+                        }
+                      />
+                    </label>
+                    <UserBadgePills
+                      badges={[
+                        {
+                          id: String(badge.id ?? index),
+                          text: badge.text || '预览',
+                          color: badge.color,
+                          background: badge.background,
+                          border: badge.border,
+                        },
+                      ]}
+                    />
+                    <button
+                      type="button"
+                      className="badge-editor__remove"
+                      aria-label="删除标签"
+                      onClick={() => setBadgeDraft((rows) => rows.filter((_, i) => i !== index))}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+                {!badgeDraft.length ? <p className="muted">暂无标签，可点预设或新增</p> : null}
+              </div>
+              <div className="badge-editor__actions">
+                <button
+                  type="button"
+                  className="console-btn console-btn--ghost"
+                  disabled={badgeDraft.length >= USER_BADGE_LIMITS.max}
+                  onClick={() => addBadge()}
+                >
+                  <Plus size={14} /> 新增
+                </button>
+                <button type="button" className="console-btn" disabled={badgeSaving} onClick={() => void saveBadges()}>
+                  {badgeSaving ? '保存中…' : '保存标签'}
+                </button>
+                <button type="button" className="console-btn console-btn--ghost" onClick={() => jumpToUserEvents(detail.id)}>
+                  查看事件流
+                </button>
+              </div>
+
               <h3>最近发布</h3>
               <ul className="detail-list">
                 {detail.postsList.slice(0, 6).map((p) => (

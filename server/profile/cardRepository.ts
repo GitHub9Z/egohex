@@ -1,6 +1,7 @@
 import type { UserTagGroups } from '@/data/presetTags'
 import type { UserTagMeta } from '@/types/tagMeta'
 import type { ProfileExtras } from '@/types/profileExtras'
+import type { UserBadge } from '@/types/userBadge'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 
 export type UserCardDoc = Partial<ProfileExtras> & {
@@ -29,6 +30,8 @@ export type UserCardDoc = Partial<ProfileExtras> & {
   /** 隐藏关注/粉丝数与列表（仅本人可见），默认 false=公开 */
   hideFollowStats?: boolean
   publicAccountEnabledAt?: string
+  /** 后台打的身份标签（VIP / 联合创始人等） */
+  badges?: UserBadge[]
   updatedAt: string
 }
 

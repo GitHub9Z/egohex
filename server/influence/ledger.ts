@@ -105,15 +105,37 @@ export async function recordPublishInfluence(
   return recordInfluence(db, post, post.authorId, 'publish')
 }
 
-export async function postEarningsOf(db: Db, authorId: string): Promise<number> {
-  const [row] = await db
+export type PostEarningsBreakdown = Record<InfluenceAction, number> & { total: number }
+
+const EMPTY_ACTIONS: Record<InfluenceAction, number> = {
+  publish: 0,
+  read: 0,
+  like: 0,
+  share: 0,
+  comment: 0,
+  endorse: 0,
+}
+
+export async function postEarningsBreakdown(db: Db, authorId: string): Promise<PostEarningsBreakdown> {
+  const rows = await db
     .collection<InfluenceEntry>(INFLUENCE_LEDGER)
-    .aggregate<{ total: number }>([
+    .aggregate<{ _id: InfluenceAction; total: number }>([
       { $match: { authorId } },
-      { $group: { _id: null, total: { $sum: '$points' } } },
+      { $group: { _id: '$action', total: { $sum: '$points' } } },
     ])
     .toArray()
-  return row?.total ?? 0
+  const actions = { ...EMPTY_ACTIONS }
+  let total = 0
+  for (const row of rows) {
+    if (!(row._id in actions)) continue
+    actions[row._id] = row.total
+    total += row.total
+  }
+  return { ...actions, total }
+}
+
+export async function postEarningsOf(db: Db, authorId: string): Promise<number> {
+  return (await postEarningsBreakdown(db, authorId)).total
 }
 
 export async function earningsByPost(db: Db, postIds: string[]): Promise<Map<string, number>> {

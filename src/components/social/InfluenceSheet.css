@@ -33,10 +33,37 @@
   color: var(--text-secondary);
 }
 
+.influence-sheet__group {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--eh-radius-md);
+  border: 1px solid var(--border);
+}
+
+.influence-sheet__group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: var(--eh-text-sm);
+  font-weight: 600;
+}
+
+.influence-sheet__group-head strong {
+  font-variant-numeric: tabular-nums;
+}
+
 .influence-sheet__rows {
   display: grid;
   gap: 0.65rem;
   margin: 0;
+}
+
+.influence-sheet__rows--actions {
+  gap: 0.45rem;
+  padding-top: 0.15rem;
+  border-top: 1px solid var(--border);
 }
 
 .influence-sheet__rows > div {
@@ -47,15 +74,28 @@
 }
 
 .influence-sheet__rows dt {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem;
   margin: 0;
   color: var(--text-secondary);
   font-size: var(--eh-text-sm);
+}
+
+.influence-sheet__rows dt small {
+  color: var(--text-muted);
+  font-size: var(--eh-text-xs);
 }
 
 .influence-sheet__rows dd {
   margin: 0;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.influence-sheet__rows--actions dd {
+  font-weight: 550;
 }
 
 .influence-sheet__hint {

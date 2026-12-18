@@ -8,6 +8,7 @@ import { useLocale } from '@/context/LocaleContext'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { formatCount } from '@/lib/socialFormat'
+import type { InfluencePostActions } from '@/types/career'
 import type { ProfileInfluence } from '@/types/profileView'
 import './FollowListSheet.css'
 import './InfluenceSheet.css'
@@ -22,6 +23,9 @@ type Props = {
 }
 
 const EXIT_MS = 180
+const EMPTY_ACTIONS: InfluencePostActions = { publish: 0, read: 0, like: 0, share: 0, comment: 0 }
+const ACTION_POINTS = { publish: 5, read: 1, like: 2, share: 2, comment: 3 } as const
+const ACTION_ORDER = ['publish', 'read', 'like', 'share', 'comment'] as const
 
 export function InfluenceSheet({ open, influence, isSelf, onClose, showCareerLink = true }: Props) {
   const { locale, m } = useLocale()
@@ -48,11 +52,13 @@ export function InfluenceSheet({ open, influence, isSelf, onClose, showCareerLin
 
   if (!shown || typeof document === 'undefined') return null
 
-  const rows = [
-    { key: 'posts', label: d.posts, value: influence.posts },
-    { key: 'stars', label: d.stars, value: influence.stars },
-    { key: 'tasks', label: d.tasks, value: influence.tasks },
-  ] as const
+  const actions = influence.postActions ?? EMPTY_ACTIONS
+  const actionRows = ACTION_ORDER.map((key) => ({
+    key,
+    label: d[key],
+    value: actions[key],
+    unit: d.unit(ACTION_POINTS[key]),
+  }))
 
   return createPortal(
     <div className={`follow-sheet${closing ? ' is-closing' : ''}`} role="presentation" onClick={onClose}>
@@ -75,14 +81,36 @@ export function InfluenceSheet({ open, influence, isSelf, onClose, showCareerLin
             <strong>{formatCount(influence.authority, locale)}</strong>
             <span>{d.total}</span>
           </p>
+
+          <section className="influence-sheet__group" aria-label={d.posts}>
+            <div className="influence-sheet__group-head">
+              <span>{d.posts}</span>
+              <strong>{formatCount(influence.posts, locale)}</strong>
+            </div>
+            <dl className="influence-sheet__rows influence-sheet__rows--actions">
+              {actionRows.map((row) => (
+                <div key={row.key}>
+                  <dt>
+                    {row.label}
+                    <small>{row.unit}</small>
+                  </dt>
+                  <dd>{formatCount(row.value, locale)}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
           <dl className="influence-sheet__rows">
-            {rows.map((row) => (
-              <div key={row.key}>
-                <dt>{row.label}</dt>
-                <dd>{formatCount(row.value, locale)}</dd>
-              </div>
-            ))}
+            <div>
+              <dt>{d.stars}</dt>
+              <dd>{formatCount(influence.stars, locale)}</dd>
+            </div>
+            <div>
+              <dt>{d.tasks}</dt>
+              <dd>{formatCount(influence.tasks, locale)}</dd>
+            </div>
           </dl>
+
           <p className="influence-sheet__hint">{d.hint}</p>
           {isSelf && showCareerLink ? (
             <Link href="/career" className="s-btn s-btn--primary influence-sheet__cta" onClick={onClose}>

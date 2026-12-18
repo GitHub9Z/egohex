@@ -19,10 +19,21 @@ export type CareerActivity = {
   endorsements: number
 }
 
+/** 博客收益按行为拆分（分值为账本累计分，不是次数） */
+export type InfluencePostActions = {
+  publish: number
+  read: number
+  like: number
+  share: number
+  comment: number
+}
+
 /** 行业影响力的构成，三项相加就是影响力，只增不减 */
 export type InfluenceBreakdown = {
-  /** 博客收益：发布 +5；他人阅读 +1、点赞 +2、分享 +2、评论 +3、背书 +5 */
+  /** 博客收益合计：发布 + 他人阅读/点赞/分享/评论 */
   posts: number
+  /** 博客收益明细 */
+  postActions: InfluencePostActions
   /** Star 分红：名下话题影响力的 20% */
   stars: number
   /** 任务积分 */

@@ -6,6 +6,7 @@ import { syncTagMeta } from '@/lib/tagMeta'
 import { formatUserRegion, migrateLegacyRegion } from '@/lib/userRegion'
 import { resolveValuePanelStyle } from '@/types/valuePanelStyle'
 import type { ValuePanelStyle } from '@/types/valuePanelStyle'
+import { cleanUserBadges } from '@/types/userBadge'
 import type { Person } from '@/types/person'
 import { hiddenUserIds } from '@server/social/blocks'
 import { listPeerIds } from './repository'
@@ -39,6 +40,7 @@ async function resolvePerson(userId: string): Promise<Person | null> {
     tagGroups: (card?.tagGroups ?? defaultTagGroups()) as UserTagGroups,
     tagMeta: syncTagMeta(card?.tagGroups ?? defaultTagGroups(), card?.tagMeta),
     highlights: card?.tagGroups ? flattenTagGroups(card.tagGroups) : [],
+    ...(card?.badges?.length ? { badges: cleanUserBadges(card.badges) } : {}),
     source: 'local',
   }
 }
@@ -76,6 +78,7 @@ export async function resolvePeople(ids: string[]): Promise<Map<string, Person>>
         tagGroups: (card?.tagGroups ?? defaultTagGroups()) as UserTagGroups,
         tagMeta: syncTagMeta(card?.tagGroups ?? defaultTagGroups(), card?.tagMeta),
         highlights: card?.tagGroups ? flattenTagGroups(card.tagGroups) : [],
+        ...(card?.badges?.length ? { badges: cleanUserBadges(card.badges) } : {}),
         source: 'local',
       })
     }),

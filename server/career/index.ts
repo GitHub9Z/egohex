@@ -16,7 +16,7 @@ import {
 } from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
 import { industryEventShift, industryEventShifts, starDividendsFor } from '@server/industry/events'
-import { postEarningsOf } from '@server/influence/ledger'
+import { postEarningsBreakdown } from '@server/influence/ledger'
 import type { CareerActivity, CareerView, IndustryOverview, IndustryOverviewUser, InfluenceBreakdown } from '@/types/career'
 import { taskPointsFor } from './tasks'
 import { AUTHORITY_VERSION, readAuthorityRank, type CareerScoreDoc } from './ranking'
@@ -224,15 +224,25 @@ export function estimateCareerMonths(card: UserCardDoc): number {
   return Math.min(120, monthsFromScore(score) + industryAdoptionLagMonths(industry.id))
 }
 
+const EMPTY_POST_ACTIONS = { publish: 0, read: 0, like: 0, share: 0, comment: 0 }
+
 /** 行业影响力 = 博客收益 + Star 分红 + 任务积分；三项都是只增不减的累计值，资料和标签不计入 */
 async function influenceFor(userId: string): Promise<InfluenceBreakdown> {
-  if (!mongoEnabled()) return { posts: 0, stars: 0, tasks: 0 }
-  const [posts, stars, tasks] = await Promise.all([
-    getDb().then((db) => postEarningsOf(db, userId)),
+  if (!mongoEnabled()) return { posts: 0, postActions: { ...EMPTY_POST_ACTIONS }, stars: 0, tasks: 0 }
+  const [earnings, stars, tasks] = await Promise.all([
+    getDb().then((db) => postEarningsBreakdown(db, userId)),
     starDividendsFor(userId),
     taskPointsFor(userId),
   ])
-  return { posts, stars, tasks }
+  // 背书是旧标签认证流程遗留分，仍计入博客收益合计，但不单独展示
+  const postActions = {
+    publish: earnings.publish,
+    read: earnings.read,
+    like: earnings.like,
+    share: earnings.share,
+    comment: earnings.comment,
+  }
+  return { posts: earnings.total, postActions, stars, tasks }
 }
 
 /** 个人主页等公开展示用的影响力明细 */
@@ -475,6 +485,26 @@ export async function industryRanking(viewerId: string | null): Promise<Industry
 }
 
 
+/** 与主页同一口径：实时汇总博客收益 + Star 分红 + 任务积分 */
+async function liveAuthorities(userIds: string[]): Promise<Map<string, number>> {
+  const ids = [...new Set(userIds.filter(Boolean))]
+  const out = new Map<string, number>()
+  const chunk = 12
+  for (let i = 0; i < ids.length; i += chunk) {
+    const batch = ids.slice(i, i + chunk)
+    await Promise.all(
+      batch.map(async (id) => {
+        try {
+          out.set(id, (await publicInfluenceFor(id)).authority)
+        } catch {
+          out.set(id, 0)
+        }
+      }),
+    )
+  }
+  return out
+}
+
 /** 本行业 feed 置顶卡：行业健康度 + 已测算用户排名 */
 export async function industryOverview(
   viewerId: string | null,
@@ -511,13 +541,29 @@ export async function industryOverview(
   // 父行业影响力榜与人数统计包含子孙行业体检用户
   const scope = industrySubtreeIds(industryId)
   await refreshStaleScores(scores, scope).catch(() => {})
-  const rows = await scores
-    .find({ industryId: { $in: scope } })
-    .sort({ authority: -1, score: -1, updatedAt: -1 })
-    .limit(8)
-    .toArray()
-  const people = await resolvePeople(rows.map((row) => row.userId))
-  const topUsers: IndustryOverviewUser[] = rows
+  const rows = await scores.find({ industryId: { $in: scope } }).limit(500).toArray()
+  const authorities = await liveAuthorities(rows.map((row) => row.userId))
+  const ranked = rows
+    .map((row) => ({
+      ...row,
+      authority: authorities.get(row.userId) ?? row.authority ?? 0,
+    }))
+    .sort((a, b) => b.authority - a.authority || b.score - a.score || b.updatedAt.localeCompare(a.updatedAt))
+
+  // 把实时影响力写回快照，避免榜单长期落后主页
+  const now = new Date().toISOString()
+  void Promise.all(
+    ranked.map((row) =>
+      scores.updateOne(
+        { userId: row.userId },
+        { $set: { authority: row.authority, updatedAt: now } },
+      ),
+    ),
+  ).catch(() => {})
+
+  const topRows = ranked.slice(0, 5)
+  const people = await resolvePeople(topRows.map((row) => row.userId))
+  const topUsers: IndustryOverviewUser[] = topRows
     .map((row, index) => {
       const person = people.get(row.userId)
       if (!person) return null
@@ -528,24 +574,16 @@ export async function industryOverview(
         role: person.role,
         bio: person.bio,
         score: row.score,
-        authority: row.authority ?? 0,
+        authority: row.authority,
         rank: index + 1,
         isViewer: row.userId === viewerId,
       }
     })
     .filter((item): item is NonNullable<typeof item> => item !== null)
-    .slice(0, 5)
-  const viewerRow = viewerId
-    ? await scores.findOne({ userId: viewerId, industryId: { $in: scope } })
-    : null
-  let viewerRank: number | null = null
-  if (viewerId && viewerRow) {
-    const higher = await scores.countDocuments({
-      industryId: { $in: scope },
-      authority: { $gt: viewerRow.authority ?? 0 },
-    })
-    viewerRank = higher + 1
-  }
+
+  const viewerRow = viewerId ? ranked.find((row) => row.userId === viewerId) ?? null : null
+  const viewerRank = viewerRow ? ranked.findIndex((row) => row.userId === viewerId) + 1 : null
+
   return {
     industryId,
     industryName: node.name,
@@ -553,7 +591,7 @@ export async function industryOverview(
     replacementPct,
     months,
     baselineMonths: baseline,
-    userCount: await scores.countDocuments({ industryId: { $in: scope } }),
+    userCount: ranked.length,
     topUsers,
     viewerRank,
     viewerScore: viewerRow?.score ?? null,

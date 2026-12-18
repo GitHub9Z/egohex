@@ -10,6 +10,7 @@ import { useLocale } from '@/context/LocaleContext'
 import { useAuth } from '@/context/AuthContext'
 import { useToast } from '@/components/Toast'
 import { deactivateAccount } from '@/api/auth'
+import { useConfirm } from '@/hooks/useConfirm'
 import '@/components/MeAppHome.css'
 import './CompactSettings.css'
 
@@ -22,6 +23,7 @@ export function CompactSettings() {
   const [publicOn, setPublicOn] = useState(true)
   const [hideFollowStats, setHideFollowStats] = useState(false)
   const [aiOn, setAiOn] = useState(true)
+  const { ask, dialog: confirmDialog } = useConfirm()
 
   const load = useCallback(() => {
     void api<{ key: string; prefix: string }>('/api/keys/current')
@@ -91,7 +93,14 @@ export function CompactSettings() {
   }
 
   const deactivate = async () => {
-    if (!window.confirm('注销后当前账号将无法登录，确定继续？')) return
+    const ok = await ask({
+      title: '注销当前账号',
+      description: '注销后当前账号将无法登录，确定继续？',
+      confirmLabel: '注销',
+      cancelLabel: '取消',
+      tone: 'danger',
+    })
+    if (!ok) return
     setBusy(true)
     try {
       await deactivateAccount()
@@ -165,6 +174,7 @@ export function CompactSettings() {
           <span className="me-app-home__row-label">注销当前账号</span>
         </button>
       </section>
+      {confirmDialog}
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import { getDb, mongoEnabled } from '@server/db/mongo'
+import { cleanUserBadges, type UserBadge } from '@/types/userBadge'
 
 export type AdminUserSummary = {
   id: string
@@ -6,6 +7,7 @@ export type AdminUserSummary = {
   displayName: string
   createdAt: string
   tags: string[]
+  badges: UserBadge[]
   posts: number
   connections: number
   followers: number
@@ -74,6 +76,7 @@ type CardRow = {
   location?: string
   image?: string
   isPublicAccount?: boolean
+  badges?: UserBadge[]
   tagGroups?: Record<string, string[]>
   tagMeta?: Record<string, { level?: number; source?: string }>
 }
@@ -130,7 +133,7 @@ export async function listAdminUsers(q = '', limit = 40): Promise<AdminUserSumma
     db
       .collection<CardRow>('user_cards')
       .find({ userId: { $in: ids } })
-      .project({ userId: 1, displayName: 1, tagGroups: 1, _id: 0 })
+      .project({ userId: 1, displayName: 1, tagGroups: 1, badges: 1, _id: 0 })
       .toArray(),
     db
       .collection('posts')
@@ -184,6 +187,7 @@ export async function listAdminUsers(q = '', limit = 40): Promise<AdminUserSumma
       displayName: card?.displayName || u.displayName || '',
       createdAt: u.createdAt ?? '',
       tags,
+      badges: cleanUserBadges(card?.badges),
       posts: postCount.get(id) ?? 0,
       connections: connCount.get(id) ?? 0,
       followers: followerCount.get(id) ?? 0,
@@ -312,6 +316,7 @@ export async function getAdminUserDetail(id: string): Promise<AdminUserDetail | 
     displayName: card?.displayName || user.displayName || '',
     createdAt: user.createdAt ?? '',
     tags: tagItems.map((t) => t.tag),
+    badges: cleanUserBadges(card?.badges),
     posts: postAgg,
     connections: connRows.length,
     followers: followerRows.length,

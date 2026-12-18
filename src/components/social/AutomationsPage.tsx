@@ -14,6 +14,7 @@ import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { track } from '@/lib/analytics'
 import { AutomationTaskDialog } from './AutomationTaskDialog'
 import { PageShell } from './PageShell'
+import { useConfirm } from '@/hooks/useConfirm'
 import './AutomationsPage.css'
 
 function minutesToTime(m: number): string {
@@ -31,6 +32,7 @@ export function AutomationsPage() {
   const [dialog, setDialog] = useState<{ editing: ClientAutomationTask | null } | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [preview, setPreview] = useState<{ title: string; body: string } | null>(null)
+  const { ask, dialog: confirmDialog } = useConfirm()
   const previewOpen = Boolean(user && preview)
   useBodyScrollLock(previewOpen)
   useEscapeKey(previewOpen, () => setPreview(null))
@@ -62,7 +64,14 @@ export function AutomationsPage() {
   }
 
   const remove = async (task: ClientAutomationTask) => {
-    if (!window.confirm(s.deleteConfirm)) return
+    const ok = await ask({
+      title: s.delete,
+      description: s.deleteConfirm,
+      confirmLabel: s.delete,
+      cancelLabel: m.social.common.cancel,
+      tone: 'danger',
+    })
+    if (!ok) return
     setBusy(task.id)
     try {
       await deleteAutomation(task.id)
@@ -208,6 +217,7 @@ export function AutomationsPage() {
           </div>
         </div>
       ) : null}
+      {confirmDialog}
     </PageShell>
   )
 }

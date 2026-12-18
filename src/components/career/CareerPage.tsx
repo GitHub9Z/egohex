@@ -292,7 +292,7 @@ export function CareerPage() {
                 <span><span>任务积分</span><strong>{career.influence.tasks}</strong></span>
               </button>
               <p className="career-influence__rule">
-                发布博客 +5；他人阅读 +1、点赞 +2、分享 +2、评论 +3、背书 +5，每人每篇每种只算一次；你首发的事件，事件下所有相关博客（含你自己后续发的）获得的影响力再额外分你 20%。点击可看收益明细。
+                发布 +5，阅读 +1，点赞/分享 +2，评论 +3，每人每篇每种只算一次；你首发的事件再额外分你相关博客影响力的 20%。点击可看行为明细。
               </p>
             </section>
 

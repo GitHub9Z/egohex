@@ -24,6 +24,7 @@ import { AutomationTaskDialog } from './AutomationTaskDialog'
 import { AGENT_BRANDS, isAgentSource, type TaskAgent } from '@/lib/agentBrand'
 import { GamepadIcon } from '@/components/GamepadIcon'
 import { FindPeoplePicker } from './FindPeoplePicker'
+import { useConfirm } from '@/hooks/useConfirm'
 import './GameCard.css'
 
 type PostCardProps = {
@@ -116,6 +117,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
   const [busy, setBusy] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { ask, dialog: confirmDialog } = useConfirm()
 
   const href = `/p/${post.id}`
   const rememberFeed = () => { if (!full) saveFeedScroll() }
@@ -178,7 +180,14 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
 
   const remove = async () => {
     setMenuOpen(false)
-    if (!window.confirm(s.post.deleteConfirm)) return
+    const ok = await ask({
+      title: s.post.delete,
+      description: s.post.deleteConfirm,
+      confirmLabel: s.post.delete,
+      cancelLabel: s.common.cancel,
+      tone: 'danger',
+    })
+    if (!ok) return
     try {
       await deletePost(post.id)
       onDeleted?.(post.id)
@@ -550,6 +559,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           }}
         />
       ) : null}
+      {confirmDialog}
     </article>
   )
 }

@@ -5,6 +5,7 @@ import {
   backfillInfluence,
   earningsByPost,
   ensureInfluenceLedger,
+  postEarningsBreakdown,
   postEarningsOf,
   recordInfluence,
   recordPublishInfluence,
@@ -52,6 +53,24 @@ test('发布博客记一次收益，重复发布同一篇不计', () =>
     assert.equal(await recordPublishInfluence(db, post), true)
     assert.equal(await recordPublishInfluence(db, post), false)
     assert.equal(await postEarningsOf(db, 'author'), 5)
+  }))
+
+test('博客收益可按行为拆分', () =>
+  withDatabase(async (db) => {
+    await seedUsers(db)
+    const post = { id: 'p1', authorId: 'author' }
+    await recordPublishInfluence(db, post)
+    await recordInfluence(db, post, 'reader', 'read')
+    await recordInfluence(db, post, 'reader', 'like')
+    assert.deepEqual(await postEarningsBreakdown(db, 'author'), {
+      publish: 5,
+      read: 1,
+      like: 2,
+      share: 0,
+      comment: 0,
+      endorse: 0,
+      total: 8,
+    })
   }))
 
 test('并发重复互动只记一次', () =>

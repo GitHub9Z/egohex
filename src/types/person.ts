@@ -1,5 +1,6 @@
 import type { UserTagGroups } from '@/data/presetTags'
 import type { UserTagMeta } from '@/types/tagMeta'
+import type { UserBadge } from '@/types/userBadge'
 import type { ValuePanelStyle } from '@/types/valuePanelStyle'
 import type { PersonValue } from './value'
 
@@ -18,6 +19,8 @@ export type Person = {
   highlights?: string[]
   tagGroups?: UserTagGroups
   tagMeta?: UserTagMeta
+  /** 后台身份标签 */
+  badges?: UserBadge[]
   url?: string
   source?: 'web' | 'local' | 'mock'
   /** 公开账户：可被全网检索（非人脉池内） */

@@ -18,12 +18,14 @@ export function ConfirmPrompt({
   title,
   description,
   actions,
+  cancelLabel = '取消',
   onClose,
 }: {
   open: boolean
   title: string
   description?: string
   actions: ConfirmAction[]
+  cancelLabel?: string
   onClose: () => void
 }) {
   useEscapeKey(open, onClose)
@@ -62,7 +64,7 @@ export function ConfirmPrompt({
             </button>
           ))}
           <button type="button" className="confirm-prompt__cancel" onClick={onClose}>
-            取消
+            {cancelLabel}
           </button>
         </div>
       </div>
