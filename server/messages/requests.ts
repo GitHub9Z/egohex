@@ -1,7 +1,6 @@
 import { pairKey } from '@server/db/messageStore'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { fail } from '@server/errors'
-import { isAiPersonaUser } from '@server/auth/store'
 import { DAY, rateLimit } from '@server/rateLimit'
 import { blockState } from '@server/social/blocks'
 import { notify } from '@server/social/notifications'
@@ -58,8 +57,6 @@ export async function authorizeDmSend(senderId: string, peerId: string, body: st
   if (access === 'outgoing_pending') fail(403, '已发送消息请求，对方接受后才能继续发送')
   if (access === 'incoming_pending') fail(403, '请先接受对方的消息请求')
 
-  // 平台人设不接收陌生消息，只能通过解锁建立联系
-  if (await isAiPersonaUser(peerId)) fail(403, '对方暂不接收消息请求，可通过解锁建立联系')
   if (!(await rateLimit(`dmreq:${senderId}`, 20, DAY))) fail(429, '今天发出的消息请求太多了，明天再试')
 
   const now = new Date().toISOString()

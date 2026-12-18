@@ -28,7 +28,6 @@ type UserSummary = {
   phoneMasked: string
   displayName: string
   createdAt: string
-  isAiPersona: boolean
   tags: string[]
   posts: number
   connections: number

@@ -80,8 +80,10 @@ export function IndustryPulseCard({ overview, industrySwitch }: { overview: Indu
           <span>
             {overview.viewerRank ? (
               <>我的排名 <b>{overview.viewerRank}</b> / {overview.userCount}</>
+            ) : overview.userCount > 0 ? (
+              <>共 {overview.userCount} 位同行</>
             ) : (
-              <>{overview.userCount} 位同行已参与测算（含下级行业）</>
+              <>暂无人上榜</>
             )}
           </span>
         </div>
@@ -99,7 +101,7 @@ export function IndustryPulseCard({ overview, industrySwitch }: { overview: Indu
             ))}
           </div>
         ) : (
-          <p className="industry-pulse__empty">还没有同行完成测算，去做一次职业体检就能上榜。</p>
+          <p className="industry-pulse__empty">还没有同行上榜，去做一次职业体检就能进入排名。</p>
         )}
       </div>
     </section>

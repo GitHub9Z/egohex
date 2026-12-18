@@ -16,7 +16,7 @@ function authorized(req: Request): boolean {
 }
 
 /**
- * 手动或外部定时触发统一调度（人设日报 + 用户任务）：
+ * 手动或外部定时触发用户自动化任务调度：
  * curl -H "Authorization: Bearer $CRON_SECRET" \
  *   -X POST "https://egohex.com/api/cron/daily-digest?force=1"
  * force 忽略时间点（仍保证每任务每天一篇），dry 只统计不生成。

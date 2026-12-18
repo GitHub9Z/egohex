@@ -1,8 +1,6 @@
 import { resolveLlmConfig } from '@server/llm/config'
 import { runNewsAgent } from '@server/llm/newsAgent'
 import { DAY, rateLimit } from '@server/rateLimit'
-import { getUserCard } from '@server/profile/cardRepository'
-import { getPersonaDigest } from '@server/news/digest'
 import { attachLinkImages } from '@server/news/linkImage'
 import { createPost } from '@server/social/posts'
 import { AUTOMATION_LIMITS, type AutomationTaskDoc } from '@/types/automation'
@@ -35,17 +33,8 @@ function keepKnownLinks(body: string, allowed: Set<string>): string {
 
 async function generate(
   task: AutomationTaskDoc,
-  dateKey: string,
 ): Promise<{ title: string; body: string; links?: LinkCard[] } | null> {
   if (!resolveLlmConfig().apiKey) return null
-
-  // 人设任务：走行业日报（搜索 + 人设口吻改写），与用户任务的提示词生成分开
-  if (task.kind === 'persona') {
-    const card = await getUserCard(task.userId)
-    if (!card) return null
-    const digest = await getPersonaDigest(card, dateKey)
-    return digest ? { title: digest.title, body: digest.body, links: digest.links } : null
-  }
 
   const system = [
     '你是用户委托的写作助手，要替用户在主页发一篇博客。',
@@ -102,7 +91,7 @@ export async function runTask(
     if (!(await rateLimit(`automation:preview:${task.userId}`, AUTOMATION_LIMITS.previewsPerDay, DAY))) {
       return { ok: false, error: '今天预览次数用完了，明天再试' }
     }
-    const draft = await generate(task, shanghaiDateKey())
+    const draft = await generate(task)
     if (!draft) return { ok: false, error: '生成失败，检查提示词或稍后重试' }
     return { ok: true, preview: draft }
   }
@@ -118,15 +107,11 @@ export async function runTask(
   }
 
   try {
-    // 全站额度只约束用户任务；人设任务的数量由「每日启用的人设上限」控制
-    if (
-      task.kind === 'user' &&
-      !(await rateLimit('automation:global', AUTOMATION_LIMITS.dailyGlobal, DAY))
-    ) {
+    if (!(await rateLimit('automation:global', AUTOMATION_LIMITS.dailyGlobal, DAY))) {
       await runs.deleteOne({ taskId: task.id, dateKey }).catch(() => {})
       return { ok: false, error: '今天全站自动化发布额度已用完' }
     }
-    const draft = await generate(task, dateKey)
+    const draft = await generate(task)
     if (!draft) {
       await runs.deleteOne({ taskId: task.id, dateKey }).catch(() => {})
       await markRun(task.id, { lastError: '生成失败' })
@@ -143,7 +128,7 @@ export async function runTask(
         tags: task.tags,
       },
       {
-        automation: { kind: task.kind === 'persona' ? 'persona_digest' : 'user_task', taskId: task.id },
+        automation: { kind: 'user_task', taskId: task.id },
         ...(draft.links?.length ? { linkCards: draft.links } : {}),
       },
     )

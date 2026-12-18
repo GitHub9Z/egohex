@@ -156,7 +156,7 @@ export const socialEn: SocialMessages = {
       stars: 'Star dividend',
       tasks: 'Task points',
       total: 'Total',
-      hint: 'Reads +1, likes +2, shares +2, comments +3, endorsements +5 — once per person per post per action. For events you first published, you also get 20% of related-post influence.',
+      hint: 'Publishing a post +5; reads +1, likes +2, shares +2, comments +3, endorsements +5 — once per person per post per action. For events you first published, you also get 20% of related-post influence.',
       openCareer: 'Open career check',
     },
     follow: 'Follow',

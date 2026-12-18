@@ -1,8 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { fail } from '@server/errors'
-import type { UserCardDoc } from '@server/profile/cardRepository'
-import { industryOf } from '@server/news/digest'
 import { cleanCustomTag, TAG_CATEGORIES, type TagCategory } from '@/data/presetTags'
 import {
   AUTOMATION_LIMITS,
@@ -14,8 +12,6 @@ import {
 import type { PostTagRef } from '@/types/post'
 
 const TZ = 'Asia/Shanghai'
-const BOOTSTRAP_TTL_MS = 60 * 60 * 1000
-const BOOTSTRAP_DOC = 'automation_bootstrap'
 
 async function tasksCol() {
   const db = await getDb()
@@ -245,126 +241,11 @@ export async function markRun(
 }
 
 export async function listEnabledTasks(limit = 300): Promise<AutomationTaskDoc[]> {
-  return (await tasksCol()).find({ enabled: true }).limit(limit).toArray()
+  return (await tasksCol()).find({ enabled: true, kind: 'user' }).limit(limit).toArray()
 }
 
 export async function listDueTasks(limit = 300): Promise<AutomationTaskDoc[]> {
   const now = new Date()
-  const rows = await (await tasksCol()).find({ enabled: true }).limit(limit).toArray()
+  const rows = await (await tasksCol()).find({ enabled: true, kind: 'user' }).limit(limit).toArray()
   return rows.filter((t) => isDue(t, now))
-}
-
-function personaPrompt(card: UserCardDoc): string {
-  const name = (card.displayName || '人设').trim()
-  return [
-    `每天为「${name}」发一篇${industryOf(card)}领域行业日报：`,
-    '挑 2-4 条最近新闻，用第一人称、像真人分享，附来源链接，正文不超过 900 字。',
-    '（系统任务，由 EgoHex 自动维护，用户不可编辑）',
-  ].join('')
-}
-
-function personaTags(card: UserCardDoc): PostTagRef[] {
-  const out: PostTagRef[] = []
-  for (const category of TAG_CATEGORIES) {
-    for (const tag of card.tagGroups?.[category] ?? []) {
-      out.push({ category, tag })
-      if (out.length >= 3) return out
-    }
-  }
-  return out
-}
-
-/**
- * 为最活跃的一批 AI 人设准备日报任务。
- * 用固定 id（persona:<id>）做幂等，随人设增删自动补齐/停用；
- * 不再单独维护 persona_digests 表，人设与用户任务同表、同调度。
- */
-export async function ensurePersonaTasks(): Promise<{ enabled: number; disabled: number }> {
-  const db = await getDb()
-  const cards = await db
-    .collection<UserCardDoc>('user_cards')
-    .find({ isAiPersona: true })
-    .limit(200)
-    .toArray()
-  if (!cards.length) return { enabled: 0, disabled: 0 }
-
-  const ids = cards.map((c) => c.userId)
-  const [connRows, followRows] = await Promise.all([
-    db
-      .collection('connections')
-      .aggregate<{ _id: string; n: number }>([
-        { $match: { $or: [{ userLow: { $in: ids } }, { userHigh: { $in: ids } }] } },
-        { $project: { p: { $cond: [{ $in: ['$userLow', ids] }, '$userLow', '$userHigh'] } } },
-        { $group: { _id: '$p', n: { $sum: 1 } } },
-      ])
-      .toArray(),
-    db
-      .collection('follows')
-      .aggregate<{ _id: string; n: number }>([
-        { $match: { followeeId: { $in: ids } } },
-        { $group: { _id: '$followeeId', n: { $sum: 1 } } },
-      ])
-      .toArray(),
-  ])
-
-  const score = new Map<string, number>()
-  for (const r of connRows) score.set(r._id, (score.get(r._id) ?? 0) + r.n)
-  for (const r of followRows) score.set(r._id, (score.get(r._id) ?? 0) + r.n * 2)
-
-  const envMax = Number(process.env.DAILY_DIGEST_MAX)
-  const max = Number.isFinite(envMax) && envMax > 0 ? envMax : AUTOMATION_LIMITS.personaDaily
-  const selected = cards
-    .map((card) => ({ card, s: score.get(card.userId) ?? 0 }))
-    .sort((a, b) => b.s - a.s)
-    .slice(0, max)
-    .map((x) => x.card)
-
-  const now = new Date().toISOString()
-  const col = await tasksCol()
-  for (const card of selected) {
-    await col.updateOne(
-      { id: `persona:${card.userId}` },
-      {
-        $set: {
-          kind: 'persona',
-          userId: card.userId,
-          prompt: personaPrompt(card),
-          frequency: 'daily',
-          randomSlot: true,
-          timeMinutes: 9 * 60,
-          visibility: 'public',
-          useNews: true,
-          tags: personaTags(card),
-          enabled: true,
-          updatedAt: now,
-        },
-        $setOnInsert: { id: `persona:${card.userId}`, createdAt: now },
-      },
-      { upsert: true },
-    )
-  }
-
-  const disabled = await col.updateMany(
-    { kind: 'persona', userId: { $nin: selected.map((c) => c.userId) }, enabled: true },
-    { $set: { enabled: false, updatedAt: now } },
-  )
-  return { enabled: selected.length, disabled: disabled.modifiedCount }
-}
-
-/** 人设任务随人设增删变化，每小时刷新一次即可 */
-export async function shouldBootstrap(): Promise<boolean> {
-  const db = await getDb()
-  const doc = await db
-    .collection<{ _id: string; at: number }>('settings')
-    .findOne({ _id: BOOTSTRAP_DOC as unknown as never })
-  return !doc || Date.now() - doc.at > BOOTSTRAP_TTL_MS
-}
-
-export async function markBootstrap(): Promise<void> {
-  const db = await getDb()
-  await db.collection('settings').updateOne(
-    { _id: BOOTSTRAP_DOC as unknown as never },
-    { $set: { at: Date.now() } },
-    { upsert: true },
-  )
 }

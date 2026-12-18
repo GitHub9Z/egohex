@@ -5,7 +5,6 @@ export type AdminUserSummary = {
   phoneMasked: string
   displayName: string
   createdAt: string
-  isAiPersona: boolean
   tags: string[]
   posts: number
   connections: number
@@ -74,7 +73,6 @@ type CardRow = {
   province?: string
   location?: string
   image?: string
-  isAiPersona?: boolean
   isPublicAccount?: boolean
   tagGroups?: Record<string, string[]>
   tagMeta?: Record<string, { level?: number; source?: string }>
@@ -132,7 +130,7 @@ export async function listAdminUsers(q = '', limit = 40): Promise<AdminUserSumma
     db
       .collection<CardRow>('user_cards')
       .find({ userId: { $in: ids } })
-      .project({ userId: 1, displayName: 1, isAiPersona: 1, tagGroups: 1, _id: 0 })
+      .project({ userId: 1, displayName: 1, tagGroups: 1, _id: 0 })
       .toArray(),
     db
       .collection('posts')
@@ -185,7 +183,6 @@ export async function listAdminUsers(q = '', limit = 40): Promise<AdminUserSumma
       phoneMasked: u.phoneMasked ?? '',
       displayName: card?.displayName || u.displayName || '',
       createdAt: u.createdAt ?? '',
-      isAiPersona: Boolean(card?.isAiPersona),
       tags,
       posts: postCount.get(id) ?? 0,
       connections: connCount.get(id) ?? 0,
@@ -314,7 +311,6 @@ export async function getAdminUserDetail(id: string): Promise<AdminUserDetail | 
     phoneMasked: user.phoneMasked ?? '',
     displayName: card?.displayName || user.displayName || '',
     createdAt: user.createdAt ?? '',
-    isAiPersona: Boolean(card?.isAiPersona),
     tags: tagItems.map((t) => t.tag),
     posts: postAgg,
     connections: connRows.length,

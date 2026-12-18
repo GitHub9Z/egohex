@@ -28,6 +28,7 @@ import { recordCareerEvent, scheduleCareerRefresh } from '@server/career'
 import { inferIndustry } from '@/data/industryTaxonomy'
 import { classifyIndustry } from '@server/industry/classify'
 import { extractAndRecordEvent } from '@server/industry/events'
+import { recordPublishEarning } from './engagement'
 import { collections } from './store'
 import { cleanLinkCards } from './rules'
 import { hydratePosts } from './hydrate'
@@ -242,6 +243,7 @@ export async function createPost(
   schedulePostEmbedding(doc)
   if (kind === 'blog') {
     void extractAndRecordEvent(doc).catch((e) => console.error('[events] extract failed', e))
+    recordPublishEarning(doc)
   }
   if (inferredIndustry.id !== 'other') {
     void recordCareerEvent(
@@ -292,7 +294,9 @@ export async function createRepost(postId: string, userId: string, comment = '')
   }
   await posts.insertOne(doc)
   schedulePostEmbedding(doc)
+  recordPublishEarning(doc)
   void recordCareerEvent(userId, 'post', doc.id).catch(() => {})
+  scheduleCareerRefresh(userId)
   const [hydrated] = await hydratePosts([doc], userId)
   if (!hydrated) fail(500, '转发失败')
   return hydrated

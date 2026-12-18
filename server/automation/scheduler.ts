@@ -1,13 +1,7 @@
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { resolveLlmConfig } from '@server/llm/config'
 import { runTask } from './run'
-import {
-  ensurePersonaTasks,
-  listDueTasks,
-  listEnabledTasks,
-  markBootstrap,
-  shouldBootstrap,
-} from './tasks'
+import { listDueTasks, listEnabledTasks } from './tasks'
 
 const TICK_MS = 5 * 60 * 1000
 const LOCK_TTL_MS = 10 * 60 * 1000
@@ -19,8 +13,6 @@ export type AutomationTickResult = {
   skipped?: string
   /** 今天已经发过、本次跳过的任务数 */
   skippedAlready?: number
-  /** 本次是否刷新了人设任务（每小时一次） */
-  bootstrapped?: { enabled: number; disabled: number }
   force?: boolean
 }
 
@@ -44,8 +36,7 @@ async function releaseLock(key: string): Promise<void> {
 }
 
 /**
- * 统一调度：人设日报与用户任务都在 automation_tasks 里，这里一起跑。
- * - 每小时刷新一次人设任务（新增人设自动补、不活跃的停用）
+ * 调度用户自动化任务。
  * - force=true 忽略时间点（仍按任务+日期保证每天一篇），用于补发与验证
  * - dryRun=true 只统计到点任务数，不生成、不发
  */
@@ -60,11 +51,6 @@ export async function runAutomationTick(
   if (!(await acquireLock(lockKey))) return { ...result, skipped: 'locked' }
 
   try {
-    if (await shouldBootstrap()) {
-      result.bootstrapped = await ensurePersonaTasks()
-      await markBootstrap()
-    }
-
     const tasks = opts.force ? await listEnabledTasks(MAX_TASKS_PER_TICK) : await listDueTasks(MAX_TASKS_PER_TICK)
     for (const task of tasks) {
       if (opts.dryRun) {
@@ -96,7 +82,6 @@ export function startAutomationScheduler(): void {
   const run = () => {
     void runAutomationTick().catch((e) => console.warn('[automation] tick failed', e))
   }
-  // 启动后 45 秒先跑一次（含人设任务初始化），之后每 5 分钟检查
   setTimeout(run, 45_000)
   g.__egohexAutomationTimer = setInterval(run, TICK_MS)
   console.log('[automation] scheduler started, tick every 5min')

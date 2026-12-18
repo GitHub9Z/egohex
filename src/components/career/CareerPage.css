@@ -768,6 +768,27 @@
   font-size: var(--eh-text-xs);
 }
 
+.career-summary__item--action {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.career-summary__item--action:hover > strong,
+.career-summary__item--action:focus-visible > strong {
+  color: var(--eh-brand);
+}
+
+.career-summary__item--action:focus-visible {
+  outline: 2px solid var(--eh-brand);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
 .career-summary__industry {
   padding-right: 1.85rem;
 }
@@ -815,7 +836,25 @@
   margin: 0.6rem 0 0;
 }
 
-.career-influence__grid > div {
+.career-influence__grid--action {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.career-influence__grid--action:focus-visible {
+  outline: 2px solid var(--eh-brand);
+  outline-offset: 2px;
+  border-radius: 0.85rem;
+}
+
+.career-influence__grid > div,
+.career-influence__grid > span {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
@@ -825,12 +864,18 @@
   background: var(--surface-subtle);
 }
 
-.career-influence__grid dt {
+.career-influence__grid--action:hover > span {
+  background: color-mix(in srgb, var(--eh-brand) 8%, var(--surface-subtle));
+}
+
+.career-influence__grid dt,
+.career-influence__grid > span > span {
   color: var(--text-secondary);
   font-size: var(--eh-text-xs);
 }
 
-.career-influence__grid dd {
+.career-influence__grid dd,
+.career-influence__grid > span > strong {
   margin: 0;
   color: var(--text-primary);
   font-size: 1.05rem;

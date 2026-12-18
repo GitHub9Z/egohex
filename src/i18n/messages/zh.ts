@@ -223,7 +223,7 @@ export const zhMessages = {
     friendPending: '已申请',
     addFriend: '加好友',
     addFriendTitle: (name: string) => `添加「${name}」为好友？`,
-    addFriendDesc: '对方同意后即可直接私信。私密账号会先经过人脉链路逐级引荐。',
+    addFriendDesc: '对方同意后即可直接私信。',
     acceptRequest: '接受',
     rejectRequest: '婉拒',
     requestPending: '等待对方确认',

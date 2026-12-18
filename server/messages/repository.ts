@@ -36,8 +36,6 @@ export type DmPeerSummary = {
   name: string
   role: string
   image: string
-  /** 仅服务端使用，勿序列化给前端 */
-  isAiPersona?: boolean
 }
 
 export type DmThread = DmPeerSummary & {
@@ -87,7 +85,6 @@ async function resolvePeerSummary(peerId: string): Promise<DmPeerSummary> {
     name,
     role: card?.role?.trim() || '',
     image: card?.image?.trim() || avatarForUser(peerId, name),
-    isAiPersona: Boolean(card?.isAiPersona),
   }
 }
 
@@ -108,7 +105,6 @@ async function resolvePeerSummaries(peerIds: string[]): Promise<Map<string, DmPe
         name,
         role: card?.role?.trim() || '',
         image: card?.image?.trim() || avatarForUser(id, name),
-        isAiPersona: Boolean(card?.isAiPersona),
       })
     }),
   )
@@ -318,8 +314,7 @@ export async function listIncomingRequestThreads(userId: string) {
     .map((r) => {
       const s = summaries.get(r.fromId)
       if (!s) return null
-      const { isAiPersona: _omit, ...peer } = s
-      return { ...peer, body: r.firstBody, createdAt: r.updatedAt }
+      return { ...s, body: r.firstBody, createdAt: r.updatedAt }
     })
     .filter((x): x is NonNullable<typeof x> => x !== null)
 }

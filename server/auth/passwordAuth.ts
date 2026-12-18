@@ -2,7 +2,6 @@ import {
   createSession,
   createUserWithPassword,
   findUserByPhone,
-  isAiPersonaUser,
   setUserPassword,
 } from './store'
 import { hashPassword, validatePasswordStrength, verifyPassword } from './password'
@@ -67,9 +66,6 @@ export async function loginOrRegisterWithPassword(
   }
 
   const existing = await findUserByPhone(phone)
-  if (existing && (await isAiPersonaUser(existing.id))) {
-    return { status: 403, error: '该账号不可登录' }
-  }
 
   if (existing?.passwordHash) {
     if (!verifyPassword(password, existing.passwordHash)) {

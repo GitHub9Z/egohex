@@ -7,6 +7,7 @@ import {
   ensureInfluenceLedger,
   postEarningsOf,
   recordInfluence,
+  recordPublishInfluence,
   starDividendOf,
 } from '../server/influence/ledger.ts'
 import { withDatabase } from './helpers/mongo.mjs'
@@ -17,9 +18,7 @@ async function seedUsers(db) {
     { id: 'reader', phone: '13800000002' },
     { id: 'alt', phone: '13800000001' },
     { id: 'mail-alt', phone: '13800000009', email: 'author@example.com' },
-    { id: 'bot', phone: '13800000003' },
   ])
-  await db.collection('user_cards').insertOne({ userId: 'bot', isAiPersona: true })
 }
 
 test('他人互动按动作记分，同一人同一篇同一动作只记一次', () =>
@@ -36,14 +35,23 @@ test('他人互动按动作记分，同一人同一篇同一动作只记一次',
     assert.equal(await postEarningsOf(db, 'reader'), 0)
   }))
 
-test('自己、AI 角色、同手机号或同邮箱的小号互动不产生收益', () =>
+test('自己、同手机号或同邮箱的小号互动不产生收益', () =>
   withDatabase(async (db) => {
     await seedUsers(db)
     const post = { id: 'p1', authorId: 'author' }
-    for (const actor of ['author', 'bot', 'alt', 'mail-alt', 'ghost']) {
+    for (const actor of ['author', 'alt', 'mail-alt', 'ghost']) {
       assert.equal(await recordInfluence(db, post, actor, 'like'), false, actor)
     }
     assert.equal(await db.collection(INFLUENCE_LEDGER).countDocuments(), 0)
+  }))
+
+test('发布博客记一次收益，重复发布同一篇不计', () =>
+  withDatabase(async (db) => {
+    await seedUsers(db)
+    const post = { id: 'p1', authorId: 'author' }
+    assert.equal(await recordPublishInfluence(db, post), true)
+    assert.equal(await recordPublishInfluence(db, post), false)
+    assert.equal(await postEarningsOf(db, 'author'), 5)
   }))
 
 test('并发重复互动只记一次', () =>
@@ -97,7 +105,8 @@ test('回算迁移只执行一次', () =>
     await ensureInfluenceLedger(db)
     await db.collection('post_endorsements').insertOne({ postId: 'p1', userId: 'reader' })
     await ensureInfluenceLedger(db)
-    assert.equal(await postEarningsOf(db, 'author'), 2)
+    // 点赞 +2，发布回填 +5；二次 ensure 不重复记账，也不吃后续新背书
+    assert.equal(await postEarningsOf(db, 'author'), 7)
   }))
 
 test('Star 分红是话题影响力的 20%，向下取整', () => {

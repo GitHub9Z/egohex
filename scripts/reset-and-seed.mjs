@@ -9,7 +9,6 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { MongoClient } from 'mongodb'
 import { AI_PERSONA_SEEDS } from './ai-personas-seed.mjs'
-import { buildAiPersonaPrompt } from './ai-persona-prompts.mjs'
 
 const SEED_PASSWORD = 'egohex1'
 
@@ -495,11 +494,11 @@ async function main() {
   const now = new Date().toISOString()
   const phoneToId = new Map()
 
+  // 原 AI 人设种子改为普通公开账号，不再区分人设
   const allPeople = [
-    ...SEED_PEOPLE.map((p) => ({ ...p, aiPersona: false })),
+    ...SEED_PEOPLE.map((p) => ({ ...p })),
     ...AI_PERSONA_SEEDS.map((p) => ({
       ...p,
-      aiPersona: true,
       publicAccount: true,
     })),
   ]
@@ -531,12 +530,6 @@ async function main() {
       ...(SEED_EXTRAS[p.phone] ?? {}),
       isPublicAccount: Boolean(p.publicAccount),
       ...(p.publicAccount ? { publicAccountEnabledAt: now } : {}),
-      isAiPersona: Boolean(p.aiPersona),
-      ...(p.aiPersona
-        ? {
-            aiPersonaPrompt: buildAiPersonaPrompt(p),
-          }
-        : {}),
       updatedAt: now,
     })
   }

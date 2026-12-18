@@ -22,8 +22,6 @@ export type Person = {
   source?: 'web' | 'local' | 'mock'
   /** 公开账户：可被全网检索（非人脉池内） */
   visibility?: 'public'
-  /** @deprecated 仅历史数据；服务端从不向前端返回 */
-  isAiPersona?: boolean
   matchScore?: number
   matchReason?: string
   /** 相对「你」的人脉度数（理念对齐 egomax） */

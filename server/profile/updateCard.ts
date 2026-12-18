@@ -98,8 +98,6 @@ export async function updateProfileCard(userId: string, body: ProfileCardUpdate)
     ...extras,
     isPublicAccount: existing?.isPublicAccount ?? true,
     publicAccountEnabledAt: existing?.publicAccountEnabledAt,
-    isAiPersona: existing?.isAiPersona,
-    aiPersonaPrompt: existing?.aiPersonaPrompt,
     updatedAt: new Date().toISOString(),
   })
   if (card.displayName && card.displayName !== user.displayName) await syncUserDisplayName(userId, card.displayName)

@@ -4,11 +4,9 @@ import {
   createUserForPhone,
   deactivateUser,
   findUserByEmail,
-  findUserByPhone,
   findUserById,
   findUsersByPhone,
   getUserByToken,
-  isAiPersonaUser,
   revokeToken,
 } from './store'
 import { consumeLoginTicket, issueLoginTicket } from './tickets'
@@ -52,11 +50,6 @@ export async function sendSmsCode(
 ): Promise<{ ok: true; ttl: number; mockCode?: string } | AuthServiceError> {
   const phone = normalizePhone(phoneRaw)
   if (!phone) return { status: 400, error: '请输入有效的中国大陆手机号' }
-
-  const existing = await findUserByPhone(phone)
-  if (existing && (await isAiPersonaUser(existing.id))) {
-    return { status: 403, error: '该号码不可用' }
-  }
 
   try {
     const { code, ttlSec } = await issueOtp(phone, ip)
@@ -113,11 +106,6 @@ export async function verifySmsCode(
   const trimmed = code.trim()
   if (!phone || !trimmed) return { status: 400, error: '请输入手机号与验证码' }
 
-  const existing = await findUserByPhone(phone)
-  if (existing && (await isAiPersonaUser(existing.id))) {
-    return { status: 403, error: '该账号不可登录' }
-  }
-
   try {
     if (!(await verifyOtp(phone, trimmed, ip))) return { status: 401, error: '验证码错误或已过期' }
     const accounts = await accountSummaries(phone)
@@ -158,10 +146,6 @@ export async function sendEmailCode(
 ): Promise<{ ok: true; ttl: number; mockCode?: string } | AuthServiceError> {
   const email = normalizeEmail(emailRaw)
   if (!email) return { status: 400, error: '请输入有效的邮箱地址' }
-  const existing = await findUserByEmail(email)
-  if (existing && (await isAiPersonaUser(existing.id))) {
-    return { status: 403, error: '该账号不可登录' }
-  }
   if (!smtpConfigured() && process.env.NODE_ENV === 'production') {
     return { status: 503, error: '邮箱登录暂不可用，请使用手机号登录' }
   }
@@ -200,9 +184,6 @@ export async function verifyEmailCode(
   try {
     if (!(await verifyOtp(email, trimmed, ip))) return { status: 401, error: '验证码错误或已过期' }
     const existing = await findUserByEmail(email)
-    if (existing && (await isAiPersonaUser(existing.id))) {
-      return { status: 403, error: '该账号不可登录' }
-    }
     if (existing) {
       const session = await createSession(existing.id)
       return { user: publicUser(existing), token: session.token, expiresAt: session.expiresAt, isNewUser: false }

@@ -223,7 +223,7 @@ export const enMessages = {
     friendPending: 'Requested',
     addFriend: 'Add friend',
     addFriendTitle: (name: string) => `Add ${name} as a friend?`,
-    addFriendDesc: 'Once accepted, you can DM directly. Private accounts go through referral approvals along your network path first.',
+    addFriendDesc: 'Once accepted, you can DM directly.',
     acceptRequest: 'Accept',
     rejectRequest: 'Decline',
     requestPending: 'Waiting for approval',

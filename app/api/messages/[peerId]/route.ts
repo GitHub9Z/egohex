@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { draftAiMessage, generateAiPersonaReply } from '@server/messages/aiDmReply'
+import { draftAiMessage } from '@server/messages/aiDmReply'
 import { generateBlogAgentReply, isBlogAgentEnabled } from '@server/agent/blogAgent'
 
 import {
@@ -51,21 +51,8 @@ export async function POST(req: Request, ctx: RouteContext) {
       void notifyUserDmPush(peerId, { fromName: senderName, body: message.body, peerId: user.id })
     }
 
-    // AI 人设只在已建立联系（好友 / 已接受请求）后回复
-    let reply = null as Awaited<ReturnType<typeof insertDirectMessage>> | null
-    if (peerCard?.isAiPersona && !isNewRequest) {
-      const text = await generateAiPersonaReply(user.id, peerId, message.body)
-      if (text) {
-        const low = user.id < peerId ? user.id : peerId
-        const high = user.id < peerId ? peerId : user.id
-        reply = await insertDirectMessage(draftAiMessage(peerId, { userLow: low, userHigh: high }, text))
-        const aiName = (peerCard.displayName || '对方').trim() || '对方'
-        void notifyUserDmPush(user.id, { fromName: aiName, body: text, peerId })
-      }
-    }
-
     let agentReply = null as Awaited<ReturnType<typeof insertDirectMessage>> | null
-    if (!peerCard?.isAiPersona && !isNewRequest && !message.ai) {
+    if (!isNewRequest && !message.ai) {
       const [recipientAgent, senderAgent] = await Promise.all([
         isBlogAgentEnabled(peerId),
         isBlogAgentEnabled(user.id),
@@ -79,7 +66,7 @@ export async function POST(req: Request, ctx: RouteContext) {
             ...draftAiMessage(peerId, { userLow: low, userHigh: high }, text),
             ai: true,
           })
-          const ownerCard = await getUserCard(peerId)
+          const ownerCard = peerCard ?? (await getUserCard(peerId))
           void notifyUserDmPush(user.id, {
             fromName: (ownerCard?.displayName || '对方').trim() || '对方',
             body: text,
@@ -91,7 +78,7 @@ export async function POST(req: Request, ctx: RouteContext) {
 
     return NextResponse.json({
       message,
-      reply: reply ?? agentReply,
+      reply: agentReply,
       access: isNewRequest ? 'outgoing_pending' : 'open',
     })
   } catch (e) {

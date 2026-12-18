@@ -29,9 +29,6 @@ export type UserCardDoc = Partial<ProfileExtras> & {
   /** 隐藏关注/粉丝数与列表（仅本人可见），默认 false=公开 */
   hideFollowStats?: boolean
   publicAccountEnabledAt?: string
-  /** 平台虚构 AI 人设（非真实注册用户） */
-  isAiPersona?: boolean
-  aiPersonaPrompt?: string
   updatedAt: string
 }
 

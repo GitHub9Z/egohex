@@ -1,6 +1,6 @@
 import { resolveLlmConfig } from './config'
 
-/** 需要纯文本（不是 JSON）的调用：人设改写日报、润色文案等 */
+/** 需要纯文本（不是 JSON）的调用：润色文案等 */
 export async function chatText(
   system: string,
   user: string,

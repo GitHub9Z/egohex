@@ -3,6 +3,30 @@ import { ensureMessageStore } from './messageStore'
 import type { Db } from 'mongodb'
 
 const STAR_OWNER_MIGRATION = 'star-owner-fields-v1'
+const RETIRE_AI_PERSONA_MIGRATION = 'retire-ai-persona-v1'
+
+/** 取消 AI 人设概念：清名片标记、停用人设日报任务、删专用索引 */
+async function retireAiPersonaConcept(db: Db): Promise<void> {
+  const migrations = db.collection<{ _id: string; completedAt: Date }>('schema_migrations')
+  if (await migrations.findOne({ _id: RETIRE_AI_PERSONA_MIGRATION })) {
+    await db.collection('user_cards').dropIndex('isAiPersona_1').catch(() => {})
+    return
+  }
+  await db.collection('user_cards').updateMany(
+    { $or: [{ isAiPersona: { $exists: true } }, { aiPersonaPrompt: { $exists: true } }] },
+    { $unset: { isAiPersona: '', aiPersonaPrompt: '' } },
+  )
+  await db.collection('automation_tasks').updateMany(
+    { kind: 'persona', enabled: true },
+    { $set: { enabled: false, updatedAt: new Date().toISOString() } },
+  )
+  await db.collection('user_cards').dropIndex('isAiPersona_1').catch(() => {})
+  await migrations.updateOne(
+    { _id: RETIRE_AI_PERSONA_MIGRATION },
+    { $setOnInsert: { completedAt: new Date() } },
+    { upsert: true },
+  )
+}
 
 /** 把历史 firstWitness* 字段迁到 starOwner*；可重试，避免环依赖不放在 events.ts */
 async function ensureStarOwnerFields(db: Db): Promise<void> {
@@ -45,7 +69,7 @@ await db.collection('users').createIndex({ phone: 1 })
   await db.collection('otp_codes').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
   await db.collection('user_cards').createIndex({ userId: 1 }, { unique: true })
   await db.collection('user_cards').createIndex({ isPublicAccount: 1 })
-  await db.collection('user_cards').createIndex({ isAiPersona: 1 })
+  await retireAiPersonaConcept(db)
   await db.collection('searches').createIndex({ userId: 1, createdAt: -1 })
   await db.collection('invites').createIndex({ token: 1 }, { unique: true })
   await db.collection('connections').createIndex({ userLow: 1, userHigh: 1 }, { unique: true })
@@ -91,7 +115,7 @@ await db.collection('users').createIndex({ phone: 1 })
   await db.collection('post_views').createIndex({ postId: 1, userId: 1 })
   await db.collection('agent_configs').createIndex({ userId: 1 }, { unique: true })
   await db.collection('agent_pauses').createIndex({ userId: 1, peerId: 1 }, { unique: true })
-  // 人设日报内容按人设+日期缓存，避免同一天重复搜索
+  // 历史日报缓存（已停用人设日报；索引保留以免旧数据写入冲突）
   await db.collection('daily_digest_cache').createIndex({ personaId: 1, dateKey: 1 }, { unique: true })
   await db.collection('jobs').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
   // 用户自动化任务：一人最多几个；同一任务同一天只发一篇

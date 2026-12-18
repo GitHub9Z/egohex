@@ -4,7 +4,6 @@ import { getDb, mongoEnabled } from '@server/db/mongo'
 import { fail } from '@server/errors'
 import { resolvePeople } from '@server/network/people'
 import { connectUsers, listPeerIds } from '@server/network/repository'
-import { buildAdjacency, loadAllConnections } from '@server/network/connectionGraph'
 import { getUserCard } from '@server/profile/cardRepository'
 import { isBlockedEitherWay } from '@server/social/blocks'
 import { notify } from '@server/social/notifications'
@@ -23,39 +22,10 @@ export type FriendRequestDoc = {
   createdAt: string
   expiresAt: string
   respondedAt?: string
-  /** 非公开账号：先由人脉链路逐级引荐，最后才到 target */
+  /** 历史逐级引荐字段；新申请不再写入 */
   finalToId?: string
   referralPath?: string[]
   approvedBy?: string[]
-}
-
-async function shortestPath(fromId: string, toId: string): Promise<string[] | null> {
-  const adj = buildAdjacency(await loadAllConnections())
-  const prev = new Map<string, string>()
-  const seen = new Set([fromId])
-  let queue = [fromId]
-  while (queue.length) {
-    const next: string[] = []
-    for (const id of queue) {
-      for (const edge of adj.get(id) ?? []) {
-        if (seen.has(edge.peer)) continue
-        seen.add(edge.peer)
-        prev.set(edge.peer, id)
-        if (edge.peer === toId) {
-          const path = [toId]
-          let cur = toId
-          while (cur !== fromId) {
-            cur = prev.get(cur)!
-            path.unshift(cur)
-          }
-          return path
-        }
-        next.push(edge.peer)
-      }
-    }
-    queue = next
-  }
-  return null
 }
 
 async function col() {
@@ -118,24 +88,12 @@ export async function sendFriendRequest(fromId: string, toId: string, noteRaw?: 
   if (reverse) fail(409, '对方已经向你发出申请，去「好友申请」里处理')
 
   const note = String(noteRaw ?? '').trim().slice(0, 80)
-  const targetCard = await getUserCard(toId)
-  const isPublic = Boolean(targetCard?.isPublicAccount)
-  let referralPath: string[] | undefined
-  let deliverTo = toId
-  if (!isPublic) {
-    const path = await shortestPath(fromId, toId)
-    if (!path) fail(403, '你们之间暂无人脉链路，无法发起引荐')
-    if (path.length < 3) fail(403, '需要先建立好友关系才能申请')
-    referralPath = path
-    deliverTo = path[1]!
-  }
   const now = new Date()
   const doc: FriendRequestDoc = {
     kind: 'friend_request',
     id: randomUUID(),
     fromId,
-    toId: deliverTo,
-    ...(referralPath ? { finalToId: toId, referralPath, approvedBy: [] } : {}),
+    toId,
     ...(note ? { note } : {}),
     status: 'pending',
     createdAt: now.toISOString(),
@@ -143,10 +101,10 @@ export async function sendFriendRequest(fromId: string, toId: string, noteRaw?: 
   }
   await rows.insertOne(doc)
   void notify({
-    userId: deliverTo,
+    userId: toId,
     type: 'friend_request',
     actorId: fromId,
-    text: referralPath ? '人脉引荐申请，请确认是否继续传递' : note || '',
+    text: note || '',
     link: '/requests',
   })
   return doc

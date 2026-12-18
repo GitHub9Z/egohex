@@ -10,7 +10,6 @@ export type AdminOverview = {
     dmMessages: number
     searches: number
     publicAccounts: number
-    aiPersonas: number
     syntheticRuntime: number
   }
   recentUsers: {
@@ -48,7 +47,6 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
         dmMessages: 0,
         searches: 0,
         publicAccounts: 0,
-        aiPersonas: 0,
         syntheticRuntime: 0,
       },
       recentUsers: [],
@@ -67,7 +65,6 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
     dmMessages,
     searches,
     publicAccounts,
-    aiPersonas,
     syntheticRuntime,
   ] = await Promise.all([
     db.collection('users').countDocuments(),
@@ -76,7 +73,6 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
     db.collection('dm_messages').countDocuments({ kind: 'direct' }),
     db.collection('searches').countDocuments(),
     db.collection('user_cards').countDocuments({ isPublicAccount: true }),
-    db.collection('user_cards').countDocuments({ isAiPersona: true }),
     db.collection('user_cards').countDocuments({ syntheticSearchFingerprint: { $exists: true, $ne: '' } }),
   ])
 
@@ -156,7 +152,6 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
       dmMessages,
       searches,
       publicAccounts,
-      aiPersonas,
       syntheticRuntime,
     },
     recentUsers,

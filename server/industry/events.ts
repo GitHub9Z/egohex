@@ -160,8 +160,7 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
   if (!post.industryIds?.length) return null
   if (!resolveLlmConfig().apiKey) return null
   const card = await getUserCard(post.authorId)
-  // AI 角色批量发帖不进入话题，避免抢走真人的 Star
-  if (card?.isAiPersona) return null
+  // Star 归首发者，后续共建证不抢 Star
 
   const parsed = await chatJsonCompletion<Extracted>(
     SYSTEM,

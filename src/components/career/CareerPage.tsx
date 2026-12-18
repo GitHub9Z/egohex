@@ -6,6 +6,7 @@ import { Activity, Check, Loader2, LockKeyhole, Pencil, RefreshCw, Trophy } from
 import { api } from '@/api/http'
 import { PageShell } from '@/components/social/PageShell'
 import { AvatarImage } from '@/components/AvatarImage'
+import { InfluenceSheet } from '@/components/social/InfluenceSheet'
 import { useToast } from '@/components/Toast'
 import { INDUSTRIES, industryPath, replacementForIndustry } from '@/data/industryTaxonomy'
 import type { CareerView, IndustryOverview, IndustryTask, IndustryTasksResponse } from '@/types/career'
@@ -32,6 +33,7 @@ export function CareerPage() {
   const [streak, setStreak] = useState(0)
   const [claiming, setClaiming] = useState<string | null>(null)
   const [editingIndustry, setEditingIndustry] = useState(false)
+  const [influenceOpen, setInfluenceOpen] = useState(false)
   const [overviewUpdatedAt, setOverviewUpdatedAt] = useState<number | null>(null)
   const rankingRef = useRef<HTMLDivElement>(null)
   const rankingScrolledIndustry = useRef('')
@@ -254,11 +256,15 @@ export function CareerPage() {
                   <Pencil size={12} aria-hidden />
                 </button>
               </div>
-              <div className="career-summary__item">
+              <button
+                type="button"
+                className="career-summary__item career-summary__item--action"
+                onClick={() => setInfluenceOpen(true)}
+              >
                 <span>行业影响力</span>
                 <strong>{career.authority}</strong>
-                <small>同行前 {Math.max(1, 101 - career.percentile)}%</small>
-              </div>
+                <small>点击看收益明细 · 同行前 {Math.max(1, 101 - career.percentile)}%</small>
+              </button>
             </section>
             <IndustryPickerSheet
               open={editingIndustry}
@@ -275,13 +281,18 @@ export function CareerPage() {
                 <p id="career-influence-title">影响力构成</p>
                 <Link href="/stars">我的 Star</Link>
               </div>
-              <dl className="career-influence__grid">
-                <div><dt>博客收益</dt><dd>{career.influence.posts}</dd></div>
-                <div><dt>Star 分红</dt><dd>{career.influence.stars}</dd></div>
-                <div><dt>任务积分</dt><dd>{career.influence.tasks}</dd></div>
-              </dl>
+              <button
+                type="button"
+                className="career-influence__grid career-influence__grid--action"
+                onClick={() => setInfluenceOpen(true)}
+                aria-label="查看收益明细"
+              >
+                <span><span>博客收益</span><strong>{career.influence.posts}</strong></span>
+                <span><span>Star 分红</span><strong>{career.influence.stars}</strong></span>
+                <span><span>任务积分</span><strong>{career.influence.tasks}</strong></span>
+              </button>
               <p className="career-influence__rule">
-                他人阅读 +1、点赞 +2、分享 +2、评论 +3、背书 +5，每人每篇每种只算一次；你首发的事件，事件下所有相关博客（含你自己后续发的）获得的影响力再额外分你 20%。
+                发布博客 +5；他人阅读 +1、点赞 +2、分享 +2、评论 +3、背书 +5，每人每篇每种只算一次；你首发的事件，事件下所有相关博客（含你自己后续发的）获得的影响力再额外分你 20%。点击可看收益明细。
               </p>
             </section>
 
@@ -345,7 +356,7 @@ export function CareerPage() {
                 ) : null}
               </div>
               <p className="career-ranking__hint">
-                按行业影响力排序 · 含下级行业已体检同行
+                按行业影响力排序
                 {overviewUpdatedAt ? <span> · {new Date(overviewUpdatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })} 更新</span> : null}
               </p>
             </section>
@@ -409,6 +420,15 @@ export function CareerPage() {
           </>
         ) : null}
       </div>
+      {career ? (
+        <InfluenceSheet
+          open={influenceOpen}
+          influence={{ ...career.influence, authority: career.authority }}
+          isSelf
+          showCareerLink={false}
+          onClose={() => setInfluenceOpen(false)}
+        />
+      ) : null}
     </PageShell>
   )
 }

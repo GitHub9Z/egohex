@@ -17,11 +17,13 @@ type Props = {
   influence: ProfileInfluence
   isSelf: boolean
   onClose: () => void
+  /** 职业体检页已在当前页时不必再跳转 */
+  showCareerLink?: boolean
 }
 
 const EXIT_MS = 180
 
-export function InfluenceSheet({ open, influence, isSelf, onClose }: Props) {
+export function InfluenceSheet({ open, influence, isSelf, onClose, showCareerLink = true }: Props) {
   const { locale, m } = useLocale()
   const d = m.social.profile.influenceDetail
   const [shown, setShown] = useState(open)
@@ -82,7 +84,7 @@ export function InfluenceSheet({ open, influence, isSelf, onClose }: Props) {
             ))}
           </dl>
           <p className="influence-sheet__hint">{d.hint}</p>
-          {isSelf ? (
+          {isSelf && showCareerLink ? (
             <Link href="/career" className="s-btn s-btn--primary influence-sheet__cta" onClick={onClose}>
               {d.openCareer}
             </Link>

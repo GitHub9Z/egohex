@@ -1,7 +1,7 @@
 import { recordCareerEvent, scheduleCareerRefresh } from '@server/career'
 import { getDb } from '@server/db/mongo'
 import { starOwnersOfPost } from '@server/industry/events'
-import { recordInfluence, type InfluenceAction } from '@server/influence/ledger'
+import { recordInfluence, recordPublishInfluence, type InfluenceAction } from '@server/influence/ledger'
 import { inferIndustry } from '@/data/industryTaxonomy'
 import type { PostDoc } from '@/types/post'
 
@@ -11,11 +11,20 @@ export function postIndustryId(doc: Pick<PostDoc, 'industryIds' | 'body' | 'tags
 
 /** 他人的互动记入作者的博客收益，再刷新作者和所在话题 Star Owner 的影响力；不阻塞请求 */
 export function recordEarning(doc: Pick<PostDoc, 'id' | 'authorId' | 'kind'>, actorId: string, action: InfluenceAction): void {
-  if (!actorId || actorId === doc.authorId || doc.kind === 'find_people') return
+  if (!actorId || actorId === doc.authorId || doc.kind === 'find_people' || action === 'publish') return
   void (async () => {
     if (!(await recordInfluence(await getDb(), doc, actorId, action))) return
     const owners = await starOwnersOfPost(doc.id)
     for (const id of new Set([doc.authorId, ...owners])) scheduleCareerRefresh(id)
+  })().catch(() => {})
+}
+
+/** 发布博客记入作者博客收益；不阻塞请求 */
+export function recordPublishEarning(doc: Pick<PostDoc, 'id' | 'authorId' | 'kind'>): void {
+  if (!doc.authorId || doc.kind === 'find_people' || doc.kind === 'game') return
+  void (async () => {
+    if (!(await recordPublishInfluence(await getDb(), doc))) return
+    scheduleCareerRefresh(doc.authorId)
   })().catch(() => {})
 }
 

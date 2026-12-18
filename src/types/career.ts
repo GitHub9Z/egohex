@@ -21,7 +21,7 @@ export type CareerActivity = {
 
 /** 行业影响力的构成，三项相加就是影响力，只增不减 */
 export type InfluenceBreakdown = {
-  /** 博客收益：他人阅读 +1、点赞 +2、分享 +2、评论 +3、背书 +5 */
+  /** 博客收益：发布 +5；他人阅读 +1、点赞 +2、分享 +2、评论 +3、背书 +5 */
   posts: number
   /** Star 分红：名下话题影响力的 20% */
   stars: number
