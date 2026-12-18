@@ -1,0 +1,29 @@
+app/api/cron/backfill-events/route.ts
+  s_41385164b77d14::t_32001a4d30f589 1-44
+server/industry/events.ts
+  s_41385164b77d14::t_49a48136c7b3a9 788
+  s_41385164b77d14::t_954ac83508c841 744-787,789-861
+server/db/indexes.ts
+  s_41385164b77d14::t_59f3feac3ff2d8 101
+scripts/backfill-ai-events.mjs
+  s_41385164b77d14::t_0f4f6f574de242 1,4,9-17,20-22,26-27,39-40,47
+  s_41385164b77d14::t_1c333949929df6 2-3,5-8,18-19,23-25,28-38,41-46,48
+package.json
+  s_41385164b77d14::t_5d7553594c888f 26-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "0a5bf2d1b96a1aa9c8006c763cbcdc35477d7923",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
