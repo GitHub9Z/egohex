@@ -1,0 +1,24 @@
+src/i18n/messages/zh.ts
+  s_41385164b77d14::t_bdb264588968dd 412
+src/i18n/messages/en.ts
+  s_41385164b77d14::t_fac8624524a9a7 413
+src/components/PhoneAuthPanel.tsx
+  s_41385164b77d14::t_5bce9003744522 289-300,303-309,316,332-339,354-358
+  s_41385164b77d14::t_aa682bbb5b03da 43-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "491c769bd6b9b764c6e66209c5d05da52fb2e9f0",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
