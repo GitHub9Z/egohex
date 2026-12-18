@@ -19,7 +19,7 @@ async function queryVector(text: string, model: string): Promise<number[] | null
     queryCache.set(key, cached)
     return cached
   }
-  const [vector] = (await embedTexts([text])) ?? []
+  const [vector] = (await embedTexts([text], { purpose: 'industry_search_query' })) ?? []
   if (!vector) return null
   queryCache.set(key, vector)
   if (queryCache.size > QUERY_CACHE_MAX) queryCache.delete(queryCache.keys().next().value!)

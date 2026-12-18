@@ -39,6 +39,7 @@ export async function chatText(
         model,
         temperature: options.temperature ?? 0.6,
         max_tokens: options.maxTokens ?? 600,
+        thinking: { type: 'disabled' },
         messages: [
           { role: 'system', content: system },
           { role: 'user', content: user },

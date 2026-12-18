@@ -61,7 +61,10 @@ async function ensureVectors(people: Person[]): Promise<Map<string, number[]>> {
   }
   for (let i = 0; i < missing.length; i += 10) {
     const batch = missing.slice(i, i + 10)
-    const vectors = await embedTexts(batch.map((b) => b.text))
+    const vectors = await embedTexts(batch.map((b) => b.text), {
+      purpose: 'person_embedding_warm',
+      meta: { batchSize: batch.length },
+    })
     if (!vectors) break
     const now = new Date().toISOString()
     for (let j = 0; j < batch.length; j++) {
@@ -90,7 +93,7 @@ export type SemanticHit = { id: string; similarity: number }
 /** 查询向量 vs 名片向量，返回相似度降序命中 */
 export async function semanticMatches(people: Person[], query: string): Promise<SemanticHit[]> {
   if (!people.length) return []
-  const [queryVec] = (await embedTexts([query])) ?? []
+  const [queryVec] = (await embedTexts([query], { purpose: 'person_vector_search' })) ?? []
   if (!queryVec) return []
   const vectors = await ensureVectors(people)
   const hits: SemanticHit[] = []

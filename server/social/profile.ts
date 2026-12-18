@@ -39,6 +39,7 @@ export async function getProfileView(targetId: string, viewerId: string | null):
 
   let degree: 1 | 2 | 3 | undefined
   let pathNames: string[] | undefined
+  let pathNodes: { id?: string; name: string; image?: string }[] | undefined
   if (viewerId && viewerId !== targetId) {
     const records = await loadAllConnections()
     const path = findBestNetworkPath(viewerId, targetId, records)
@@ -46,9 +47,12 @@ export async function getProfileView(targetId: string, viewerId: string | null):
       const hops = path.userIds.length - 1
       degree = Math.min(3, hops) as 1 | 2 | 3
       const people = await resolvePeople(path.userIds)
-      pathNames = path.userIds.map((id, index) =>
-        index === 0 ? '你' : people.get(id)?.name ?? '…',
-      )
+      pathNodes = path.userIds.map((id, index) => {
+        if (index === 0) return { name: '你' }
+        const hop = people.get(id)
+        return { id, name: hop?.name ?? '…', image: hop?.image }
+      })
+      pathNames = pathNodes.map((n) => n.name)
     }
   }
 
@@ -69,6 +73,7 @@ export async function getProfileView(targetId: string, viewerId: string | null):
       ...withPersonValue({ ...person, canDm: friend }),
       ...(degree ? { degree } : {}),
       ...(pathNames ? { pathNames } : {}),
+      ...(pathNodes ? { pathNodes } : {}),
       value: computeAccountHolderValue(targetId, user.createdAt, card.bio),
     }),
     extras: pickProfileExtras(card),

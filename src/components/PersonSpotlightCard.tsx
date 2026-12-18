@@ -110,6 +110,7 @@ export function PersonSpotlightCard({
         <section className="person-card__graph" aria-label={m.personCard.graphAria}>
           <RelationPathGraph
             pathNames={pathNames}
+            pathNodes={enriched.pathNodes}
             degree={degree <= 3 ? degree : 2}
             revealed={graphRevealed}
             targetImage={enriched.image}

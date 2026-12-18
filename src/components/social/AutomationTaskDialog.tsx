@@ -55,8 +55,7 @@ export function AutomationTaskDialog({ onClose, initialAgent = 'EGOHEX', editing
   const [time, setTime] = useState(editing ? minutesToTime(editing.timeMinutes) : '09:00')
   const [weekday, setWeekday] = useState(editing?.weekday ?? 1)
   const [visibility, setVisibility] = useState<PostVisibility>(editing?.visibility ?? 'public')
-  const [tags, setTags] = useState<string[]>(editing?.tags.map((t) => t.tag) ?? [])
-  const [tagDraft, setTagDraft] = useState('')
+  const [useNews, setUseNews] = useState(editing?.useNews ?? false)
   const [template, setTemplate] = useState<Record<string, string>>({})
   const [manual, setManual] = useState('')
   const [busy, setBusy] = useState(false)
@@ -96,13 +95,6 @@ ${prompt.trim()}
 
 要求已经确认，不需要再追问，直接按上面的要求写作并调用发布接口；只有缺少写出可靠内容所必需的事实时，才简短追问一次。`
 
-  const addTag = () => {
-    const t = tagDraft.trim().replace(/^#/, '').slice(0, 12)
-    setTagDraft('')
-    if (!t || tags.includes(t) || tags.length >= AUTOMATION_LIMITS.tags) return
-    setTags([...tags, t])
-  }
-
   const submitEgohex = async () => {
     setBusy(true)
     setError(null)
@@ -112,8 +104,9 @@ ${prompt.trim()}
       time,
       weekday: schedule === 'weekly' ? weekday : undefined,
       visibility,
-      useNews: true,
-      tags: tags.map((tag) => ({ category: 'skill' as const, tag })),
+      useNews,
+      // 新建不再收集标签；编辑时保留原标签以免误清空
+      tags: editing?.tags ?? [],
     }
     try {
       if (editing) {
@@ -238,30 +231,13 @@ ${prompt.trim()}
             </div>
 
             {external ? null : (
-              <div className="task-dialog__field">
-                <span className="task-dialog__label">{s.tags}</span>
-                <div className="task-dialog__tags">
-                  {tags.map((t) => (
-                    <button key={t} type="button" className="task-dialog__tag" onClick={() => setTags(tags.filter((x) => x !== t))} aria-label={`${m.social.composer.removeTag} ${t}`}>
-                      #{t}<X size={12} aria-hidden />
-                    </button>
-                  ))}
-                  {tags.length < AUTOMATION_LIMITS.tags ? (
-                    <input
-                      value={tagDraft}
-                      placeholder={s.tagsPlaceholder}
-                      onChange={(e) => setTagDraft(e.target.value)}
-                      onBlur={addTag}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                          e.preventDefault()
-                          addTag()
-                        }
-                      }}
-                    />
-                  ) : null}
-                </div>
-              </div>
+              <label className="task-dialog__field task-dialog__field--check">
+                <input type="checkbox" checked={useNews} onChange={(e) => setUseNews(e.target.checked)} />
+                <span>
+                  <strong className="task-dialog__label">{s.useNews}</strong>
+                  <small className="task-dialog__hint">{s.useNewsHint}</small>
+                </span>
+              </label>
             )}
 
             <p className="task-dialog__hint">{external ? s.externalHint(taskAgentLabel(agent)) : s.egohexHint}</p>

@@ -1,4 +1,5 @@
 import { resolveLlmConfig } from '@server/llm/config'
+import { chatText } from '@server/llm/chatText'
 import { runNewsAgent } from '@server/llm/newsAgent'
 import { DAY, rateLimit } from '@server/rateLimit'
 import { attachLinkImages } from '@server/news/linkImage'
@@ -31,11 +32,30 @@ function keepKnownLinks(body: string, allowed: Set<string>): string {
   })
 }
 
-async function generate(
+async function generatePlain(
+  task: AutomationTaskDoc,
+): Promise<{ title: string; body: string } | null> {
+  const system = [
+    '你是用户委托的写作助手，要替用户在主页发一篇博客。',
+    '规则：',
+    '- 第一行只写标题（不超过 20 字），空一行后写正文（不超过 900 字）。',
+    '- 用第一人称、像真人在说话，不要客服腔，不要提“AI”“自动化”“提示词”。',
+    '- 只输出可以直接发布的内容，不要解释、不要加引号或代码块。',
+    '- 不需要检索新闻；按用户要求写即可，不要编造具体新闻链接。',
+  ].join('\n')
+  const text = await chatText(system, `用户的要求：\n${task.prompt}`, {
+    temperature: 0.7,
+    maxTokens: 1600,
+    purpose: 'automation_plain',
+    meta: { userId: task.userId, taskId: task.id },
+  })
+  if (!text) return null
+  return parseDraft(text)
+}
+
+async function generateWithNews(
   task: AutomationTaskDoc,
 ): Promise<{ title: string; body: string; links?: LinkCard[] } | null> {
-  if (!resolveLlmConfig().apiKey) return null
-
   const system = [
     '你是用户委托的写作助手，要替用户在主页发一篇博客。',
     '规则：',
@@ -74,6 +94,15 @@ async function generate(
     }
   })
   return { ...parsed, body, links: await attachLinkImages(links) }
+}
+
+async function generate(
+  task: AutomationTaskDoc,
+): Promise<{ title: string; body: string; links?: LinkCard[] } | null> {
+  if (!resolveLlmConfig().apiKey) return null
+  // 未开资讯：普通写作，不联网、不深度思考
+  if (!task.useNews) return generatePlain(task)
+  return generateWithNews(task)
 }
 
 /**

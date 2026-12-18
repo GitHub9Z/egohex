@@ -39,6 +39,27 @@
   .task-dialog, .task-dialog__card { animation: none; }
 }
 
+.task-dialog__field--check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  cursor: pointer;
+}
+.task-dialog__field--check input {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: 0.2rem;
+  accent-color: var(--eh-brand);
+}
+.task-dialog__field--check > span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.task-dialog__field--check .task-dialog__hint { margin: 0; }
+
 .task-dialog__head { display: flex; align-items: center; justify-content: space-between; padding: 1rem 0.75rem 0.25rem 1.15rem; }
 .task-dialog__head h2 { margin: 0; color: var(--text-primary); font-size: var(--eh-text-base); font-weight: 650; }
 .task-dialog__close {

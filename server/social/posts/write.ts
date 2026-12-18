@@ -162,6 +162,14 @@ export async function createPost(
     bio: body.slice(0, 1500),
     title: title || undefined,
     tags: postTags,
+  }, {
+    purpose: opts.automation ? 'automation_post_industry_vector' : 'post_industry_vector',
+    meta: {
+      userId: authorId,
+      kind,
+      ...(opts.automation?.taskId ? { taskId: opts.automation.taskId } : {}),
+      ...(opts.automation?.kind ? { automationKind: opts.automation.kind } : {}),
+    },
   }).catch(() => {
     const fallback = inferIndustry({ bio: body.slice(0, 1500), tags: postTags })
     return fallback.id === 'other' ? [] : [{ id: fallback.id, confidence: fallback.confidence, source: 'keyword' as const, reason: '关键词回退' }]

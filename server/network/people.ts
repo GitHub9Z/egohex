@@ -96,10 +96,12 @@ export async function listNetworkPeople(userId: string): Promise<Person[]> {
   for (const peerId of directIds) {
     const person = peopleMap.get(peerId)
     if (!person) continue
+    const pathNodes = [{ name: '你' }, { id: person.id, name: person.name, image: person.image }]
     result.push({
       ...person,
       degree: 1,
-      pathNames: ['你', person.name],
+      pathNames: pathNodes.map((n) => n.name),
+      pathNodes,
     })
   }
 
@@ -107,10 +109,16 @@ export async function listNetworkPeople(userId: string): Promise<Person[]> {
     const person = peopleMap.get(farId)
     if (!person) continue
     const bridge = peopleMap.get(bridgeId)
+    const pathNodes = [
+      { name: '你' },
+      { id: bridgeId, name: bridge?.name ?? '好友', image: bridge?.image },
+      { id: person.id, name: person.name, image: person.image },
+    ]
     result.push({
       ...person,
       degree: 2,
-      pathNames: ['你', bridge?.name ?? '好友', person.name],
+      pathNames: pathNodes.map((n) => n.name),
+      pathNodes,
     })
   }
 

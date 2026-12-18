@@ -28,6 +28,8 @@ async function requestOnce(
       model,
       temperature: options?.temperature ?? 0.35,
       max_tokens: options?.maxTokens ?? 1200,
+      // DeepSeek 默认开 thinking，分类/抽事件等短任务关掉以省成本
+      thinking: { type: 'disabled' },
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: system },

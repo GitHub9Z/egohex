@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ImagePlus, Search, Sparkles, X } from 'lucide-react'
+import { ChevronRight, ImagePlus, Search, Sparkles, X } from 'lucide-react'
 import { createPost, precheckPost, uploadImage, uploadVideo } from '@/api/social'
 import { useLocale } from '@/context/LocaleContext'
 import { useToast } from '@/components/Toast'
@@ -9,6 +9,7 @@ import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { track } from '@/lib/analytics'
 import { GAME_TYPES, type ClientPost, type GameType, type PostFormat, type PostVisibility } from '@/types/post'
+import { AutomationTaskDialog } from './AutomationTaskDialog'
 
 type ComposerProps = {
   open: boolean
@@ -38,6 +39,7 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
   const [video, setVideo] = useState<Upload | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [similarityWarning, setSimilarityWarning] = useState<{ score: number; postId?: string } | null>(null)
+  const [taskOpen, setTaskOpen] = useState(false)
   const appliedInitialBody = useRef<string | null>(null)
 
   useEffect(() => {
@@ -53,11 +55,11 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
   }, [open, initialBody])
 
   useBodyScrollLock(open)
-  useEscapeKey(open && !submitting, onClose)
+  useEscapeKey(open && !submitting && !taskOpen, onClose)
 
   const showError = (message: string) => toast(message)
 
-  if (!open) return null
+  if (!open && !taskOpen) return null
 
   const anyUploading = uploads.some((u) => !u.url) || Boolean(video && !video.url)
   const hasMedia = uploads.some((u) => Boolean(u.url)) || Boolean(video?.url)
@@ -165,6 +167,8 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
   }
 
   return (
+    <>
+    {open ? (
     <div className="composer-backdrop" onClick={() => !submitting && onClose()}>
       <div
         className="composer"
@@ -258,6 +262,28 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
             </>
           ) : (
             <>
+          <button
+            type="button"
+            className="composer__ai-task"
+            onClick={() => {
+              track('composer.open_ai_task')
+              setTaskOpen(true)
+              onClose()
+            }}
+          >
+            <span className="composer__ai-task-icon" aria-hidden>
+              <Sparkles size={18} strokeWidth={2} />
+            </span>
+            <span className="composer__ai-task-copy">
+              <strong>{c.aiTaskTitle}</strong>
+              <small>{c.aiTaskLead}</small>
+            </span>
+            <span className="composer__ai-task-cta">
+              {c.aiTaskCta}
+              <ChevronRight size={16} aria-hidden />
+            </span>
+          </button>
+
           <label className="s-field">
             {c.body}
             <textarea
@@ -412,5 +438,13 @@ export function Composer({ open, onClose, onCreated, initialBody }: ComposerProp
         </footer>
       </div>
     </div>
+    ) : null}
+    {taskOpen ? (
+      <AutomationTaskDialog
+        onClose={() => setTaskOpen(false)}
+        onSaved={() => setTaskOpen(false)}
+      />
+    ) : null}
+    </>
   )
 }

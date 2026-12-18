@@ -236,10 +236,12 @@ export function CareerPage() {
                 <span>行业影响力</span>
                 <strong className="career-summary__metrics">
                   <b>{career.authority}</b>
-                  <i aria-hidden>/</i>
-                  <b>{influenceRank ? `#${influenceRank}` : '—'}</b>
-                  <i aria-hidden>/</i>
-                  <b>{influencePeers}</b>
+                  <span className="career-summary__metrics-hint">
+                    <i aria-hidden>/</i>
+                    {influenceRank ? `#${influenceRank}` : '—'}
+                    <i aria-hidden>/</i>
+                    {influencePeers}
+                  </span>
                 </strong>
                 <small>点击查看明细</small>
               </button>

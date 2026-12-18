@@ -91,7 +91,10 @@ export async function guessWord(postId: string, viewerId: string | null, guessRa
   const { game } = await loadGame(postId, viewerId)
   if (game.type !== 'semantic_word') fail(400, '这个游戏不支持猜词')
   await recordAttempt(postId, viewerId)
-  const vectors = await embedTexts([game.answer, guess])
+  const vectors = await embedTexts([game.answer, guess], {
+    purpose: 'game_semantic_embed',
+    meta: { postId, userId: viewerId },
+  })
   const pair = vectors?.[0] && vectors[1] ? ([vectors[0], vectors[1]] as [number[], number[]]) : undefined
   const score = scoreGuess(game.answer, guess, pair)
   if (score >= 95) await markSolved(postId, viewerId)

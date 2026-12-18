@@ -42,6 +42,72 @@
   padding: 1rem;
 }
 
+.composer__ai-task {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.65rem;
+  align-items: center;
+  width: 100%;
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--eh-brand) 22%, var(--border));
+  border-radius: var(--eh-radius-md);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--eh-brand) 8%, transparent), transparent 60%),
+    var(--surface-subtle);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms, background-color 140ms;
+}
+.composer__ai-task:hover,
+.composer__ai-task:focus-visible {
+  border-color: color-mix(in srgb, var(--eh-brand) 45%, var(--border));
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--eh-brand) 12%, transparent), transparent 60%),
+    var(--eh-brand-soft);
+}
+.composer__ai-task:focus-visible {
+  outline: 2px solid var(--eh-brand);
+  outline-offset: 2px;
+}
+.composer__ai-task-icon {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--eh-brand) 16%, var(--surface));
+  color: var(--eh-brand);
+}
+.composer__ai-task-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.composer__ai-task-copy strong {
+  color: var(--text-primary);
+  font-size: var(--eh-text-sm);
+  font-weight: 650;
+  line-height: 1.3;
+}
+.composer__ai-task-copy small {
+  color: var(--text-secondary);
+  font-size: var(--eh-text-xs);
+  line-height: 1.4;
+}
+.composer__ai-task-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  flex: none;
+  color: var(--eh-brand);
+  font-size: var(--eh-text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .composer__foot {
   display: flex;
   justify-content: flex-end;

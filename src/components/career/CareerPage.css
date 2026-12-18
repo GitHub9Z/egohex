@@ -775,11 +775,27 @@
   font-weight: 700;
 }
 
-.career-summary__metrics i {
+/* 排名 #x/x 用 hint，弱于影响力分数 */
+.career-summary__metrics-hint {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.22rem;
   flex: none;
   color: var(--text-muted);
+  font-size: var(--eh-text-xs);
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+.career-summary__metrics-hint i {
   font-style: normal;
   font-weight: 500;
+}
+
+.career-summary__item--action:hover .career-summary__metrics-hint,
+.career-summary__item--action:focus-visible .career-summary__metrics-hint {
+  color: var(--text-muted);
 }
 
 .career-summary__item > small {

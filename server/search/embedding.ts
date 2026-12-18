@@ -1,5 +1,6 @@
 /** 阿里云百炼 / DashScope 文本向量；未配置时返回 null，搜索自动回退关键词 */
 import { createHash } from 'node:crypto'
+import { recordLlmCall } from '@server/llm/logger'
 
 function cfg() {
   const base = (process.env.EMBEDDING_BASE_URL ?? '').trim().replace(/\/+$/, '')
@@ -13,9 +14,29 @@ export function embeddingConfigured(): boolean {
   return cfg() !== null
 }
 
-export async function embedTexts(texts: string[]): Promise<number[][] | null> {
+export type EmbedOptions = {
+  purpose?: string
+  meta?: Record<string, string | number | boolean | null>
+}
+
+export async function embedTexts(texts: string[], options?: EmbedOptions): Promise<number[][] | null> {
+  const purpose = options?.purpose ?? 'embedding'
   const c = cfg()
-  if (!c || !texts.length) return null
+  if (!c || !texts.length) {
+    recordLlmCall({
+      purpose,
+      model: c?.model ?? 'unconfigured',
+      status: 'skipped',
+      durationMs: 0,
+      systemPrompt: 'embedding',
+      userPrompt: texts.join('\n---\n'),
+      error: !c ? 'missing embedding config' : 'empty texts',
+      meta: { ...options?.meta, textCount: texts.length },
+    })
+    return null
+  }
+  const started = Date.now()
+  const preview = texts.map((t, i) => `[${i}] ${t}`).join('\n---\n')
   try {
     const res = await fetch(`${c.base}/services/embeddings/text-embedding/text-embedding`, {
       method: 'POST',
@@ -25,18 +46,88 @@ export async function embedTexts(texts: string[]): Promise<number[][] | null> {
       },
       body: JSON.stringify({ model: c.model, input: { texts } }),
     })
+    const rawBody = await res.text().catch(() => '')
     if (!res.ok) {
-      console.error('[embedding] http', res.status, (await res.text().catch(() => '')).slice(0, 200))
+      console.error('[embedding] http', res.status, rawBody.slice(0, 200))
+      recordLlmCall({
+        purpose,
+        model: c.model,
+        status: 'error',
+        durationMs: Date.now() - started,
+        systemPrompt: 'embedding',
+        userPrompt: preview,
+        responseText: rawBody,
+        httpStatus: res.status,
+        error: `http ${res.status}`,
+        meta: { ...options?.meta, textCount: texts.length },
+      })
       return null
     }
-    const data = (await res.json()) as {
+    let data: {
       output?: { embeddings?: { text_index: number; embedding: number[] }[] }
     }
+    try {
+      data = JSON.parse(rawBody) as typeof data
+    } catch {
+      recordLlmCall({
+        purpose,
+        model: c.model,
+        status: 'error',
+        durationMs: Date.now() - started,
+        systemPrompt: 'embedding',
+        userPrompt: preview,
+        responseText: rawBody,
+        httpStatus: res.status,
+        error: 'invalid json envelope',
+        meta: { ...options?.meta, textCount: texts.length },
+      })
+      return null
+    }
     const rows = data.output?.embeddings
-    if (!rows?.length) return null
-    return rows.sort((a, b) => a.text_index - b.text_index).map((r) => r.embedding)
+    if (!rows?.length) {
+      recordLlmCall({
+        purpose,
+        model: c.model,
+        status: 'empty',
+        durationMs: Date.now() - started,
+        systemPrompt: 'embedding',
+        userPrompt: preview,
+        responseText: rawBody,
+        httpStatus: res.status,
+        meta: { ...options?.meta, textCount: texts.length },
+      })
+      return null
+    }
+    const vectors = rows.sort((a, b) => a.text_index - b.text_index).map((r) => r.embedding)
+    recordLlmCall({
+      purpose,
+      model: c.model,
+      status: 'ok',
+      durationMs: Date.now() - started,
+      systemPrompt: 'embedding',
+      userPrompt: preview,
+      responseText: `vectors=${vectors.length} dims=${vectors[0]?.length ?? 0}`,
+      httpStatus: res.status,
+      meta: {
+        ...options?.meta,
+        textCount: texts.length,
+        vectorCount: vectors.length,
+        dims: vectors[0]?.length ?? 0,
+      },
+    })
+    return vectors
   } catch (e) {
     console.error('[embedding] failed', e)
+    recordLlmCall({
+      purpose,
+      model: c.model,
+      status: 'error',
+      durationMs: Date.now() - started,
+      systemPrompt: 'embedding',
+      userPrompt: preview,
+      error: e instanceof Error ? e.message : 'request failed',
+      meta: { ...options?.meta, textCount: texts.length },
+    })
     return null
   }
 }

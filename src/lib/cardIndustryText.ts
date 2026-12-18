@@ -8,9 +8,8 @@ export type CardIndustryFields = {
   location?: string
 }
 
-/** 行业分类 / 推断用的资料文本：展示名 + 简介 + 地区 */
+/** 行业分类用的资料文本。展示名不参与：改名不应触发重判行业 */
 export function cardIndustryText(card: CardIndustryFields): {
-  displayName?: string
   bio: string
   location: string
 } {
@@ -21,9 +20,11 @@ export function cardIndustryText(card: CardIndustryFields): {
   })
   const location = formatUserRegion(region)
   const bio = [card.bio?.trim(), location].filter(Boolean).join(' ')
-  return {
-    displayName: card.displayName?.trim() || undefined,
-    bio,
-    location,
-  }
+  return { bio, location }
+}
+
+/** 简介/地区指纹：相同则不必再调行业模型；不含 displayName */
+export function cardIndustryFingerprint(card: CardIndustryFields): string {
+  const { bio, location } = cardIndustryText(card)
+  return `${bio}\n${location}`.trim()
 }

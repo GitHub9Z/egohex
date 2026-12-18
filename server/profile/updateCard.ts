@@ -3,7 +3,7 @@ import { getUserCard, upsertUserCard, type UserCardDoc } from '@server/profile/c
 import { filterOwnedUploadUrls, type UploadKind } from '@server/uploads/store'
 import { pickProfileExtras, sanitizeProfileExtras } from '@/lib/profileExtras'
 import type { ProfileExtras } from '@/types/profileExtras'
-import { cardIndustryText } from '@/lib/cardIndustryText'
+import { cardIndustryFingerprint, cardIndustryText } from '@/lib/cardIndustryText'
 import { normalizeRegion } from '@/lib/userRegion'
 import { toClientUserCard } from '@server/sanitize/clientFacing'
 import { matchProfileToFindPosts } from '@server/search/postEmbeddings'
@@ -47,24 +47,45 @@ export async function updateProfileCard(userId: string, body: ProfileCardUpdate)
     province: body.province ?? existing?.province ?? '',
     location: body.location ?? existing?.location ?? '',
   })
-  const industryInput = cardIndustryText({
-    displayName: body.displayName ?? existing?.displayName ?? user.displayName,
-    bio: body.bio ?? existing?.bio ?? '',
+  const nextBio = body.bio ?? existing?.bio ?? ''
+  const industryFields = {
+    bio: nextBio,
     country: region.country,
     province: region.province,
     location: region.location,
-  })
+  }
+  const industryInput = cardIndustryText(industryFields)
+  const textChanged =
+    !existing ||
+    cardIndustryFingerprint(existing) !== cardIndustryFingerprint(industryFields)
   const manualIndustry = isIndustryId(body.industryId) ? body.industryId : null
   const keepManual = !manualIndustry && existing?.industrySource === 'manual' && isIndustryId(existing?.industryId)
-  const inferred = manualIndustry || keepManual
-    ? null
-    : await classifyIndustry(industryInput).catch(() =>
-        inferIndustry({ bio: industryInput.bio }),
-      )
-  const industryId = manualIndustry ?? (keepManual ? existing!.industryId! : inferred!.id)
+  // 仅改名/头像等：简介与地区未变则不重判；文案变了必须再调一次
+  const keepAuto =
+    !manualIndustry &&
+    !keepManual &&
+    !textChanged &&
+    isIndustryId(existing?.industryId)
+  const inferred =
+    manualIndustry || keepManual || keepAuto
+      ? null
+      : await classifyIndustry(industryInput).catch(() => inferIndustry({ bio: industryInput.bio }))
+  const industryId =
+    manualIndustry ??
+    (keepManual || keepAuto ? existing!.industryId! : inferred!.id)
   const industrySource = manualIndustry || keepManual ? 'manual' : 'auto'
-  const industryConfidence = industrySource === 'manual' ? 1 : inferred!.confidence
-  const industryReason = manualIndustry || keepManual ? existing?.industryReason : 'reason' in inferred! ? inferred.reason : '关键词匹配'
+  const industryConfidence =
+    industrySource === 'manual'
+      ? 1
+      : keepAuto
+        ? (existing!.industryConfidence ?? 0.7)
+        : inferred!.confidence
+  const industryReason =
+    manualIndustry || keepManual || keepAuto
+      ? existing?.industryReason
+      : 'reason' in inferred!
+        ? inferred.reason
+        : '关键词匹配'
 
   const card: UserCardDoc = await upsertUserCard({
     userId,

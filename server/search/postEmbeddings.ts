@@ -60,7 +60,10 @@ export async function refreshPostEmbedding(post: PostDoc): Promise<void> {
   const c = await col()
   const old = await c.findOne({ postId: post.id })
   if (old?.hash === hash && old.model === spec.model && old.version === spec.version && old.dimension === old.vector.length) return
-  const [vector] = (await embedTexts([text])) ?? []
+  const [vector] = (await embedTexts([text], {
+    purpose: 'post_embedding',
+    meta: { postId: post.id, userId: post.authorId, kind: post.kind ?? 'blog' },
+  })) ?? []
   if (!vector) return
   await c.updateOne(
     { postId: post.id },
@@ -111,7 +114,10 @@ async function ensureVectors(posts: Pick<PostDoc, 'id' | 'authorId' | 'title' | 
   }
   for (let i = 0; i < missing.length; i += 10) {
     const batch = missing.slice(i, i + 10)
-    const vectors = await embedTexts(batch.map((b) => b.text))
+    const vectors = await embedTexts(batch.map((b) => b.text), {
+      purpose: 'post_embedding_backfill',
+      meta: { batchSize: batch.length },
+    })
     if (!vectors) break
     for (let j = 0; j < batch.length; j++) {
       const v = vectors[j]
@@ -143,7 +149,7 @@ export type PostVectorHit = { postId: string; similarity: number }
 /** 当前公开帖子的语义召回；无 Embedding 配置时返回空 */
 export async function searchPostVectors(query: string, limit = 12): Promise<PostVectorHit[]> {
   if (!mongoEnabled()) return []
-  const [q] = (await embedTexts([query])) ?? []
+  const [q] = (await embedTexts([query], { purpose: 'post_vector_search' })) ?? []
   if (!q) return []
   if (ossVectorsReadEnabled()) {
     const ossHits = await queryPostVectors(q, limit, { visibility: 'public' }).catch(() => [])
@@ -170,7 +176,10 @@ export async function matchProfileToFindPosts(userId: string): Promise<void> {
   if (!card) return
   const profileText = [card.displayName, card.bio, card.location, card.province, card.country].filter(Boolean).join(' · ').slice(0, 1200)
   if (profileText.length < 12) return
-  const [profileVec] = (await embedTexts([profileText])) ?? []
+  const [profileVec] = (await embedTexts([profileText], {
+    purpose: 'find_people_profile_embed',
+    meta: { userId },
+  })) ?? []
   if (!profileVec) return
   const db = await getDb()
   const posts = await db.collection<PostDoc>('posts').find({ kind: 'find_people', visibility: 'public', deletedAt: { $exists: false } }).toArray()

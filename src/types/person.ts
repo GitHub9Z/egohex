@@ -1,6 +1,13 @@
 import type { UserBadge } from '@/types/userBadge'
 import type { PersonValue } from './value'
 
+/** 人脉路径节点：实时名片头像；id 缺省表示「你」 */
+export type RelationPathNode = {
+  id?: string
+  name: string
+  image?: string
+}
+
 export type Person = {
   id: string
   name: string
@@ -24,8 +31,10 @@ export type Person = {
   degree?: 1 | 2 | 3
   /** 已与当前登录用户建立一度（可私信） */
   canDm?: boolean
-  /** 引荐路径上的姓名 */
+  /** 引荐路径上的姓名（兼容旧 UI） */
   pathNames?: string[]
+  /** 引荐路径节点（实时头像 + 可跳转） */
+  pathNodes?: RelationPathNode[]
   /** 人脉质量 × 标签等级 → 总价值 */
   value?: PersonValue
 }

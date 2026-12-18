@@ -429,6 +429,7 @@ export function ProfilePage({ userId }: { userId: string }) {
           <section className="profile-page__relation" aria-label="人脉路径">
             <RelationPathGraph
               pathNames={person.pathNames}
+              pathNodes={person.pathNodes}
               degree={Math.min(3, person.degree) as 1 | 2 | 3}
               revealed
               targetImage={person.image}

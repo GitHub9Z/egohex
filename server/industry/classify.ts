@@ -72,7 +72,10 @@ async function loadIndustryVectors(): Promise<Map<string, number[]> | null> {
   const missing = entries.filter((e) => byId.get(e.id)?.hash !== e.hash)
   for (let offset = 0; offset < missing.length; offset += 10) {
     const batch = missing.slice(offset, offset + 10)
-    const vectors = await embedTexts(batch.map((e) => e.text))
+    const vectors = await embedTexts(batch.map((e) => e.text), {
+      purpose: 'industry_embedding_warm',
+      meta: { batchSize: batch.length, offset },
+    })
     if (!vectors) continue
     const now = new Date().toISOString()
     await Promise.all(
@@ -143,10 +146,16 @@ function inputText(input: {
   return [input.displayName, input.bio, input.location, input.title].filter(Boolean).join(' \n').slice(0, 2000)
 }
 
-async function rankByVector(text: string): Promise<RankedIndustry[]> {
+async function rankByVector(
+  text: string,
+  options?: { purpose?: string; meta?: Record<string, string | number | boolean | null> },
+): Promise<RankedIndustry[]> {
   if (!text.trim()) return []
   try {
-    const [queryVec] = (await embedTexts([text])) ?? []
+    const [queryVec] = (await embedTexts([text], {
+      purpose: options?.purpose ?? 'industry_vector_query',
+      meta: options?.meta,
+    })) ?? []
     const vectors = await industryVectors()
     if (!queryVec || !vectors) return []
     return [...vectors.entries()]
@@ -171,7 +180,7 @@ export async function classifyIndustries(
     scene?: string
     tags?: string[]
   },
-  options?: { max?: number },
+  options?: { max?: number; purpose?: string; meta?: Record<string, string | number | boolean | null> },
 ): Promise<IndustryClassification[]> {
   const text = inputText(input)
   const keywordBio = [input.displayName, input.bio, input.location].filter(Boolean).join(' ')
@@ -182,7 +191,10 @@ export async function classifyIndustries(
       : [{ id: keyword.id, confidence: keyword.confidence, source: 'keyword', reason: '资料内容不足' }]
   }
 
-  const ranked = await rankByVector(text)
+  const ranked = await rankByVector(text, {
+    purpose: options?.purpose ?? 'post_industry_vector',
+    meta: options?.meta,
+  })
   const hits = pickIndustryHits(ranked, { max: options?.max ?? POST_INDUSTRY_MAX })
   if (hits.length) {
     return hits.map((hit) => ({
@@ -237,7 +249,10 @@ export async function classifyIndustry(
     llm = null
   }
 
-  const ranked = await rankByVector(text)
+  const ranked = await rankByVector(text, {
+    purpose: 'profile_industry_vector',
+    meta: options?.meta,
+  })
   const vectorTop = ranked[0]
   const llmId = isIndustryId(llm?.industryId) ? llm!.industryId! : null
   const chosen = llmId ?? (vectorTop && vectorTop.similarity >= POST_INDUSTRY_MIN_SIM ? vectorTop.id : null)
