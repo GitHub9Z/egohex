@@ -30,13 +30,19 @@ export function impactArrow(months: number): string {
 /** 事件对行业寿命的涨跌幅（相对事件发生前），方向由箭头表示，这里只给绝对值 */
 export function formatImpactPct(months: number, before: number): string {
   if (!months || before <= 0) return '0.0%'
-  return `${Math.abs((months / before) * 100).toFixed(1)}%`
+  const abs = Math.abs((months / before) * 100)
+  // ≥0.1% 一位小数；更小的最多两位、最小 0.01%，避免被显示成 0.0%
+  if (abs >= 0.1) return `${abs.toFixed(1)}%`
+  return `${Math.max(0.01, Number(abs.toFixed(2))).toFixed(2)}%`
 }
 
 export function formatImpactMonths(months: number): string {
   const abs = Math.abs(months)
   if (!abs) return '0 个月'
-  if (abs < 0.05) return '不足 0.1 个月'
+  if (abs < 0.1) {
+    const shown = Math.max(0.01, Number(abs.toFixed(2)))
+    return `${shown.toFixed(2)} 个月`
+  }
   if (Number.isInteger(abs)) return `${abs} 个月`
   return `${abs.toFixed(1)} 个月`
 }
