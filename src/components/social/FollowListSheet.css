@@ -117,8 +117,10 @@
   height: 1px;
   background: var(--border);
 }
-.follow-sheet__list li:hover .follow-sheet__row::before,
-.follow-sheet__list li:hover + li .follow-sheet__row::before { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .follow-sheet__list li:hover .follow-sheet__row::before,
+  .follow-sheet__list li:hover + li .follow-sheet__row::before { display: none; }
+}
 
 .follow-sheet__avatar {
   width: 2.5rem;

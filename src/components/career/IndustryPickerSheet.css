@@ -200,8 +200,12 @@ button.industry-picker__icon-btn:active { background: var(--surface-subtle); }
   height: 1px;
   background: var(--border);
 }
-.industry-picker__row:is(:hover, .is-selected)::before,
-.industry-picker__row:is(:hover, .is-selected) + .industry-picker__row::before { display: none; }
+.industry-picker__row.is-selected::before,
+.industry-picker__row.is-selected + .industry-picker__row::before { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .industry-picker__row:hover::before,
+  .industry-picker__row:hover + .industry-picker__row::before { display: none; }
+}
 .industry-picker__row--all { color: var(--eh-brand); }
 .industry-picker__row--all .industry-picker__name { font-weight: 600; }
 .industry-picker__name { display: flex; min-width: 0; align-items: center; gap: 0.4rem; font-size: var(--eh-text-sm); }

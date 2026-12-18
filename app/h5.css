@@ -3,6 +3,8 @@
 @import './h5-page-shell.css';
 @import './h5-keyboard.css';
 
+/* 悬停特效由 postcss-hover-fine-only 限制在 (hover:hover) and (pointer:fine)，触屏不启用 */
+
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
