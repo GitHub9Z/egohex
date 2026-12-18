@@ -741,3 +741,121 @@ export async function industryTrend(industryId: string, baselineMonths: number):
   points.push({ date: today, months: baselineMonths + finalizeIndustryShift(own, descendant) })
   return points
 }
+
+const BACKFILL_AI_EVENTS = 'backfill-ai-user-events-v1'
+const BACKFILL_JOB = 'backfill-ai-user-events'
+const BACKFILL_LOCK_MS = 2 * 60 * 60 * 1000
+
+export type AiEventBackfillResult = {
+  scanned: number
+  recorded: number
+  skipped: number
+  failed: number
+  remaining: number
+}
+
+/** 找出原 AI 人设 / 行业账号自动化帖里还没进时间轴的博客 */
+async function listFormerAiPostsMissingEvents(db: Db, limit: number): Promise<PostDoc[]> {
+  const [personaAuthors, digestAuthors, apiAuthors, phoneUsers] = await Promise.all([
+    db.collection('automation_tasks').distinct('userId', { kind: 'persona' }),
+    db.collection('posts').distinct('authorId', { 'automation.kind': 'persona_digest' }),
+    db.collection('posts').distinct('authorId', { 'automation.kind': 'api' }),
+    db
+      .collection<{ id: string }>('users')
+      .find({ phone: /^13800002/ })
+      .project<{ id: string }>({ _id: 0, id: 1 })
+      .toArray(),
+  ])
+  const authorIds = [
+    ...new Set(
+      [...personaAuthors, ...digestAuthors, ...apiAuthors, ...phoneUsers.map((u) => u.id)].filter(
+        (id): id is string => typeof id === 'string' && id.length > 0,
+      ),
+    ),
+  ]
+  if (!authorIds.length) return []
+
+  const evidenced = new Set(await db.collection('event_evidence').distinct('postId'))
+  const rows = await db
+    .collection<PostDoc>('posts')
+    .find({
+      authorId: { $in: authorIds },
+      deletedAt: { $exists: false },
+      kind: { $nin: ['find_people', 'game'] },
+      industryIds: { $exists: true, $ne: [] },
+    })
+    .sort({ createdAt: 1 })
+    .limit(Math.max(limit * 4, 400))
+    .toArray()
+
+  return rows.filter((p) => String(p.body ?? '').length >= 60 && !evidenced.has(p.id)).slice(0, limit)
+}
+
+/**
+ * 回填原 AI 人设 / 行业自动化账号未进时间轴的博客事件。
+ * 幂等：已有 event_evidence 的帖会跳过；LLM 判定非事件记为 skipped。
+ */
+export async function backfillFormerAiUserEvents(
+  opts: { limit?: number; db?: Db } = {},
+): Promise<AiEventBackfillResult> {
+  if (!mongoEnabled()) return { scanned: 0, recorded: 0, skipped: 0, failed: 0, remaining: 0 }
+  if (!resolveLlmConfig().apiKey) {
+    console.warn('[events] ai backfill skipped: no llm key')
+    return { scanned: 0, recorded: 0, skipped: 0, failed: 0, remaining: 0 }
+  }
+  const db = opts.db ?? (await getDb())
+  const limit = Math.max(1, Math.min(opts.limit ?? 80, 300))
+  const posts = await listFormerAiPostsMissingEvents(db, limit)
+  let recorded = 0
+  let skipped = 0
+  let failed = 0
+  for (const post of posts) {
+    try {
+      const eventId = await extractAndRecordEvent(post)
+      if (eventId) recorded += 1
+      else skipped += 1
+    } catch (e) {
+      failed += 1
+      console.warn('[events] ai backfill post failed', post.id, e instanceof Error ? e.message : e)
+    }
+  }
+  const remaining = (await listFormerAiPostsMissingEvents(db, 1)).length > 0 ? 1 : 0
+  return { scanned: posts.length, recorded, skipped, failed, remaining }
+}
+
+/** 部署后异步回填；用 jobs 锁避免多实例抢跑，分批直到完成再写 migration */
+export async function scheduleFormerAiEventBackfill(db: Db): Promise<void> {
+  const migrations = db.collection<{ _id: string; completedAt: Date }>('schema_migrations')
+  if (await migrations.findOne({ _id: BACKFILL_AI_EVENTS })) return
+  try {
+    await db.collection('jobs').insertOne({
+      _id: BACKFILL_JOB as unknown as never,
+      expiresAt: new Date(Date.now() + BACKFILL_LOCK_MS),
+    })
+  } catch (e) {
+    if ((e as { code?: number }).code === 11000) return
+    throw e
+  }
+  void (async () => {
+    try {
+      let rounds = 0
+      while (rounds < 40) {
+        rounds += 1
+        const result = await backfillFormerAiUserEvents({ limit: 40, db })
+        console.log('[events] ai backfill batch', { rounds, ...result })
+        if (result.scanned === 0 || result.remaining === 0) {
+          await migrations.updateOne(
+            { _id: BACKFILL_AI_EVENTS },
+            { $setOnInsert: { completedAt: new Date() } },
+            { upsert: true },
+          )
+          break
+        }
+      }
+    } catch (e) {
+      console.error('[events] ai backfill crashed', e)
+    } finally {
+      await db.collection('jobs').deleteOne({ _id: BACKFILL_JOB as unknown as never }).catch(() => {})
+    }
+  })()
+}
