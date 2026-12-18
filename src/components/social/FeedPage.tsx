@@ -16,7 +16,7 @@ import { FeedPageSkeleton } from '@/components/skeletons/PageSkeletons'
 import { Composer } from './Composer'
 import { PageShell } from './PageShell'
 import { PostList } from './PostList'
-import { takeFeedScroll } from '@/lib/feedScroll'
+import { takeFeedScroll, type FeedScrollRestore } from '@/lib/feedScroll'
 import { takePendingSharedLink } from '@/lib/sharedLink'
 
 type IndustryOption = IndustryPickerOption & { isMine: boolean }
@@ -62,8 +62,22 @@ export function FeedPage() {
   const pullRef = useRef<HTMLDivElement>(null)
   const layoutRef = useRef<HTMLDivElement>(null)
   const modeTouched = useRef(Boolean(initialQuery.mode))
-  const restoreScroll = useRef<number | null>(null)
+  const pendingRestore = useRef<FeedScrollRestore | null>(null)
   const requestId = useRef(0)
+
+  const applyFeedScroll = useCallback((restore: FeedScrollRestore) => {
+    const scroller = document.querySelector('.page-shell__scroll')
+    if (!(scroller instanceof HTMLElement)) return false
+    if (restore.postId) {
+      const el = document.querySelector(`[data-post-id="${CSS.escape(restore.postId)}"]`)
+      if (el instanceof HTMLElement) {
+        el.scrollIntoView({ block: 'start' })
+        return true
+      }
+    }
+    scroller.scrollTop = restore.top
+    return Math.abs(scroller.scrollTop - restore.top) <= 4 || scroller.scrollHeight <= scroller.clientHeight + restore.top + 8
+  }, [])
 
   const load = useCallback(
     async (reset: boolean, nextCursor: string | null, silent = false) => {
@@ -72,12 +86,14 @@ export function FeedPage() {
       setError(null)
       try {
         const res = await fetchFeed({ mode, cursor: reset ? null : nextCursor, industryId: selectedIndustry || undefined })
-        if (id !== requestId.current) return
+        if (id !== requestId.current) return null
         setPosts((prev) => (reset ? res.posts : [...prev, ...res.posts]))
         setCursor(res.nextCursor)
+        return res
       } catch (e) {
-        if (id !== requestId.current) return
+        if (id !== requestId.current) return null
         setError(e instanceof Error ? e.message : s.common.loadFailed)
+        return null
       } finally {
         if (id === requestId.current) setLoading(false)
       }
@@ -86,8 +102,26 @@ export function FeedPage() {
   )
 
   useEffect(() => {
-    restoreScroll.current = takeFeedScroll()
+    pendingRestore.current = takeFeedScroll()
   }, [])
+
+  useEffect(() => {
+    const onIndustry = (event: Event) => {
+      const industryId = (event as CustomEvent<{ industryId?: string }>).detail?.industryId
+      if (!industryId) return
+      const mine =
+        industryOptions.find((item) => item.isMine)?.industryId ??
+        (selectedIndustry ? '' : industryPulse?.industryId ?? '')
+      const next = industryId === mine ? '' : industryId
+      modeTouched.current = true
+      pendingRestore.current = null
+      setSelectedIndustry(next)
+      setMode('industry')
+      writeFeedQuery('industry', next)
+    }
+    window.addEventListener('egohex:feed-industry', onIndustry)
+    return () => window.removeEventListener('egohex:feed-industry', onIndustry)
+  }, [industryOptions, industryPulse?.industryId, selectedIndustry])
 
   useEffect(() => {
     if (authLoading) return
@@ -119,19 +153,47 @@ export function FeedPage() {
       setLoading(false)
       return
     }
-    const restore = restoreScroll.current
+    const restore = pendingRestore.current
     setPosts([])
     setCursor(null)
-    // 从详情返回时保留滚动位置；手动切 tab 才回到顶部
-    if (restore == null) document.querySelector('.page-shell__scroll')?.scrollTo({ top: 0 })
-    void load(true, null).then(() => {
-      if (restore == null) return
-      restoreScroll.current = null
-      requestAnimationFrame(() => {
-        document.querySelector('.page-shell__scroll')?.scrollTo({ top: restore })
-      })
-    })
-  }, [authLoading, ready, user, mode, load])
+    // 从详情返回时保留位置；手动切 tab 才回到顶部
+    if (!restore) document.querySelector('.page-shell__scroll')?.scrollTo({ top: 0 })
+    void (async () => {
+      let page = await load(true, null)
+      if (!restore || pendingRestore.current !== restore) return
+
+      const waitFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      const settle = async () => {
+        for (let i = 0; i < 12; i++) {
+          await waitFrame()
+          if (pendingRestore.current !== restore) return true
+          if (applyFeedScroll(restore)) {
+            pendingRestore.current = null
+            return true
+          }
+        }
+        return false
+      }
+
+      if (await settle()) return
+
+      // 深滚动返回：继续翻页直到找到原帖，最多 8 页
+      for (let pageNo = 0; pageNo < 8 && restore.postId && page?.nextCursor; pageNo++) {
+        if (pendingRestore.current !== restore) return
+        if (document.querySelector(`[data-post-id="${CSS.escape(restore.postId)}"]`)) {
+          await settle()
+          return
+        }
+        page = await load(false, page.nextCursor, true)
+        if (await settle()) return
+      }
+
+      if (pendingRestore.current === restore) {
+        applyFeedScroll({ top: restore.top })
+        pendingRestore.current = null
+      }
+    })()
+  }, [authLoading, ready, user, mode, load, applyFeedScroll])
 
   useEffect(() => {
     if (mode !== 'industry' || !user) {
@@ -277,7 +339,7 @@ export function FeedPage() {
 
   const chooseMode = (next: FeedMode) => {
     modeTouched.current = true
-    restoreScroll.current = null
+    pendingRestore.current = null
     setMode(next)
     writeFeedQuery(next, next === 'industry' ? selectedIndustry : '')
   }
@@ -285,7 +347,7 @@ export function FeedPage() {
   const chooseIndustry = (industryId: string) => {
     const next = industryId === myIndustry ? '' : industryId
     modeTouched.current = true
-    restoreScroll.current = null
+    pendingRestore.current = null
     setSelectedIndustry(next)
     setMode('industry')
     writeFeedQuery('industry', next)

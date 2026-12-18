@@ -55,18 +55,7 @@
   text-decoration: none;
 }
 
-.post-card__industry {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  margin-top: 0.55rem;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  color: var(--eh-brand);
-  background: var(--eh-brand-soft);
-  font-size: 10px;
-  font-weight: 600;
-}
+/* 行业标签样式以 post-card.css 为准，避免旧胶囊覆盖极简线框 */
 
 .composer__similarity {
   margin-top: 0.8rem;

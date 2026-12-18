@@ -11,7 +11,7 @@ import { EgohexLogo } from '@/components/EgohexLogo'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { openDmWith } from '@/lib/dmDeepLink'
-import { saveFeedScroll } from '@/lib/feedScroll'
+import { clearFeedScroll, saveFeedScroll } from '@/lib/feedScroll'
 import { formatRelative, formatServicePrice } from '@/lib/socialFormat'
 import type { ClientPost } from '@/types/post'
 import { ImageGrid } from './ImageGrid'
@@ -122,7 +122,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
   const { ask, dialog: confirmDialog } = useConfirm()
 
   const href = `/p/${post.id}`
-  const rememberFeed = () => { if (!full) saveFeedScroll() }
+  const rememberFeed = () => { if (!full) saveFeedScroll(post.id) }
   const openDetail = (e: React.MouseEvent) => {
     if (full) return
     const target = e.target as HTMLElement
@@ -196,7 +196,10 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
   }
 
   return (
-    <article className={`post-card${flat ? ' post-card--flat' : ' s-card'}`}>
+    <article
+      className={`post-card${flat ? ' post-card--flat' : ' s-card'}`}
+      data-post-id={post.id}
+    >
       <header className="post-card__head">
         <Link href={authorHref}>
           <AvatarImage src={post.author.image} alt="" className="post-card__avatar" />
@@ -419,6 +422,16 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
                 key={id}
                 href={`/feed?mode=industry&industryId=${encodeURIComponent(id)}`}
                 className="post-card__industry"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  clearFeedScroll()
+                  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/feed')) {
+                    e.preventDefault()
+                    window.dispatchEvent(
+                      new CustomEvent('egohex:feed-industry', { detail: { industryId: id } }),
+                    )
+                  }
+                }}
               >
                 {industryNode(id)!.name}
               </Link>
