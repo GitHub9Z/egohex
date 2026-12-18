@@ -1,0 +1,38 @@
+src/components/social/PostCard.tsx
+  s_41385164b77d14::t_06e3a15be18c24 26
+  s_41385164b77d14::t_38dd15ff99a2fa 339-340
+server/industry/postLinkedEvents.ts
+  s_41385164b77d14::t_8d21e689b21ea1 1-71
+src/styles/social/timeline.css
+  s_41385164b77d14::t_7369c8ff494155 195,203,210,214-215,217-220
+src/types/events.ts
+  s_41385164b77d14::t_23ee60b53ab70d 53-64
+app/globals.css
+  s_41385164b77d14::t_86c893de53eca0 117-118
+server/social/posts/hydrate.ts
+  s_41385164b77d14::t_1b586a81bc2a66 18
+  s_41385164b77d14::t_0833e424ea2f53 214
+src/styles/social/post-card.css
+  s_41385164b77d14::t_37bb2d374b02f1 152-251
+src/components/social/PostEventChips.tsx
+  s_41385164b77d14::t_fce2ea3bd7148c 1-57
+src/types/post.ts
+  s_41385164b77d14::t_f9b5ee00b370d4 130-131
+  s_41385164b77d14::t_a16bf5e38d5b21 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "96e85c637c2198d23bb65b4c0a1aca7f1b7a9a79",
+  "prompts": {},
+  "sessions": {
+    "s_41385164b77d14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "bfaca11e-9329-4e0b-891d-9848fe00183c",
+        "model": "default"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
