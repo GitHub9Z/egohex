@@ -271,6 +271,12 @@ test('链接卡片不把 Markdown/HTML 图片地址当成正文占位', async ()
   assert.equal(cardUrlIndex(`![x](${url})\n${url}`, url), `![x](${url})\n`.length)
 })
 
+test('LLM JSON 原文可去掉 fence 再解析', async () => {
+  const { extractJsonObjectText, parseLlmJsonObject } = await import('../src/lib/parseLlmJson.ts')
+  assert.equal(extractJsonObjectText('```json\n{"a":1}\n```'), '{"a":1}')
+  assert.deepEqual(parseLlmJsonObject('废话 {"ok":true,"n":2} 结尾'), { ok: true, n: 2 })
+})
+
 test('发帖行业向量多选：保留接近榜首的多行业，祖先被子孙替换', async () => {
   const { pickIndustryHits } = await import('../src/data/industryTaxonomy.ts')
   const multi = pickIndustryHits([

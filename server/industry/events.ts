@@ -91,15 +91,11 @@ function shanghaiDay(now = new Date()): string {
 }
 
 const SYSTEM = `你是 EgoHex 的行业事件提取器。判断一段博客是否描述了一个“已经发生的行业事件”，而不是纯观点、教程、广告或情绪表达。
-一篇博客可能混杂多个行业话题：industryId 必须是【该条事件本身】最贴近的行业，不要沿用作者名片或整篇博文的笼统行业。
+不要判断或输出行业 id（行业由服务端另行判定）。
 只输出 JSON：
-{"isEvent":true|false,"title":"不超过30字的事件标题","eventType":"policy|technology|product|capital|organization|regulation|market|other","occurredAt":"YYYY-MM-DD 或 YYYY-MM 或 YYYY","timePrecision":"day|month|quarter|year|inferred","summary":"一句话说明发生了什么及影响","entities":["公司/机构/产品/政策名"],"affectedRoles":["可能受影响的岗位"],"evidenceQuote":"必须逐字引用博客中支持该事件的句子","lifespanImpactMonths":-4到4的整数,"confidence":0到1,"industryId":"候选列表里的行业 id"}
-lifespanImpactMonths 表示该事件让 industryId 行业从业者“距离被 AI 大规模替代的时间”变化多少个月：加速替代为负，延缓为正。默认 0；普通产品发布/融资/活动多为 0 或 ±1；明确的自动化落地、大规模裁员转 AI 才用 -2～-3；全行业监管强制人工复核等才用 +2～+3。禁止把无关新闻或轻微产品更新写成大幅度寿命冲击。
-没有明确事件时 isEvent=false。禁止编造事实，禁止引用博客中不存在的原文。禁止编造候选之外的 industryId。`
-
-function industryCandidatesText(): string {
-  return INDUSTRIES.map((node) => `${node.id} | ${industryIdPath(node.id).map((id) => industryNode(id)?.name ?? id).join(' / ')}`).join('\n')
-}
+{"isEvent":true|false,"title":"不超过30字的事件标题","eventType":"policy|technology|product|capital|organization|regulation|market|other","occurredAt":"YYYY-MM-DD 或 YYYY-MM 或 YYYY","timePrecision":"day|month|quarter|year|inferred","summary":"一句话说明发生了什么及影响","entities":["公司/机构/产品/政策名"],"affectedRoles":["可能受影响的岗位"],"evidenceQuote":"必须逐字引用博客中支持该事件的句子","lifespanImpactMonths":-4到4的整数,"confidence":0到1}
+lifespanImpactMonths 表示该事件让相关从业者“距离被 AI 大规模替代的时间”变化多少个月：加速替代为负，延缓为正。默认 0；普通产品发布/融资/活动多为 0 或 ±1；明确的自动化落地、大规模裁员转 AI 才用 -2～-3；全行业监管强制人工复核等才用 +2～+3。禁止把无关新闻或轻微产品更新写成大幅度寿命冲击。
+没有明确事件时 isEvent=false。禁止编造事实，禁止引用博客中不存在的原文。`
 
 function normalizeDate(raw: string | undefined, fallback: string): { date: string; precision: IndustryEvent['timePrecision'] } {
   const text = String(raw ?? '').trim()
@@ -173,13 +169,16 @@ export async function recordExtractedEvent(post: PostDoc, parsed: ExtractedEvent
   const entities = (Array.isArray(parsed.entities) ? parsed.entities : []).map((x) => String(x).trim()).filter(Boolean).slice(0, 8)
   const affectedRoles = (Array.isArray(parsed.affectedRoles) ? parsed.affectedRoles : []).map((x) => String(x).trim()).filter(Boolean).slice(0, 8)
   const title = String(parsed.title).trim().slice(0, 48)
-  const industryId = resolveEventIndustry({
-    llmIndustryId: parsed.industryId,
-    title,
-    summary,
-    entities,
-    postIndustryIds: post.industryIds,
-  })
+  // 事件行业不靠 LLM：事件正文关键词纠偏，否则回落到帖子向量行业
+  const industryId =
+    resolveEventIndustry({
+      title,
+      summary,
+      entities,
+      postIndustryIds: post.industryIds,
+    }) ??
+    post.industryIds?.find((id) => isIndustryId(id) && id !== 'other') ??
+    null
   if (!industryId || !isIndustryId(industryId)) return null
   const rawImpact = Math.round(Number(parsed.lifespanImpactMonths ?? 0))
   const impactMonths = Number.isFinite(rawImpact) ? Math.max(-EVENT_IMPACT_LIMIT, Math.min(EVENT_IMPACT_LIMIT, rawImpact)) : 0
@@ -282,14 +281,14 @@ export async function extractAndRecordEvent(post: PostDoc): Promise<string | nul
   if (!resolveLlmConfig().apiKey) return null
   const parsed = await chatJsonCompletion<ExtractedEvent>(
     SYSTEM,
-    `发布日期：${post.createdAt.slice(0, 10)}\n标题：${post.title ?? ''}\n正文：\n${post.body.slice(0, 4000)}\n\n候选行业：\n${industryCandidatesText()}`,
-    { temperature: 0.1, maxTokens: 800, purpose: 'event_extract', meta: { postId: post.id, userId: post.authorId } },
+    `发布日期：${post.createdAt.slice(0, 10)}\n标题：${post.title ?? ''}\n正文：\n${post.body.slice(0, 4000)}`,
+    { temperature: 0.1, maxTokens: 1200, purpose: 'event_extract', meta: { postId: post.id, userId: post.authorId } },
   ).catch(() => null)
   if (!parsed) return null
   return recordExtractedEvent(post, parsed)
 }
 
-export { industryCandidatesText, SYSTEM as EVENT_EXTRACT_SYSTEM }
+export { SYSTEM as EVENT_EXTRACT_SYSTEM }
 
 function starOwnerIdOf(doc: EventDoc): string {
   return doc.starOwnerId || doc.starOwner?.id || ''

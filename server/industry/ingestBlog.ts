@@ -1,16 +1,11 @@
 import { chatJsonCompletion } from '@server/llm/chatJson'
-import {
-  EVENT_EXTRACT_SYSTEM,
-  industryCandidatesText,
-  recordExtractedEvent,
-  type ExtractedEvent,
-} from '@server/industry/events'
+import { EVENT_EXTRACT_SYSTEM, recordExtractedEvent, type ExtractedEvent } from '@server/industry/events'
 import { classifyIndustries } from '@server/industry/classify'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import type { PostDoc } from '@/types/post'
 
 /**
- * 发帖入稿：行业已在发布时用向量判定；这里只抽行业事件（一次 LLM）。
+ * 发帖入稿：行业已在发布时用向量判定；这里只抽行业事件（一次 LLM，不再带候选行业列表）。
  * 若发布时未写入 industryIds，再补一次向量分类，仍不调行业 LLM。
  */
 export async function ingestBlogIntelligence(post: PostDoc): Promise<void> {
@@ -35,10 +30,10 @@ export async function ingestBlogIntelligence(post: PostDoc): Promise<void> {
 
   const parsed = await chatJsonCompletion<ExtractedEvent>(
     EVENT_EXTRACT_SYSTEM,
-    `发布日期：${post.createdAt.slice(0, 10)}\n标题：${post.title ?? ''}\n正文：\n${post.body.slice(0, 4000)}\n\n候选行业：\n${industryCandidatesText()}`,
+    `发布日期：${post.createdAt.slice(0, 10)}\n标题：${post.title ?? ''}\n正文：\n${post.body.slice(0, 4000)}`,
     {
       temperature: 0.1,
-      maxTokens: 800,
+      maxTokens: 1200,
       purpose: 'event_extract',
       meta: { postId: post.id, userId: post.authorId },
     },
