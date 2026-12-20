@@ -322,7 +322,6 @@ export function PostCard({ post, previewMotion, onChange, onDeleted, full = fals
                     {full ? (
                       <span className="find-match-box__info">
                         <span className="find-match-box__name">{person.name}</span>
-                        {person.bio ? <span className="find-match-box__role">{bioFirstLine(person.bio)}</span> : null}
                         {person.bio ? <span className="find-match-box__bio">{bioFirstLine(person.bio)}</span> : null}
                       </span>
                     ) : (
