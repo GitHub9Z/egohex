@@ -21,6 +21,7 @@ export const socialEn: SocialMessages = {
   },
   visibility: { public: 'Public', friends: 'Direct friends only' },
   feed: {
+    peerPost: 'Industry peer',
     industry: 'Industry',
     emptyIndustry: 'No industry posts yet. Switch to All to see other posts.',
     signInIndustry: 'Sign in to see industry posts',
@@ -154,6 +155,10 @@ export const socialEn: SocialMessages = {
     following: 'Following',
     posts: 'Posts',
     influence: 'Influence',
+    starBalance: 'Star',
+    profileLink: 'Profile',
+    changeAvatar: 'Change photo',
+    career: 'Career checkup',
     influenceDetail: {
       title: 'Influence breakdown',
       posts: 'Post earnings',
@@ -168,7 +173,7 @@ export const socialEn: SocialMessages = {
       unit: (pts: number) => `+${pts} each`,
       hint: 'Publishing a post +5; reads +1, likes +2, shares +2, comments +3 — once per person per post per action. For events you first published, you also get 20% of related-post influence.',
       openCareer: 'Open career check',
-      openStars: 'My Stars',
+      openStars: 'View history',
     },
     follow: 'Follow',
     unfollow: 'Unfollow',

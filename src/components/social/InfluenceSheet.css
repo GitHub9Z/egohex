@@ -3,42 +3,48 @@
   max-height: min(78dvh, 40rem);
 }
 
+.influence-sheet__panel h2 {
+  margin: 0;
+  text-align: center;
+  font-size: var(--eh-text-base);
+  font-weight: 600;
+}
+
 .influence-sheet__body {
   display: flex;
   flex-direction: column;
   gap: 1rem;
   padding: 1rem 1.15rem 1.25rem;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .influence-sheet__total {
   display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
+  align-items: center;
+  justify-content: space-between;
   margin: 0;
-  padding: 0.85rem 1rem;
-  border-radius: var(--eh-radius-md);
-  background: var(--surface-subtle);
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--border);
 }
 
 .influence-sheet__total strong {
-  font-size: 1.75rem;
-  font-weight: 700;
+  font-size: var(--eh-text-xl);
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
 
 .influence-sheet__total span {
-  font-size: var(--eh-text-sm);
-  color: var(--text-secondary);
+  font-size: var(--eh-text-base);
+  font-weight: 600;
 }
 
 .influence-sheet__group {
   display: grid;
   gap: 0.55rem;
-  padding: 0.75rem 0.85rem;
-  border-radius: var(--eh-radius-md);
-  border: 1px solid var(--border);
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--border);
 }
 
 .influence-sheet__group-head {
@@ -62,8 +68,6 @@
 
 .influence-sheet__rows--actions {
   gap: 0.45rem;
-  padding-top: 0.15rem;
-  border-top: 1px solid var(--border);
 }
 
 .influence-sheet__rows > div {
@@ -128,4 +132,5 @@
 .influence-sheet__cta {
   align-self: stretch;
   justify-content: center;
+  text-decoration: none;
 }

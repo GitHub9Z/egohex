@@ -27,8 +27,9 @@ import { fetchHomePeople } from './api/home'
 import { buildRecommendations } from './lib/recommendations'
 import { useH5Stack } from './hooks/useH5Stack'
 import { useAuth } from './context/AuthContext'
+import { usePeopleSearch } from './hooks/usePeopleSearch'
 import { useLocale } from './context/LocaleContext'
-import type { FindPeopleResponse, Person, SearchContext } from './types/person'
+import type { Person, SearchContext } from './types/person'
 import type { HubTab } from './types/profileHub'
 import './App.css'
 
@@ -40,7 +41,9 @@ function App() {
   const [homePeople, setHomePeople] = useState<Person[]>([])
   const [homeBootstrapping, setHomeBootstrapping] = useState(true)
   const layoutSeed = 1
-  const [searchResults, setSearchResults] = useState<FindPeopleResponse | null>(null)
+  const { session: searchResults, open: openSearch, refine } = usePeopleSearch()
+  const searchRevision = useRef(0)
+  useEffect(() => () => { searchRevision.current++ }, [user?.id])
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [isSearching, setIsSearching] = useState(false)
   const [openPersonId, setOpenPersonId] = useState<string | null>(null)
@@ -140,7 +143,6 @@ function App() {
     setProfileHub({ open: false, tab: 'card' })
     setDmPeerId(null)
     setProfileSetupRequired(false)
-    setSearchResults(null)
     setOpenPersonId(null)
   }, [user])
 
@@ -190,12 +192,13 @@ function App() {
     async (query: string, _context: SearchContext) => {
       setOpenPersonId(null)
       setIsSearching(true)
-      setSearchResults(null)
+      const revision = ++searchRevision.current
       setStatusMessage(null)
 
       try {
         const result = await findPeopleClient(query)
-        setSearchResults(result)
+        if (revision !== searchRevision.current) return false
+        openSearch(result)
         setStatusMessage(null)
         return true
       } catch (err) {
@@ -205,7 +208,7 @@ function App() {
         setIsSearching(false)
       }
     },
-    [m],
+    [m, openSearch],
   )
 
   const handleRecommendSelect = useCallback(
@@ -280,9 +283,10 @@ function App() {
       <AnimatePresence>
         {searchResults ? (
           <SearchResultsPage
-            key="search-results"
-            result={searchResults}
-            onClose={() => setSearchResults(null)}
+            key={searchResults.id}
+            session={searchResults}
+            onRefine={refine}
+            onClose={() => router.back()}
             dmEligibleIds={dmEligibleIds}
             onOpenDm={(peerId) => {
               if (h5) {

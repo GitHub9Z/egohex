@@ -148,7 +148,7 @@ export function UserProfileHub({
     : editing && isPage
       ? m.profile.edit
       : isPage
-        ? hubTabTitle(tab, m.profile)
+        ? (tab === 'card' ? m.appTabs.me : hubTabTitle(tab, m.profile))
         : m.profile.title
 
   const changePeer = useCallback((peer: string | null) => {
@@ -216,7 +216,7 @@ export function UserProfileHub({
   }, [user, open, locale, settingsOnly, isPage])
 
   const view = useMemo(() => {
-    if (!user || !draft) return null
+    if (!user || draft?.userId !== user.id) return null
     return buildUserCardView(user, draft, locale)
   }, [user, draft, locale])
 
@@ -532,7 +532,6 @@ export function UserProfileHub({
                       incomplete={!isProfileSetupComplete(draft)}
                       avatarBusy={uploadingAvatar}
                       onChangeAvatar={pickAvatar}
-                      onCompleteProfile={() => router.push('/me/edit')}
                       onInvite={() => void handleInvite()}
                       onShare={() => void handleShare()}
                     />

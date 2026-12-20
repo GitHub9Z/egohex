@@ -1,0 +1,35 @@
+/* Keep the original flex spacer intact. The pet contributes no size. */
+.post-card__actions-spacer:has(> .post-pet) {
+  position: relative;
+  align-self: stretch;
+  container: pet-space / size;
+}
+
+.post-pet {
+  position: absolute;
+  inset: auto auto 0 0;
+  display: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  visibility: var(--pet-visible, hidden);
+  transform-origin: 50% 100%;
+  transform: translate(var(--pet-x, 0px), var(--pet-y, 0px)) rotate(var(--pet-angle, 0rad)) scaleX(var(--pet-facing, -1));
+}
+
+/* Never wrap the action buttons or add a row to make room for the pet. */
+@container pet-space (min-width: 36px) and (min-height: 28px) {
+  .post-pet {
+    display: block;
+    width: min(100cqw, calc(100cqh * 80 / 72), 64px);
+  }
+}
+
+.post-pet:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}

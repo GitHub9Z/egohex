@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { setTimeout as delay } from 'node:timers/promises'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { getUserCard, getUserCardsByIds } from '@server/profile/cardRepository'
 import { chatJsonCompletion } from '@server/llm/chatJson'
@@ -6,7 +7,7 @@ import { resolveLlmConfig } from '@server/llm/config'
 import { listPeerIds } from '@server/network/repository'
 import { hiddenUserIds } from '@server/social/blocks'
 import { hydratePosts } from '@server/social/posts/hydrate'
-import { earningsByPost, starDividendOf } from '@server/influence/ledger'
+import { topicInfluenceOf, starDividendOf } from '@server/influence/ledger'
 import {
   INDUSTRIES,
   eventImpactForViewer,
@@ -16,9 +17,13 @@ import {
   industrySubtreeIds,
   isIndustryId,
 } from '@/data/industryTaxonomy'
-import { pickBestIndustryAmong } from '@server/industry/classify'
-import { resolveEventIndustry } from '@/lib/resolveEventIndustry'
-export { resolveEventIndustry } from '@/lib/resolveEventIndustry'
+import {
+  matchFields, refreshEventLinks, revalidatePostEvidence, syncPostMatch, type EventDoc, type EvidenceDoc,
+} from './eventLinks'
+import {
+  factKey, factSimilarity, matchEventIndustries, normalizeFactText as normalizeText, supportsQuote,
+  type Fact, type Match,
+} from './matching'
 import type {
   EventEvidence,
   EventPost,
@@ -46,22 +51,7 @@ export type ExtractedEvent = {
   evidenceQuote?: string
   lifespanImpactMonths?: number
   confidence?: number
-  /** 该事件本身影响的行业，不是整篇博客的行业 */
-  industryId?: string
 }
-
-/** 话题文档：starOwner* 是唯一 Star Owner；没有联合所有权 */
-type EventDoc = Omit<IndustryEvent, 'topicInfluence'> & {
-  starOwnerId?: string
-  starOwnerName?: string
-  starOwnerImage?: string
-  /** industryId|eventDate|归一化标题，唯一索引保证并发发布时只产生一个 Star */
-  dedupeKey?: string
-  updatedAt: string
-  deletedAt?: string
-}
-
-type EvidenceDoc = EventEvidence & { eventId: string }
 
 /** 单个事件对行业寿命的影响上限（月）；产品发布类多数应为 0～±2 */
 const EVENT_IMPACT_LIMIT = 3
@@ -100,7 +90,7 @@ lifespanImpactMonths 表示该事件让相关从业者“距离被 AI 大规模�
 function normalizeDate(raw: string | undefined, fallback: string): { date: string; precision: IndustryEvent['timePrecision'] } {
   const text = String(raw ?? '').trim()
   if (/^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text))) return { date: text, precision: 'day' }
-  if (/^\d{4}-\d{2}$/.test(text)) return { date: `${text}-01`, precision: 'month' }
+  if (/^\d{4}-(0[1-9]|1[0-2])$/.test(text)) return { date: `${text}-01`, precision: 'month' }
   if (/^Q[1-4]\s*\d{4}$/i.test(text)) {
     const q = Number(text[1])
     const year = text.slice(-4)
@@ -111,10 +101,7 @@ function normalizeDate(raw: string | undefined, fallback: string): { date: strin
   return { date: fallback.slice(0, 10), precision: 'inferred' }
 }
 
-function normalizeText(text: string): string {
-  return text.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '')
-}
-
+// 仅供旧版一次性修复使用，新事件走 factSimilarity。
 function bigrams(text: string): Set<string> {
   const s = normalizeText(text)
   const out = new Set<string>()
@@ -145,152 +132,155 @@ function eventSimilarity(a: EventDoc, b: { title: string; summary: string; entit
   return score
 }
 
-/** 去重搜索范围：同一根行业子树，避免同事先挂到不同叶子而拆成多条 */
-function dedupeCandidateScope(industryId: string): string[] {
-  const root = industryIdPath(industryId)[0] ?? industryId
-  return industrySubtreeIds(root)
+/** 同日同类报道可能并发到达且标题不同。只串行化查重和落库，向量请求在锁外。 */
+async function withFactLock(db: Db, fact: Fact, write: () => Promise<string | null>) {
+  const jobs = db.collection<{ _id: string; token: string; expiresAt: Date }>('jobs')
+  const _id = `event-match:${fact.eventDate}:${fact.eventType}`
+  const token = randomUUID()
+  const deadline = Date.now() + 15_000
+  for (;;) {
+    try {
+      await jobs.updateOne(
+        { _id, expiresAt: { $lte: new Date() } },
+        { $set: { token, expiresAt: new Date(Date.now() + 12_000) } },
+        { upsert: true },
+      )
+      break
+    } catch (error) {
+      if ((error as { code?: number }).code !== 11000 || Date.now() >= deadline) throw error
+      await delay(30 + Math.random() * 60)
+    }
+  }
+  try {
+    return await write()
+  } finally {
+    await jobs.deleteOne({ _id, token })
+  }
 }
 
-/** 把已解析的事件写入时间轴（不再单独调 LLM） */
+/** 以事实为单位建档，多个行业、关联报道、重复投递共用一份首发。 */
 export async function recordExtractedEvent(post: PostDoc, parsed: ExtractedEvent): Promise<string | null> {
-  if (!mongoEnabled() || !post.body || post.body.length < 60) return null
-  if (!post.industryIds?.length) return null
-  if (!parsed?.isEvent || !parsed.title || !parsed.evidenceQuote) return null
-  const confidence = Number(parsed.confidence ?? 0)
-  if (confidence < 0.72) return null
-  if (!normalizeText(post.body).includes(normalizeText(parsed.evidenceQuote))) return null
-
-  const card = await getUserCard(post.authorId)
+  if (!mongoEnabled() || post.deletedAt || post.visibility !== 'public' || !post.body || post.body.length < 60) return null
+  if (!post.industryIds?.length || parsed?.isEvent !== true || !parsed.title || !parsed.evidenceQuote) return null
+  const confidence = Number(parsed.confidence)
+  const quote = String(parsed.evidenceQuote).trim().slice(0, 500)
+  const title = String(parsed.title).trim().slice(0, 48)
+  if (!Number.isFinite(confidence) || confidence < 0.72 || confidence > 1 || !normalizeText(title)) return null
+  if (!supportsQuote(post.body, String(parsed.evidenceQuote)) || !supportsQuote(post.body, quote)) return null
   const eventType: IndustryEventType = EVENT_TYPES.includes(parsed.eventType as IndustryEventType)
     ? (parsed.eventType as IndustryEventType)
     : 'other'
-  const { date: eventDate, precision } = normalizeDate(parsed.occurredAt, post.createdAt)
-  const summary = String(parsed.summary ?? parsed.title).trim().slice(0, 240)
-  const entities = (Array.isArray(parsed.entities) ? parsed.entities : []).map((x) => String(x).trim()).filter(Boolean).slice(0, 8)
-  const affectedRoles = (Array.isArray(parsed.affectedRoles) ? parsed.affectedRoles : []).map((x) => String(x).trim()).filter(Boolean).slice(0, 8)
-  const title = String(parsed.title).trim().slice(0, 48)
-  // 多行业帖：用事件正文在已挂叶子里向量选最贴的一条
-  const industryId =
-    (await pickBestIndustryAmong([title, summary, ...entities].join(' '), post.industryIds ?? [], {
-      purpose: 'event_industry_pick',
-      meta: { postId: post.id },
-    }).catch(() => null)) ??
-    resolveEventIndustry({
-      title,
-      summary,
-      entities,
-      postIndustryIds: post.industryIds,
-    })
-  if (!industryId || !isIndustryId(industryId)) return null
-  const rawImpact = Math.round(Number(parsed.lifespanImpactMonths ?? 0))
-  const impactMonths = Number.isFinite(rawImpact) ? Math.max(-EVENT_IMPACT_LIMIT, Math.min(EVENT_IMPACT_LIMIT, rawImpact)) : 0
+  const { date: eventDate, precision: timePrecision } = normalizeDate(parsed.occurredAt, post.createdAt)
+  const summary = String(parsed.summary ?? title).trim().slice(0, 240)
+  const cleanList = (items?: string[]) => (Array.isArray(items) ? items : [])
+    .map(x => String(x).trim().slice(0, 100)).filter(Boolean).slice(0, 8)
+  const entities = cleanList(parsed.entities)
+  const fact = { title, summary, entities, eventType, eventDate, timePrecision }
+  const match = await matchEventIndustries(fact, quote, post.industryIds, post.id, post.body.indexOf(quote) >= 1500)
+  if (!match.industries.length) return null
   const db = await getDb()
+  const affectedRoles = cleanList(parsed.affectedRoles)
+  const rawImpact = Math.round(Number(parsed.lifespanImpactMonths ?? 0))
+  return withFactLock(db, fact, () => saveFact(db, post, fact, match, quote, confidence, affectedRoles, rawImpact))
+}
+
+async function saveFact(
+  db: Db, post: PostDoc, fact: Fact, match: Match, quote: string, confidence: number,
+  affectedRoles: string[], rawImpact: number,
+): Promise<string | null> {
+  const { eventDate, eventType } = fact
+  const industryId = match.industries[0]!.id
   const events = db.collection<EventDoc>('industry_events')
-  const evidenceCol = db.collection<EvidenceDoc>('event_evidence')
-  const since = new Date(Date.parse(post.createdAt) - 180 * 86_400_000).toISOString()
-  const candidates = await events
-    .find({
-      industryId: { $in: dedupeCandidateScope(industryId) },
-      deletedAt: { $exists: false },
-      createdAt: { $gte: since },
-    })
-    .limit(120)
-    .toArray()
-  const candidate = { title, summary, entities, eventType, eventDate }
-  let best: EventDoc | null = null
-  let bestScore = 0
-  for (const row of candidates) {
-    const score = eventSimilarity(row, candidate)
-    if (score > bestScore) { bestScore = score; best = row }
+  const evidence = db.collection<EvidenceDoc>('event_evidence')
+  const existing = await evidence.findOne({ postId: post.id })
+  if (existing) {
+    await refreshEventLinks(db, existing.eventId)
+    return existing.eventId
   }
 
+  const dedupeKey = factKey(fact)
+  const day = Date.parse(eventDate)
+  const offset = (n: number) => new Date(day + n * 86400000).toISOString().slice(0, 10)
+  // 按发生日和事实取候选，跨行业。旧数据没有向量时可按同日同题命中。
+  const [card, exact, candidates] = await Promise.all([
+    getUserCard(post.authorId),
+    events.findOne({ dedupeKey }),
+    events.find({
+      deletedAt: { $exists: false },
+      eventDate: { $gte: offset(-3), $lte: offset(3) },
+      $or: [{ eventType }, { eventDate }],
+    }).sort({ createdAt: -1 }).limit(160).toArray(),
+  ])
+  if (exact?.deletedAt) return null
+  let target: EventDoc | null = exact
+  let best = 0
+  if (!target) {
+    for (const row of candidates) {
+      const score = factSimilarity(row, fact, row.signature, match.signature)
+      if (score > best) { best = score; target = row }
+    }
+  }
+  // 向量和抽取均异步，旧正文、转私密和已删除的任务不能覆盖新版。
+  const posts = db.collection<PostDoc>('posts')
+  if (!await syncPostMatch(db, post, match)) return null
+  const now = new Date().toISOString()
   const authorName = card?.displayName ?? 'EgoHex 用户'
   const authorImage = card?.image ?? ''
-  const quote = parsed.evidenceQuote.slice(0, 500)
-  const addCoEvidence = async (target: EventDoc): Promise<string> => {
-    try {
-      await evidenceCol.insertOne({
-        eventId: target.id,
-        postId: post.id,
-        authorId: post.authorId,
-        authorName,
-        role: 'co',
-        quote,
-        createdAt: new Date().toISOString(),
-      })
-    } catch (e) {
-      if ((e as { code?: number }).code === 11000) return target.id
-      throw e
+  if (!target) {
+    const impactMonths = Number.isFinite(rawImpact) ? Math.max(-EVENT_IMPACT_LIMIT, Math.min(EVENT_IMPACT_LIMIT, rawImpact)) : 0
+    const first: EventDoc = {
+      id: randomUUID(), ...fact, affectedRoles, impactMonths,
+      industryId, industryIds: match.industries.map(row => row.id),
+      industryName: industryNode(industryId)?.name ?? industryLabel(industryId),
+      starOwner: { id: post.authorId, name: authorName, image: authorImage },
+      starOwnerId: post.authorId, starOwnerName: authorName, starOwnerImage: authorImage,
+      dedupeKey, sourcePostId: post.id, signature: match.signature,
+      evidenceCount: 1, viewCount: 0, confidence, createdAt: now, updatedAt: now,
     }
-    await events.updateOne(
-      { id: target.id },
-      { $inc: { evidenceCount: 1 }, $set: { updatedAt: new Date().toISOString(), confidence: Math.max(target.confidence, confidence) } },
-    )
-    return target.id
+    try {
+      await events.insertOne(first)
+      target = first
+    } catch (error) {
+      if ((error as { code?: number }).code !== 11000) throw error
+      target = await events.findOne({ sourcePostId: post.id }) ?? await events.findOne({ dedupeKey })
+      if (!target || target.deletedAt) return null
+    }
   }
 
-  if (best && bestScore >= 0.55) return addCoEvidence(best)
-
-  const eventId = randomUUID()
-  const now = new Date().toISOString()
-  const dedupeKey = `${industryId}|${eventDate}|${normalizeText(title)}`
-  const first: EventDoc = {
-    id: eventId,
-    title,
-    eventType,
-    eventDate,
-    timePrecision: precision,
-    summary,
-    entities,
-    affectedRoles,
-    impactMonths,
-    industryId,
-    industryName: industryNode(industryId)?.name ?? industryLabel(industryId),
-    starOwner: { id: post.authorId, name: authorName, image: authorImage },
-    starOwnerId: post.authorId,
-    starOwnerName: authorName,
-    starOwnerImage: authorImage,
-    dedupeKey,
-    evidenceCount: 1,
-    viewCount: 0,
-    confidence,
-    createdAt: now,
-    updatedAt: now,
+  const eventId = target.id
+  const link: EvidenceDoc = {
+    eventId, postId: post.id, authorId: post.authorId, authorName,
+    role: target.sourcePostId === post.id ? 'first' : 'co', quote, createdAt: now,
+    ...matchFields(match),
   }
   try {
-    await events.insertOne(first)
-  } catch (e) {
-    if ((e as { code?: number }).code !== 11000) throw e
-    const winner = await events.findOne({ dedupeKey })
-    return winner ? addCoEvidence(winner) : null
+    await evidence.updateOne({ eventId, postId: post.id }, { $setOnInsert: link }, { upsert: true })
+  } catch (error) {
+    if ((error as { code?: number }).code !== 11000) throw error
   }
-  await evidenceCol.insertOne({
-    eventId,
-    postId: post.id,
-    authorId: post.authorId,
-    authorName,
-    role: 'first',
-    quote,
-    createdAt: now,
-  })
+  await events.updateOne({ id: eventId }, { $max: { confidence }, $set: { updatedAt: now } })
+  const latest = await posts.findOne({ id: post.id })
+  if (latest && (latest.deletedAt || latest.body !== post.body || latest.visibility !== post.visibility)) {
+    await revalidatePostEvidence(db, latest)
+  } else {
+    await refreshEventLinks(db, eventId)
+  }
   return eventId
 }
 
-/** @deprecated 发帖入稿已改为一次联合调用；保留仅供兼容旧引用 */
+/** 语言模型只负责提取事实，行业选择和判重均在服务端完成。 */
 export async function extractAndRecordEvent(post: PostDoc): Promise<string | null> {
-  if (!mongoEnabled() || !post.body || post.body.length < 60) return null
+  if (!mongoEnabled() || post.deletedAt || post.visibility !== 'public' || !post.body || post.body.length < 60) return null
   if (!post.industryIds?.length) return null
   if (!resolveLlmConfig().apiKey) return null
   const parsed = await chatJsonCompletion<ExtractedEvent>(
     SYSTEM,
-    `发布日期：${post.createdAt.slice(0, 10)}\n标题：${post.title ?? ''}\n正文：\n${post.body.slice(0, 4000)}`,
+    `发布日期：${post.createdAt.slice(0, 10)}\n标题：${post.title ?? ''}\n正文：\n${post.body.slice(0, 5000)}`,
     { temperature: 0.1, maxTokens: 1200, purpose: 'event_extract', meta: { postId: post.id, userId: post.authorId } },
   ).catch(() => null)
   if (!parsed) return null
   return recordExtractedEvent(post, parsed)
 }
-
-export { SYSTEM as EVENT_EXTRACT_SYSTEM }
 
 function starOwnerIdOf(doc: EventDoc): string {
   return doc.starOwnerId || doc.starOwner?.id || ''
@@ -331,6 +321,10 @@ function toClientEvent(
     starOwnerName: _b,
     starOwnerImage: _c,
     dedupeKey: _k,
+    signature: _vector,
+    sourcePostId: _post,
+    matchRevision: _revision,
+    timelineHidden: _hidden,
     updatedAt: _d,
     deletedAt: _e,
     ...rest
@@ -338,25 +332,12 @@ function toClientEvent(
   const id = starOwnerIdOf(doc)
   return {
     ...rest,
+    industryIds: rest.industryIds?.length ? rest.industryIds : [rest.industryId],
     impactMonths: rest.impactMonths ?? 0,
     industryName: rest.industryName || industryNode(rest.industryId)?.name || industryLabel(rest.industryId),
     starOwner: (id ? liveOwners?.get(id) : undefined) ?? fallbackStarOwner(doc),
     topicInfluence,
   }
-}
-
-/** 话题影响力 = 话题下所有相关博客（含 Star 首帖）的博客收益之和；帖子删除前的收益照样计入 */
-async function topicInfluenceOf(db: Db, eventIds: string[]): Promise<Map<string, number>> {
-  if (!eventIds.length) return new Map()
-  const evidence = await db
-    .collection<EvidenceDoc>('event_evidence')
-    .find({ eventId: { $in: eventIds } })
-    .project<{ eventId: string; postId: string }>({ _id: 0, eventId: 1, postId: 1 })
-    .toArray()
-  const earned = await earningsByPost(db, evidence.map((row) => row.postId))
-  const totals = new Map<string, number>()
-  for (const row of evidence) totals.set(row.eventId, (totals.get(row.eventId) ?? 0) + (earned.get(row.postId) ?? 0))
-  return totals
 }
 
 export async function listIndustryEvents(industryId: string, limit = 30): Promise<IndustryEvent[]> {
@@ -366,8 +347,11 @@ export async function listIndustryEvents(industryId: string, limit = 30): Promis
   const scope = industrySubtreeIds(industryId)
   const rows = await db
     .collection<EventDoc>('industry_events')
-    .find({ industryId: { $in: scope }, deletedAt: { $exists: false } })
-    .sort({ eventDate: -1, createdAt: -1 })
+    .find({
+      $or: [{ industryIds: { $in: scope } }, { industryId: { $in: scope } }],
+      deletedAt: { $exists: false }, timelineHidden: { $ne: true },
+    }, { projection: { signature: 0 } })
+    .sort({ eventDate: -1, createdAt: -1, id: -1 })
     .limit(Math.min(Math.max(limit, 1), 60))
     .toArray()
   const [influence, owners] = await Promise.all([
@@ -382,7 +366,7 @@ export async function getIndustryEventDetail(id: string, viewerId: string | null
   const db = await getDb()
   const events = db.collection<EventDoc>('industry_events')
   const doc = await events.findOne({ id, deletedAt: { $exists: false } })
-  if (!doc) return null
+  if (!doc || (doc.timelineHidden && viewerId !== starOwnerIdOf(doc))) return null
   if (viewerId && viewerId !== doc.starOwnerId) {
     const key = `${id}:${viewerId}:${shanghaiDay()}`
     try {
@@ -392,12 +376,15 @@ export async function getIndustryEventDetail(id: string, viewerId: string | null
     } catch { /* 同日重复查看不重复计数 */ }
   }
   const [evidence, influence, owners] = await Promise.all([
-    db.collection<EvidenceDoc>('event_evidence').find({ eventId: id }).sort({ createdAt: 1 }).limit(30).toArray(),
+    db.collection<EvidenceDoc>('event_evidence').find({ eventId: id, inactive: { $ne: true } }).sort({ createdAt: 1 }).limit(30).toArray(),
     topicInfluenceOf(db, [id]),
     liveStarOwners([doc]),
   ])
-  const evidenceClean = evidence.map(({ eventId: _eventId, ...rest }) => rest)
-  const posts = await visibleEvidencePosts(evidenceClean, viewerId)
+  const posts = await visibleEvidencePosts(evidence, viewerId)
+  const visible = new Set(posts.map(row => row.post.id))
+  const evidenceClean = evidence.filter(row => visible.has(row.postId)).map(
+    ({ postId, authorId, authorName, role, quote, createdAt }) => ({ postId, authorId, authorName, role, quote, createdAt }),
+  )
   const topicInfluence = influence.get(id) ?? 0
   return {
     ...toClientEvent(doc, topicInfluence, owners),
@@ -424,7 +411,7 @@ async function visibleEvidencePosts(evidence: EventEvidence[], viewerId: string 
   const byId = new Map((await hydratePosts(visible, viewerId)).map((p) => [p.id, p]))
   return evidence.flatMap((e) => {
     const post = byId.get(e.postId)
-    return post ? [{ role: e.role, quote: e.quote, post }] : []
+    return post && supportsQuote(post.body, e.quote) ? [{ role: e.role, quote: e.quote, post }] : []
   })
 }
 
@@ -457,14 +444,14 @@ export async function listMyStars(userId: string): Promise<{ items: MyStarItem[]
   const db = await getDb()
   const events = await db
     .collection<EventDoc>('industry_events')
-    .find({ starOwnerId: userId, deletedAt: { $exists: false } })
+    .find({ starOwnerId: userId, deletedAt: { $exists: false } }, { projection: { signature: 0 } })
     .sort({ createdAt: -1 })
     .toArray()
   const ids = events.map((event) => event.id)
   const [influence, firstRows, owners] = await Promise.all([
     topicInfluenceOf(db, ids),
     ids.length
-      ? db.collection<EvidenceDoc>('event_evidence').find({ eventId: { $in: ids }, role: 'first' }).toArray()
+      ? db.collection<EvidenceDoc>('event_evidence').find({ eventId: { $in: ids }, role: 'first', inactive: { $ne: true } }).toArray()
       : Promise.resolve([] as EvidenceDoc[]),
     liveStarOwners(events),
   ])
@@ -678,4 +665,3 @@ export async function industryTrend(industryId: string, baselineMonths: number):
   points.push({ date: today, months: baselineMonths + finalizeIndustryShift(own, descendant) })
   return points
 }
-

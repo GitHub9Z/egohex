@@ -1,23 +1,6 @@
-import { isIndustryId, isLeafIndustry } from '@/data/industryTaxonomy'
+import { isLeafIndustry, POST_INDUSTRY_MAX } from '@/data/industryTaxonomy'
 
-/** 同步回落：取帖子上第一个有效叶子行业（异步精选见 pickBestIndustryAmong） */
-export function resolveEventIndustry(input: {
-  llmIndustryId?: string
-  title: string
-  summary: string
-  entities: string[]
-  postIndustryIds?: string[]
-}): string | null {
-  const llmId =
-    isIndustryId(input.llmIndustryId) &&
-    input.llmIndustryId !== 'other' &&
-    isLeafIndustry(input.llmIndustryId)
-      ? input.llmIndustryId
-      : null
-  if (llmId) return llmId
-  return (
-    (input.postIndustryIds ?? []).find(
-      (id) => isIndustryId(id) && id !== 'other' && isLeafIndustry(id),
-    ) ?? null
-  )
+/** 事件只能从博客内容的有效叶子行业起步，忽略作者行业、父级和兜底分类。 */
+export function eventIndustryCandidates(postIndustryIds: string[]): string[] {
+  return [...new Set(postIndustryIds)].filter(id => id !== 'other' && isLeafIndustry(id)).slice(0, POST_INDUSTRY_MAX)
 }

@@ -2,6 +2,11 @@ import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Keep Next.js and Turbopack anchored to this repository when a parent
+  // directory also contains a lockfile.
+  turbopack: {
+    root: process.cwd(),
+  },
   serverExternalPackages: ['sharp', 'detect-libc', 'heic-convert', 'heic-decode', 'libheif-js', 'web-push'],
   async headers() {
     return [

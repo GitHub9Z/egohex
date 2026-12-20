@@ -6,6 +6,8 @@ import { Fragment, useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
 import { ArrowUpRight, ChevronRight, Eye, Heart, MessageCircle, MoreHorizontal, Plus, Share2, Users } from 'lucide-react'
 import { deletePost, fetchPost, recordPostShare, setPostLiked, setServiceStatus } from '@/api/social'
+import type { MotionMode } from '@/components/pixel-pet/petRig'
+import { PostPet } from '@/components/pixel-pet/PostPet'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import { useAuth } from '@/context/AuthContext'
@@ -31,6 +33,7 @@ import './GameCard.css'
 
 type PostCardProps = {
   post: ClientPost
+  previewMotion?: MotionMode
   onChange?: (post: ClientPost) => void
   onDeleted?: (id: string) => void
   /** 详情页展示全文，不折叠 */
@@ -103,7 +106,7 @@ function LinkCardList({ cards }: { cards: NonNullable<ClientPost['linkCards']> }
 }
 
 
-export function PostCard({ post, onChange, onDeleted, full = false, flat = false, onCommentClick }: PostCardProps) {
+export function PostCard({ post, previewMotion, onChange, onDeleted, full = false, flat = false, onCommentClick }: PostCardProps) {
   const router = useRouter()
   const { user, requestSignIn } = useAuth()
   const { locale, m } = useLocale()
@@ -412,10 +415,10 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
       {error ? <p className="s-error" role="alert">{error}</p> : null}
       {taskAgent ? <AutomationTaskDialog initialAgent={taskAgent} onClose={() => setTaskAgent(null)} /> : null}
 
-      {post.industryIds?.length ? (
+      {post.industryIds?.length || post.industryMatch === 'author' ? (
         <nav className="post-card__industries" aria-label="相关行业">
-          {post.industryIds
-            .filter((id) => id !== 'other' && industryNode(id))
+          {post.industryMatch === 'author' && <span className="post-card__peer">{s.feed.peerPost}</span>}
+          {post.industryIds?.filter((id) => id !== 'other' && industryNode(id))
             .slice(0, 3)
             .map((id) => (
               <Link
@@ -510,7 +513,9 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
             <span className="post-card__action-label">{post.viewCount ?? 0}</span>
           </span>
         ) : null}
-        <span className="post-card__actions-spacer" />
+        <span className="post-card__actions-spacer">
+          {post.authorPet && <PostPet key={`${post.id}:${post.authorPet.breed}`} pet={post.authorPet} motion={previewMotion} />}
+        </span>
         {post.viewer.canContact ? (
           <button type="button" className="s-btn s-btn--sm s-btn--primary" onClick={contact}>
             {post.type === 'service_offer' ? s.post.contactOffer : s.post.contactRequest}

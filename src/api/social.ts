@@ -1,7 +1,7 @@
 import type { ClientNotification } from '@/types/notification'
 import type { Person } from '@/types/person'
 import type { ClientComment, ClientPost, CreatePostInput, FeedMode, PostType } from '@/types/post'
-import type { ProfileView } from '@/types/profileView'
+import type { MyProfileSummary, ProfileView } from '@/types/profileView'
 import { api, ApiError } from './http'
 import { loadStoredToken } from '@/lib/authStorage'
 
@@ -164,6 +164,8 @@ export async function uploadVideo(file: File, onProgress?: UploadProgress) {
 }
 
 export const fetchProfile = (id: string) => api<ProfileView>(`/api/users/${encodeURIComponent(id)}`)
+
+export const fetchMyProfileSummary = () => api<MyProfileSummary>('/api/profile/summary')
 
 export const followUser = (id: string, follow: boolean) =>
   api(`/api/users/${encodeURIComponent(id)}/follow`, { method: follow ? 'POST' : 'DELETE' })

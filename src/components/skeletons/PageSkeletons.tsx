@@ -97,7 +97,10 @@ export function MePageSkeleton() {
           <Skeleton className="me-skel__role" />
         </div>
       </div>
-      {[3, 3, 1, 2].map((rows, gi) => (
+      <div className="me-skel__stats">
+        {[0, 1, 2, 3].map(i => <Skeleton key={i} className="me-skel__stat" />)}
+      </div>
+      {[2, 2, 1, 2, 2].map((rows, gi) => (
         <div key={gi} className="me-skel__group">
           {Array.from({ length: rows }, (_, ri) => (
             <div key={ri} className="me-skel__row">

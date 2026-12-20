@@ -150,6 +150,48 @@ export async function earningsByPost(db: Db, postIds: string[]): Promise<Map<str
   return new Map(rows.map((row) => [row._id, row.total]))
 }
 
+/** 话题影响力 = 话题下所有相关博客（含 Star 首帖）的博客收益之和；帖子删除前的收益照样计入 */
+export async function topicInfluenceOf(db: Db, eventIds: string[]): Promise<Map<string, number>> {
+  if (!eventIds.length) return new Map()
+  const evidence = await db
+    .collection<{ eventId: string; postId: string }>('event_evidence')
+    .find({ eventId: { $in: eventIds } })
+    .project<{ eventId: string; postId: string }>({ _id: 0, eventId: 1, postId: 1 })
+    .toArray()
+  const earned = await earningsByPost(db, evidence.map((row) => row.postId))
+  const totals = new Map<string, number>()
+  for (const row of evidence) totals.set(row.eventId, (totals.get(row.eventId) ?? 0) + (earned.get(row.postId) ?? 0))
+  return totals
+}
+
+/** 与个人主页共用影响力口径。整页只按作者批量读取，不逐帖请求。 */
+export async function authoritiesByUser(db: Db, userIds: string[]): Promise<Map<string, number>> {
+  const ids = [...new Set(userIds.filter(Boolean))]
+  const totals = new Map(ids.map(id => [id, 0]))
+  if (!ids.length) return totals
+  type Total = { _id: string; points: number }
+  const [posts, tasks, events] = await Promise.all([
+    db.collection(INFLUENCE_LEDGER).aggregate<Total>([
+      { $match: { authorId: { $in: ids }, action: { $in: Object.keys(INFLUENCE_POINTS) } } },
+      { $group: { _id: '$authorId', points: { $sum: '$points' } } },
+    ]).toArray(),
+    db.collection('career_task_claims').aggregate<Total>([
+      { $match: { userId: { $in: ids } } },
+      { $group: { _id: '$userId', points: { $sum: '$reward' } } },
+    ]).toArray(),
+    db.collection<{ id: string; starOwnerId: string }>('industry_events')
+      .find({ starOwnerId: { $in: ids }, deletedAt: { $exists: false } }, { projection: { id: 1, starOwnerId: 1 } })
+      .toArray(),
+  ])
+  for (const { _id, points } of [...posts, ...tasks]) totals.set(_id, (totals.get(_id) ?? 0) + points)
+  const topics = await topicInfluenceOf(db, events.map(event => event.id))
+  for (const { id, starOwnerId } of events) {
+    const dividend = starDividendOf(topics.get(id) ?? 0)
+    totals.set(starOwnerId, (totals.get(starOwnerId) ?? 0) + dividend)
+  }
+  return totals
+}
+
 type SourceRow = { postId: string; actorId: string; action: InfluenceAction; createdAt: string }
 
 function isoOf(value: unknown, fallback: string): string {

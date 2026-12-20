@@ -28,7 +28,9 @@ export type IndustryEvent = {
   affectedRoles: string[]
   /** 该事件让行业寿命增减的月数，正数为延缓 AI 替代 */
   impactMonths: number
+  /** 主行业用于寿命计算，industryIds 是时间轴检索范围，旧记录仅有主行业。 */
   industryId: string
+  industryIds?: string[]
   industryName?: string
   starOwner: StarOwner | null
   /** 相关博客数 */
@@ -58,6 +60,7 @@ export type PostLinkedEvent = {
   eventDate: string
   timePrecision: IndustryEvent['timePrecision']
   industryId: string
+  industryIds?: string[]
   industryName?: string
   role: EventEvidence['role']
 }

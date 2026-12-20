@@ -43,8 +43,8 @@ function HubTabPageInner({ tab, edit = false }: HubTabPageProps) {
   }, [])
 
   useEffect(() => {
-    refreshHome()
-  }, [refreshHome, user?.id])
+    if (resolvedTab === 'network') refreshHome()
+  }, [refreshHome, resolvedTab, user?.id])
 
   useEffect(() => {
     if (searchParams.get('setup') === '1' || peekProfileSetup()) {

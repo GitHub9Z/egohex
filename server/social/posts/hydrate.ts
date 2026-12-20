@@ -1,3 +1,4 @@
+import { getAuthorPets } from '@server/pet/store'
 import { getDb } from '@server/db/mongo'
 import { listPeerIds } from '@server/network/repository'
 import { resolvePeople } from '@server/network/people'
@@ -103,7 +104,8 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
   const matchedAuthorIds = [...new Set([...findLists.values()].flatMap((p) => [...p.signups, ...p.suggested]))]
     .filter((id) => !hidden.has(id))
 
-  const [authors, myLikes, myEndorse, endorseRows, friends] = await Promise.all([
+  const blogAuthors = visible.filter((d) => !d.kind || d.kind === 'blog').map((d) => d.authorId)
+  const [authors, myLikes, myEndorse, endorseRows, friends, pets] = await Promise.all([
     authorMap([...new Set([...visible.map((d) => d.authorId), ...matchedAuthorIds])]),
     viewerId ? likes.find({ userId: viewerId, postId: { $in: ids } }).toArray() : Promise.resolve([]),
     viewerId && verifyIds.length
@@ -113,6 +115,7 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
       ? endorsements.find({ postId: { $in: verifyIds } }).sort({ createdAt: 1 }).limit(200).toArray()
       : Promise.resolve([]),
     viewerId ? listPeerIds(viewerId) : Promise.resolve([] as string[]),
+    getAuthorPets(blogAuthors).catch(() => null),
   ])
   const likedSet = new Set(myLikes.map((l) => l.postId))
   const endorsedSet = new Set(myEndorse.map((e) => e.postId))
@@ -142,6 +145,7 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
       void posts.updateOne({ id: d.id, 'tagClaim.status': 'pending' }, { $set: { 'tagClaim.status': 'expired' } })
     }
     const isAuthor = viewerId === d.authorId
+    const authorPet = !d.kind || d.kind === 'blog' ? pets?.get(d.authorId) : undefined
     out.push({
       ...rest,
       ...(inferred.length ? { industryIds: inferred } : {}),
@@ -149,6 +153,7 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
       ...(tagClaim ? { tagClaim } : {}),
       ...(d.kind === 'find_people' ? findPeopleView(findLists.get(d.id), authors) : {}),
       author,
+      ...(authorPet ? { authorPet } : {}),
       ...(tagClaim
         ? {
             requiredEndorsements: requiredEndorsementsFor(tagClaim.toLevel),

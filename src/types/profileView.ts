@@ -8,6 +8,15 @@ export type ProfileInfluence = InfluenceBreakdown & {
   authority: number
 }
 
+/** Only returned to the signed-in account. Spendable Star is separate from dividend points. */
+export type MyProfileSummary = {
+  userId: string
+  availableStars: number
+  influence: ProfileInfluence
+  following: number
+  followers: number
+}
+
 export type ProfileView = {
   person: Person
   extras: ProfileExtras

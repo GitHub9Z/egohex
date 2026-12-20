@@ -7,7 +7,7 @@ import './EmptyState.css'
 export type EmptyStateProps = {
   /** 主文案；若只有一行可只传 description */
   title?: string
-  description?: string
+  description?: ReactNode
   children?: ReactNode
   className?: string
   /** 嵌入列表/Inbox 等较窄区域 */

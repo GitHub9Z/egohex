@@ -226,6 +226,11 @@
   margin-top: 0.75rem;
 }
 
+.post-card__peer {
+  align-self: center;
+  font-size: var(--eh-text-xs);
+  color: var(--text-muted);
+}
 .post-card__industry {
   display: inline-flex;
   align-items: center;

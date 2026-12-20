@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { FileText, Flame, Star } from 'lucide-react'
+import { FileText, Flame } from 'lucide-react'
+import { StarMark } from '@/components/StarMark'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError, api } from '@/api/http'
 import { AvatarImage } from '@/components/AvatarImage'
@@ -9,6 +10,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { PageShell } from '@/components/social/PageShell'
 import { PostCard } from '@/components/social/PostCard'
 import { useAuth } from '@/context/AuthContext'
+import { industryNode } from '@/data/industryTaxonomy'
 import type { IndustryEventDetail } from '@/types/events'
 import type { ClientPost } from '@/types/post'
 import { EVENT_TYPE_LABEL, eventDateLabel, formatImpactMonths, impactArrow, impactDirection } from './industryEventFormat'
@@ -75,17 +77,18 @@ export function IndustryEventPage({ eventId }: { eventId: string }) {
             <header className="event-page__hero">
               <div className="event-page__tags">
                 <b>{EVENT_TYPE_LABEL[event.eventType] ?? '事件'}</b>
-                {event.industryName ? (
-                  <Link href={`/feed?mode=industry&industryId=${encodeURIComponent(event.industryId)}`}>
-                    {event.industryName.split(' / ').pop()}
+                {(event.industryIds ?? [event.industryId]).map(id => (
+                  <Link key={id} href={`/feed?mode=industry&industryId=${encodeURIComponent(id)}`}>
+                    {id !== event.industryId && '关联 · '}
+                    {industryNode(id)?.name ?? event.industryName?.split(' / ').pop() ?? id}
                   </Link>
-                ) : null}
+                ))}
                 <time dateTime={event.eventDate}>{eventDateLabel(event)}</time>
               </div>
               <h1>{event.title}</h1>
               {event.summary ? <p className="event-page__summary">{event.summary}</p> : null}
               <p className="event-page__impact" data-trend={impactDirection(event.impactMonths)}>
-                行业寿命<b>{event.impactMonths ? `${impactArrow(event.impactMonths)}${formatImpactMonths(event.impactMonths)}` : '不变'}</b>
+                {industryNode(event.industryId)?.name ?? '主行业'}寿命<b>{event.impactMonths ? `${impactArrow(event.impactMonths)}${formatImpactMonths(event.impactMonths)}` : '不变'}</b>
               </p>
               {event.entities.length || event.affectedRoles.length ? (
                 <dl className="event-page__facts">
@@ -101,7 +104,7 @@ export function IndustryEventPage({ eventId }: { eventId: string }) {
                 {event.starOwner ? (
                   <Link href={`/u/${event.starOwner.id}`} className="event-page__owner">
                     <AvatarImage src={event.starOwner.image} alt="" className="event-page__avatar" />
-                    <span><strong>{event.starOwner.name}</strong>Star Owner</span>
+                    <span><strong>{event.starOwner.name}</strong><span><StarMark /> 首发者</span></span>
                   </Link>
                 ) : <span />}
                 <span className="event-page__stats">
@@ -118,7 +121,7 @@ export function IndustryEventPage({ eventId }: { eventId: string }) {
                   {event.posts.map((item) => (
                     <li key={item.post.id}>
                       {item.role === 'first' ? (
-                        <span className="event-page__star"><Star size={11} fill="currentColor" aria-hidden />Star</span>
+                        <span className="event-page__star"><StarMark badge /></span>
                       ) : null}
                       <PostCard post={item.post} onChange={updatePost} onDeleted={removePost} />
                     </li>

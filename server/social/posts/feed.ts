@@ -6,7 +6,7 @@ import { POST_TYPES, type ClientPost, type FeedMode, type PostDoc, type PostType
 import { hiddenUserIds } from '../blocks'
 import { listFolloweeIds } from '../follows'
 import { careerForCard } from '@server/career'
-import { INDUSTRY_MODEL_VERSION, isIndustryId } from '@/data/industryTaxonomy'
+import { INDUSTRY_MODEL_VERSION, industrySubtreeIds, isIndustryId } from '@/data/industryTaxonomy'
 import { collections } from './store'
 import { hydratePosts } from './hydrate'
 
@@ -28,7 +28,7 @@ export async function listFeed(opts: {
   const hidden = [...(await hiddenUserIds(viewerId))]
 
   const and: Filter<PostDoc>[] = [{ deletedAt: { $exists: false } }]
-  let industryFilter = ''
+  let industryScope = new Set<string>()
   let industryAuthorIds = new Set<string>()
   if (hidden.length) and.push({ authorId: { $nin: hidden } })
   // 小游戏降级为实验室入口，不再混入主信息流
@@ -54,18 +54,20 @@ export async function listFeed(opts: {
   } else if (opts.mode === 'industry') {
     if (!viewerId) fail(401, '登录后查看本行业内容')
     const card = await getUserCard(viewerId)
-    let industryId = opts.industryId && isIndustryId(opts.industryId) ? opts.industryId : card?.industryId || ''
+    const selected = isIndustryId(opts.industryId) ? opts.industryId : null
+    let industryId = selected ?? card?.industryId
     // 行业模型升级后，信息流也先触发一次重新判断，避免继续用旧行业过滤
-    if (card && card.industrySource !== 'manual' && card.industryVersion !== INDUSTRY_MODEL_VERSION) {
+    if (!selected && card && card.industrySource !== 'manual' && card.industryVersion !== INDUSTRY_MODEL_VERSION) {
       const refreshed = await careerForCard(card).catch(() => null)
       if (refreshed?.industryId) industryId = refreshed.industryId
     }
-    if (industryId) {
-      industryFilter = industryId
+    if (isIndustryId(industryId)) {
+      const scope = industrySubtreeIds(industryId)
+      industryScope = new Set(scope)
       // 本行业流既收内容属于该行业的博客，也收该行业作者发布的博客；
       // 否则作者写了一篇通用/跨行业文章时，自己的博客反而不会出现在本行业流。
       const industryAuthors = await cards
-        .find({ industryId: industryFilter })
+        .find({ industryId: { $in: scope } })
         .project<{ userId: string }>({ userId: 1 })
         .limit(2000)
         .toArray()
@@ -73,7 +75,7 @@ export async function listFeed(opts: {
       const authorIds = [...industryAuthorIds]
       and.push({
         $or: [
-          { industryIds: industryFilter },
+          { industryIds: { $in: scope } },
           ...(authorIds.length ? [{ authorId: { $in: authorIds } }] : []),
         ],
       })
@@ -83,10 +85,10 @@ export async function listFeed(opts: {
     and.push({ visibility: 'public' })
   }
 
-  if (opts.mode === 'industry' && !industryFilter) return { posts: [], nextCursor: null }
+  if (opts.mode === 'industry' && !industryScope.size) return { posts: [], nextCursor: null }
 
   // 行业流：多轮扫描直到滤满一页；游标跟「扫到的最后一条原始帖」走，避免漏掉已取出的匹配帖
-  if (industryFilter) {
+  if (industryScope.size) {
     const collected: ClientPost[] = []
     let scanCursor = opts.cursor
     let lastExamined: { createdAt: string; id: string } | null = null
@@ -116,15 +118,12 @@ export async function listFeed(opts: {
       const byId = new Map(hydrated.map((p) => [p.id, p]))
       for (const doc of page) {
         lastExamined = { createdAt: doc.createdAt, id: doc.id }
-        let p = byId.get(doc.id)
+        const p = byId.get(doc.id)
         if (!p) continue
         const authorHit = industryAuthorIds.has(p.author.id)
-        const tagHit = p.industryIds?.includes(industryFilter)
+        const tagHit = p.industryIds?.some(id => industryScope.has(id))
         if (!tagHit && !authorHit) continue
-        if (authorHit && !tagHit) {
-          p = { ...p, industryIds: [...(p.industryIds ?? []), industryFilter] }
-        }
-        collected.push(p)
+        collected.push({ ...p, industryMatch: tagHit ? 'content' : 'author' })
         if (collected.length >= limit) break
       }
       if (collected.length >= limit) {

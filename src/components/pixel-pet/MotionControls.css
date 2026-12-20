@@ -1,0 +1,34 @@
+.pet-motions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .45rem;
+}
+.pet-motions button {
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--eh-radius-sm);
+  min-height: 2.3rem;
+  padding: .25rem;
+  font: inherit;
+  font-size: var(--eh-text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.pet-motions button:hover { border-color: var(--eh-brand); }
+.pet-motions button[aria-pressed=true] {
+  color: var(--eh-brand);
+  background: var(--eh-brand-soft);
+  border-color: var(--eh-brand);
+}
+.pet-motions__mode {
+  grid-column: span 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+}
+.pet-motions .pet-motions__mode[aria-pressed=true] {
+  color: #fff;
+  background: var(--eh-brand);
+}

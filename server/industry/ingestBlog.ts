@@ -1,44 +1,26 @@
-import { chatJsonCompletion } from '@server/llm/chatJson'
-import { EVENT_EXTRACT_SYSTEM, recordExtractedEvent, type ExtractedEvent } from '@server/industry/events'
-import { classifyIndustries } from '@server/industry/classify'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import type { PostDoc } from '@/types/post'
+import { currentPost, revalidatePostEvidence } from './eventLinks'
+import { extractAndRecordEvent } from './events'
+import { classifyPostIndustries } from './matching'
 
-/**
- * 发帖入稿：行业已在发布时用向量判定；这里只抽行业事件（一次 LLM，不再带候选行业列表）。
- * 若发布时未写入 industryIds，再补一次向量分类，仍不调行业 LLM。
- */
-export async function ingestBlogIntelligence(post: PostDoc): Promise<void> {
-  if (!mongoEnabled() || !post.body || post.body.length < 40) return
-
+/** 发布和编辑共用整篇向量分类。只有公开博客可以进入行业时间轴。 */
+export async function ingestBlogIntelligence(post: PostDoc, edited = false): Promise<void> {
+  if (!mongoEnabled() || (post.kind && post.kind !== 'blog') || post.repostOf) return
+  const db = await getDb()
+  if (edited && await revalidatePostEvidence(db, post)) return
+  if (post.deletedAt || post.visibility !== 'public' || !post.body || post.body.length < 60) return
   let working = post
-  if (!working.industryIds?.length) {
-    const hits = await classifyIndustries({
-      bio: post.body.slice(0, 1500),
-      title: post.title || undefined,
-      tags: post.tags?.map((t) => t.tag),
-    }).catch(() => [])
-    const industryIds = hits.map((h) => h.id).filter((id) => id !== 'other')
-    if (!industryIds.length) return
-    const db = await getDb()
-    await db.collection('posts').updateOne(
-      { id: post.id },
-      { $set: { industryIds, updatedAt: new Date().toISOString() } },
+  if (!post.industryIds?.length) {
+    const industryIds = await classifyPostIndustries({
+      body: post.body, title: post.title, tags: post.tags?.map(t => t.tag),
+    }, { purpose: 'post_industry_vector_retry', meta: { postId: post.id } })
+    if (!industryIds?.length) return
+    const result = await db.collection<PostDoc>('posts').updateOne(
+      currentPost(post), { $set: { industryIds } },
     )
+    if (!result.matchedCount) return
     working = { ...post, industryIds }
   }
-
-  const parsed = await chatJsonCompletion<ExtractedEvent>(
-    EVENT_EXTRACT_SYSTEM,
-    `发布日期：${post.createdAt.slice(0, 10)}\n标题：${post.title ?? ''}\n正文：\n${post.body.slice(0, 4000)}`,
-    {
-      temperature: 0.1,
-      maxTokens: 1200,
-      purpose: 'event_extract',
-      meta: { postId: post.id, userId: post.authorId },
-    },
-  ).catch(() => null)
-  if (!parsed) return
-
-  await recordExtractedEvent(working, parsed)
+  await extractAndRecordEvent(working)
 }

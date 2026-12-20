@@ -4,12 +4,14 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { starText } from '@/components/starText'
 import { useLocale } from '@/context/LocaleContext'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { formatCount } from '@/lib/socialFormat'
 import type { InfluencePostActions } from '@/types/career'
 import type { ProfileInfluence } from '@/types/profileView'
+import '@/styles/social/controls.css'
 import './FollowListSheet.css'
 import './InfluenceSheet.css'
 
@@ -65,6 +67,7 @@ export function InfluenceSheet({ open, influence, isSelf, onClose, showCareerLin
       <div
         className="follow-sheet__panel influence-sheet__panel"
         role="dialog"
+        aria-modal="true"
         aria-labelledby="influence-sheet-title"
         onClick={(e) => e.stopPropagation()}
       >
@@ -78,8 +81,8 @@ export function InfluenceSheet({ open, influence, isSelf, onClose, showCareerLin
         </header>
         <div className="influence-sheet__body">
           <p className="influence-sheet__total">
-            <strong>{formatCount(influence.authority, locale)}</strong>
             <span>{d.total}</span>
+            <strong>{formatCount(influence.authority, locale)}</strong>
           </p>
 
           <section className="influence-sheet__group" aria-label={d.posts}>
@@ -105,11 +108,11 @@ export function InfluenceSheet({ open, influence, isSelf, onClose, showCareerLin
               <dt>
                 {isSelf ? (
                   <Link href="/stars" className="influence-sheet__link" onClick={onClose}>
-                    {d.stars}
+                    {starText(d.stars)}
                     <small>{d.openStars}</small>
                   </Link>
                 ) : (
-                  d.stars
+                  starText(d.stars)
                 )}
               </dt>
               <dd>{formatCount(influence.stars, locale)}</dd>

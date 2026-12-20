@@ -1,13 +1,13 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { ConfirmPrompt } from '@/components/ConfirmPrompt'
 
 export type ConfirmAskOptions = {
-  title: string
-  description?: string
+  title: ReactNode
+  description?: ReactNode
   /** 确认按钮文案，默认「确定」 */
-  confirmLabel?: string
+  confirmLabel?: ReactNode
   cancelLabel?: string
   tone?: 'primary' | 'danger' | 'ghost'
 }

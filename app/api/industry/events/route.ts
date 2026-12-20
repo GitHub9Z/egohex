@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { listIndustryEvents } from '@server/industry/events'
-import { optionalUser, requireMongo } from '@server/http'
+import { errorResponse, optionalUser, requireMongo } from '@server/http'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -11,7 +11,7 @@ export async function GET(req: Request) {
     await optionalUser(req)
     const industryId = new URL(req.url).searchParams.get('industryId') || ''
     return NextResponse.json({ events: await listIndustryEvents(industryId, 30) })
-  } catch {
-    return NextResponse.json({ events: [] })
+  } catch (error) {
+    return errorResponse(error)
   }
 }

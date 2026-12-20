@@ -12,7 +12,7 @@ import { useH5Stack } from '@/hooks/useH5Stack'
 import '@/styles/social.css'
 
 type PageShellProps = {
-  title?: string
+  title?: ReactNode
   backFallback?: string
   /** 顶栏「动态」入口高亮 */
   active?: 'feed'

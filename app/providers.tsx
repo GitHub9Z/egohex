@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { AuthProvider } from '@/context/AuthContext'
+import { PeopleSearchProvider } from '@/context/PeopleSearchContext'
 import { LocaleProvider } from '@/context/LocaleContext'
 import { PwaBootstrap } from '@/components/PwaBootstrap'
 import { PwaInstallHint } from '@/components/PwaInstallHint'
@@ -29,7 +30,9 @@ export function Providers({ children }: { children: ReactNode }) {
         <PwaWelcome />
       <NativeBootstrap />
         <PwaInstallHint />
-        <H5AppShell>{children}</H5AppShell>
+        <PeopleSearchProvider>
+          <H5AppShell>{children}</H5AppShell>
+        </PeopleSearchProvider>
         <H5TabBar />
         <ModuleTour />
         </ToastProvider>

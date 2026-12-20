@@ -1,0 +1,21 @@
+.eh-star {
+  display: inline-block;
+  flex: none;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--eh-brand);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em;
+}
+.eh-star > svg {
+  display: inline-block;
+  margin-inline-end: .18em;
+  vertical-align: -.18em;
+}
+.eh-star--badge {
+  font-size: var(--eh-text-xs);
+}
+:is(.s-btn--primary, .confirm-prompt__btn--primary, .eh-toast) .eh-star {
+  color: inherit;
+}

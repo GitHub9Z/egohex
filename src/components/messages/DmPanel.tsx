@@ -12,6 +12,7 @@ import { useLocale } from '@/context/LocaleContext'
 import { useH5Stack } from '@/hooks/useH5Stack'
 import { track } from '@/lib/analytics'
 import { consumeDmDraft } from '@/lib/dmDeepLink'
+import { isH5Viewport } from '@/lib/h5Nav'
 import { mergeThreadMessages } from '@/lib/dmTimeline'
 import type { DmAccess, DmMessage, InboxThread } from '@/types/messages'
 import { DmComposer } from './DmComposer'
@@ -147,7 +148,7 @@ function Conversation({ input, setInput, ...inbox }: ConversationProps) {
   }, [activePeerId, loadThread, setInput])
 
   useEffect(() => {
-    if (activePeerId && !h5Stack) inputRef.current?.focus()
+    if (activePeerId && !isH5Viewport()) inputRef.current?.focus()
   }, [activePeerId, h5Stack])
 
   useEffect(() => {
@@ -170,6 +171,22 @@ function Conversation({ input, setInput, ...inbox }: ConversationProps) {
     vv.addEventListener('resize', scrollFeedToEnd)
     return () => vv.removeEventListener('resize', scrollFeedToEnd)
   }, [scrollFeedToEnd])
+
+  // 输入框换行会压缩消息区。只在原本已靠底时跟随，避免打断翻阅历史消息。
+  useEffect(() => {
+    const feed = feedRef.current
+    if (!feed) return
+    let height = feed.clientHeight
+    const observer = new ResizeObserver(() => {
+      const next = feed.clientHeight
+      if (next < height && feed.scrollHeight - feed.scrollTop - height <= 4) {
+        feed.scrollTop = feed.scrollHeight
+      }
+      height = next
+    })
+    observer.observe(feed)
+    return () => observer.disconnect()
+  }, [])
 
   const handleSend = () => {
     if (!activePeerId || !input.trim() || !user || sending || loadingThread || composerLocked) return

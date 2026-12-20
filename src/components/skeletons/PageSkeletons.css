@@ -119,11 +119,19 @@
   display: flex;
   align-items: center;
   gap: 0.85rem;
-  margin: 0 var(--eh-pad-inline-start) 0.75rem;
-  padding: 0.9rem 1rem;
-  border-radius: var(--eh-radius-md);
-  border: 1px solid rgba(15, 15, 15, 0.05);
-  background: var(--surface);
+  margin: 0 0.75rem;
+  padding: 1rem 0.85rem;
+}
+
+.me-skel__stats {
+  display: flex;
+  justify-content: space-around;
+  margin: 0.5rem 0.75rem 1.4rem;
+}
+
+.me-skel__stat {
+  width: 2.5rem;
+  height: 2.8rem;
 }
 
 .me-skel__avatar {
@@ -150,12 +158,9 @@
 }
 
 .me-skel__group {
-  margin: 0 var(--eh-pad-inline-start) 0.65rem;
-  padding: 0.35rem 0;
-  border-radius: var(--eh-radius-md);
-  border: 1px solid rgba(15, 15, 15, 0.05);
-  background: var(--surface);
-  overflow: hidden;
+  margin: 0 0.75rem;
+  padding: 0.3rem 0;
+  border-top: 1px solid var(--border);
 }
 
 .me-skel__row {
@@ -163,11 +168,7 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
-  border-bottom: 0.5px solid rgba(15, 15, 15, 0.06);
-}
-
-.me-skel__group .me-skel__row:last-child {
-  border-bottom: none;
+  min-height: 3rem;
 }
 
 .me-skel__icon {

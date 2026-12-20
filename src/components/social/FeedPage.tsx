@@ -55,6 +55,7 @@ export function FeedPage() {
   const [composerOpen, setComposerOpen] = useState(false)
   const [sharedDraft, setSharedDraft] = useState<string | null>(null)
   const [industryPulse, setIndustryPulse] = useState<IndustryOverview | null>(null)
+  const [industryRefresh, setIndustryRefresh] = useState(0)
   const [selectedIndustry, setSelectedIndustry] = useState(initialQuery.industryId)
   const [industryOptions, setIndustryOptions] = useState<IndustryOption[]>([])
   const [refreshing, setRefreshing] = useState(false)
@@ -196,10 +197,8 @@ export function FeedPage() {
   }, [authLoading, ready, user, mode, load, applyFeedScroll])
 
   useEffect(() => {
-    if (mode !== 'industry' || !user) {
-      setIndustryPulse(null)
-      return
-    }
+    setIndustryPulse(null)
+    if (mode !== 'industry' || !user) return
     let cancelled = false
     const loadOverview = async () => {
       try {
@@ -222,7 +221,7 @@ export function FeedPage() {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', tick)
     }
-  }, [mode, user, selectedIndustry])
+  }, [mode, user, selectedIndustry, industryRefresh])
 
   useEffect(() => {
     if (!user) return
@@ -290,6 +289,7 @@ export function FeedPage() {
       }
       busy = true
       setRefreshing(true)
+      setIndustryRefresh(n => n + 1)
       paint(PULL_HOLD, true)
       await Promise.all([load(true, null, true), new Promise((resolve) => setTimeout(resolve, 450))])
       busy = false
@@ -389,7 +389,12 @@ export function FeedPage() {
           }}
           onCreated={(post) => {
             setSharedDraft(null)
-            setPosts((prev) => [post, ...prev])
+            if (mode === 'industry') {
+              void load(true, null, true)
+              setIndustryRefresh(n => n + 1)
+            } else {
+              setPosts((prev) => [post, ...prev])
+            }
           }}
         />
       }
@@ -471,7 +476,10 @@ export function FeedPage() {
                   emptyText={mode === 'following' ? s.feed.emptyFollowing : mode === 'industry' ? s.feed.emptyIndustry : s.feed.empty}
                   onLoadMore={() => void load(!cursor, cursor)}
                   onChange={(p) => setPosts((list) => list.map((x) => (x.id === p.id ? p : x)))}
-                  onDeleted={(id) => setPosts((list) => list.filter((x) => x.id !== id))}
+                  onDeleted={(id) => {
+                    setPosts((list) => list.filter((x) => x.id !== id))
+                    if (mode === 'industry') setIndustryRefresh(n => n + 1)
+                  }}
                 />
               )}
             </div>

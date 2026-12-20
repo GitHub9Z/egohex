@@ -1,3 +1,4 @@
+import type { PublicPet } from '@/lib/pixelPet'
 import type { TagCategory } from '@/data/presetTags'
 import type { PostLinkedEvent } from '@/types/events'
 import type { TagItemLevel } from '@/types/tagMeta'
@@ -119,6 +120,9 @@ export type ClientPost = Omit<PostDoc, 'deletedAt' | 'game'> & {
   kind?: PostKind
   game?: GamePublic
   author: PostAuthor
+  authorPet?: PublicPet
+  /** 仅在行业流返回，作者命中不改写内容标签。 */
+  industryMatch?: 'content' | 'author'
   /** 转发原帖信息 */
   repost?: { id: string; body: string; format?: PostFormat; author: PostAuthor; relationDegree?: 1 | 2 | 3 }
   /** 找人帖的人：前 findSignupCount 位是报名/引荐（按报名先后），其余是系统推荐 */

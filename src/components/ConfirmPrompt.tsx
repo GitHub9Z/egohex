@@ -1,13 +1,13 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import './ConfirmPrompt.css'
 
 export type ConfirmAction = {
-  label: string
+  label: ReactNode
   onClick: () => void
   tone?: 'primary' | 'danger' | 'ghost'
   disabled?: boolean
@@ -22,8 +22,8 @@ export function ConfirmPrompt({
   onClose,
 }: {
   open: boolean
-  title: string
-  description?: string
+  title: ReactNode
+  description?: ReactNode
   actions: ConfirmAction[]
   cancelLabel?: string
   onClose: () => void
@@ -52,9 +52,9 @@ export function ConfirmPrompt({
         </h2>
         {description ? <p className="confirm-prompt__desc">{description}</p> : null}
         <div className="confirm-prompt__actions">
-          {actions.map((a) => (
+          {actions.map((a, index) => (
             <button
-              key={a.label}
+              key={typeof a.label === 'string' ? a.label : index}
               type="button"
               className={`confirm-prompt__btn confirm-prompt__btn--${a.tone ?? 'ghost'}`}
               disabled={a.disabled}

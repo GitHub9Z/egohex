@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   INFLUENCE_LEDGER,
+  authoritiesByUser,
   backfillInfluence,
   earningsByPost,
   ensureInfluenceLedger,
@@ -134,3 +135,22 @@ test('Star 分红是话题影响力的 20%，向下取整', () => {
   assert.equal(starDividendOf(5), 1)
   assert.equal(starDividendOf(137), 27)
 })
+test('多位作者批量计算宠物进化分数，合并任务与博客，按每个有效话题单独取整', () =>
+  withDatabase(async (db) => {
+    await db.collection(INFLUENCE_LEDGER).insertMany([
+      { authorId: 'a', postId: 'p1', action: 'publish', points: 5 },
+      { authorId: 'b', postId: 'p2', action: 'endorse', points: 5 },
+      { authorId: 'b', postId: 'p2', action: 'comment', points: 3 },
+      { authorId: 'b', postId: 'p3', action: 'comment', points: 3 },
+    ])
+    await db.collection('career_task_claims').insertMany([{ userId: 'a', reward: 22 }, { userId: 'a', reward: 2 }])
+    await db.collection('industry_events').insertMany([
+      { id: 'one', starOwnerId: 'a' }, { id: 'two', starOwnerId: 'a' },
+      { id: 'old', starOwnerId: 'a', deletedAt: 'yesterday' },
+    ])
+    await db.collection('event_evidence').insertMany([
+      { eventId: 'one', postId: 'p2' }, { eventId: 'two', postId: 'p3' }, { eventId: 'old', postId: 'p1' },
+    ])
+    const scores = await authoritiesByUser(db, ['a', 'a', 'b', 'empty'])
+    assert.deepEqual(Object.fromEntries(scores), { a: 30, b: 11, empty: 0 })
+  }))

@@ -1,0 +1,186 @@
+.pet-home__intro .pixel-pet { height: clamp(10.5rem, 28dvh, 15rem); }
+.pet-home__stage .pixel-pet { height: clamp(14rem, 38dvh, 20rem); }
+.pet-home__stage .pet-scene__status { inset: 1.1rem 1.15rem auto; }
+.pet-home__mode, .pet-home__growth, .pet-sheet__head button {
+  background: none;
+  border: none;
+  color: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+.pet-home__mode {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: .2rem;
+  font-size: var(--eh-text-sm);
+  color: var(--eh-brand);
+  min-height: 2rem;
+}
+.pet-first { position: relative; margin-top: 1.25rem; }
+.pet-first h2, .pet-sheet__head h2 {
+  margin: 0;
+  font-size: var(--eh-text-md);
+  font-weight: 600;
+  line-height: var(--eh-leading-tight);
+}
+.pet-first h2 { margin-right: auto; }
+.pet-filters.pet-filters--breeds { gap: .3rem; }
+.pet-filters.pet-filters--breeds button { padding-inline: .65rem; }
+@container (max-width: 330px) {
+  .pet-filters.pet-filters--breeds button { padding-inline: .47rem; }
+  .pet-first h2 { font-size: var(--eh-text-base); }
+}
+.pet-first .pet-checkout { position: static; border: none; margin-top: .4rem; }
+@media (max-height: 705px) {
+  .pet-home__intro .pixel-pet { height: clamp(8rem, 24dvh, 10rem); }
+  .pet-first { margin-top: .75rem; }
+  .pet-first .pet-filters { margin-bottom: .45rem; }
+  .pet-first .pet-checkout { margin-top: 0; padding-top: .55rem; }
+  .pet-first .pet-hint { margin-top: .4rem; }
+  .pet-first .pet-option .pixel-pet { max-width: min(100%, 3.65rem); }
+}
+.pet-first .pet-option, .pet-sheet .pet-option { border-color: transparent; background: var(--surface-subtle); }
+:is(.pet-first, .pet-sheet) .pet-option[aria-pressed=true] {
+  border-color: var(--eh-brand);
+  background: var(--eh-brand-soft);
+}
+@media (hover: hover) {
+  :is(.pet-first, .pet-sheet) .pet-option:hover { border-color: var(--eh-brand); }
+  .pet-home__growth:hover strong { color: var(--eh-brand); }
+}
+.pet-home__growth {
+  display: grid;
+  gap: .7rem;
+  width: 100%;
+  padding: 1.4rem .1rem;
+  text-align: left;
+}
+.pet-home__growth > span:first-child, .pet-home__tap {
+  display: flex;
+  align-items: center;
+  color: var(--text-secondary);
+  font-size: var(--eh-text-sm);
+  gap: .3rem;
+}
+.pet-home__growth strong {
+  margin-right: auto;
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: var(--eh-text-base);
+}
+.pet-home__track, .pet-home__track span {
+  display: block;
+  height: .4rem;
+  border-radius: var(--eh-radius-pill);
+  background: var(--eh-brand-soft);
+}
+.pet-home__track span { background: var(--eh-brand); }
+.pet-home__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+}
+.pet-home :is(.pet-home__actions, .pet-first) .s-btn:not(.s-btn--sm) {
+  font-size: var(--eh-text-base);
+  min-height: 2.85rem;
+  gap: .5rem;
+}
+.pet-home__tap { justify-content: center; margin: 1.1rem 0; font-size: var(--eh-text-xs); }
+
+.pet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 320;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: max(.75rem, env(safe-area-inset-top));
+  background: rgb(9 24 17 / 40%);
+  backdrop-filter: blur(5px);
+}
+.pet-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(37rem, 100%);
+  max-height: calc(100% - 1rem);
+  border-radius: var(--eh-radius-lg);
+  overflow: hidden;
+  box-shadow: 0 16px 54px rgb(9 24 17 / 14%);
+}
+.pet-sheet .pet-scene { flex: none; border-radius: 0; }
+.pet-sheet .pet-scene .pixel-pet { height: clamp(9rem, 23dvh, 12.5rem); }
+.pet-sheet .pet-scene__status { inset: .75rem 1rem auto; }
+.pet-sheet__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 65dvh;
+  padding: 0 1.15rem;
+  background: var(--surface);
+}
+.pet-sheet__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: .45rem 0 .25rem;
+}
+.pet-sheet__head button {
+  width: 2.6rem;
+  height: 2.6rem;
+  margin-right: -.55rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.pet-sheet__head button:hover { background: var(--surface-subtle); }
+.pet-sheet__body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 .15rem max(1.1rem, env(safe-area-inset-bottom));
+  margin-inline: -.15rem;
+}
+.pet-sheet__body .pet-filters {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  padding: .85rem 2.5rem .7rem 0;
+  margin: 0;
+}
+.pet-sheet__panel:has(.pet-filters) .pet-sheet__head {
+  position: absolute;
+  top: .55rem;
+  right: 1rem;
+  padding: 0;
+  z-index: 2;
+}
+.pet-sheet__panel:has(.pet-filters) .pet-sheet__head h2 { display: none; }
+.pet-sheet .pet-option { scroll-margin-block: 3.75rem .25rem; }
+.pet-sheet__body .pet-options { gap: .45rem; }
+.pet-sheet__body .pet-option .pixel-pet { max-width: min(100%, 4.35rem, 9.5dvh); }
+.pet-sheet .pet-checkout { position: static; flex: none; margin: 0; }
+.pet-sheet .pet-checkout .s-btn--primary { background: var(--text-primary); }
+.pet-sheet .pet-checkout .s-btn--primary:hover { background: var(--eh-ink-hover); }
+@media (max-width: 640px) {
+  .pet-overlay { align-items: flex-end; }
+  .pet-sheet { max-height: 100%; border-radius: var(--eh-radius-lg) var(--eh-radius-lg) 0 0; }
+  .pet-sheet__panel { padding-inline: 1rem; max-height: 55dvh; }
+  .pet-sheet__panel:has(.pet-options) { height: min(55dvh, 29rem); }
+}
+@media (max-height: 510px) {
+  .pet-sheet .pet-scene .pixel-pet { height: 6rem; }
+  .pet-sheet .pet-scene__status p { display: none; }
+  .pet-sheet__panel, .pet-sheet__panel:has(.pet-options) { height: auto; max-height: none; }
+  .pet-sheet__head { padding-block: 0; }
+  .pet-sheet__body .pet-filters { padding-block: .3rem; }
+  .pet-sheet__panel:has(.pet-filters) .pet-sheet__head { top: 0; }
+  .pet-sheet .pet-checkout { padding-block: .3rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pet-sheet { animation: pet-sheet-in 210ms cubic-bezier(.2,.75,.25,1); }
+  @keyframes pet-sheet-in { from { opacity: 0; transform: translateY(1.5rem); } }
+}

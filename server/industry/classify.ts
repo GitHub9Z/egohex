@@ -4,8 +4,6 @@ import {
   INDUSTRIES,
   POST_INDUSTRY_MAX,
   industryPath,
-  isIndustryId,
-  isLeafIndustry,
   pickIndustryHits,
   type IndustryNode,
   type RankedIndustry,
@@ -26,6 +24,10 @@ export type IndustryClassification = {
 
 type EmbeddingDoc = { industryId: string; hash: string; vector: number[]; model?: string; version?: string; dimension?: number; updatedAt: string }
 
+function validVector(v: number[] | undefined): v is number[] {
+  return Array.isArray(v) && v.length > 0 && v.every(Number.isFinite) && v.some(n => n !== 0)
+}
+
 function industryText(node: IndustryNode): string {
   return [industryPath(node.id).join(' / '), node.keywords.join('、')].filter(Boolean).join(' · ').slice(0, 500)
 }
@@ -34,7 +36,8 @@ export function cosine(a: number[], b: number[]): number {
   let dot = 0
   let na = 0
   let nb = 0
-  const n = Math.min(a.length, b.length)
+  if (a.length !== b.length) return 0
+  const n = a.length
   for (let i = 0; i < n; i++) {
     dot += a[i]! * b[i]!
     na += a[i]! * a[i]!
@@ -56,19 +59,23 @@ async function loadIndustryVectors(): Promise<Map<string, number[]> | null> {
   }))
   const rows = await col.find({ industryId: { $in: entries.map((e) => e.id) } }).toArray()
   const byId = new Map<string, EmbeddingDoc>(rows.map((r) => [r.industryId, r]))
-  const missing = entries.filter((e) => byId.get(e.id)?.hash !== e.hash)
+  const missing = entries.filter(e => {
+    const row = byId.get(e.id)
+    return row?.hash !== e.hash || row.model !== spec.model || row.version !== spec.version ||
+      !validVector(row.vector) || row.dimension !== row.vector.length
+  })
   for (let offset = 0; offset < missing.length; offset += 10) {
     const batch = missing.slice(offset, offset + 10)
     const vectors = await embedTexts(batch.map((e) => e.text), {
       purpose: 'industry_embedding_warm',
       meta: { batchSize: batch.length, offset },
     })
-    if (!vectors) continue
+    if (!vectors || vectors.length !== batch.length) continue
     const now = new Date().toISOString()
     await Promise.all(
       batch.map(async (entry, index) => {
         const vector = vectors[index]
-        if (!vector) return
+        if (!validVector(vector)) return
         byId.set(entry.id, { industryId: entry.id, hash: entry.hash, vector, dimension: vector.length, model: spec.model, version: spec.version, updatedAt: now })
         await col.updateOne(
           { industryId: entry.id },
@@ -82,7 +89,7 @@ async function loadIndustryVectors(): Promise<Map<string, number[]> | null> {
   for (const entry of entries) {
     const row = byId.get(entry.id)
     if (
-      row?.vector?.length &&
+      row && validVector(row.vector) && row.hash === entry.hash &&
       row.model === spec.model &&
       row.version === spec.version &&
       row.dimension === row.vector.length
@@ -164,7 +171,7 @@ async function rankByVector(
 }
 
 /**
- * 发帖 / 名片统一：只靠向量相似度判行业，可返回多个；向量不可用时返回空。
+ * 短文本和名片使用单段分类，博客分段归类见 matching.ts。两者复用行业库和 pickIndustryHits。
  */
 export async function classifyIndustries(
   input: {
@@ -193,46 +200,6 @@ export async function classifyIndustries(
     reason: '正文与行业描述语义接近',
     similarity: hit.similarity,
   }))
-}
-
-/**
- * 多行业帖抽事件时：在帖子已挂的叶子行业里，用事件正文向量选最贴的一条。
- * 向量不可用时回落第一条有效叶子。
- */
-export async function pickBestIndustryAmong(
-  text: string,
-  industryIds: string[],
-  options?: { purpose?: string; meta?: Record<string, string | number | boolean | null> },
-): Promise<string | null> {
-  const ids = [...new Set(industryIds)].filter(
-    (id) => isIndustryId(id) && id !== 'other' && isLeafIndustry(id),
-  )
-  if (!ids.length) return null
-  if (ids.length === 1) return ids[0]!
-  const trimmed = text.trim().slice(0, 800)
-  if (!trimmed) return ids[0]!
-  try {
-    const [queryVec] = (await embedTexts([trimmed], {
-      purpose: options?.purpose ?? 'event_industry_pick',
-      meta: options?.meta,
-    })) ?? []
-    const vectors = await industryVectors()
-    if (!queryVec || !vectors) return ids[0]!
-    let bestId = ids[0]!
-    let bestSim = -1
-    for (const id of ids) {
-      const vec = vectors.get(id)
-      if (!vec) continue
-      const sim = cosine(queryVec, vec)
-      if (sim > bestSim) {
-        bestSim = sim
-        bestId = id
-      }
-    }
-    return bestId
-  } catch {
-    return ids[0]!
-  }
 }
 
 /** 名片等单行业场景：同向量路径，取最高分一条 */

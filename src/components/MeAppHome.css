@@ -5,42 +5,20 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  padding: 0.5rem 0 1rem;
+  padding: 0.85rem 0 1rem;
 }
 
-.me-app-home__banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.65rem;
-  margin: 0 var(--eh-pad-inline-start) 0.65rem;
-  padding: 0.65rem 0.75rem;
-  border-radius: var(--eh-radius-md);
-  font-size: var(--eh-text-sm);
-  color: var(--text-secondary);
-  background: var(--eh-brand-soft);
-}
-
-.me-app-home__banner-btn {
-  flex-shrink: 0;
-  border: none;
-  background: transparent;
-  font-size: var(--eh-text-sm);
-  font-weight: 600;
-  color: var(--eh-brand);
-  cursor: pointer;
+.me-app-home__profile,
+.me-app-home__stats,
+.me-app-home__group {
+  margin-inline: 0.75rem;
 }
 
 .me-app-home__profile {
   display: flex;
   align-items: center;
   gap: 0.85rem;
-  margin: 0 var(--eh-pad-inline-start) 0.75rem;
-  padding: 0.9rem 1rem;
-  color: inherit;
-  background: var(--surface);
-  border-radius: var(--eh-radius-md);
-  border: 1px solid rgba(15, 15, 15, 0.05);
+  padding: 0.65rem 0.85rem;
 }
 
 .me-app-home__avatar-btn {
@@ -58,7 +36,7 @@
   cursor: wait;
 }
 
-.me-app-home__avatar-btn:focus-visible {
+.me-app-home :is(button, a):focus-visible {
   outline: 2px solid var(--eh-brand);
   outline-offset: 2px;
 }
@@ -75,6 +53,15 @@
 
 .me-app-home__profile-main:active {
   opacity: 0.92;
+}
+
+.me-app-home__profile-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  flex: none;
+  font-size: var(--eh-text-sm);
+  color: var(--text-secondary);
 }
 
 .me-app-home__avatar {
@@ -95,8 +82,8 @@
 }
 
 .me-app-home__name {
-  font-size: var(--eh-text-md);
-  font-weight: 600;
+  font-size: var(--eh-text-lg);
+  font-weight: 650;
   letter-spacing: -0.03em;
   white-space: nowrap;
   overflow: hidden;
@@ -111,10 +98,62 @@
   text-overflow: ellipsis;
 }
 
-.me-app-home__value {
-  font-size: var(--eh-text-xs);
+.me-app-home__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-block: 0.25rem 0.8rem;
+}
+
+.me-app-home__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0;
+  border: none;
+  background: none;
+  text-decoration: none;
   color: var(--text-secondary);
-  margin-top: 0.1rem;
+  font: inherit;
+  font-size: var(--eh-text-sm);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.me-app-home__stat strong {
+  font-size: var(--eh-text-lg);
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.me-app-home__stat:disabled { cursor: default; }
+.me-app-home__stat:not(:disabled):is(:hover, :active) strong,
+.me-app-home__profile-main:hover .me-app-home__profile-link {
+  color: var(--eh-brand);
+}
+
+.me-app-home__error {
+  margin: -0.5rem 0 0.5rem;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: var(--eh-text-sm);
+}
+
+.me-app-home__error button {
+  border: none;
+  background: none;
+  padding: 0.5rem;
+  cursor: pointer;
+  color: var(--eh-brand);
+}
+
+@media (max-width: 374px) {
+  .me-app-home__stat { font-size: var(--eh-text-xs); }
+  .me-app-home__stat strong { font-size: var(--eh-text-md); }
+  .me-app-home__profile { padding-inline: 0.5rem; }
 }
 
 .me-app-home__group {
@@ -175,39 +214,14 @@
   letter-spacing: -0.02em;
 }
 
-.me-app-home__badge {
-  flex-shrink: 0;
-  min-width: 1.25rem;
-  padding: 0.1rem 0.4rem;
-  border-radius: var(--eh-radius-pill);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: center;
-  color: #fff;
-  background: var(--eh-brand);
+.me-app-home__hint {
+  font-size: var(--eh-text-sm);
+  color: var(--eh-brand);
+  margin-right: -0.55rem;
 }
 
 .me-app-home__chevron {
   flex-shrink: 0;
   color: var(--text-muted);
   opacity: 0.55;
-}
-
-
-
-/* 与其它 tab 页保持同一套 0.75rem 内容边距 */
-.me-app-home {
-  padding: 0 0 0.75rem;
-}
-
-.me-app-home__banner,
-.me-app-home__profile,
-.me-app-home__group {
-  margin-left: 0.75rem;
-  margin-right: 0.75rem;
-}
-
-.me-app-home__profile {
-  padding: 0.8rem 0.85rem;
 }

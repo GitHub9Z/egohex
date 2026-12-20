@@ -23,7 +23,7 @@ import { createGameContest } from '@server/games/contest'
 import { deletePostEmbedding, schedulePostEmbedding, searchPostVectors } from '@server/search/postEmbeddings'
 import { matchFindPost } from '@server/search/findPostMatches'
 import { recordCareerEvent, scheduleCareerRefresh } from '@server/career'
-import { classifyIndustries } from '@server/industry/classify'
+import { classifyPostIndustries } from '@server/industry/matching'
 import { ingestBlogIntelligence } from '@server/industry/ingestBlog'
 import { recordPublishEarning } from './engagement'
 import { collections } from './store'
@@ -156,9 +156,8 @@ export async function createPost(
   const now = new Date().toISOString()
   const createdAt = (opts.createdAt ? parsePostCreatedAt(opts.createdAt) : null) ?? now
   const postTags = cleanTagRefs(input.tags).map((t) => t.tag)
-  // 发帖行业：向量相似度可挂最多 3 个不相关行业；同树只留更细的一条
-  const inferredIndustries = await classifyIndustries({
-    bio: body.slice(0, 1500),
+  const industryIds = await classifyPostIndustries({
+    body,
     title: title || undefined,
     tags: postTags,
   }, {
@@ -169,8 +168,7 @@ export async function createPost(
       ...(opts.automation?.taskId ? { taskId: opts.automation.taskId } : {}),
       ...(opts.automation?.kind ? { automationKind: opts.automation.kind } : {}),
     },
-  }).catch(() => [])
-  const industryIds = inferredIndustries.map((row) => row.id).filter((id) => id !== 'other')
+  }) ?? []
   const similar = kind === 'blog' && body
     ? await searchPostVectors(body, 3).catch(() => [])
     : []
@@ -298,6 +296,7 @@ export async function deletePost(postId: string, userId: string): Promise<void> 
     },
   )
   void deletePostEmbedding(postId).catch(() => {})
+  await ingestBlogIntelligence({ ...doc, deletedAt: now }, true).catch(e => console.error('[events] removal failed', e))
   scheduleCareerRefresh(userId)
 }
 
@@ -316,7 +315,7 @@ export async function updatePost(
   const images = input.images === undefined
     ? doc.images
     : await filterOwnedUploadUrls(userId, [...new Set(input.images.map(String))].slice(0, 9), ['post'])
-  const visibility: PostDoc['visibility'] = input.visibility === 'friends' ? 'friends' : 'public'
+  const visibility = input.visibility === 'friends' || input.visibility === 'public' ? input.visibility : doc.visibility
   const updatedAt = new Date().toISOString()
   const linkCards = cleanLinkCards(await buildLinkCards(body).catch(() => []))
   const bodyChanged = body !== doc.body
@@ -324,9 +323,9 @@ export async function updatePost(
   const $unset: Record<string, ''> = {}
   let nextIndustryIds = doc.industryIds
   if (bodyChanged) {
-    const hits = await classifyIndustries(
+    const industryIds = await classifyPostIndustries(
       {
-        bio: body.slice(0, 1500),
+        body,
         title: doc.title || undefined,
         tags: (doc.tags ?? []).map((t) => t.tag),
       },
@@ -334,9 +333,8 @@ export async function updatePost(
         purpose: 'post_industry_vector_edit',
         meta: { userId, postId },
       },
-    ).catch(() => null)
-    if (hits) {
-      const industryIds = hits.map((row) => row.id).filter((id) => id !== 'other')
+    )
+    if (industryIds) {
       nextIndustryIds = industryIds
       if (industryIds.length) $set.industryIds = industryIds
       else $unset.industryIds = ''
@@ -361,6 +359,10 @@ export async function updatePost(
   if (nextIndustryIds?.length) updated.industryIds = nextIndustryIds
   else delete updated.industryIds
   schedulePostEmbedding(updated)
+  if (bodyChanged || visibility !== doc.visibility) {
+    const review = ingestBlogIntelligence(updated, true).catch(e => console.error('[events] update failed', e))
+    if (visibility !== 'public') await review
+  }
   return getPost(postId, userId)
 }
 

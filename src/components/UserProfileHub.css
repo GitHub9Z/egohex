@@ -1027,13 +1027,6 @@ select:focus {
   color: white;
 }
 .me-app-home .me-app-home__row-icon { color: var(--text-primary); }
-.me-app-home .me-app-home__profile {
-  background: var(--surface);
-  padding-block: 1.1rem;
-  border-color: transparent;
-}
-.me-app-home .me-app-home__avatar { border: 2px solid white; }
-.me-app-home .me-app-home__name { font-size: var(--eh-text-lg); }
 @media (max-width: 640px) {
   .eh-hub-page .profile-hub__head--route {
     flex: none;
@@ -1075,7 +1068,6 @@ select:focus {
 .profile-hub .profile-hub__footer button { min-height: 2.85rem; }
 
 
-.eh-hub-page .profile-hub__panel--me-app .me-app-home { padding-block: 0.8rem 1rem; }
 .eh-hub-page .profile-hub__footer {
   position: sticky;
   bottom: 0;

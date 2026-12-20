@@ -384,64 +384,109 @@
 }
 
 .dm-composer {
+  flex: none;
+  padding: 0.55rem 1rem calc(0.7rem + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+}
+
+.dm-composer__bar {
+  --dm-control: max(44px, 2.6rem);
+  --dm-line: 1.45rem;
   display: flex;
   align-items: flex-end;
-  gap: 0.4rem;
-  flex-shrink: 0;
-  padding: 0.5rem 0.55rem 0.55rem;
-  border-top: 1px solid rgba(15, 15, 15, 0.06);
-  background: rgba(255, 255, 255, 0.98);
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.125rem 0.15rem 0.125rem 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--dm-control) / 2 + 0.2rem);
+  background: var(--surface-subtle);
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
+
+.dm-composer__bar:focus-within {
+  border-color: color-mix(in srgb, var(--eh-brand) 48%, white);
+  background: var(--surface);
+}
+
+.dm-composer__field,
+.dm-composer__status {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-block: calc((var(--dm-control) - var(--dm-line)) / 2);
+  line-height: var(--dm-line);
+}
+
+.dm-composer__field { cursor: text; }
 
 .dm-composer__input {
-  flex: 1;
-  min-width: 0;
-  min-height: 2.35rem;
-  max-height: 5.5rem;
-  padding: 0.55rem 0.75rem;
-  border: 1px solid rgba(15, 15, 15, 0.08);
-  border-radius: 1.1rem;
-  font-family: inherit;
-  font-size: var(--eh-text-sm);
-  line-height: 1.4;
+  display: block;
+  width: 100%;
+  field-sizing: content;
+  box-sizing: border-box;
+  min-height: var(--dm-line);
+  max-height: calc(5 * var(--dm-line));
+  padding: 0;
+  font: inherit;
+  font-size: max(16px, var(--eh-text-base));
+  line-height: var(--dm-line);
+  color: var(--text-primary);
+  overflow-y: auto;
+  scrollbar-width: thin;
   resize: none;
-  background: #eff3f4;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease;
-}
-
-.dm-composer__input:focus {
+  border: 0;
   outline: none;
-  border-color: var(--eh-brand);
-  background: #fff;
+  background: transparent;
+  caret-color: var(--eh-brand);
 }
 
+.dm-composer__status,
+.dm-composer__input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.dm-composer__status { font-size: var(--eh-text-sm); }
+
+.dm-composer__voice,
 .dm-composer__send {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.55rem;
-  height: 2.55rem;
-  flex-shrink: 0;
-  border: none;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--dm-control);
+  height: var(--dm-control);
+  padding: 0;
+  border: 0;
   border-radius: 50%;
-  background: var(--eh-brand);
-  color: #fff;
+  background: transparent;
+  color: var(--text-secondary);
   cursor: pointer;
-  transition:
-    opacity 0.15s ease,
-    transform 0.12s ease;
+  touch-action: manipulation;
 }
 
-.dm-composer__send:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
+.dm-composer__voice::before,
+.dm-composer__send::before {
+  content: '';
+  position: absolute;
+  inset: 0.25rem;
+  z-index: -1;
+  border-radius: inherit;
+  transition: background-color 150ms ease, transform 120ms ease;
 }
 
-.dm-composer__send:not(:disabled):active {
-  transform: scale(0.94);
-}
+.dm-composer__send { color: white; }
+.dm-composer__send::before { background: var(--eh-brand); }
+.dm-composer__send:enabled:hover::before { background: var(--eh-brand-hover); }
+.dm-composer__send:disabled { color: #869399; cursor: default; }
+.dm-composer__send:disabled::before { background: var(--border); }
+.dm-composer__voice:disabled { opacity: 0.55; cursor: default; }
+.dm-composer__voice[aria-pressed="false"]:enabled:hover { color: var(--eh-brand); }
+.dm-composer__voice[aria-pressed="false"]:enabled:hover::before { background: var(--eh-brand-soft); }
+.dm-composer__voice[aria-pressed="true"] { color: #ba303c; }
+.dm-composer__voice[aria-pressed="true"]::before { background: #fcebec; }
+.dm-composer__bar button:enabled:active::before { transform: scale(0.92); }
+.dm-composer__bar button:focus-visible { outline: 2px solid var(--eh-brand); }
 
 .dm-panel__error {
   margin: 0;
@@ -632,41 +677,6 @@
   align-self: stretch;
 }
 
-.dm-composer__voice {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  flex-shrink: 0;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.dm-composer__voice:hover {
-  color: var(--text-primary);
-  background: var(--surface-hover);
-}
-
-.dm-composer__voice.is-recording {
-  border-color: #f64e54;
-  background: rgba(246, 78, 84, 0.1);
-  color: #f64e54;
-  animation: dm-voice-pulse 1.2s ease-in-out infinite;
-}
-
-.dm-composer__voice:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-@keyframes dm-voice-pulse {
-  50% { transform: scale(1.06); }
-}
-
 /* The inbox can load directly, without the social PageShell stylesheet. */
 @media (max-width: 640px) {
   .eh-hub-page .dm-shell { margin: 0; border: none; border-radius: 0; }
@@ -692,7 +702,6 @@
     font-weight: 600;
   }
   .dm-chat__app-nav .page-shell__h5-edge { display: flex; align-items: center; }
-  .dm-chat .dm-composer__input { font-size: 1rem; }
   .dm-chat .dm-chat__feed { background: var(--surface); }
 }
 
@@ -703,8 +712,6 @@
 .dm-chat__placeholder-icon { color: var(--eh-brand); }
 .dm-chat__feed > * { flex-shrink: 0; }
 .dm-chat__day span { background: none; }
-.dm-composer__voice:not(.is-recording) { color: var(--eh-brand); border-color: transparent; }
-.dm-composer__voice svg, .dm-composer__send svg { width: 1.25rem; height: 1.25rem; }
 
 @media (min-width: 641px) {
   .eh-hub-page .dm-shell { grid-template-columns: clamp(18rem, 39%, 25rem) minmax(0, 1fr); }
@@ -734,7 +741,6 @@
   .dm-chat__portrait { width: 4.6rem; height: 4.6rem; border-radius: 50%; object-fit: cover; margin-bottom: 0.35rem; }
   .dm-inbox__preview { font-size: var(--eh-text-base); }
   .dm-inbox__name { font-size: var(--eh-text-md); }
-  .dm-composer__input { font-size: var(--eh-text-base); }
 }
 @media (min-width: 641px) and (max-width: 959px) {
   .dm-inbox__row { padding-inline: 0.8rem; }
