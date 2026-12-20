@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { ArrowUpRight, ChevronRight, FileText, MessageSquareText, UserRoundPlus, UsersRound } from 'lucide-react'
 import type { AdminDay, AdminOverview } from '@/types/admin'
-import { count, fmt, pathTitle } from './consoleData'
+import { activityTitle, count, fmt, pathTitle, relativeTime, type Filters } from './consoleData'
 
 const metrics = [
   { key: 'activeUsers', name: '活跃用户', icon: UsersRound },
@@ -97,11 +97,15 @@ function Trend({ days, metric }: { days: AdminDay[]; metric: Metric }) {
 }
 
 export function OverviewPanel({ data, inspectUser, users }: {
-  data: AdminOverview; inspectUser: (id: string) => void; users: () => void
+  data: AdminOverview; inspectUser: (id: string) => void; users: (filters: Filters) => void
 }) {
   const [metric, setMetric] = useState<Metric>('activeUsers')
   const [range, setRange] = useState(14)
-  const { today, counts, recentUsers, recentSearches, daily } = data
+  const { today, counts, recentActive, recentUsers, recentSearches, daily } = data
+  const [period, setPeriod] = useState<'today' | '24h'>('24h')
+  const activeCount = period === 'today' ? today.activeUsers : data.activeLast24Hours
+  // 最近 24 小时已按时间倒序，今日用户一定排在跨日用户之前。
+  const activeRows = recentActive.slice(0, activeCount)
   const [expanded, setExpanded] = useState(false)
   const [allSearches, setAllSearches] = useState(false)
   const top = Math.max(1, ...today.topPaths.map(p => p.views))
@@ -137,6 +141,30 @@ export function OverviewPanel({ data, inspectUser, users }: {
           <Trend days={daily.slice(-range)} metric={metric} key={metric + range} />
         </section>
 
+        <section className="ops-panel ops-active">
+          <header>
+            <h2>最近活跃</h2>
+            <div className="ops-period" role="group" aria-label="活跃用户时间范围">
+              <button type="button" aria-pressed={period === '24h'} onClick={() => setPeriod('24h')}>近 24 小时</button>
+              <button type="button" aria-pressed={period === 'today'} onClick={() => setPeriod('today')}>今天</button>
+            </div>
+          </header>
+          {activeRows.map(({ id, displayName, action }, i) => (
+            <button key={id} type="button" className="ops-active-row" onClick={() => inspectUser(id)}>
+              <span className="ops-initial" data-color={i % 4}>{Array.from(displayName)[0] || '用'}</span>
+              <span><b>{displayName || '未命名用户'}</b><small>{activityTitle(action)}</small></span>
+              <time title={fmt(action.createdAt)}>{relativeTime(action.createdAt, data.generatedAt)}</time>
+              <ChevronRight size={14} />
+            </button>
+          ))}
+          {!activeRows.length && <div className="ops-empty">该时段还没有活跃用户</div>}
+          <button type="button" className="ops-link ops-active-all" onClick={() => users({ period })}>
+            查看全部 {count(activeCount)} 人 <ArrowUpRight size={15} />
+          </button>
+        </section>
+      </div>
+
+      <div className="ops-recent">
         <section className="ops-panel ops-paths">
           <header><h2>今日热门页面</h2><span>浏览量</span></header>
           <ol>
@@ -152,11 +180,8 @@ export function OverviewPanel({ data, inspectUser, users }: {
           </ol>
           {!today.topPaths.length && <div className="ops-empty">今天还没有页面访问</div>}
         </section>
-      </div>
-
-      <div className="ops-recent">
         <section className="ops-panel">
-          <header><h2>最近注册</h2><button type="button" className="ops-link" onClick={users}>用户管理 <ArrowUpRight size={15} /></button></header>
+          <header><h2>最近注册</h2><button type="button" className="ops-link" onClick={() => users({ sort: 'registered' })}>查看全部 <ArrowUpRight size={15} /></button></header>
           {recentUsers.slice(0, expanded ? undefined : 5).map((u, i) => (
             <button className="ops-person-row" key={u.id} type="button" onClick={() => inspectUser(u.id)}>
               <span className="ops-initial" data-color={i % 4}>{Array.from(u.displayName)[0] || '用'}</span>
@@ -168,6 +193,8 @@ export function OverviewPanel({ data, inspectUser, users }: {
             onClick={() => setExpanded(v => !v)}>{expanded ? '收起' : '显示更多'}</button>}
         </section>
 
+      </div>
+      <div className="ops-recent">
         <section className="ops-panel">
           <header><h2>最近搜索</h2><span>匹配人数</span></header>
           {recentSearches.slice(0, allSearches ? undefined : 5).map((s, i) => (
@@ -179,12 +206,11 @@ export function OverviewPanel({ data, inspectUser, users }: {
           {recentSearches.length > 5 && <button className="ops-expand" type="button" aria-expanded={allSearches}
             onClick={() => setAllSearches(v => !v)}>{allSearches ? '收起' : '显示更多'}</button>}
         </section>
+        <section className="ops-panel ops-totals">
+          <h2>平台累计</h2>
+          <dl>{totals.map(([title, value]) => <div key={title}><dt>{title}</dt><dd>{count(value)}</dd></div>)}</dl>
+        </section>
       </div>
-
-      <section className="ops-panel ops-totals">
-        <h2>平台累计</h2>
-        <dl>{totals.map(([title, value]) => <div key={title}><dt>{title}</dt><dd>{count(value)}</dd></div>)}</dl>
-      </section>
     </div>
   )
 }

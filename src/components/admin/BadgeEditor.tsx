@@ -55,7 +55,7 @@ export function BadgeEditor({ user, request, onSaved, state, change }: {
 
   return (
     <section className="ops-badges">
-      <header><h3>身份标签</h3><span>{draft.length} / {USER_BADGE_LIMITS.max}</span></header>
+      <header><h3>标签管理</h3><span>{draft.length} / {USER_BADGE_LIMITS.max}</span></header>
       {!user.card ? <p>用户还没有创建名片，暂时无法添加标签。</p> : (
         <fieldset disabled={busy}>
           <div className="ops-preview">

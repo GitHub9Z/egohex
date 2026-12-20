@@ -1,17 +1,15 @@
 import { useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, ListFilter, Search, SearchX } from 'lucide-react'
-import { UserBadgePills } from '@/components/UserBadgePills'
-import { actionTitle, fmt, pathTitle, statuses, type Filters, type Results, type Selection, type Tab } from './consoleData'
+import { actionTitle, fmt, pathTitle, statuses, type Filters, type Results, type Selection } from './consoleData'
 
 const headers = {
-  users: ['用户', '身份标签', '发布', '人脉', '粉丝', '最近活跃', '注册时间'],
   events: ['时间', '用户', '事件', '路径', '附加信息'],
   llm: ['时间', '用途', '模型', '状态', '耗时', '摘要'],
 }
 const pageSize = 10
 
 export function Records({ tab, data, filters, pending, apply, inspect, userEvents }: {
-  tab: Exclude<Tab, 'overview'>
+  tab: 'events' | 'llm'
   data: Partial<Results>
   filters: Filters
   pending: boolean
@@ -21,10 +19,9 @@ export function Records({ tab, data, filters, pending, apply, inspect, userEvent
 }) {
   const [page, setPage] = useState(1)
   const panel = useRef<HTMLElement>(null)
-  const users = data.users?.users
   const events = data.events?.events
   const logs = data.llm?.logs
-  const total = ({ users, events, llm: logs })[tab]?.length ?? 0
+  const total = ({ events, llm: logs })[tab]?.length ?? 0
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const current = Math.min(page, pages)
   const start = (current - 1) * pageSize
@@ -47,8 +44,8 @@ export function Records({ tab, data, filters, pending, apply, inspect, userEvent
           <input name="type" className="ops-field" defaultValue={filters.type} placeholder="事件类型，如 pageview" aria-label="事件类型" />
         </> : (
           <div className="ops-input"><Search size={16} />
-            <input type="search" name="q" defaultValue={filters.q} maxLength={tab === 'users' ? 40 : 200} aria-label="关键词"
-              placeholder={tab === 'users' ? '昵称、脱敏手机号或完整 ID' : '提示词、模型或文章 ID'} />
+            <input type="search" name="q" defaultValue={filters.q} maxLength={200} aria-label="关键词"
+              placeholder="提示词、模型或文章 ID" />
           </div>
         )}
         {tab === 'llm' && <>
@@ -59,7 +56,7 @@ export function Records({ tab, data, filters, pending, apply, inspect, userEvent
           </select>
         </>}
         <button className="ops-btn ops-btn--primary" disabled={pending}>
-          {tab === 'users' ? '搜索' : <><ListFilter size={16} />筛选</>}
+          <ListFilter size={16} />筛选
         </button>
         <button className="ops-link" type="button" onClick={e => {
           e.currentTarget.form?.reset()
@@ -70,21 +67,6 @@ export function Records({ tab, data, filters, pending, apply, inspect, userEvent
       <table>
         <thead><tr>{headers[tab].map(label => <th key={label} scope="col">{label}</th>)}<th aria-label="详情" /></tr></thead>
         <tbody>
-          {tab === 'users' && users?.slice(start, end).map((u, i) => {
-            const open = () => inspect({ kind: 'user', id: u.id })
-            const name = u.displayName || '未命名用户'
-            return <tr key={u.id} onClick={open}>
-              <td><div className="ops-user"><span className="ops-initial" data-color={i % 4}>{Array.from(name)[0]}</span>
-                <div><b title={name}>{name}</b><small>{u.phoneMasked || '—'}</small></div></div></td>
-              <td>{u.badges.length ? <UserBadgePills badges={u.badges} /> : <small>—</small>}</td>
-              <td data-label="发布">{u.posts}</td>
-              <td data-label="人脉">{u.connections}</td>
-              <td data-label="粉丝">{u.followers}</td>
-              <td data-label="活跃"><time>{fmt(u.lastActiveAt)}</time></td>
-              <td data-label="注册"><time>{fmt(u.createdAt)}</time></td>
-              <td><Open label={name + '的用户详情'} /></td>
-            </tr>
-          })}
           {tab === 'events' && events?.slice(start, end).map(e => (
             <tr key={e.id} onClick={() => inspect({ kind: 'event', event: e })}>
               <td><time>{fmt(e.createdAt)}</time></td>

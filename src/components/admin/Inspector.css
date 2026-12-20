@@ -49,7 +49,8 @@
 .ops-presets { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-bottom: 14px; }
 .ops-presets button { display: inline-flex; align-items: center; height: 32px; }
 .ops-presets .ops-link { font-size: 12px; }
-.ops-presets button[data-active=true] { opacity: 1; }
+.ops .ops-presets button[data-active=true]:disabled { opacity: 1; }
+.ops-presets button[data-active=true] .user-badge-pill { outline: 1px solid #85af99; outline-offset: 2px; }
 .ops-presets .user-badge-pill:not(.user-badge-pill--founder) { box-shadow: none; }
 .ops-presets button:hover:enabled .user-badge-pill { outline: 1px solid var(--badge-bd); outline-offset: 2px; }
 .ops-edit { display: grid; grid-template-columns: minmax(0,1fr) repeat(4,auto); align-items: center; gap: 16px; margin: 10px 0; }

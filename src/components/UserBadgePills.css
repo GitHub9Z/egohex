@@ -2,148 +2,52 @@
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.28rem;
+  gap: 4px;
   min-width: 0;
-}
-
-.user-badge-pills--compact {
-  flex-wrap: nowrap;
-  gap: 0.22rem;
   max-width: 100%;
-  overflow: hidden;
 }
 
 .user-badge-pill {
-  --badge-shine: color-mix(in srgb, #fff 55%, transparent);
-  position: relative;
-  isolation: isolate;
   display: inline-flex;
   align-items: center;
-  max-width: 8.5rem;
-  padding: 0.14rem 0.5rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  justify-content: center;
+  min-width: 0;
+  max-width: min(100%, 9rem);
+  height: 22px;
+  padding: 0 7px;
+  gap: 4px;
   border: 1px solid var(--badge-bd, transparent);
-  border-radius: 999px;
-  color: var(--badge-fg, #1f2937);
-  background:
-    linear-gradient(165deg, color-mix(in srgb, #fff 34%, transparent), transparent 48%),
-    linear-gradient(180deg, color-mix(in srgb, #fff 18%, var(--badge-bg, #f3f4f6)), var(--badge-bg, #f3f4f6));
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 65%, transparent),
-    inset 0 -1px 0 color-mix(in srgb, #000 8%, transparent),
-    0 1px 2px color-mix(in srgb, var(--badge-fg, #1f2937) 14%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--badge-bd, var(--badge-fg, #1f2937)) 18%, transparent),
-    0 0 10px color-mix(in srgb, var(--badge-fg, #1f2937) 12%, transparent);
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: 0.01em;
-  line-height: 1.35;
-  text-shadow: 0 1px 0 color-mix(in srgb, #fff 35%, transparent);
+  border-radius: 6px;
+  background: var(--badge-bg);
+  color: var(--badge-fg);
+  font: 600 11px/1 'Geist Variable', var(--eh-font-cjk);
+  letter-spacing: .015em;
+  white-space: nowrap;
 }
-
-.user-badge-pill::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 -40%;
-  width: 42%;
-  background: linear-gradient(
-    105deg,
-    transparent 0%,
-    var(--badge-shine) 42%,
-    transparent 78%
-  );
-  opacity: 0.55;
-  transform: skewX(-18deg);
-  pointer-events: none;
-  z-index: 0;
-}
-
 .user-badge-pill > span:last-child { overflow: hidden; text-overflow: ellipsis; }
-.user-badge-pill > span {
-  position: relative;
-  z-index: 1;
+.user-badge-pill > svg, .user-badge-pill__emblem { display: inline-flex; flex: none; margin-left: -2px; }
+
+.user-badge-pill--founder {
+  background: linear-gradient(112deg, #ffffff0c, transparent 48%, #0000000c), var(--badge-bg);
+  box-shadow: inset 0 1px 0 #fff9db12;
+  letter-spacing: .035em;
 }
 
 .user-badge-pills--compact {
+  max-height: 18px;
   align-self: center;
+  gap: 3px;
+  overflow: hidden;
 }
-
 .user-badge-pills--compact .user-badge-pill {
-  max-width: 5.8rem;
-  padding: 0.08rem 0.38rem;
-  font-size: 9px;
-  line-height: 1.2;
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 60%, transparent),
-    inset 0 -1px 0 color-mix(in srgb, #000 7%, transparent),
-    0 1px 1.5px color-mix(in srgb, var(--badge-fg, #1f2937) 12%, transparent),
-    0 0 8px color-mix(in srgb, var(--badge-fg, #1f2937) 10%, transparent);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .user-badge-pill::after {
-    content: '';
-    position: absolute;
-    top: -20%;
-    left: -60%;
-    width: 42%;
-    height: 140%;
-    background: linear-gradient(
-      100deg,
-      transparent,
-      color-mix(in srgb, #fff 55%, transparent),
-      transparent
-    );
-    opacity: 0;
-    transform: translateX(0) skewX(-18deg);
-    pointer-events: none;
-    z-index: 2;
-  }
-
-  .user-badge-pill:not(.user-badge-pill--founder):hover::after {
-    animation: user-badge-sheen 0.85s ease;
-  }
-}
-
-@keyframes user-badge-sheen {
-  0% {
-    opacity: 0;
-    transform: translateX(0) skewX(-18deg);
-  }
-  20% {
-    opacity: 0.7;
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(280%) skewX(-18deg);
-  }
-}
-
-/* 与品牌标志同一组切面，紧凑尺寸也保留清晰的轮廓。 */
-.user-badge-pills .user-badge-pill--founder {
-  gap: 4px;
-  height: 22px;
-  padding: 0 7px 0 5px;
-  border-radius: 6px;
-  background: linear-gradient(112deg, #ffffff0c, transparent 48%, #0000000c), var(--badge-bg);
-  box-shadow: inset 0 1px 0 #fff9db12;
-  text-shadow: none;
-  font-size: 11px;
-  line-height: 1;
-  font-weight: 600;
-  letter-spacing: .035em;
-}
-.user-badge-pill--founder::before,
-.user-badge-pill--founder::after { display: none; }
-.user-badge-pill__emblem { display: inline-flex; flex: none; }
-.user-badge-pills--compact .user-badge-pill--founder {
   height: 18px;
-  padding: 0 5px 0 4px;
+  padding: 0 5px;
   border-radius: 5px;
   gap: 3px;
   font-size: 10px;
   max-width: 6.5rem;
+  flex: none;
 }
+.user-badge-pills--compact .user-badge-pill > svg { width: 11px; height: 11px; margin-left: -1px; }
+.user-badge-pills--compact .user-badge-pill__emblem { margin-left: -1px; }
 .user-badge-pills--compact .user-badge-pill__emblem svg { width: 12px; height: 12px; }

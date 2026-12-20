@@ -1,4 +1,19 @@
+import type { PetBreed, PetItemId, PublicPet, PetWallet } from '@/lib/pixelPet'
 import type { UserBadge } from './userBadge'
+
+export type AdminAction = { type: string; path: string; createdAt: string }
+export type ActivePerson = { id: string; displayName: string; action: AdminAction }
+export type PetMetrics = {
+  accounts: number
+  owners: number
+  adoptions: number
+  buyers: number
+  adoptionSpend: number
+  wardrobeSpend: number
+  breeds: { id: PetBreed; n: number }[]
+  items: { id: PetItemId; n: number; spent: number }[]
+  recent: { userId: string; displayName: string; breed: PetBreed; updatedAt: string; spent: number; pet: PublicPet }[]
+}
 
 export type AdminDay = {
   date: string
@@ -20,6 +35,8 @@ export type AdminOverview = {
     publicAccounts: number
     syntheticRuntime: number
   }
+  recentActive: ActivePerson[]
+  activeLast24Hours: number
   recentUsers: {
     id: string
     phoneMasked: string
@@ -55,9 +72,17 @@ export type AdminUserSummary = {
   followers: number
   following: number
   lastActiveAt: string | null
+  action: AdminAction | null
+  petBreed: PetBreed | null
 }
 
+export type AdminUsersPage = { users: AdminUserSummary[]; page: number; total: number; limit: number; generatedAt: string }
+
 export type AdminUserDetail = AdminUserSummary & {
+  purchases: ({ createdAt: string; price: number } & ({ breed: PetBreed } | { id: PetItemId }))[]
+  pet: PublicPet | null
+  influence: number
+  wallet: PetWallet
   card: {
     role: string
     bio: string

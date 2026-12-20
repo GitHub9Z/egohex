@@ -53,12 +53,28 @@ export async function getPetWallet(userId: string, earned?: number) {
   return petWallet(total, unlocks(row), adoptions(row))
 }
 
-export async function getUserPet(userId: string) {
+async function readPet(userId: string) {
   const [row, { influence, earned }] = await Promise.all([
     (await collection()).findOne({ userId }),
     petStats(userId),
   ])
-  return { pet: row ? normalizePixelPet(row) : null, influence, wallet: petWallet(earned, unlocks(row), adoptions(row)) }
+  const wardrobe = unlocks(row)
+  const claimed = adoptions(row)
+  const state = { pet: row ? normalizePixelPet(row) : null, influence, wallet: petWallet(earned, wardrobe, claimed) }
+  return { state, wardrobe, claimed }
+}
+
+export async function getUserPet(userId: string) {
+  return (await readPet(userId)).state
+}
+
+// Keep the balance, look and recorded debits on the same snapshot. Only the
+// authenticated admin detail API needs individual transactions.
+export async function getAdminPet(userId: string) {
+  const { state, wardrobe, claimed } = await readPet(userId)
+  const purchases = [...claimed, ...wardrobe].filter(item => item.price > 0)
+    .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+  return { ...state, purchases }
 }
 
 export async function getAuthorPets(userIds: string[]): Promise<Map<string, PublicPet>> {

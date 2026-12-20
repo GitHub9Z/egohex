@@ -9,7 +9,7 @@
 .ops-metric[aria-pressed=true] { background: #184e3b; color: white; border-color: #184e3b; }
 .ops-metric[aria-pressed=true] > span { color: #e0eee7; }
 .ops-metric[aria-pressed=true] svg { color: #9fdfbb; }
-.ops-summary { grid-template-columns: minmax(0,1.85fr) minmax(298px,1fr); }
+.ops-summary { grid-template-columns: minmax(0,1.65fr) minmax(315px,1fr); }
 .ops-trend { display: flex; flex-direction: column; }
 .ops-period { display: flex; gap: 2px; background: var(--ops-surface); padding: 3px; border-radius: 9px; }
 .ops-period button { height: 28px; padding: 0 12px; font-size: 12px; color: #63726b; border-radius: 6px; white-space: nowrap; }
@@ -57,8 +57,7 @@
 .ops-overview time { margin-left: auto; white-space: nowrap; }
 .ops-search-row b { min-width: 36px; text-align: right; }
 .ops-expand { color: var(--eh-brand); display: block; margin: 10px auto 0; font-size: 12px; }
-.ops-totals dl { display: grid; grid-template-columns: repeat(5,1fr); margin-top: 20px; }
-.ops-totals dl div + div { padding-left: 14%; border-left: 1px solid var(--ops-rule); }
+.ops-totals dl { display: grid; grid-template-columns: repeat(3,1fr); gap: 24px 12px; margin-top: 20px; }
 .ops-totals dt, .ops-stats dt { color: var(--ops-muted); font-size: 12px; }
 .ops-totals dd { margin-top: 4px; font-size: 23px; font-weight: 600; letter-spacing: -.03em; }
 

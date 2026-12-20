@@ -1,6 +1,8 @@
 @import './OverviewPanel.css';
 @import './Records.css';
 @import './Inspector.css';
+@import './Audience.css';
+@import './PetPanel.css';
 
 .ops {
   --ops-surface: #f5f7f6;
@@ -217,6 +219,8 @@
   .ops .ops-input input, .ops .ops-field { font-size: 16px; }
   .ops .ops-input input::placeholder, .ops .ops-field::placeholder { font-size: 13px; }
   .ops-side { padding-inline: 12px; }
+  .ops-side nav button { font-size: clamp(12px, 3.35vw, 14px); white-space: nowrap; }
+  .ops-side nav { gap: 2px; }
   .ops-side nav svg, .ops-top b { display: none; }
   .ops-canvas { padding-inline: 14px; }
   .ops-top { margin-bottom: 16px; }

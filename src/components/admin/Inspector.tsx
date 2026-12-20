@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Activity, ChevronDown, X } from 'lucide-react'
+import { UserBadgePills } from '@/components/UserBadgePills'
+import { Companion } from './PetPanel'
 import { AvatarImage } from '@/components/AvatarImage'
 import type { AdminEventRow, AdminLog, AdminUserDetail } from '@/types/admin'
 import { BadgeEditor, type EditState } from './BadgeEditor'
-import { actionTitle, count, describe, fmt, statuses, type RequestAdmin, type Selection } from './consoleData'
+import { actionTitle, activityTitle, count, describe, fmt, statuses, type RequestAdmin, type Selection, type UserPanel } from './consoleData'
 
 type Props = {
   selection: Selection
@@ -19,6 +21,7 @@ export function Inspector({ selection, request, onClose, userEvents, onSaved }: 
   const [log, setLog] = useState<AdminLog>()
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
+  const [panel, setPanel] = useState<UserPanel>(selection.kind === 'user' ? selection.panel ?? 'overview' : 'overview')
   const [editing, setEditing] = useState<EditState>('idle')
 
   useEffect(() => {
@@ -71,29 +74,61 @@ export function Inspector({ selection, request, onClose, userEvents, onSaved }: 
             {user.card?.image ? <AvatarImage src={user.card.image} width={50} height={50} />
               : <span className="ops-initial">{Array.from(user.displayName)[0] || '用'}</span>}
             <div>
-              <h3>{user.displayName || '未命名用户'}</h3>
+              <div className="ops-profile__name"><h3>{user.displayName || '未命名用户'}</h3><UserBadgePills badges={user.badges} /></div>
               <p>{[user.phoneMasked, user.card?.region].filter(Boolean).join(' · ')}</p>
             </div>
             <button type="button" className="ops-link" disabled={editing === 'saving'} onClick={() => showEvents(user.id)}>
               <Activity size={15} />查看事件
             </button>
           </div>
-          {user.card?.bio && <p className="ops-bio">{user.card.bio}</p>}
-          <p className="ops-id">ID　{user.id}</p>
-          <dl className="ops-stats">
-            {([['发布', user.posts], ['人脉', user.connections], ['粉丝', user.followers], ['关注', user.following],
-              ['私信', user.dmMessages], ['搜索', user.searches]] as const).map(([title, value]) =>
-              <div key={title}><dt>{title}</dt><dd>{count(value)}</dd></div>)}
-          </dl>
-          <BadgeEditor request={request} user={user} state={editing} change={setEditing} onSaved={u => {
-            setUser(u)
-            onSaved(u)
-          }} />
-          <UserLists user={user} />
+          <div className="ops-user-sections" role="group" aria-label="用户资料栏目">
+            {([['overview','概览'], ['activity','动态'], ['badges','身份标签'], ['pet','宠物与 Star']] as const).map(([key, text]) =>
+              <button type="button" key={key} aria-pressed={panel === key} onClick={() => setPanel(key)}>
+                {text}{key === 'badges' && editing === 'dirty' ? ' *' : ''}
+              </button>
+            )}
+          </div>
+          {panel === 'overview' && <>
+            {user.card?.bio && <p className="ops-bio">{user.card.bio}</p>}
+            <p className="ops-id">ID　{user.id}</p>
+            <dl className="ops-stats">
+              {([['发布', user.posts], ['人脉', user.connections], ['粉丝', user.followers], ['关注', user.following],
+                ['私信', user.dmMessages], ['搜索', user.searches]] as const).map(([title, value]) =>
+                <div key={title}><dt>{title}</dt><dd>{count(value)}</dd></div>)}
+            </dl>
+            <section className="ops-journey">
+              <header><h3>最近活跃</h3>
+                <button className="ops-link" type="button" onClick={() => setPanel('activity')}>更多动态</button>
+              </header>
+              <ActivityRows events={user.events.slice(0, 3)} />
+            </section>
+            <UserLists user={user} />
+          </>}
+          {panel === 'activity' && <section className="ops-journey">
+            <header><h3>最近 {user.events.length} 条行为</h3><small>北京时间</small></header>
+            <ActivityRows events={user.events} />
+          </section>}
+          <div hidden={panel !== 'badges'}>
+            <BadgeEditor request={request} user={user} state={editing} change={setEditing} onSaved={u => {
+              setUser(u)
+              onSaved(u)
+            }} />
+          </div>
+          {panel === 'pet' && <Companion user={user} />}
         </> : <div className="ops-empty" role="status">正在加载详情…</div>}
       </div>
     </dialog>
   )
+}
+
+function ActivityRows({ events }: { events: AdminEventRow[] }) {
+  if (!events.length) return <p>暂无活跃记录</p>
+  return <ol>{events.map(e =>
+    <li key={e.id}>
+      <time>{fmt(e.createdAt)}</time>
+      <div><b>{activityTitle(e)}</b>{e.path && <small title={e.path}>{e.path}</small>}</div>
+    </li>
+  )}</ol>
 }
 
 function EventView({ event, userEvents }: { event: AdminEventRow; userEvents: Props['userEvents'] }) {

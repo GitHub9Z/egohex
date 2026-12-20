@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { adminUnauthorized, verifyAdminRequest } from '@server/admin/auth'
-import { listAdminUsers } from '@server/admin/inspect'
+import { adminUsersPage } from '@server/admin/inspect'
 import { clientIp } from '@server/http'
 import { MINUTE, rateLimit } from '@server/rateLimit'
 
@@ -12,7 +12,11 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: '请求过于频繁' }, { status: 429 })
   }
   if (!verifyAdminRequest(req)) return adminUnauthorized()
-  const url = new URL(req.url)
-  const users = await listAdminUsers(url.searchParams.get('q') ?? '', Number(url.searchParams.get('limit')) || 40)
-  return NextResponse.json({ users })
+  const params = new URL(req.url).searchParams
+  const read = (name: string) => params.get(name)?.trim() || undefined
+  const result = await adminUsersPage({
+    q: read('q'), sort: read('sort'), period: read('period'), badge: read('badge'), pet: read('pet'),
+    page: Number(read('page')), limit: Number(read('limit')),
+  })
+  return NextResponse.json(result)
 }

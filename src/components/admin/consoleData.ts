@@ -1,22 +1,28 @@
-import type { AdminEventRow, AdminLog, AdminOverview, AdminUserSummary } from '@/types/admin'
+import type { AdminEventRow, AdminLog, AdminOverview, AdminUsersPage, PetMetrics, AdminAction } from '@/types/admin'
 
 export type LogSummary = Pick<AdminLog, 'id' | 'purpose' | 'model' | 'createdAt' | 'durationMs' | 'status'> & { summary: string }
 export type Results = {
   overview: AdminOverview
-  users: { users: AdminUserSummary[] }
+  users: AdminUsersPage
+  pets: PetMetrics
   events: { events: AdminEventRow[] }
   llm: { logs: LogSummary[] }
 }
 export type Tab = keyof Results
-export type Filters = { q?: string; userId?: string; type?: string; purpose?: string; status?: string }
-export type Selection = { kind: 'user' | 'llm'; id: string } | { kind: 'event'; event: AdminEventRow }
+export type Filters = {
+  q?: string; userId?: string; type?: string; purpose?: string; status?: string
+  sort?: string; page?: string; period?: string; badge?: string; pet?: string
+}
+export type UserPanel = 'overview' | 'activity' | 'badges' | 'pet'
+export type Selection = { kind: 'user'; id: string; panel?: UserPanel } | { kind: 'llm'; id: string } | { kind: 'event'; event: AdminEventRow }
 export type RequestAdmin = <T>(path: string, options?: RequestInit) => Promise<T>
 
-const endpoints = { overview: 'overview', users: 'users?limit=50', events: 'events?limit=150', llm: 'llm-logs?summary=1&limit=100' }
+const endpoints = { overview: 'overview', users: 'users?limit=12', pets: 'pets', events: 'events?limit=150', llm: 'llm-logs?summary=1&limit=100' }
 export function listPath(tab: Tab, filters: Filters) {
   const query = new URLSearchParams()
+  if (tab === 'users') query.set('sort', filters.sort || 'active')
   for (const [key, value] of Object.entries(filters)) if (value?.trim()) query.set(key, value.trim())
-  return endpoints[tab] + (query.size ? '&' + query.toString() : '')
+  return endpoints[tab] + (query.size ? (endpoints[tab].includes('?') ? '&' : '?') + query.toString() : '')
 }
 
 export class SessionExpired extends Error {}
@@ -58,4 +64,21 @@ export function pathTitle(path: string) {
   const url = path.split('?')[0] ?? ''
   return Object.hasOwn(paths, url) ? paths[url]! : (url.startsWith('/p/') ? '博客详情' : url.startsWith('/u/') ? '个人主页' :
     url.startsWith('/industry/events/') ? '行业事件' : path)
+}
+
+export function activityTitle(action?: AdminAction | null) {
+  if (!action) return '暂无记录'
+  if (action.type === 'pageview' && action.path) return '浏览' + pathTitle(action.path)
+  return actionTitle(action.type)
+}
+
+export function relativeTime(date: string | null, asOf: string) {
+  if (!date) return '从未活跃'
+  const minutes = Math.floor((Date.parse(asOf) - Date.parse(date)) / 60000)
+  if (!Number.isFinite(minutes)) return '—'
+  if (minutes < 1) return '刚刚'
+  if (minutes < 60) return minutes + ' 分钟前'
+  if (minutes < 1440) return Math.floor(minutes / 60) + ' 小时前'
+  if (minutes < 10080) return Math.floor(minutes / 1440) + ' 天前'
+  return fmt(date)
 }

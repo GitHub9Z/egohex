@@ -8,7 +8,7 @@ export function AnalyticsBootstrap() {
   const pathname = usePathname()
 
   useEffect(() => {
-    if (pathname) trackPageview(pathname)
+    if (pathname && pathname !== '/admin' && !pathname.startsWith('/admin/')) trackPageview(pathname)
   }, [pathname])
 
   return null

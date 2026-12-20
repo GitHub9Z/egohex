@@ -1,7 +1,10 @@
 import { getDb, mongoEnabled } from '@server/db/mongo'
+import { getAdminPet } from '@server/pet/store'
+import { publicPet } from '@/lib/pixelPet'
+import { directory, productPath, type UserQuery } from './activity'
 import { cleanUserBadges, type UserBadge } from '@/types/userBadge'
 
-import type { AdminEventRow, AdminUserDetail, AdminUserSummary } from '@/types/admin'
+import type { AdminEventRow, AdminUserDetail, AdminUsersPage, AdminUserSummary } from '@/types/admin'
 export type { AdminEventRow, AdminUserDetail, AdminUserSummary } from '@/types/admin'
 
 type UserRow = {
@@ -22,10 +25,6 @@ type CardRow = {
   image?: string
   isPublicAccount?: boolean
   badges?: UserBadge[]
-}
-
-function escapeRegex(q: string) {
-  return q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
 async function nameMap(ids: string[]): Promise<Map<string, { name: string; role: string }>> {
@@ -56,32 +55,18 @@ async function nameMap(ids: string[]): Promise<Map<string, { name: string; role:
 }
 
 export async function listAdminUsers(q = '', limit = 40): Promise<AdminUserSummary[]> {
-  if (!mongoEnabled()) return []
-  const db = await getDb()
-  const query = q.trim().slice(0, 40)
-  const matchingCards = query ? await db.collection<CardRow>('user_cards').distinct('userId', {
-    displayName: { $regex: escapeRegex(query), $options: 'i' },
-  }) : []
-  const filter = query
-    ? {
-        $or: [
-          { id: { $in: [query, ...matchingCards] } },
-          { displayName: { $regex: escapeRegex(query), $options: 'i' } },
-          { phoneMasked: { $regex: escapeRegex(query.replace(/\s/g, '')) } },
-        ],
-      }
-    : {}
-  const users = await db
-    .collection<UserRow>('users')
-    .find(filter)
-    .sort({ createdAt: -1 })
-    .limit(Math.min(100, Math.max(1, limit)))
-    .project({ id: 1, phoneMasked: 1, displayName: 1, createdAt: 1, _id: 0 })
-    .toArray()
-  const ids = users.map((u) => u.id).filter((x): x is string => Boolean(x))
-  if (!ids.length) return []
+  return (await adminUsersPage({ q, limit })).users
+}
 
-  const [cards, postAgg, connRows, followRows, eventAgg] = await Promise.all([
+export async function adminUsersPage(query: UserQuery, now = new Date()): Promise<AdminUsersPage> {
+  const generatedAt = now.toISOString()
+  if (!mongoEnabled()) return { users: [], page: 1, total: 0, limit: 40, generatedAt }
+  const db = await getDb()
+  const { rows: users, ...paging } = await directory(db, query, now)
+  const ids = users.map(u => u.id)
+  if (!ids.length) return { users: [], ...paging, generatedAt }
+
+  const [cards, postAgg, connRows, followRows] = await Promise.all([
     db
       .collection<CardRow>('user_cards')
       .find({ userId: { $in: ids } })
@@ -102,18 +87,10 @@ export async function listAdminUsers(q = '', limit = 40): Promise<AdminUserSumma
       .collection<{ followerId: string; followeeId: string }>('follows')
       .find({ $or: [{ followerId: { $in: ids } }, { followeeId: { $in: ids } }] })
       .toArray(),
-    db
-      .collection<{ userId: string | null; createdAt: string }>('analytics_events')
-      .aggregate<{ _id: string; last: string }>([
-        { $match: { userId: { $in: ids } } },
-        { $group: { _id: '$userId', last: { $max: '$createdAt' } } },
-      ])
-      .toArray(),
   ])
 
   const cardMap = new Map(cards.map((c) => [c.userId, c]))
   const postCount = new Map(postAgg.map((r) => [r._id, r.n]))
-  const lastActive = new Map(eventAgg.map((r) => [r._id, r.last]))
   const wanted = new Set(ids)
   const connCount = new Map<string, number>()
   for (const row of connRows) {
@@ -128,7 +105,7 @@ export async function listAdminUsers(q = '', limit = 40): Promise<AdminUserSumma
     if (wanted.has(row.followerId)) followingCount.set(row.followerId, (followingCount.get(row.followerId) ?? 0) + 1)
   }
 
-  return users.map((u) => {
+  const summaries = users.map((u) => {
     const id = u.id ?? ''
     const card = cardMap.get(id)
     const tags: string[] = []
@@ -143,9 +120,12 @@ export async function listAdminUsers(q = '', limit = 40): Promise<AdminUserSumma
       connections: connCount.get(id) ?? 0,
       followers: followerCount.get(id) ?? 0,
       following: followingCount.get(id) ?? 0,
-      lastActiveAt: lastActive.get(id) ?? null,
+      lastActiveAt: u.action?.createdAt ?? null,
+      action: u.action ?? null,
+      petBreed: u.petBreed ?? null,
     }
   })
+  return { users: summaries, ...paging, generatedAt }
 }
 
 export async function listAdminEvents(opts: {
@@ -155,7 +135,7 @@ export async function listAdminEvents(opts: {
 }): Promise<AdminEventRow[]> {
   if (!mongoEnabled()) return []
   const db = await getDb()
-  const filter: Record<string, unknown> = {}
+  const filter: Record<string, unknown> = { path: productPath }
   if (opts.userId) filter.userId = opts.userId
   if (opts.type) filter.type = opts.type
   const rows = await db
@@ -193,7 +173,7 @@ export async function getAdminUserDetail(id: string): Promise<AdminUserDetail | 
 
   const card = await db.collection<CardRow>('user_cards').findOne({ userId: id })
 
-  const [postAgg, connRows, followerRows, followingRows, posts, dmMessages, searches, automations, events] =
+  const [postAgg, connRows, followerRows, followingRows, posts, dmMessages, searches, automations, events, companion] =
     await Promise.all([
       db.collection('posts').countDocuments({ authorId: id, deletedAt: { $exists: false } }),
       db
@@ -238,6 +218,7 @@ export async function getAdminUserDetail(id: string): Promise<AdminUserDetail | 
         .limit(20)
         .toArray(),
       listAdminEvents({ userId: id, limit: 100 }),
+      getAdminPet(id),
     ])
 
   const peerIds = [
@@ -261,6 +242,12 @@ export async function getAdminUserDetail(id: string): Promise<AdminUserDetail | 
     followers: followerRows.length,
     following: followingRows.length,
     lastActiveAt: events[0]?.createdAt ?? null,
+    action: events[0] ? { type: events[0].type, path: events[0].path, createdAt: events[0].createdAt } : null,
+    petBreed: companion.pet?.breed ?? null,
+    pet: companion.pet ? publicPet(companion.pet, companion.influence) : null,
+    wallet: companion.wallet,
+    purchases: companion.purchases,
+    influence: companion.influence,
     card: card
       ? {
           role: (card.bio ?? '').trim().slice(0, 48),

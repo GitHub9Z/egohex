@@ -1,27 +1,29 @@
-import { getDb, mongoEnabled, pingMongo } from '@server/db/mongo'
-
 import type { Db } from 'mongodb'
+import { getDb, mongoEnabled, pingMongo } from '@server/db/mongo'
 import type { AdminDay, AdminOverview } from '@/types/admin'
+import { DAY, dayAt, midnight, productPath, recentActive, registered, trackedUser } from './activity'
 export type { AdminOverview } from '@/types/admin'
-
-const DAY = 86_400_000
-const dayAt = (ms: number) => new Date(ms + 8 * 3600_000).toISOString().slice(0, 10)
 
 /** 北京时间自然日。按天去重活跃用户，空白日补零，今日卡片也读同一组数据。 */
 export async function adminDaily(db: Db, now: Date): Promise<AdminDay[]> {
   const dates = Array.from({ length: 30 }, (_, i) => dayAt(now.getTime() - (29 - i) * DAY))
-  const createdAt = { $gte: new Date(dates[0] + 'T00:00:00+08:00').toISOString(), $lte: now.toISOString() }
+  const createdAt = { $gte: midnight(dates[0]), $lte: now.toISOString() }
   const day = { $dateToString: { date: { $toDate: '$createdAt' }, format: '%Y-%m-%d', timezone: 'Asia/Shanghai' } }
   const counts = async (collection: string, filter: object, unique = false) => {
     const records = await db.collection(collection).aggregate<{ _id: string; n: number }>([
       { $match: { ...filter, createdAt } },
-      ...(unique ? [{ $group: { _id: { day, userId: '$userId' } } }] : []),
-      { $group: { _id: unique ? '$_id.day' : day, n: { $sum: 1 } } },
+      ...(unique ? [
+        // 同一账号 30 天只关联一次用户表，按自然日贡献一次活跃。
+        { $group: { _id: '$userId', dates: { $addToSet: day } } },
+        ...registered('_id'),
+        { $unwind: '$dates' },
+      ] : []),
+      { $group: { _id: unique ? '$dates' : day, n: { $sum: 1 } } },
     ]).toArray()
     return new Map(records.map(r => [r._id, r.n]))
   }
   const [registrations, active, posts, messages] = await Promise.all([
-    counts('users', {}), counts('analytics_events', { userId: { $type: 'string', $ne: '' } }, true),
+    counts('users', {}), counts('analytics_events', { userId: trackedUser, path: productPath }, true),
     counts('posts', { deletedAt: { $exists: false } }), counts('dm_messages', { kind: 'direct' }),
   ])
   return dates.map(date => ({
@@ -46,6 +48,8 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
         syntheticRuntime: 0,
       },
       daily: [],
+      recentActive: [],
+      activeLast24Hours: 0,
       recentUsers: [],
       recentSearches: [],
       today: { registrations: 0, activeUsers: 0, posts: 0, dmMessages: 0, events: 0, topPaths: [] },
@@ -113,15 +117,16 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
   }))
 
   const now = new Date(generatedAt)
-  const since = new Date(dayAt(now.getTime()) + 'T00:00:00+08:00').toISOString()
+  const since = midnight(dayAt(now.getTime()))
   const todayStart = { $gte: since, $lte: generatedAt }
-  const [daily, eventsToday, pathAgg] = await Promise.all([
+  const [daily, active, eventsToday, pathAgg] = await Promise.all([
     adminDaily(db, now),
-    db.collection('analytics_events').countDocuments({ createdAt: todayStart }),
+    recentActive(db, now),
+    db.collection('analytics_events').countDocuments({ createdAt: todayStart, path: productPath }),
     db
       .collection('analytics_events')
       .aggregate<{ _id: string; views: number }>([
-        { $match: { createdAt: todayStart, type: 'pageview', path: { $type: 'string', $ne: '' } } },
+        { $match: { createdAt: todayStart, type: 'pageview', path: { ...productPath, $type: 'string', $ne: '' } } },
         { $group: { _id: '$path', views: { $sum: 1 } } },
         { $sort: { views: -1 } },
         { $limit: 8 },
@@ -143,6 +148,8 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
       publicAccounts,
       syntheticRuntime,
     },
+    recentActive: active.users,
+    activeLast24Hours: active.total,
     recentUsers,
     recentSearches,
     today: {

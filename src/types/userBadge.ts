@@ -24,30 +24,33 @@ export const USER_BADGE_LIMITS = {
 } as const
 
 const founder = { text: '联合创始人', color: '#ffe7ad', background: '#163e32', border: '#345d4b' }
-const legacyFounder = { text: '联合创始人', color: '#5b21b6', background: '#ede9fe', border: '#8b5cf6' }
+export const USER_BADGE_PRESETS: Omit<UserBadge, 'id'>[] = [
+  founder,
+  { text: '官方', color: '#265e9a', background: '#eaf3ff', border: '#d2e4f6' },
+  { text: 'VIP', color: '#825018', background: '#fff3d8', border: '#eedbb0' },
+  { text: '早期用户', color: '#20694e', background: '#e5f4ec', border: '#cde8da' },
+  { text: '顾问', color: '#614d8a', background: '#f1edfa', border: '#e3daf3' },
+]
 
-/** 展示旧预设时直接使用新配色，不改动已存数据或运营手动选择的颜色。 */
+const oldPresets = new Map([
+  ['联合创始人', ['#5b21b6', '#ede9fe', '#8b5cf6']],
+  ['VIP', ['#92400e', '#fef3c7', '#f59e0b']],
+  ['官方', ['#1d4ed8', '#dbeafe', '#3b82f6']],
+  ['早期用户', ['#065f46', '#d1fae5', '#10b981']],
+  ['顾问', ['#9f1239', '#ffe4e6', '#fb7185']],
+])
+
+/** 只替换完整匹配的旧预设，手动改过的颜色和标签保持原样。 */
 export function badgeAppearance<T extends UserBadgeInput>(badge: T): T {
-  if (badge.text === legacyFounder.text && badge.color.toLowerCase() === legacyFounder.color &&
-    badge.background.toLowerCase() === legacyFounder.background &&
-    (!badge.border || badge.border.toLowerCase() === legacyFounder.border)) {
-    return { ...badge, ...founder }
-  }
-  return badge
+  const old = oldPresets.get(badge.text)
+  if (!old || badge.color.toLowerCase() !== old[0] || badge.background.toLowerCase() !== old[1] ||
+      (badge.border && badge.border.toLowerCase() !== old[2])) return badge
+  return { ...badge, ...USER_BADGE_PRESETS.find(preset => preset.text === badge.text) }
 }
 
 export function isFounderBadge(text: string): boolean {
   return /^(联合创始人|co[ -]?founder)$/i.test(text.trim())
 }
-
-/** 管理台快捷预设 */
-export const USER_BADGE_PRESETS: Omit<UserBadge, 'id'>[] = [
-  { text: 'VIP', color: '#92400e', background: '#fef3c7', border: '#f59e0b' },
-  founder,
-  { text: '官方', color: '#1d4ed8', background: '#dbeafe', border: '#3b82f6' },
-  { text: '早期用户', color: '#065f46', background: '#d1fae5', border: '#10b981' },
-  { text: '顾问', color: '#9f1239', background: '#ffe4e6', border: '#fb7185' },
-]
 
 const HEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/
 

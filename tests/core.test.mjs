@@ -324,6 +324,17 @@ test('联合创始人旧预设使用新配色，普通身份与自定义配色�
   const { badgeAppearance, isFounderBadge, USER_BADGE_PRESETS } = await import('../src/types/userBadge.ts')
   const purple = { id: 'a', text: '联合创始人', color: '#5B21B6', background: '#ede9fe', border: '#8b5cf6' }
   const founder = USER_BADGE_PRESETS.find(b => b.text === purple.text)
+  const legacy = [
+    ['VIP', '#92400e', '#fef3c7', '#f59e0b'], ['官方', '#1d4ed8', '#dbeafe', '#3b82f6'],
+    ['早期用户', '#065f46', '#d1fae5', '#10b981'], ['顾问', '#9f1239', '#ffe4e6', '#fb7185'],
+  ]
+  for (const [text, color, background, border] of legacy) {
+    const original = { id: 'x', text, color, background, border }
+    const preset = USER_BADGE_PRESETS.find(b => b.text === text)
+    assert.deepEqual(badgeAppearance(original), { id: 'x', ...preset })
+    assert.equal(badgeAppearance({ ...original, color: '#abcdef' }).color, '#abcdef')
+    assert.notEqual(preset.border, border)
+  }
   assert.ok(isFounderBadge(purple.text))
   assert.ok(isFounderBadge('Co-Founder'))
   assert.ok(!isFounderBadge('联合创始人助理'))
