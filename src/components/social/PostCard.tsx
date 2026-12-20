@@ -249,6 +249,7 @@ export function PostCard({ post, previewMotion, onChange, onDeleted, full = fals
         </div>
       ) : null}
 
+      {post.repostOf && !post.repost && <div className="post-repost">{s.feed.sourceUnavailable}</div>}
       {post.game && !post.repost && !full ? (
         <div className={`game-teaser game-teaser--${post.game.type}`}>
           <span className="game-teaser__eyebrow">

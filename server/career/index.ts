@@ -342,6 +342,8 @@ async function refreshStaleScores(scores: Collection<CareerScoreDoc>, industryId
   )
 }
 
+// 概览有定时刷新。服务故障时按用户和名片版本短暂退避，避免每次轮询都调用模型。
+const classificationFailures = new Map<string, { updatedAt: string; until: number }>()
 async function resolveIndustry(card: UserCardDoc): Promise<{ id: string; confidence: number }> {
   if (
     isIndustryId(card.industryId) &&
@@ -353,22 +355,31 @@ async function resolveIndustry(card: UserCardDoc): Promise<{ id: string; confide
   if (
     isIndustryId(card.industryId) &&
     isLeafIndustry(card.industryId) &&
-    card.industryReason &&
+    card.industryReason && card.industryReason !== '语义判断不可用' &&
     card.industryVersion === INDUSTRY_MODEL_VERSION
   ) {
     return { id: card.industryId, confidence: card.industryConfidence ?? 0.8 }
   }
+  const lastFailure = classificationFailures.get(card.userId)
+  const fallback = { id: isIndustryId(card.industryId) ? card.industryId : 'other', confidence: card.industryConfidence ?? 0.2 }
+  if (lastFailure && lastFailure.updatedAt === card.updatedAt && lastFailure.until > Date.now()) return fallback
   const classified = await classifyIndustry(cardIndustryText(card)).catch(() => ({
     id: 'other' as const,
     confidence: 0.2,
     reason: '语义判断不可用',
   }))
+  if (classified.reason === '语义判断不可用') {
+    if (classificationFailures.size >= 2000) classificationFailures.delete(classificationFailures.keys().next().value!)
+    classificationFailures.set(card.userId, { updatedAt: card.updatedAt, until: Date.now() + 120_000 })
+    return fallback
+  }
+  classificationFailures.delete(card.userId)
   // 首次访问时把模型判断写回名片，后续不再重复调用
   if (mongoEnabled()) {
     await getDb()
       .then((db) =>
         db.collection('user_cards').updateOne(
-          { userId: card.userId },
+          { userId: card.userId, industrySource: { $ne: 'manual' }, updatedAt: card.updatedAt },
           {
             $set: {
               industryId: classified.id,
@@ -510,7 +521,7 @@ export async function industryOverview(
     !isIndustryId(requestedIndustryId) &&
     card &&
     card.industrySource !== 'manual' &&
-    card.industryVersion !== INDUSTRY_MODEL_VERSION
+    (card.industryVersion !== INDUSTRY_MODEL_VERSION || card.industryReason === '语义判断不可用')
   ) {
     industryId = (await careerForCard(card)).industryId
   }

@@ -114,16 +114,31 @@
   text-decoration: none;
 }
 
-.post-card__body {
-  margin: 0.65rem 0 0;
+.post-card .post-card__body.rich-text {
+  margin: 0.35rem 0 0;
   font-size: var(--eh-text-base);
-  line-height: 1.85;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
   letter-spacing: 0.01em;
   color: var(--text-primary);
   font-family: 'Geist Variable', var(--eh-font-cjk);
   white-space: normal;
   word-break: break-word;
 }
+
+.post-card .post-card__body p { margin-block: 0.25rem; }
+.post-card .post-card__body :is(h1,h2,h3,h4,h5,h6) {
+  margin: .85em 0 .4em;
+  font-size: 1.02em;
+  font-weight: 600;
+  line-height: 1.55;
+}
+.post-card .post-card__body > :is(h1,h2,h3,h4,h5,h6):first-child { margin-top: 0; }
+.post-card .post-card__body :is(ul,ol) { margin: .5em 0; padding-left: 1.25em; }
+.post-card .post-card__body ul { list-style-type: disc; }
+.post-card .post-card__body ol { list-style-type: decimal; }
+.post-card .post-card__body table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.post-card .post-card__body :is(th,td) { padding: .3em .55em; border: 1px solid var(--border); }
 
 .post-card__more {
   display: inline-block;

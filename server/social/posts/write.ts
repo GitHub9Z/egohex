@@ -20,16 +20,16 @@ import { buildLinkCards } from '@server/news/linkImage'
 import { assertCanPublish, assertNotDuplicate } from '@server/moderation/store'
 import { generateGame } from '@server/games/generate'
 import { createGameContest } from '@server/games/contest'
-import { deletePostEmbedding, schedulePostEmbedding, searchPostVectors } from '@server/search/postEmbeddings'
+import { schedulePostEmbedding, searchPostVectors } from '@server/search/postEmbeddings'
 import { matchFindPost } from '@server/search/findPostMatches'
 import { recordCareerEvent, scheduleCareerRefresh } from '@server/career'
-import { classifyPostIndustries } from '@server/industry/matching'
-import { ingestBlogIntelligence } from '@server/industry/ingestBlog'
+import { rankPostIndustries } from '@server/industry/matching'
+import { industryWork, scheduleIndustryWork } from '@server/industry/ingestBlog'
 import { recordPublishEarning } from './engagement'
 import { collections } from './store'
 import { cleanLinkCards } from './rules'
 import { hydratePosts } from './hydrate'
-import { getPost } from './read'
+import { getPost, loadVisiblePost } from './read'
 
 function cleanTagRefs(raw: unknown): PostTagRef[] {
   if (!Array.isArray(raw)) return []
@@ -151,30 +151,32 @@ export async function createPost(
   if (kind === 'blog') {
     await assertNotDuplicate(authorId, contentHash).catch((e) => fail(409, e instanceof Error ? e.message : '相似内容已发过'))
   }
-  const autoCards = await buildLinkCards(body).catch(() => [])
+  const autoCards = visibility === 'public' && !opts.linkCards?.length ? await buildLinkCards(body).catch(() => []) : []
   const linkCards = cleanLinkCards([...(opts.linkCards ?? []), ...autoCards])
   const now = new Date().toISOString()
   const createdAt = (opts.createdAt ? parsePostCreatedAt(opts.createdAt) : null) ?? now
   const postTags = cleanTagRefs(input.tags).map((t) => t.tag)
-  const industryIds = await classifyPostIndustries({
-    body,
-    title: title || undefined,
-    tags: postTags,
-  }, {
-    purpose: opts.automation ? 'automation_post_industry_vector' : 'post_industry_vector',
-    meta: {
-      userId: authorId,
-      kind,
-      ...(opts.automation?.taskId ? { taskId: opts.automation.taskId } : {}),
-      ...(opts.automation?.kind ? { automationKind: opts.automation.kind } : {}),
-    },
-  }) ?? []
-  const similar = kind === 'blog' && body
-    ? await searchPostVectors(body, 3).catch(() => [])
-    : []
+  const isPublic = visibility === 'public'
+  const [hits, similar] = await Promise.all([
+    isPublic && kind !== 'game' ? rankPostIndustries({
+      body,
+      title: title || undefined,
+      tags: postTags,
+    }, {
+      purpose: opts.automation ? 'automation_post_industry_vector' : 'post_industry_vector',
+      meta: {
+        userId: authorId,
+        kind,
+        ...(opts.automation?.taskId ? { taskId: opts.automation.taskId } : {}),
+        ...(opts.automation?.kind ? { automationKind: opts.automation.kind } : {}),
+      },
+    }) : [],
+    isPublic && kind === 'blog' && body ? searchPostVectors(body, 3, true).catch(() => []) : [],
+  ])
+  const industryIds = hits?.map(row => row.id) ?? []
   const closest = similar[0]
   let findMatchIds: string[] | undefined
-  if (kind === 'find_people') {
+  if (isPublic && kind === 'find_people') {
     findMatchIds = await matchFindPost(authorId, body).catch(() => [])
   }
 
@@ -194,7 +196,11 @@ export async function createPost(
     tags: cleanTagRefs(input.tags),
     ...(opts.automation ? { automation: opts.automation } : {}),
     ...(linkCards.length ? { linkCards } : {}),
-    ...(industryIds.length ? { industryIds } : {}),
+    ...(industryIds.length && hits ? { industryIds, industryScores: hits } : {}),
+    ...(isPublic && kind === 'blog' ? {
+      publicRevisionAt: new Date().toISOString(),
+      industryWork: industryWork(false, !hits),
+    } : {}),
     ...(closest && closest.similarity >= 0.84
       ? { similarity: { postId: closest.postId, score: closest.similarity } }
       : {}),
@@ -222,7 +228,7 @@ export async function createPost(
   await posts.insertOne(doc)
   schedulePostEmbedding(doc)
   if (kind === 'blog') {
-    void ingestBlogIntelligence(doc).catch((e) => console.error('[events] ingest failed', e))
+    void scheduleIndustryWork(doc)
     recordPublishEarning(doc)
   }
   if (industryIds.length) {
@@ -247,11 +253,10 @@ export async function createPost(
 /** 转发：生成一条引用原帖的新博客 */
 export async function createRepost(postId: string, userId: string, comment = ''): Promise<ClientPost> {
   const { posts } = await collections()
-  const source = await posts.findOne({ id: postId, deletedAt: { $exists: false } })
-  if (!source) fail(404, '原博客不存在或已删除')
+  const source = await loadVisiblePost(postId, userId)
   const rootId = source.repostOf ?? source.id
-  const root = rootId === source.id ? source : await posts.findOne({ id: rootId, deletedAt: { $exists: false } })
-  if (!root) fail(404, '原博客不存在或已删除')
+  const root = rootId === source.id ? source : await loadVisiblePost(rootId, userId)
+  if (source.visibility !== 'public' || root.visibility !== 'public') fail(403, '仅可转发公开博客')
   if (root.authorId === userId) fail(400, '不能转发自己的博客')
   const now = new Date().toISOString()
   const doc: PostDoc = {
@@ -279,26 +284,7 @@ export async function createRepost(postId: string, userId: string, comment = '')
   return hydrated
 }
 
-export async function deletePost(postId: string, userId: string): Promise<void> {
-  const { posts } = await collections()
-  const doc = await posts.findOne({ id: postId, deletedAt: { $exists: false } })
-  if (!doc) fail(404, '内容不存在或已删除')
-  if (doc.authorId !== userId) fail(403, '只能删除自己的博客')
-  const now = new Date().toISOString()
-  await posts.updateOne(
-    { id: postId },
-    {
-      $set: {
-        deletedAt: now,
-        updatedAt: now,
-        ...(doc.tagClaim?.status === 'pending' ? { 'tagClaim.status': 'expired' as const } : {}),
-      },
-    },
-  )
-  void deletePostEmbedding(postId).catch(() => {})
-  await ingestBlogIntelligence({ ...doc, deletedAt: now }, true).catch(e => console.error('[events] removal failed', e))
-  scheduleCareerRefresh(userId)
-}
+export { deletePost } from './remove'
 
 export async function updatePost(
   postId: string,
@@ -311,56 +297,35 @@ export async function updatePost(
   if (doc.authorId !== userId) fail(403, '只能编辑自己的博客')
   const body = input.body === undefined ? doc.body : String(input.body).trim().slice(0, 5000)
   if (!body) fail(400, '正文不能为空')
-  const format: PostDoc['format'] = input.format === 'markdown' || input.format === 'html' ? input.format : 'text'
+  const format: PostDoc['format'] = input.format === 'markdown' || input.format === 'html' ? input.format : input.format === 'text' ? 'text' : doc.format ?? 'text'
   const images = input.images === undefined
     ? doc.images
     : await filterOwnedUploadUrls(userId, [...new Set(input.images.map(String))].slice(0, 9), ['post'])
   const visibility = input.visibility === 'friends' || input.visibility === 'public' ? input.visibility : doc.visibility
   const updatedAt = new Date().toISOString()
-  const linkCards = cleanLinkCards(await buildLinkCards(body).catch(() => []))
+  const linkCards = visibility === 'public' ? cleanLinkCards(await buildLinkCards(body).catch(() => [])) : []
   const bodyChanged = body !== doc.body
   const $set: Record<string, unknown> = { body, format, images, visibility, linkCards, updatedAt }
-  const $unset: Record<string, ''> = {}
-  let nextIndustryIds = doc.industryIds
-  if (bodyChanged) {
-    const industryIds = await classifyPostIndustries(
-      {
-        body,
-        title: doc.title || undefined,
-        tags: (doc.tags ?? []).map((t) => t.tag),
-      },
-      {
-        purpose: 'post_industry_vector_edit',
-        meta: { userId, postId },
-      },
-    )
-    if (industryIds) {
-      nextIndustryIds = industryIds
-      if (industryIds.length) $set.industryIds = industryIds
-      else $unset.industryIds = ''
-    }
+  const changed = bodyChanged || visibility !== doc.visibility
+  if (changed && !doc.repostOf && (!doc.kind || doc.kind === 'blog')) {
+    const hits = visibility === 'public' ? await rankPostIndustries({
+      body, title: doc.title, tags: doc.tags.map(t => t.tag),
+    }, { purpose: 'post_industry_vector_edit', meta: { userId, postId } }) : []
+    $set.industryScores = hits ?? []
+    $set.industryIds = hits?.map(h => h.id) ?? []
+    $set.eventIndustryIds = []
+    $set.industryWork = industryWork(true, !hits)
+    if (visibility === 'public') $set.publicRevisionAt = new Date().toISOString()
   }
-  await posts.updateOne(
-    { id: postId },
-    {
-      $set,
-      ...($unset.industryIds !== undefined ? { $unset } : {}),
-    },
+  $set.contentHash = createHash('sha256').update([body, [...images].sort().join(','), doc.video?.url ?? ''].join('|')).digest('hex')
+  const updated = await posts.findOneAndUpdate(
+    { id: postId, updatedAt: doc.updatedAt, deletedAt: { $exists: false } },
+    { $set }, { returnDocument: 'after' },
   )
-  const updated: PostDoc = {
-    ...doc,
-    body,
-    format,
-    images,
-    visibility,
-    linkCards,
-    updatedAt,
-  }
-  if (nextIndustryIds?.length) updated.industryIds = nextIndustryIds
-  else delete updated.industryIds
+  if (!updated) fail(409, '博客已更新，请刷新后重试')
   schedulePostEmbedding(updated)
-  if (bodyChanged || visibility !== doc.visibility) {
-    const review = ingestBlogIntelligence(updated, true).catch(e => console.error('[events] update failed', e))
+  if (changed && updated.industryWork) {
+    const review = scheduleIndustryWork(updated)
     if (visibility !== 'public') await review
   }
   return getPost(postId, userId)

@@ -1,5 +1,7 @@
 import type { TagCategory } from '@/data/presetTags'
-import type { PostVisibility } from '@/types/post'
+import type { LinkCard, PostVisibility } from '@/types/post'
+
+export type AutomationPreview = { title: string; body: string; linkCards?: LinkCard[] }
 
 export type AutomationFrequency = 'daily' | 'weekly'
 

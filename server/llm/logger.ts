@@ -42,6 +42,7 @@ export function recordLlmCall(input: {
 }): void {
   if (!mongoEnabled()) return
   const now = new Date()
+  const omitText = input.systemPrompt === 'embedding' || input.purpose === 'event_extract'
   const doc: LlmCallLog = {
     id: randomUUID(),
     createdAt: now.toISOString(),
@@ -51,8 +52,8 @@ export function recordLlmCall(input: {
     status: input.status,
     durationMs: Math.max(0, Math.round(input.durationMs)),
     systemPrompt: clip(input.systemPrompt),
-    userPrompt: clip(input.userPrompt),
-    ...(input.responseText != null ? { responseText: clip(input.responseText) } : {}),
+    userPrompt: omitText ? '[content omitted]' : clip(input.userPrompt),
+    ...(!omitText && input.responseText != null ? { responseText: clip(input.responseText) } : {}),
     ...(input.httpStatus != null ? { httpStatus: input.httpStatus } : {}),
     ...(input.error ? { error: input.error.slice(0, 1000) } : {}),
     ...(input.meta ? { meta: input.meta } : {}),

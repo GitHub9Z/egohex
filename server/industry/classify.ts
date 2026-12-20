@@ -70,7 +70,7 @@ async function loadIndustryVectors(): Promise<Map<string, number[]> | null> {
       purpose: 'industry_embedding_warm',
       meta: { batchSize: batch.length, offset },
     })
-    if (!vectors || vectors.length !== batch.length) continue
+    if (!vectors || vectors.length !== batch.length) return null
     const now = new Date().toISOString()
     await Promise.all(
       batch.map(async (entry, index) => {
@@ -161,12 +161,13 @@ async function rankByVector(
       meta: options?.meta,
     })) ?? []
     const vectors = await industryVectors()
-    if (!queryVec || !vectors) return []
+    if (!validVector(queryVec) || !vectors || vectors.size !== INDUSTRIES.length ||
+        [...vectors.values()].some(v => v.length !== queryVec.length)) throw new Error('industry vectors unavailable')
     return [...vectors.entries()]
       .map(([id, vec]) => ({ id, similarity: cosine(queryVec, vec) }))
       .sort((a, b) => b.similarity - a.similarity)
   } catch {
-    return []
+    throw new Error('industry vectors unavailable')
   }
 }
 
@@ -225,7 +226,7 @@ export async function classifyIndustry(
       id: 'other',
       confidence: 0.2,
       source: 'vector',
-      reason: '语义判断不可用',
+      reason: '未匹配到细分行业',
     }
   )
 }

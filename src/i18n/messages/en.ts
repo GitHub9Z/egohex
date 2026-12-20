@@ -383,7 +383,7 @@ export const enMessages = {
     fieldRegion: 'Where you are',
     fieldCountry: 'Country / region',
     fieldCity: 'City',
-    bioExampleHint: 'Sample text is prefilled—edit it so we can place you in the right industry.',
+    bioExampleHint: 'Use at least 8 characters to describe your work or interests.',
     quickTagMeta: (n: number, max: number) => `${n} selected · up to ${max}`,
     stepTitles: {
       identity: 'Who you are',
@@ -397,8 +397,8 @@ export const enMessages = {
     },
     placeholders: {
       name: 'e.g. Alex / 小周',
-      role: 'e.g. Frontend engineer',
-      bio: 'What you do and who you’d like to meet',
+      role: 'e.g. Independent designer',
+      bio: 'I run a small coffee shop and would love to trade tips on sourcing beans.',
       region: 'City or region + city',
       city: 'Enter a city',
     },

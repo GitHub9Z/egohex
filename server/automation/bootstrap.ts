@@ -1,3 +1,4 @@
+import { startIndustryWorker } from '@server/industry/ingestBlog'
 import { mongoEnabled } from '@server/db/mongo'
 import { resolveLlmConfig } from '@server/llm/config'
 import { startAutomationScheduler } from './scheduler'
@@ -11,6 +12,7 @@ const g = globalThis as { __egohexAutomationBootstrapped?: boolean }
  * 这里由首次命中的 Route Handler 触发，幂等。
  */
 export function ensureAutomationScheduler(): void {
+  startIndustryWorker()
   if (g.__egohexAutomationBootstrapped) return
   g.__egohexAutomationBootstrapped = true
   if (process.env.AUTOMATION_ENABLED === 'false') return

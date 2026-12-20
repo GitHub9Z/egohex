@@ -22,6 +22,11 @@ export const socialZh = {
   } as Record<PostType, string>,
   visibility: { public: '公开', friends: '仅直接好友' },
   feed: {
+    agentTitle: '让 AI Agent 定时写博客',
+    agentDescription: '选好话题和时间，自动整理资讯并发布。',
+    dismissTip: '暂时关闭提示',
+    sourceUnavailable: '原文不可见',
+    expandIndustry: '查看更多行业博客 · ',
     peerPost: '同行发布',
     industry: '行业',
     emptyIndustry: '这个行业暂无内容，可切换到「全部」查看其他动态。',

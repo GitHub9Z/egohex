@@ -150,17 +150,57 @@ export async function earningsByPost(db: Db, postIds: string[]): Promise<Map<str
   return new Map(rows.map((row) => [row._id, row.total]))
 }
 
-/** 话题影响力 = 话题下所有相关博客（含 Star 首帖）的博客收益之和；帖子删除前的收益照样计入 */
+/** 一个互动只分配一次。按发生时有效的事件平分，同一组的余数按事件 ID 稳定分配。 */
 export async function topicInfluenceOf(db: Db, eventIds: string[]): Promise<Map<string, number>> {
-  if (!eventIds.length) return new Map()
-  const evidence = await db
-    .collection<{ eventId: string; postId: string }>('event_evidence')
-    .find({ eventId: { $in: eventIds } })
-    .project<{ eventId: string; postId: string }>({ _id: 0, eventId: 1, postId: 1 })
-    .toArray()
-  const earned = await earningsByPost(db, evidence.map((row) => row.postId))
   const totals = new Map<string, number>()
-  for (const row of evidence) totals.set(row.eventId, (totals.get(row.eventId) ?? 0) + (earned.get(row.postId) ?? 0))
+  if (!eventIds.length) return totals
+  type Link = {
+    eventId: string; postId: string; reportedAt?: string; inactiveAt?: string
+    pauses?: { start: string; end: string }[]
+  }
+  const evidence = db.collection<Link>('event_evidence')
+  const postIds = await evidence.distinct('postId', { eventId: { $in: eventIds } })
+  if (!postIds.length) return totals
+  // 必须读取同文的全部关联，单独查询一个事件和整页查询的结果才相同。
+  const links = new Map<string, Link[]>()
+  const rows = evidence.find({ postId: { $in: postIds } },
+    { projection: { postId: 1, eventId: 1, reportedAt: 1, inactiveAt: 1, pauses: 1 } })
+  for await (const row of rows) {
+    const list = links.get(row.postId) ?? []
+    list.push(row)
+    links.set(row.postId, list)
+  }
+  const wanted = new Set(eventIds)
+  const add = (id: string, points: number) => {
+    if (wanted.has(id)) totals.set(id, (totals.get(id) ?? 0) + points)
+  }
+  const simple: string[] = []
+  const timed: string[] = []
+  for (const [postId, group] of links) {
+    const only = group[0]!
+    if (group.length === 1 && !only.reportedAt && !only.inactiveAt && !only.pauses?.length) simple.push(postId)
+    else timed.push(postId)
+  }
+  for (const [postId, points] of await earningsByPost(db, simple)) add(links.get(postId)![0]!.eventId, points)
+  if (!timed.length) return totals
+  const pools = new Map<string, { ids: string[]; points: number }>()
+  const entries = db.collection<InfluenceEntry>(INFLUENCE_LEDGER).find({ postId: { $in: timed } },
+    { projection: { postId: 1, points: 1, createdAt: 1 } })
+  for await (const { postId, points, createdAt: at } of entries) {
+    const ids = links.get(postId)!.filter(link => !at || (
+      (!link.reportedAt || at >= link.reportedAt) &&
+      (!link.inactiveAt || at < link.inactiveAt) &&
+      !link.pauses?.some(pause => at >= pause.start && at < pause.end)
+    )).map(link => link.eventId).sort()
+    if (!ids.length) continue
+    const key = JSON.stringify([postId, ids])
+    const pool = pools.get(key) ?? { ids, points: 0 }
+    pool.points += points
+    pools.set(key, pool)
+  }
+  for (const { ids, points } of pools.values()) ids.forEach((id, i) => {
+    add(id, Math.floor(points / ids.length) + Number(i < points % ids.length))
+  })
   return totals
 }
 

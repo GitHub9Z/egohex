@@ -6,7 +6,6 @@ import {
   GUIDE_STEP_COUNT,
   GUIDE_STEP_ORDER,
   emptyGuideDraft,
-  inviteExampleProfile,
   isGuideInputComplete,
   isTagsStep,
   type ProfileGuideDraft,
@@ -46,17 +45,13 @@ const COUNTRY_OPTIONS = [
 ].map((c) => ({ value: c, label: c }))
 
 function buildInitialDraft(
-  variant: 'invite' | 'onboarding',
-  locale: 'zh' | 'en',
   initialDraft?: Partial<ProfileGuideDraft>,
 ): ProfileGuideDraft {
   const base = emptyGuideDraft()
-  const example = variant === 'invite' ? inviteExampleProfile(locale) : { bio: '' }
   return {
     ...base,
-    ...example,
     ...initialDraft,
-    bio: (initialDraft?.bio?.trim() || example.bio || '').slice(0, 280),
+    bio: (initialDraft?.bio?.trim() || '').slice(0, 280),
     image: initialDraft?.image?.trim() || '',
     country: initialDraft?.country?.trim() || base.country,
   }
@@ -72,7 +67,7 @@ export function ProfileAgentGuide({
   const pa = m.profileAgent
   const inviteMode = variant === 'invite'
 
-  const [seed] = useState(() => buildInitialDraft(variant, locale, initialDraft))
+  const [seed] = useState(() => buildInitialDraft(initialDraft))
   const [draft, setDraft] = useState<ProfileGuideDraft>(seed)
   const [stepIndex, setStepIndex] = useState(0)
   const [name, setName] = useState(seed.displayName)

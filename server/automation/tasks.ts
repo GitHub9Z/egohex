@@ -158,6 +158,11 @@ async function toClient(task: AutomationTaskDoc): Promise<ClientAutomationTask> 
   return { ...rest, ranToday, nextRunAt: task.enabled ? nextRunAt(task).toISOString() : null }
 }
 
+/** 信息流只需知道是否已有任务，无需读取提示词或逐个查询运行记录。 */
+export async function hasUserTask(userId: string) {
+  return Boolean(await (await tasksCol()).findOne({ userId, kind: 'user' }, { projection: { _id: 1 } }))
+}
+
 /** 只列用户自己建的任务；系统的人设任务不暴露给前端 */
 export async function listTasks(userId: string): Promise<ClientAutomationTask[]> {
   if (!mongoEnabled()) return []

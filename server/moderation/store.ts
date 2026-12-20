@@ -1,3 +1,4 @@
+import { deletePost } from '@server/social/posts/remove'
 import { randomUUID } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
 
@@ -70,7 +71,9 @@ export async function reviewReport(id: string, action: 'hide' | 'mute' | 'dismis
   const post = await db.collection<{ id: string; authorId: string }>('posts').findOne({ id: report.postId })
   if (!post) throw new Error('博客不存在')
   if (action === 'hide') {
-    await db.collection('posts').updateOne({ id: post.id }, { $set: { deletedAt: new Date().toISOString() } })
+    if (await db.collection('posts').findOne({ id: post.id, deletedAt: { $exists: false } })) {
+      await deletePost(post.id, post.authorId)
+    }
   } else {
     await db.collection('mutes').updateOne(
       { userId: post.authorId },

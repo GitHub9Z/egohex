@@ -5,13 +5,14 @@ import { Plus, X, Zap } from 'lucide-react'
 import { deleteAutomation, fetchAutomations, runAutomation, updateAutomation } from '@/api/automations'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
-import type { ClientAutomationTask } from '@/types/automation'
+import type { AutomationPreview, ClientAutomationTask } from '@/types/automation'
 import { EmptyState } from '@/components/EmptyState'
 import { AutomationsPageSkeleton } from '@/components/skeletons/PageSkeletons'
 import { useToast } from '@/components/Toast'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { track } from '@/lib/analytics'
+import { RichText } from '@/components/RichText'
 import { AutomationTaskDialog } from './AutomationTaskDialog'
 import { PageShell } from './PageShell'
 import { useConfirm } from '@/hooks/useConfirm'
@@ -31,16 +32,17 @@ export function AutomationsPage() {
   const [error, setError] = useState<string | null>(null)
   const [dialog, setDialog] = useState<{ editing: ClientAutomationTask | null } | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
-  const [preview, setPreview] = useState<{ title: string; body: string } | null>(null)
+  const [preview, setPreview] = useState<AutomationPreview | null>(null)
   const { ask, dialog: confirmDialog } = useConfirm()
   const previewOpen = Boolean(user && preview)
   useBodyScrollLock(previewOpen)
   useEscapeKey(previewOpen, () => setPreview(null))
 
   const load = useCallback(async () => {
-    setError(null)
     try {
-      setTasks(await fetchAutomations())
+      const rows = await fetchAutomations()
+      setTasks(rows)
+      setError(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : m.social.common.loadFailed)
     }
@@ -211,8 +213,7 @@ export function AutomationsPage() {
               </button>
             </div>
             <div className="sheet__body" style={{ padding: '1rem' }}>
-              <h3 style={{ marginTop: 0 }}>{preview.title}</h3>
-              <p className="post-card__body" style={{ margin: 0 }}>{preview.body}</p>
+              <div className="post-card"><RichText className="post-card__body" text={preview.body} linkCards={preview.linkCards} format="markdown" /></div>
             </div>
           </div>
         </div>

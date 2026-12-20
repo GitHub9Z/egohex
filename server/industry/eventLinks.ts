@@ -9,7 +9,10 @@ export type EventDoc = Omit<IndustryEvent, 'topicInfluence'> & {
   starOwnerName?: string
   starOwnerImage?: string
   dedupeKey?: string
-  sourcePostId?: string
+  sourcePostId?: string // 旧数据使用的唯一索引，保留历史字段
+  firstPostId?: string
+  firstReportedAt?: string
+  unclaimed?: boolean
   signature?: FactVector
   timelineHidden?: boolean
   matchRevision?: number
@@ -20,6 +23,9 @@ export type EventDoc = Omit<IndustryEvent, 'topicInfluence'> & {
 export type EvidenceDoc = EventEvidence & {
   eventId: string
   inactive?: boolean
+  inactiveAt?: string
+  pauses?: { start: string; end: string }[]
+  reportedAt?: string
   matches?: RankedIndustry[]
   matchSource?: Match['source']
   model?: string
@@ -43,11 +49,11 @@ export async function refreshEventLinks(db: Db, eventId: string) {
     if (!event) return
     const rows = await db.collection<EvidenceDoc>('event_evidence')
       .find({ eventId, inactive: { $ne: true } }, { projection: { matches: 1 } }).toArray()
-    const industryIds = timelineIndustries(event.industryId, rows.map(row => row.matches ?? []))
+    const industryIds = timelineIndustries(event.industryId, rows.map(row => row.matches ?? [{ id: event.industryId, similarity: 1 }]))
     const result = await events.updateOne(
       { id: eventId, matchRevision: event.matchRevision ?? { $exists: false } },
       {
-        $set: { industryIds, evidenceCount: rows.length, timelineHidden: !rows.length },
+        $set: { industryIds, evidenceCount: rows.length, timelineHidden: !rows.length || !industryIds.length },
         $inc: { matchRevision: 1 },
       },
     )
@@ -59,6 +65,8 @@ export async function refreshEventLinks(db: Db, eventId: string) {
 export function currentPost(post: PostDoc) {
   return {
     id: post.id, authorId: post.authorId, body: post.body, visibility: post.visibility,
+    ...(post.industryWork ? { 'industryWork.id': post.industryWork.id } : {}),
+    ...(post.industryWork?.token ? { 'industryWork.token': post.industryWork.token } : {}),
     deletedAt: post.deletedAt ?? { $exists: false as const },
   }
 }
@@ -66,14 +74,38 @@ export function currentPost(post: PostDoc) {
 /** 只有证据与文章仍是同一版本时才补充召回的行业，保持博客和时间轴可以相互检索。 */
 export async function syncPostMatch(db: Db, post: PostDoc, match: Match | null) {
   const posts = db.collection<PostDoc>('posts')
-  const ids = post.industryIds ?? []
-  const merged = [...new Set([...ids, ...(match?.industries.map(row => row.id) ?? [])])].slice(0, POST_INDUSTRY_MAX)
   const filter = currentPost(post)
-  if (merged.length <= ids.length) return Boolean(await posts.findOne(filter, { projection: { _id: 1 } }))
-  const result = await posts.updateOne(
-    { ...filter, industryIds: ids }, { $set: { industryIds: merged } },
-  )
+  if (!match?.industries.length) return Boolean(await posts.findOne(filter, { projection: { _id: 1 } }))
+  const extra = match.industries.map(row => row.id)
+  const result = await posts.updateOne(filter, [{ $set: {
+    industryIds: { $slice: [{ $reduce: {
+      input: extra, initialValue: { $ifNull: ['$industryIds', []] },
+      in: { $cond: [{ $in: ['$$this', '$$value'] }, '$$value', { $concatArrays: ['$$value', ['$$this']] }] },
+    } }, POST_INDUSTRY_MAX] },
+    eventIndustryIds: { $setUnion: [{ $ifNull: ['$eventIndustryIds', []] }, extra] },
+  } }])
   return Boolean(result.matchedCount)
+}
+
+/** 模型故障时也要立即撤掉编辑后已不存在的引句。 */
+export async function withdrawMissingQuotes(db: Db, post: PostDoc) {
+  const evidence = db.collection<EvidenceDoc>('event_evidence')
+  const links = await evidence.find({ postId: post.id, inactive: { $ne: true } }).toArray()
+  for (const link of links) {
+    if (!post.deletedAt && post.visibility === 'public' && supportsQuote(post.body, link.quote)) continue
+    if (!await syncPostMatch(db, post, null)) return
+    await evidence.updateOne({ _id: link._id, quote: link.quote, inactive: { $ne: true } }, {
+      $set: { inactive: true, inactiveAt: post.updatedAt || new Date().toISOString() },
+    })
+    await refreshEventLinks(db, link.eventId)
+  }
+}
+
+export function resumeEvidence(link: EvidenceDoc, now: string) {
+  return link.inactiveAt ? {
+    $push: { pauses: { start: link.inactiveAt, end: now } },
+    $unset: { inactiveAt: '' as const },
+  } : {}
 }
 
 /** 先完成向量请求，让补算能在写入之前发现服务中断。 */
@@ -85,8 +117,8 @@ export async function reviewPostEvidence(db: Db, post: PostDoc) {
     const event = await events.findOne({ id: link.eventId, deletedAt: { $exists: false } })
     if (!event) return null
     const valid = !post.deletedAt && post.visibility === 'public' && supportsQuote(post.body, link.quote)
-    const match = valid && post.industryIds?.length
-      ? await matchEventIndustries(event, link.quote, post.industryIds, post.id, post.body.indexOf(link.quote) >= 1500)
+    const match = valid
+      ? await matchEventIndustries(event, link.quote, post.industryIds ?? [], post.id)
       : null
     return { link, match, valid }
   }))
@@ -103,13 +135,22 @@ export async function revalidatePostEvidence(
   for (const review of reviews) {
     if (!review) continue
     const { link, valid, match } = review
+    if (match?.source === 'post') throw new Error('event_vectors_unavailable')
     if (!await syncPostMatch(db, post, match)) return true
     const fields = match?.source === 'vector' ? matchFields(match) : valid && !match ? { matches: [] } : {}
-    await evidence.updateOne({ _id: link._id }, { $set: { inactive: !match?.industries.length, ...fields } })
+    const active = Boolean(match?.industries.length)
+    await evidence.updateOne({ _id: link._id, inactiveAt: link.inactiveAt ?? { $exists: false } }, {
+      $set: { inactive: !active, ...fields, ...(!active && !link.inactiveAt ? { inactiveAt: new Date().toISOString() } : {}) },
+      ...(active ? resumeEvidence(link, new Date().toISOString()) : {}),
+    })
     if (match?.signature) {
       await events.updateOne({ id: link.eventId }, { $set: { signature: match.signature } })
     }
     await refreshEventLinks(db, link.eventId)
   }
+  const active = await evidence.find({ postId: post.id, inactive: { $ne: true } }).toArray()
+  await db.collection<PostDoc>('posts').updateOne(currentPost(post), {
+    $set: { eventIndustryIds: [...new Set(active.flatMap(row => row.matches?.map(hit => hit.id) ?? []))] },
+  })
   return true
 }

@@ -38,7 +38,7 @@ export type IndustryEvent = {
   viewCount: number
   confidence: number
   createdAt: string
-  /** 话题影响力：话题下所有相关博客的博客收益之和 */
+  /** 话题影响力：按证据生效期分摊的博客收益之和 */
   topicInfluence: number
 }
 

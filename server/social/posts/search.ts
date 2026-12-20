@@ -51,7 +51,7 @@ export async function searchPostsForSearch(query: string, viewerId: string | nul
   const hits = await searchPostVectors(q)
   let docs: PostDoc[] = []
   if (hits.length) {
-    const rows = (await posts.find({ id: { $in: hits.map((h) => h.postId) }, deletedAt: { $exists: false } }).toArray()) as PostDoc[]
+    const rows = (await posts.find({ id: { $in: hits.map((h) => h.postId) }, visibility: 'public', deletedAt: { $exists: false } }).toArray()) as PostDoc[]
     const byId = new Map(rows.map((r) => [r.id, r]))
     docs = hits.map((h) => byId.get(h.postId)).filter((x): x is PostDoc => Boolean(x))
   } else {

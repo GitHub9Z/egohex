@@ -17,7 +17,7 @@ const sha256 = (s: string | Buffer) => createHash('sha256').update(s).digest('he
 const hmac = (key: Buffer | string, s: string) => createHmac('sha256', key).update(s).digest()
 
 
-async function request(op: 'putVectors' | 'queryVectors', body: unknown): Promise<Record<string, unknown> | null> {
+async function request(op: 'putVectors' | 'queryVectors' | 'deleteVectors', body: unknown): Promise<Record<string, unknown> | null> {
   const c = cfg(); if (!c) return null
   const now = new Date(); const iso = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z'); const date = iso.slice(0, 8)
   const host = `${c.bucket}-${c.accountId}.${c.region}.oss-vectors.aliyuncs.com`
@@ -35,7 +35,7 @@ async function request(op: 'putVectors' | 'queryVectors', body: unknown): Promis
   const signature = createHmac('sha256', kSigning).update(stringToSign).digest('hex')
   const authorization = `OSS4-HMAC-SHA256 Credential=${c.ak}/${scope},Signature=${signature}`
   try {
-    const res = await fetch(`https://${host}/?${op}`, { method: 'POST', headers: { ...headers, Host: host, Authorization: authorization }, body: payload })
+    const res = await fetch(`https://${host}/?${op}`, { method: 'POST', headers: { ...headers, Host: host, Authorization: authorization }, body: payload, signal: AbortSignal.timeout(8000) })
     if (!res.ok) { console.error('[oss-vectors]', op, res.status, (await res.text().catch(()=>'')).slice(0,300)); return null }
     return (await res.json().catch(() => ({}))) as Record<string, unknown>
   } catch (e) { console.error('[oss-vectors] network', e); return null }
@@ -44,6 +44,10 @@ async function request(op: 'putVectors' | 'queryVectors', body: unknown): Promis
 export async function upsertPostVector(key: string, vector: number[], metadata: Record<string, unknown>): Promise<void> {
   const c = cfg(); if (!c || !ossVectorsWriteEnabled()) return
   await request('putVectors', { indexName: c.postIndex, vectors: [{ key, data: { float32: vector }, metadata }] })
+}
+export async function removePostVector(key: string): Promise<void> {
+  const c = cfg()
+  if (c && ossVectorsWriteEnabled()) await request('deleteVectors', { indexName: c.postIndex, keys: [key] })
 }
 export async function upsertPersonVector(key: string, vector: number[], metadata: Record<string, unknown>): Promise<void> {
   const c = cfg(); if (!c || !ossVectorsWriteEnabled()) return

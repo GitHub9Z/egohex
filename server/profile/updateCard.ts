@@ -67,7 +67,7 @@ export async function updateProfileCard(userId: string, body: ProfileCardUpdate)
     isIndustryId(existing?.industryId) &&
     isLeafIndustry(existing.industryId)
   // 仅改名/头像等：简介与地区未变且模型版本未变则不重判；版本 bump 必须再判
-  const versionStale = existing?.industryVersion !== INDUSTRY_MODEL_VERSION
+  const versionStale = existing?.industryVersion !== INDUSTRY_MODEL_VERSION || existing?.industryReason === '语义判断不可用'
   const keepAuto =
     !manualIndustry &&
     !keepManual &&
@@ -86,7 +86,8 @@ export async function updateProfileCard(userId: string, body: ProfileCardUpdate)
         }))
   const industryId =
     manualIndustry ??
-    (keepManual || keepAuto ? existing!.industryId! : inferred!.id)
+    (keepManual || keepAuto ? existing!.industryId! :
+      inferred?.reason === '语义判断不可用' && isIndustryId(existing?.industryId) ? existing.industryId : inferred!.id)
   const industrySource = manualIndustry || keepManual ? 'manual' : 'auto'
   const industryConfidence =
     industrySource === 'manual'
@@ -100,7 +101,7 @@ export async function updateProfileCard(userId: string, body: ProfileCardUpdate)
       : inferred!.reason
   // 未真正重判时不抬 industryVersion，避免「假升级」挡住后续刷新
   const industryVersion =
-    keepAuto || keepManual
+    inferred?.reason === '语义判断不可用' ? 0 : keepAuto || keepManual
       ? (existing?.industryVersion ?? INDUSTRY_MODEL_VERSION)
       : INDUSTRY_MODEL_VERSION
 

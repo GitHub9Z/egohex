@@ -21,6 +21,11 @@ export const socialEn: SocialMessages = {
   },
   visibility: { public: 'Public', friends: 'Direct friends only' },
   feed: {
+    agentTitle: 'Schedule a blog with an AI Agent',
+    agentDescription: 'Pick a topic and a time. Your agent will research, write and publish.',
+    dismissTip: 'Dismiss tip',
+    sourceUnavailable: 'Original post unavailable',
+    expandIndustry: 'Explore more posts in ',
     peerPost: 'Industry peer',
     industry: 'Industry',
     emptyIndustry: 'No industry posts yet. Switch to All to see other posts.',

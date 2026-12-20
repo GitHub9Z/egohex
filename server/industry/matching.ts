@@ -1,7 +1,7 @@
 import { embedTexts, embeddingSpec, type EmbedOptions } from '@server/search/embedding'
 import { cosine, industryVectors } from './classify'
 import {
-  INDUSTRIES, POST_INDUSTRY_MAX, POST_INDUSTRY_MIN_SIM, isLeafIndustry, pickIndustryHits, type RankedIndustry,
+  INDUSTRIES, industryNode, POST_INDUSTRY_MAX, POST_INDUSTRY_MIN_SIM, isLeafIndustry, pickIndustryHits, type RankedIndustry,
 } from '@/data/industryTaxonomy'
 import type { IndustryEvent } from '@/types/events'
 import { eventIndustryCandidates } from '@/lib/resolveEventIndustry'
@@ -21,7 +21,8 @@ export function normalizeFactText(text: string): string {
 export function supportsQuote(body: string, quote: string) {
   if (!body || !quote) return false
   const text = normalizeFactText(quote)
-  return text.length >= 6 && normalizeFactText(body).includes(text)
+  const compact = (s: string) => s.replace(/\s+/g, '')
+  return text.length >= 6 && compact(body).includes(compact(quote))
 }
 
 /** 既有博客最多 5000 字，按最长 1500 字、相邻 120 字重叠分段，整篇只发一次批量向量请求。 */
@@ -58,10 +59,10 @@ async function embedIndustryTexts(texts: string[], options: EmbedOptions) {
 }
 
 /** null = 服务不可用，[] = 向量计算成功但无有效行业。 */
-export async function classifyPostIndustries(
+export async function rankPostIndustries(
   post: { title?: string; body: string; tags?: string[] },
   options: EmbedOptions,
-): Promise<string[] | null> {
+): Promise<RankedIndustry[] | null> {
   const texts = postPassages(post)
   if (!texts.length) return []
   const batch = await embedIndustryTexts(texts, options).catch(() => null)
@@ -73,7 +74,12 @@ export async function classifyPostIndustries(
       hits.set(hit.id, Math.max(hits.get(hit.id) ?? 0, hit.similarity))
     }
   }
-  return [...hits].sort((a, b) => b[1] - a[1]).slice(0, POST_INDUSTRY_MAX).map(([id]) => id)
+  return [...hits].sort((a, b) => b[1] - a[1]).slice(0, POST_INDUSTRY_MAX).map(([id, similarity]) => ({ id, similarity }))
+}
+
+export async function classifyPostIndustries(post: Parameters<typeof rankPostIndustries>[0], options: EmbedOptions) {
+  const hits = await rankPostIndustries(post, options)
+  return hits?.map(h => h.id) ?? null
 }
 
 /** 事件与证据分别编码。正文行业提供候选，不把文章顺带提及的背景自动挂到事件上。 */
@@ -82,52 +88,57 @@ export async function matchEventIndustries(
   quote: string,
   postIndustryIds: string[],
   postId: string,
-  lateQuote = false,
 ): Promise<Match> {
   const ids = new Set(eventIndustryCandidates(postIndustryIds))
   const text = [fact.title, fact.summary, ...(fact.entities ?? [])].join('\n').slice(0, 1000)
   const batch = await embedIndustryTexts([text, quote.slice(0, 500)], {
     purpose: 'event_industry_vector', meta: { postId },
   }).catch(() => null)
-  if (!batch || !batch.leaves.some(([id]) => ids.has(id))) {
-    return { source: 'post', industries: [...ids].slice(0, 1).map(id => ({ id, similarity: 0 })) }
-  }
+  // 兼容只读诊断的候选提示，写入方必须等向量恢复后再正式建档。
+  if (!batch) return { source: 'post', industries: [...ids].slice(0, 1).map(id => ({ id, similarity: 0 })) }
   const [event, evidence] = batch.queries
-  // 长文末尾的证据若在分段时被稀释，仅补入摘要与引句在全行业中都独立命中的叶子。
-  if (lateQuote && ids.size < POST_INDUSTRY_MAX) {
-    const quoted = new Set(batch.hitsFor(evidence!).map(hit => hit.id))
-    for (const hit of batch.hitsFor(event!)) {
-      if (ids.size >= POST_INDUSTRY_MAX) break
-      if (quoted.has(hit.id)) ids.add(hit.id)
-    }
-  }
+  // 两段各自与同一行业接近，仍可能互相无关，先验证事实与原句。
+  if (cosine(event!, evidence!) < POST_INDUSTRY_MIN_SIM) return { source: 'vector', industries: [] }
+  const independent = new Set(batch.hitsFor(event!).map(hit => hit.id))
+  const supported = new Set(batch.hitsFor(evidence!).map(hit => hit.id))
   const ranked: RankedIndustry[] = []
   for (const [id, vector] of batch.leaves) {
-    if (!ids.has(id)) continue
+    if (!ids.has(id) && (!independent.has(id) || !supported.has(id))) continue
     const a = cosine(event!, vector)
     const b = cosine(evidence!, vector)
     if (Math.min(a, b) < POST_INDUSTRY_MIN_SIM) continue
+    // 全行业双重匹配，博客没有剩余展示位也允许命中。
     ranked.push({ id, similarity: (a + b) / 2 })
   }
+  ranked.sort((a, b) => b.similarity - a.similarity || Number(ids.has(b.id)) - Number(ids.has(a.id)))
+  // 同一父行业下多个相近方向，没有正文佐证时只补最强的一项。
+  const branches = new Set<string>()
+  const distinct = ranked.filter(hit => {
+    const branch = industryNode(hit.id)?.parentId ?? hit.id
+    if (branches.has(branch) && !ids.has(hit.id)) return false
+    branches.add(branch)
+    return true
+  })
   return {
     source: 'vector',
-    industries: pickIndustryHits(ranked.sort((a, b) => b.similarity - a.similarity)),
+    industries: pickIndustryHits(distinct),
     signature: { ...batch.spec, vector: event! },
   }
 }
 
-/** 保留原首发的主行业。证据越多不会给某个行业重复加权。 */
+/** 仅保留有有效证据的行业，原主行业有支持时优先。 */
 export function timelineIndustries(primary: string, groups: RankedIndustry[][]): string[] {
   const scores = new Map<string, number>()
   for (const group of groups) {
     for (const { id, similarity } of group) {
-      if (id !== primary && id !== 'other' && isLeafIndustry(id) && similarity >= POST_INDUSTRY_MIN_SIM) {
+      if (id !== 'other' && isLeafIndustry(id) && similarity >= POST_INDUSTRY_MIN_SIM) {
         scores.set(id, Math.max(scores.get(id) ?? 0, similarity))
       }
     }
   }
   const related = [...scores].sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
-  return [primary, ...related.slice(0, POST_INDUSTRY_MAX - 1).map(([id]) => id)]
+  const ids = related.map(([id]) => id)
+  return ids.includes(primary) ? [primary, ...ids.filter(id => id !== primary)] : ids
 }
 
 function versions(title: string) {

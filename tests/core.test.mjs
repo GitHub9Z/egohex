@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { normalizeDraft } from '../server/automation/markdown.ts'
 import { normalizePhone, maskPhone } from '../server/auth/phone.ts'
 import { bioFirstLine } from '../src/lib/bioDisplay.ts'
 import { AGENT_BRANDS, isAgentSource } from '../src/lib/agentBrand.ts'
@@ -299,4 +300,22 @@ test('发帖行业向量多选：只留叶子，保留接近榜首的多行业',
 
   const none = pickIndustryHits([{ id: 'other', similarity: 0.9 }, { id: 'banking', similarity: 0.3 }])
   assert.deepEqual(none, [])
+})
+
+test('定时任务保留一个 Markdown 一级标题，每个可信来源只占一行', () => {
+  const url = 'https://example.org/path?x=1&y=2'
+  const second = 'https://example.org/entry_(notes)'
+  for (const line of ['（来源：' + url + '）', '(' + url + ')', '- 来源：(' + url + ')',
+    '[原文](' + url + ')。', '**' + url + '**', '<' + url + '>', '查看原文：' + url]) {
+    const draft = normalizeDraft(['## **新闻**', '# 新闻', '主文', line, url, '第二段', '[' + second + ']',
+      'https://untrusted.example.org'].join('\n'), new Set([url, second]))
+    assert.deepEqual(draft, { title: '新闻', urls: [url, second],
+      body: ['# 新闻','主文',url,'第二段',second].join('\n\n') })
+  }
+})
+
+test('定时任务不发布无可信来源、无正文、超长或标题混入网址的稿件', () => {
+  const url = 'https://example.org/a'
+  for (const body of ['标题\n正文\n' + url + '/untrusted', '标题\n' + url, url + '\n正文\n' + url,
+    '标题\n' + '字'.repeat(901) + '\n' + url]) assert.equal(normalizeDraft(body, new Set([url])), null)
 })

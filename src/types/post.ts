@@ -86,6 +86,23 @@ export type PostDoc = {
   linkCards?: LinkCard[]
   /** 自动识别的细分行业 id，用于本行业信息流 */
   industryIds?: string[]
+  /** 服务端写入本次公开正文的时间，不使用 API 指定的展示日期。 */
+  publicRevisionAt?: string
+  industryScores?: { id: string; similarity: number }[]
+  eventIndustryIds?: string[]
+  industryWork?: {
+    id: string
+    status: 'pending' | 'running' | 'retry' | 'failed' | 'complete' | 'no_event' | 'withdrawn'
+    attempts: number
+    next?: Date
+    token?: string
+    historical?: boolean
+    edited: boolean
+    classify: boolean
+    reason?: string
+    model?: string
+    version?: string
+  }
   /** 发布时与已有内容的相似度；仅服务端计算 */
   similarity?: { postId: string; score: number }
   /** 找人帖匹配到的用户 id（发布时算一次，资料变更时追加） */
@@ -116,13 +133,14 @@ export type PostAuthor = {
   badges?: UserBadge[]
 }
 
-export type ClientPost = Omit<PostDoc, 'deletedAt' | 'game'> & {
+export type ClientPost = Omit<PostDoc, 'deletedAt' | 'game' | 'similarity' | 'industryWork' | 'publicRevisionAt' | 'industryScores' | 'eventIndustryIds'> & {
   kind?: PostKind
   game?: GamePublic
   author: PostAuthor
   authorPet?: PublicPet
   /** 仅在行业流返回，作者命中不改写内容标签。 */
   industryMatch?: 'content' | 'author'
+  industryPending?: boolean
   /** 转发原帖信息 */
   repost?: { id: string; body: string; format?: PostFormat; author: PostAuthor; relationDegree?: 1 | 2 | 3 }
   /** 找人帖的人：前 findSignupCount 位是报名/引荐（按报名先后），其余是系统推荐 */

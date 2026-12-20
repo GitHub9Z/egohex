@@ -8,7 +8,7 @@ type EvidenceRow = EventEvidence & { eventId: string; inactive?: boolean }
 type EventRow = Pick<
   IndustryEvent,
   'id' | 'title' | 'eventType' | 'eventDate' | 'timePrecision' | 'industryId' | 'industryIds' | 'industryName' | 'createdAt'
-> & { deletedAt?: string }
+> & { deletedAt?: string; timelineHidden?: boolean }
 
 /** 批量为帖子挂上关联事件摘要，避免列表/详情再打一次接口 */
 export async function attachLinkedEvents(posts: ClientPost[]): Promise<void> {
@@ -27,7 +27,7 @@ export async function attachLinkedEvents(posts: ClientPost[]): Promise<void> {
   const eventIds = [...new Set(evidence.map((row) => row.eventId))]
   const events = await db
     .collection<EventRow>('industry_events')
-    .find({ id: { $in: eventIds }, deletedAt: { $exists: false } })
+    .find({ id: { $in: eventIds }, timelineHidden: { $ne: true }, deletedAt: { $exists: false } })
     .project<EventRow>({
       _id: 0,
       id: 1,

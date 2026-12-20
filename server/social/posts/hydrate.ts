@@ -38,7 +38,7 @@ export async function authorMap(ids: string[]): Promise<Map<string, PostAuthor>>
 }
 
 function needsLinkCardHydrate(p: ClientPost): boolean {
-  if (p.game || !/https?:\/\//i.test(p.body)) return false
+  if (p.visibility !== 'public' || p.game || !/https?:\/\//i.test(p.body)) return false
   if (!p.linkCards?.length) return true
   return p.linkCards.some((c) => linkCardUrlTruncated(p.body, c.url))
 }
@@ -54,7 +54,7 @@ async function hydrateMissingLinkCards(items: ClientPost[]): Promise<void> {
         const cards = await buildLinkCards(item.body)
         if (!cards.length) return
         item.linkCards = cleanLinkCards(cards)
-        await posts.updateOne({ id: item.id }, { $set: { linkCards: item.linkCards } })
+        await posts.updateOne({ id: item.id, body: item.body, visibility: 'public', deletedAt: { $exists: false } }, { $set: { linkCards: item.linkCards } })
       } catch {
         /* 单个链接失败不影响其它帖子 */
       }
@@ -126,7 +126,8 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
   for (const d of visible) {
     const author = authors.get(d.authorId)
     if (!author) continue
-    const { deletedAt: _omit, game: gameDoc, ...rest } = d
+    const { deletedAt: _omit, game: gameDoc, publicRevisionAt: _published, industryScores: _scores,
+      eventIndustryIds: _related, similarity: _similarity, industryWork, ...rest } = d
     const inferred = d.industryIds?.length ? d.industryIds : []
     let game: Omit<GameDoc, 'answer'> | undefined
     if (gameDoc) {
@@ -148,6 +149,7 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
     const authorPet = !d.kind || d.kind === 'blog' ? pets?.get(d.authorId) : undefined
     out.push({
       ...rest,
+      ...(isAuthor && industryWork && ['pending','running','retry'].includes(industryWork.status) ? { industryPending: true } : {}),
       ...(inferred.length ? { industryIds: inferred } : {}),
       ...(game ? { game } : {}),
       ...(tagClaim ? { tagClaim } : {}),
@@ -184,7 +186,7 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
   }
   const repostIds = [...new Set(visible.map((d) => d.repostOf).filter((x): x is string => Boolean(x)))]
   if (repostIds.length) {
-    const originals = await posts.find({ id: { $in: repostIds }, deletedAt: { $exists: false } }).toArray()
+    const originals = await posts.find({ id: { $in: repostIds }, visibility: 'public', authorId: { $nin: [...hidden] }, deletedAt: { $exists: false } }).toArray()
     const originalAuthors = await authorMap([...new Set(originals.map((d) => d.authorId))])
     const byId = new Map(originals.map((d) => [d.id, d]))
     const byPost = new Map(out.map((p) => [p.id, p]))
@@ -215,7 +217,7 @@ let linkImageBackfillRunning = false
 /** 旧卡片没有配图时后台补一次并写回，不阻塞本次响应 */
 function scheduleLinkImageBackfill(items: ClientPost[]) {
   if (linkImageBackfillRunning) return
-  const targets = items.filter((i) => i.linkCards?.some((c) => !c.image)).slice(0, 12)
+  const targets = items.filter((i) => i.visibility === 'public' && i.linkCards?.some((c) => !c.image)).slice(0, 12)
   if (!targets.length) return
   linkImageBackfillRunning = true
   void (async () => {
@@ -224,7 +226,7 @@ function scheduleLinkImageBackfill(items: ClientPost[]) {
       try {
         const cards = await attachLinkImages(item.linkCards ?? [])
         if (cards.some((c, idx) => c.image && !item.linkCards?.[idx]?.image)) {
-          await posts.updateOne({ id: item.id }, { $set: { linkCards: cards } })
+          await posts.updateOne({ id: item.id, body: item.body, visibility: 'public', deletedAt: { $exists: false } }, { $set: { linkCards: cards } })
         }
       } catch {
         // 单个站点抓取失败不影响其它卡片

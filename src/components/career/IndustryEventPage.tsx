@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { FileText, Flame } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, ChevronRight } from 'lucide-react'
 import { StarMark } from '@/components/StarMark'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError, api } from '@/api/http'
@@ -26,9 +26,13 @@ export function IndustryEventPage({ eventId }: { eventId: string }) {
   useEffect(() => {
     if (authLoading) return
     let active = true
-    setError(null)
     api<{ event: IndustryEventDetail }>(`/api/industry/events/${encodeURIComponent(eventId)}`)
-      .then((data) => { if (active) setEvent(data.event) })
+      .then((data) => {
+        if (active) {
+          setError(null)
+          setEvent(data.event)
+        }
+      })
       .catch((e) => { if (active) setError(e instanceof ApiError && e.status === 404 ? 'missing' : 'failed') })
     return () => { active = false }
   }, [eventId, authLoading, reloadKey])
@@ -56,17 +60,21 @@ export function IndustryEventPage({ eventId }: { eventId: string }) {
     setEvent((prev) => prev && { ...prev, posts: prev.posts.map((item) => (item.post.id === post.id ? { ...item, post } : item)) })
     refreshInfluence()
   }
-  const removePost = (id: string) =>
-    setEvent((prev) => prev && { ...prev, posts: prev.posts.filter((item) => item.post.id !== id) })
+  const removePost = (id: string) => {
+    setEvent(prev => prev && { ...prev, posts: prev.posts.filter(item => item.post.id !== id) })
+    setReloadKey(k => k + 1)
+  }
+  const industries = event?.industryIds ?? (event ? [event.industryId] : [])
+  const impact = event && industries.includes(event.industryId) ? event.impactMonths : 0
 
   return (
-    <PageShell title="事件">
+    <PageShell title="行业事件" paper>
       <div className="event-page">
         {error === 'missing' ? (
           <EmptyState description="这个事件不存在或已被移除" />
         ) : error ? (
           <EmptyState description="加载失败，请检查网络后重试">
-            <button type="button" className="s-btn" onClick={() => setReloadKey((k) => k + 1)}>重试</button>
+            <button type="button" className="s-btn" onClick={() => { setError(null); setReloadKey(k => k + 1) }}>重试</button>
           </EmptyState>
         ) : !event ? (
           <div className="event-page__skeleton" aria-busy="true" aria-label="加载中">
@@ -75,61 +83,60 @@ export function IndustryEventPage({ eventId }: { eventId: string }) {
         ) : (
           <>
             <header className="event-page__hero">
-              <div className="event-page__tags">
-                <b>{EVENT_TYPE_LABEL[event.eventType] ?? '事件'}</b>
-                {(event.industryIds ?? [event.industryId]).map(id => (
-                  <Link key={id} href={`/feed?mode=industry&industryId=${encodeURIComponent(id)}`}>
-                    {id !== event.industryId && '关联 · '}
-                    {industryNode(id)?.name ?? event.industryName?.split(' / ').pop() ?? id}
-                  </Link>
-                ))}
+              <div className="event-page__meta">
+                <strong>{EVENT_TYPE_LABEL[event.eventType] ?? '行业事件'}</strong>
                 <time dateTime={event.eventDate}>{eventDateLabel(event)}</time>
               </div>
               <h1>{event.title}</h1>
-              {event.summary ? <p className="event-page__summary">{event.summary}</p> : null}
-              <p className="event-page__impact" data-trend={impactDirection(event.impactMonths)}>
-                {industryNode(event.industryId)?.name ?? '主行业'}寿命<b>{event.impactMonths ? `${impactArrow(event.impactMonths)}${formatImpactMonths(event.impactMonths)}` : '不变'}</b>
-              </p>
-              {event.entities.length || event.affectedRoles.length ? (
-                <dl className="event-page__facts">
-                  {event.entities.length ? (
-                    <div><dt>相关方</dt><dd>{event.entities.map((name) => <span key={name}>{name}</span>)}</dd></div>
-                  ) : null}
-                  {event.affectedRoles.length ? (
-                    <div><dt>影响岗位</dt><dd>{event.affectedRoles.map((name) => <span key={name}>{name}</span>)}</dd></div>
-                  ) : null}
-                </dl>
-              ) : null}
-              <div className="event-page__foot">
-                {event.starOwner ? (
-                  <Link href={`/u/${event.starOwner.id}`} className="event-page__owner">
-                    <AvatarImage src={event.starOwner.image} alt="" className="event-page__avatar" />
-                    <span><strong>{event.starOwner.name}</strong><span><StarMark /> 首发者</span></span>
-                  </Link>
-                ) : <span />}
-                <span className="event-page__stats">
-                  <span title="相关博客"><FileText size={13} aria-hidden />{event.evidenceCount}</span>
-                  <span title="事件影响力：事件下所有相关博客获得的影响力之和"><Flame size={13} aria-hidden />{event.topicInfluence}</span>
-                </span>
-              </div>
+              {event.summary && event.summary !== event.title && <p className="event-page__summary">{event.summary}</p>}
+              {event.starOwner && (
+                <Link href={'/u/' + encodeURIComponent(event.starOwner.id)} className="event-page__owner">
+                  <AvatarImage src={event.starOwner.image} alt="" className="event-page__avatar" />
+                  <strong>{event.starOwner.name}</strong>
+                  <span><StarMark /> 首发</span>
+                  <ChevronRight size={14} aria-hidden />
+                </Link>
+              )}
+              <dl className="event-page__metrics">
+                <div>
+                  <dt title={industryNode(event.industryId)?.name}>行业寿命变化</dt>
+                  <dd data-trend={impactDirection(impact)}>
+                    {impact ? impactArrow(impact) + ' ' + formatImpactMonths(impact) : '不变'}
+                  </dd>
+                </div>
+                <div><dt>事件影响力</dt><dd>{event.topicInfluence.toLocaleString()}</dd></div>
+                <div><dt>阅读</dt><dd>{(event.viewCount ?? 0).toLocaleString()}</dd></div>
+              </dl>
+              <dl className="event-page__facts">
+                {!!industries.length && <div>
+                  <dt>涉及行业</dt>
+                  <dd>{industries.map(id => (
+                    <Link key={id} href={'/feed?mode=industry&industryId=' + encodeURIComponent(id)}>
+                      {industryNode(id)?.name ?? event.industryName ?? id}<ArrowUpRight size={13} aria-hidden />
+                    </Link>
+                  ))}</dd>
+                </div>}
+                {!!event.entities?.length && <div><dt>相关方</dt><dd>{event.entities.join('、')}</dd></div>}
+                {!!event.affectedRoles?.length && <div><dt>影响岗位</dt><dd>{event.affectedRoles.join('、')}</dd></div>}
+              </dl>
             </header>
 
             <section className="event-page__posts" aria-labelledby="event-posts-title">
-              <h2 id="event-posts-title">相关博客<em>{event.posts.length}</em></h2>
+              <h2 id="event-posts-title">相关博客 <span>{event.posts.length}</span></h2>
               {event.posts.length ? (
                 <ol>
-                  {event.posts.map((item) => (
-                    <li key={item.post.id}>
-                      {item.role === 'first' ? (
-                        <span className="event-page__star"><StarMark badge /></span>
-                      ) : null}
-                      <PostCard post={item.post} onChange={updatePost} onDeleted={removePost} />
+                  {event.posts.map(({ post, quote, role }) => (
+                    <li key={post.id}>
+                      <PostCard flat post={{ ...post, events: post.events?.filter(e => e.id !== event.id) }}
+                        onChange={updatePost} onDeleted={removePost} />
+                      {quote && <details className="event-page__source">
+                        <summary>{role === 'first' ? '查看首发原句' : '查看相关原句'}<ChevronDown size={14} aria-hidden /></summary>
+                        <blockquote>{quote}</blockquote>
+                      </details>}
                     </li>
                   ))}
                 </ol>
-              ) : (
-                <EmptyState compact description="相关博客已删除，或仅作者好友可见" />
-              )}
+              ) : <EmptyState compact description="暂无可查看的公开博客" />}
             </section>
           </>
         )}

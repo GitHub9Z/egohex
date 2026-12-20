@@ -382,7 +382,7 @@ export const zhMessages = {
     fieldRegion: '你在哪儿',
     fieldCountry: '国家 / 地区',
     fieldCity: '城市',
-    bioExampleHint: '已预填示例，改成你的真实情况即可，便于识别行业。',
+    bioExampleHint: '至少写 8 个字，介绍你在做的事或感兴趣的领域。',
     quickTagMeta: (n: number, max: number) => `已选 ${n} / 最多 ${max} 个`,
     stepTitles: {
       identity: '你是谁',
@@ -396,8 +396,8 @@ export const zhMessages = {
     },
     placeholders: {
       name: '例如：小周 / Alex',
-      role: '例如：前端工程师',
-      bio: '简单介绍你在做什么、想认识谁',
+      role: '例如，独立设计师',
+      bio: '例如，我在做独立咖啡品牌，想和同行交流选豆和开店经验。',
       region: '城市或「省 市」',
       city: '填写城市',
     },

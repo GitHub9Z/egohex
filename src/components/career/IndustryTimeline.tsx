@@ -21,7 +21,7 @@ import './IndustryTimeline.css'
 const COLLAPSED_COUNT = 3
 
 /** currentMonths 是计入全部事件后的行业寿命，用来倒推每个事件发生前的寿命 */
-export function IndustryTimeline({ industryId, currentMonths }: { industryId: string; currentMonths: number }) {
+export function IndustryTimeline({ industryId, currentMonths, refreshKey = 0 }: { industryId: string; currentMonths: number; refreshKey?: number }) {
   const [events, setEvents] = useState<IndustryEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
@@ -31,8 +31,6 @@ export function IndustryTimeline({ industryId, currentMonths }: { industryId: st
   useEffect(() => {
     if (!industryId) return
     let latest = 0
-    setLoading(true)
-    setExpanded(false)
     const refresh = async () => {
       const request = ++latest
       try {
@@ -48,18 +46,20 @@ export function IndustryTimeline({ industryId, currentMonths }: { industryId: st
     }
     void refresh()
     const onVisible = () => { if (document.visibilityState === 'visible') void refresh() }
+    const timer = window.setInterval(onVisible, 60_000)
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       latest++
+      window.clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [industryId, retry])
+  }, [industryId, retry, refreshKey])
 
   const visible = expanded ? events : events.slice(0, COLLAPSED_COUNT)
   /** 关联行业只展示，不参与寿命倒推。父行业命中多个子节点时也只按主行业上卷一次。 */
   const effectiveById = new Map<string, number>()
   for (const event of events) {
-    if (industryIdPath(event.industryId).includes(industryId)) {
+    if ((event.industryIds ?? [event.industryId]).includes(event.industryId) && industryIdPath(event.industryId).includes(industryId)) {
       effectiveById.set(event.id, viewerImpactMonths(industryId, event))
     }
   }

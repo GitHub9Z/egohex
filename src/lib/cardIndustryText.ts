@@ -19,7 +19,7 @@ export function cardIndustryText(card: CardIndustryFields): {
     location: card.location ?? '',
   })
   const location = formatUserRegion(region)
-  const bio = [card.bio?.trim(), location].filter(Boolean).join(' ')
+  const bio = card.bio?.trim() ?? ''
   return { bio, location }
 }
 

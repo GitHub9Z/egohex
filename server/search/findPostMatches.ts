@@ -18,7 +18,7 @@ export async function matchFindPost(authorId: string, body: string): Promise<str
 export async function ensureFindPostMatches(docs: PostDoc[]): Promise<void> {
   if (!mongoEnabled()) return
   const targets = docs
-    .filter((d) => d.kind === 'find_people' && !d.findMatchesAt && !d.findMatchIds?.length)
+    .filter((d) => d.kind === 'find_people' && d.visibility === 'public' && !d.findMatchesAt && !d.findMatchIds?.length)
     .slice(0, BACKFILL_LIMIT)
   if (!targets.length) return
   const { posts } = { posts: (await getDb()).collection<PostDoc>('posts') }

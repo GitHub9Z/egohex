@@ -40,18 +40,6 @@ export function emptyGuideDraft(): ProfileGuideDraft {
   }
 }
 
-/** 邀请流程预填的示例简介 */
-export function inviteExampleProfile(locale: 'zh' | 'en'): Pick<ProfileGuideDraft, 'bio'> {
-  if (locale === 'en') {
-    return {
-      bio: 'I build web products and care about craft and velocity. Happy to swap notes with peers in the same field.',
-    }
-  }
-  return {
-    bio: '我在互联网做前端开发，关注工程效率与体验细节。欢迎同行聊聊协作和踩坑经验。',
-  }
-}
-
 export function regionFilled(draft: ProfileGuideDraft): boolean {
   return regionPartsFilled({
     country: draft.country,

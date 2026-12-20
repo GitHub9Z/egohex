@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { resolveLlmConfig } from '@server/llm/config'
-import { createTask, listTasks, normalizeDraft } from '@server/automation/tasks'
+import { createTask, hasUserTask, listTasks, normalizeDraft } from '@server/automation/tasks'
 import type { AutomationDraft } from '@/types/automation'
 import { errorResponse, fail, readJson, requireMongo, requireUser } from '@server/http'
 
@@ -11,6 +11,9 @@ export async function GET(req: Request) {
   try {
     requireMongo()
     const user = await requireUser(req)
+    if (new URL(req.url).searchParams.get('exists') === '1') {
+      return NextResponse.json({ exists: await hasUserTask(user.id) })
+    }
     return NextResponse.json({ tasks: await listTasks(user.id) })
   } catch (e) {
     return errorResponse(e)

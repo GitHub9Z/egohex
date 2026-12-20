@@ -36,6 +36,11 @@ const vectors = moduleUrl(`
     })
   }
 `)
+const mockLlm = moduleUrl(`
+  let response
+  export const setFacts = value => { response = value }
+  export const chatJsonCompletion = async () => response
+`)
 const hooks = loadServerModules(new Map([
   ['@server/db/mongo', connection], ['@server/search/embedding', vectors],
   ['@server/network/repository', moduleUrl('export const listPeerIds = async () => []')],
@@ -45,15 +50,18 @@ const hooks = loadServerModules(new Map([
   ['./hydrate', moduleUrl('export const hydratePosts = async posts => posts.map(p => ({ ...p, author:{id:p.authorId} }))')],
   ['@server/career', moduleUrl("export const careerForCard = async () => ({ industryId: 'banking' })")],
   ['@server/social/posts/hydrate', moduleUrl('export const hydratePosts = async posts => posts.map(p => ({ ...p, author:{id:p.authorId} }))')],
-  ['@server/llm/chatJson', moduleUrl('export const chatJsonCompletion = async () => null')],
+  ['@server/llm/chatJson', mockLlm],
+  ['@server/llm/config', moduleUrl("export const resolveLlmConfig = () => ({ apiKey: 'fixture' })")],
 ]))
 const { setDb } = await import(connection)
 const { calls, availability } = await import(vectors)
 const { classifyPostIndustries, matchEventIndustries, factSimilarity } = await import('../server/industry/matching.ts')
 const { recordExtractedEvent, listIndustryEvents, getIndustryEventDetail, listMyStars, industryEventShifts, industryTrend } = await import('../server/industry/events.ts')
-const { ingestBlogIntelligence } = await import('../server/industry/ingestBlog.ts')
+const { setFacts } = await import(mockLlm)
+const { topicInfluenceOf } = await import('../server/influence/ledger.ts')
+const { industryWork, runIndustryWork, ingestBlogIntelligence } = await import('../server/industry/ingestBlog.ts')
 const { attachLinkedEvents } = await import('../server/industry/postLinkedEvents.ts')
-const { backfillIndustryMatches } = await import('../server/industry/backfill.ts')
+const { backfillIndustryMatches, queueMissingFacts } = await import('../server/industry/backfill.ts')
 const { listFeed } = await import('../server/social/posts/feed.ts')
 hooks.deregister()
 
@@ -72,6 +80,7 @@ function fixture(run) {
   return withDatabase(async db => {
     setDb(db)
     availability(true)
+    setFacts(null)
     const events = db.collection('industry_events')
     const posts = db.collection('posts')
     const links = db.collection('event_evidence')
@@ -243,15 +252,16 @@ test('历史补算先校验两次向量请求，服务中断保留旧数据，�
     await posts.insertOne(p)
     const id = await recordExtractedEvent(p, fact)
     assert.ok(id)
+    const before = await posts.findOne({ id: p.id })
     const run = () => backfillIndustryMatches(db, { after:'', limit:10 })
     for (const mode of [false, 'post-only']) {
       availability(mode)
       await assert.rejects(run, /向量不可用/)
-      assert.deepEqual((await posts.findOne({ id:p.id })).industryIds, ['hospital'])
+      assert.deepEqual((await posts.findOne({ id:p.id })).industryIds, before.industryIds)
       assert.equal((await listIndustryEvents('hospital')).length, 1)
     }
     availability(true)
-    await posts.updateOne({ id:p.id }, { $set: { body: p.body + '未命中行业' } })
+    await posts.updateOne({ id:p.id }, { $set: { body: '已撤回原文，未命中行业' } })
     assert.equal((await run()).updated, 1)
     assert.equal((await run()).updated, 0)
     assert.equal((await posts.findOne({ id:p.id })).industryIds, undefined)
@@ -262,4 +272,206 @@ test('历史补算先校验两次向量请求，服务中断保留旧数据，�
     await run()
     assert.deepEqual((await listIndustryEvents('hospital')).map(row => row.id), [id])
     assert.equal(await links.countDocuments({ eventId:id }), 1)
+  }))
+
+test('正文三格已满或没有标签时，真实引句仍能单独召回行业和原文', () =>
+  fixture(async ({ posts }) => {
+    for (const ids of [['banking', 'insurance', 'cloud'], []]) {
+      const p = post('tail-' + ids.length, ids)
+      p.body = '未命中行业'.repeat(500) + quote
+      await posts.insertOne(p)
+      assert.ok(await recordExtractedEvent(p, fact))
+      const saved = await posts.findOne({ id: p.id })
+      assert.ok(saved.eventIndustryIds.includes('hospital'))
+      assert.ok(saved.industryIds.length <= 3)
+      if (ids.length) assert.deepEqual(saved.industryIds, ids)
+    }
+    const page = await listFeed({ viewerId: 'viewer', mode: 'industry', industryId: 'hospital' })
+    assert.equal(page.posts.length, 2)
+    assert.ok(page.posts.every(p => p.industryMatch === 'content'))
+  }))
+
+test('按服务端公开时间确认首发，不能靠补录历史发布日期或先完成抽取抢占', () =>
+  fixture(async ({ posts, links, events }) => {
+    const early = { ...post('early'), publicRevisionAt: createdAt }
+    const late = { ...post('late'), createdAt: '2018-01-01T00:00:00.000Z', publicRevisionAt: '2026-12-01T12:00:00.000Z' }
+    await posts.insertMany([early,late])
+    const id = await recordExtractedEvent(late, fact)
+    assert.equal(await recordExtractedEvent(early, fact), id)
+    await recordExtractedEvent(late, fact)
+    assert.equal((await events.findOne({ id })).starOwnerId, early.authorId)
+    assert.equal((await links.findOne({ eventId: id, role: 'first' })).postId, early.id)
+    assert.equal(await links.countDocuments({ role:'first' }), 1)
+  }))
+
+test('持久任务区分向量失败、抽取失败与无事件，租约和新版正文阻止重复任务', () =>
+  fixture(async ({ posts, events }) => {
+    const p = { ...post('retry', []), industryWork: industryWork(false, true) }
+    await posts.insertOne(p)
+    const run = () => runIndustryWork(p.id, p.industryWork.id)
+    const work = async () => (await posts.findOne({ id: p.id })).industryWork
+    const due = () => posts.updateOne({ id: p.id }, { $set: { 'industryWork.next': new Date(0) } })
+    availability(false)
+    await Promise.all([run(),run()])
+    assert.equal((await work()).attempts, 1)
+    assert.equal((await work()).reason, 'post_vectors_unavailable')
+    availability(true)
+    await due()
+    await run()
+    assert.equal((await work()).reason, 'event_extract_failed')
+    setFacts({ events: [fact] })
+    availability('post-only')
+    await due()
+    await run()
+    assert.equal((await work()).reason, 'event_vectors_unavailable')
+    assert.equal(await events.countDocuments(), 0)
+    availability(true)
+    await due()
+    setFacts({ events: [] })
+    await run()
+    assert.equal((await work()).status, 'no_event')
+    assert.equal((await work()).next, undefined)
+    const newJob = industryWork(true, false)
+    await posts.updateOne({ id: p.id }, { $set: { industryWork: newJob } })
+    await run()
+    assert.equal((await work()).attempts, 0)
+  }))
+
+test('同一日报可归档多个事实，重复引句、错误的主体、否定词和数字不入库，分红不翻倍', () =>
+  fixture(async ({ db, posts, events, links }) => {
+    const other = '明月医院正式发布新一代门诊排班系统'
+    const p = { ...post('daily'), industryWork: industryWork(false, false) }
+    p.body += other
+    await posts.insertOne(p)
+    setFacts({ events: [fact, fact, { ...fact, title:other, evidenceQuote:other, summary:other, entities:['明月医院'] }] })
+    await runIndustryWork(p.id,p.industryWork.id)
+    assert.equal((await posts.findOne({id:p.id})).industryWork.status,'complete')
+    assert.equal(await events.countDocuments(),2)
+    assert.equal(await links.countDocuments(),2)
+    for (const change of [{ entities:['其他公司'] }, { title:'星河医院并未上线影像系统' },
+      { title:'星河医院上线50套影像系统' }, { occurredAt:'2027-12-01' }]) {
+      assert.equal(await recordExtractedEvent(p, { ...fact, ...change }),null)
+    }
+    const ids = await events.distinct('id')
+    const credit = points => db.collection('influence_ledger').insertOne({postId:p.id,points,createdAt:'2026-12-02T10:00:00.000Z'})
+    await credit(11)
+    const totals = await topicInfluenceOf(db,ids)
+    assert.equal([...totals.values()].reduce((a,b)=>a+b),11)
+    assert.equal((await topicInfluenceOf(db,[ids[0]])).get(ids[0]),totals.get(ids[0]))
+    await links.updateOne({eventId:ids[0]},{$set:{inactive:true,inactiveAt:'2026-12-03T10:00:00.000Z'}})
+    await db.collection('influence_ledger').insertOne({postId:p.id,points:3,createdAt:'2026-12-04T10:00:00.000Z'})
+    const after = await topicInfluenceOf(db,ids)
+    assert.equal(after.get(ids[0]),totals.get(ids[0]))
+    assert.equal(after.get(ids[1]),totals.get(ids[1])+3)
+  }))
+
+test('隐藏、无来源和已失去主行业支持的事件不影响寿命，超过 200 条时走势终点仍与概览相同', () =>
+  fixture(async ({ posts, events, links }) => {
+    const p = post('origin')
+    await posts.insertOne(p)
+    const base = { industryId:'hospital', eventDate:'2026-12-01', createdAt, impactMonths:1 }
+    const rows = Array.from({length:201},(_,i)=>({...base,id:'ev'+String(i).padStart(3,'0'),impactMonths:i===200?3:i%2?1:-1}))
+    await events.insertMany([...rows,{...base,id:'orphan'},{...base,id:'hidden',timelineHidden:true},
+      {...base,id:'unsupported',industryIds:['ai-medical']}])
+    await links.insertMany([...rows.map(r=>r.id),'hidden','unsupported'].map(eventId=>({eventId,postId:p.id,quote})))
+    const shift = (await industryEventShifts()).get('hospital')
+    assert.equal(shift,3)
+    const points = await industryTrend('hospital',45)
+    assert.equal(points.at(-1).months,45+shift)
+    assert.equal(points.length,202)
+    await posts.updateOne({id:p.id},{$set:{deletedAt:createdAt}})
+    assert.equal((await industryEventShifts()).size,0)
+    assert.deepEqual(await listIndustryEvents('hospital'),[])
+  }))
+
+test('同行补位不会挤掉较早的正文，分页重验私密权限，游标绑定用户，同行名片无 2000 人截断', () =>
+  fixture(async ({ db, posts }) => {
+    const cards = db.collection('user_cards')
+    await cards.insertMany(Array.from({length:2001}, (_,i)=>({userId:'peer'+i,industryId:'hospital'})))
+    const docs = Array.from({length:20},(_,i)=>({...post('peer-'+i,['banking']),authorId:'peer2000'}))
+    await posts.insertMany([...docs,{...post('content',['hospital']),createdAt:'2026-10-01T00:00:00.000Z'}])
+    const opts = { viewerId:'v1',mode:'industry',industryId:'hospital' }
+    const page = await listFeed(opts)
+    assert.equal(page.posts[0].id,'content')
+    assert.equal(page.posts.filter(p=>p.industryMatch==='author').length,4)
+    assert.equal((await listFeed({...opts,viewerId:'v2',cursor:page.nextCursor})).posts.length,0)
+    const ids = new Set(page.posts.map(p=>p.id))
+    const hidden = docs.find(doc=>!ids.has(doc.id))
+    await posts.updateOne({id:hidden.id},{$set:{visibility:'friends'}})
+    let cursor = page.nextCursor
+    while(cursor) {
+      const more = await listFeed({...opts,cursor})
+      for(const row of more.posts){
+        assert.ok(!ids.has(row.id) && row.id!==hidden.id)
+        ids.add(row.id)
+      }
+      cursor = more.nextCursor
+    }
+    assert.equal(ids.size,20)
+  }))
+
+test('历史漏抽任务先预览，排除好友帖、转载和已有证据，补抽不抢首发', () =>
+  fixture(async ({ db, posts, events, links }) => {
+    const old = post('old')
+    await posts.insertMany([old, { ...post('friends'), visibility:'friends' },
+      { ...post('repost'), repostOf:'old' }, post('has-link')])
+    await links.insertOne({postId:'has-link',eventId:'legacy',inactive:true})
+    const queue = apply => queueMissingFacts(db,{after:'',limit:20,apply})
+    assert.deepEqual(await queue(false),{eligible:1,queued:0,after:'old'})
+    assert.equal(await posts.countDocuments({industryWork:{$exists:true}}),0)
+    assert.equal((await queue(true)).queued,1)
+    assert.equal((await queue(true)).queued,0)
+    setFacts({events:[fact]})
+    await runIndustryWork(old.id,(await posts.findOne({id:old.id})).industryWork.id)
+    const row = await events.findOne({})
+    assert.ok(row && !row.starOwnerId)
+    assert.equal((await listIndustryEvents('hospital')).length,1)
+    const fresh = { ...post('fresh'), publicRevisionAt: createdAt }
+    await posts.insertOne(fresh)
+    assert.equal(await recordExtractedEvent(fresh,fact),row.id)
+    assert.equal((await events.findOne({})).starOwnerId,fresh.authorId)
+  }))
+
+test('重新编辑可抽取新事件，旧事实撤回后不得二次领 Star，模型故障期间旧引句照样撤回', () =>
+  fixture(async ({ posts,events,links }) => {
+    const p = post('edited')
+    await posts.insertOne(p)
+    const old = await recordExtractedEvent(p,fact)
+    const other = '明月医院正式发布新一代门诊排班系统'
+    const work = industryWork(true,true)
+    await posts.updateOne({id:p.id},{$set:{body:p.body.replace(quote,other),industryWork:work}})
+    availability(false)
+    await runIndustryWork(p.id,work.id)
+    assert.equal((await links.findOne({eventId:old})).inactive,true)
+    assert.equal((await listIndustryEvents('hospital')).length,0)
+    availability(true)
+    setFacts({ events:[{...fact,title:other,summary:other,evidenceQuote:other,entities:['明月医院']}] })
+    await posts.updateOne({id:p.id},{$set:{'industryWork.next':new Date(0)}})
+    await runIndustryWork(p.id,work.id)
+    assert.equal(await events.countDocuments(),2)
+    assert.equal((await listIndustryEvents('hospital'))[0].title,other)
+    assert.equal((await listMyStars(p.authorId)).items.length,1)
+  }))
+
+test('行业正文重排结合向量分数、已读和近期作者，多个候选窗口翻页不重不漏', () =>
+  fixture(async ({ db,posts }) => {
+    const docs = Array.from({length:87}, (_,i)=>({
+      ...post('content-'+String(i).padStart(3,'0'),['hospital']),
+      authorId:i>=80?'same':'other-'+i,
+      industryScores:[{id:'hospital',similarity:i===45?0.97:i===86?0.99:0.50}],
+    }))
+    await posts.insertMany(docs)
+    await db.collection('post_views').insertOne({postId:docs[86].id,userId:'viewer',createdAt})
+    const opts = {viewerId:'viewer',mode:'industry',industryId:'hospital',limit:20}
+    let result = await listFeed(opts)
+    assert.equal(result.posts[0].id,docs[45].id)
+    assert.notEqual(result.posts[1].author.id,result.posts[2].author.id)
+    const seen = []
+    for (;;) {
+      seen.push(...result.posts.map(p=>p.id))
+      if (!result.nextCursor) break
+      result = await listFeed({...opts,cursor:result.nextCursor})
+    }
+    assert.equal(seen.length,docs.length)
+    assert.deepEqual(new Set(seen),new Set(docs.map(p=>p.id)))
   }))

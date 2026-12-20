@@ -29,17 +29,18 @@ export async function embedTexts(texts: string[], options?: EmbedOptions): Promi
       status: 'skipped',
       durationMs: 0,
       systemPrompt: 'embedding',
-      userPrompt: texts.join('\n---\n'),
+      userPrompt: '[embedding input omitted]',
       error: !c ? 'missing embedding config' : 'empty texts',
       meta: { ...options?.meta, textCount: texts.length },
     })
     return null
   }
   const started = Date.now()
-  const preview = texts.map((t, i) => `[${i}] ${t}`).join('\n---\n')
+  const preview = '[embedding input omitted]'
   try {
     const res = await fetch(`${c.base}/services/embeddings/text-embedding/text-embedding`, {
       method: 'POST',
+      signal: AbortSignal.timeout(8000),
       headers: {
         Authorization: `Bearer ${c.key}`,
         'Content-Type': 'application/json',
@@ -48,7 +49,7 @@ export async function embedTexts(texts: string[], options?: EmbedOptions): Promi
     })
     const rawBody = await res.text().catch(() => '')
     if (!res.ok) {
-      console.error('[embedding] http', res.status, rawBody.slice(0, 200))
+      console.error('[embedding] http', res.status)
       recordLlmCall({
         purpose,
         model: c.model,
@@ -56,7 +57,7 @@ export async function embedTexts(texts: string[], options?: EmbedOptions): Promi
         durationMs: Date.now() - started,
         systemPrompt: 'embedding',
         userPrompt: preview,
-        responseText: rawBody,
+        responseText: '[embedding response omitted]',
         httpStatus: res.status,
         error: `http ${res.status}`,
         meta: { ...options?.meta, textCount: texts.length },
@@ -76,7 +77,7 @@ export async function embedTexts(texts: string[], options?: EmbedOptions): Promi
         durationMs: Date.now() - started,
         systemPrompt: 'embedding',
         userPrompt: preview,
-        responseText: rawBody,
+        responseText: '[embedding response omitted]',
         httpStatus: res.status,
         error: 'invalid json envelope',
         meta: { ...options?.meta, textCount: texts.length },
@@ -92,7 +93,7 @@ export async function embedTexts(texts: string[], options?: EmbedOptions): Promi
         durationMs: Date.now() - started,
         systemPrompt: 'embedding',
         userPrompt: preview,
-        responseText: rawBody,
+        responseText: '[embedding response omitted]',
         httpStatus: res.status,
         meta: { ...options?.meta, textCount: texts.length },
       })

@@ -2,7 +2,7 @@ import { getDb, mongoEnabled } from '@server/db/mongo'
 import { notify } from '@server/social/notifications'
 import { getUserCard } from '@server/profile/cardRepository'
 import { embedTexts, embeddingHash, embeddingSpec } from './embedding'
-import { ossVectorsReadEnabled, queryPostVectors, upsertPostVector } from './ossVectors'
+import { ossVectorsReadEnabled, queryPostVectors, removePostVector, upsertPostVector } from './ossVectors'
 import { PERSON_VECTOR_MIN_SIM, personEmbedText } from './personEmbeddings'
 import type { PostDoc } from '@/types/post'
 
@@ -48,11 +48,15 @@ async function col() {
 /** 发布/修改帖子后异步刷新向量，不阻塞发布 */
 export function schedulePostEmbedding(post: PostDoc): void {
   if (!mongoEnabled()) return
+  if (post.visibility !== 'public' || post.deletedAt) {
+    void deletePostEmbedding(post.id).catch(() => {})
+    return
+  }
   void refreshPostEmbedding(post).catch(() => {})
 }
 
 export async function refreshPostEmbedding(post: PostDoc): Promise<void> {
-  if (!mongoEnabled()) return
+  if (!mongoEnabled() || post.visibility !== 'public' || post.deletedAt) return
   const text = postText(post)
   if (!text.trim()) return
   const spec = embeddingSpec()
@@ -66,6 +70,9 @@ export async function refreshPostEmbedding(post: PostDoc): Promise<void> {
     meta: { postId: post.id, userId: post.authorId, kind: post.kind ?? 'blog' },
   })) ?? []
   if (!vector) return
+  if (!await (await getDb()).collection('posts').findOne(
+    { id: post.id, visibility: 'public', deletedAt: { $exists: false }, body: post.body }, { projection: { _id: 1 } },
+  )) return
   await c.updateOne(
     { postId: post.id },
     {
@@ -88,11 +95,12 @@ export async function refreshPostEmbedding(post: PostDoc): Promise<void> {
 /** 删除帖子时同步移除向量，避免孤儿向量进入召回 */
 export async function deletePostEmbedding(postId: string): Promise<void> {
   if (!mongoEnabled()) return
-  await (await col()).deleteOne({ postId }).catch(() => {})
+  await Promise.all([(await col()).deleteOne({ postId }), removePostVector(postId)])
 }
 
 async function ensureVectors(posts: Pick<PostDoc, 'id' | 'authorId' | 'title' | 'body' | 'tags' | 'kind' | 'visibility' | 'industryIds' | 'createdAt'>[]): Promise<Map<string, number[]>> {
   const out = new Map<string, number[]>()
+  posts = posts.filter(p => p.visibility === 'public')
   if (!mongoEnabled() || !posts.length) return out
   const spec = embeddingSpec()
   if (!spec) return out
@@ -148,21 +156,33 @@ async function ensureVectors(posts: Pick<PostDoc, 'id' | 'authorId' | 'title' | 
 export type PostVectorHit = { postId: string; similarity: number }
 
 /** 当前公开帖子的语义召回；无 Embedding 配置时返回空 */
-export async function searchPostVectors(query: string, limit = 12): Promise<PostVectorHit[]> {
+export async function searchPostVectors(query: string, limit = 12, recentOnly = false): Promise<PostVectorHit[]> {
   if (!mongoEnabled()) return []
   const [q] = (await embedTexts([query], { purpose: 'post_vector_search' })) ?? []
   if (!q) return []
   if (ossVectorsReadEnabled()) {
     const ossHits = await queryPostVectors(q, limit, { visibility: 'public' }).catch(() => [])
-    if (ossHits.length) return ossHits.filter((hit) => hit.similarity >= 0.36).map((hit) => ({ postId: hit.id, similarity: hit.similarity }))
+    if (ossHits.length) {
+      const current = await (await getDb()).collection<PostDoc>('posts').distinct('id', {
+        id: { $in: ossHits.map(h => h.id) }, visibility: 'public', deletedAt: { $exists: false },
+      })
+      return ossHits.filter(hit => current.includes(hit.id) && hit.similarity >= 0.36)
+        .map(hit => ({ postId: hit.id, similarity: hit.similarity }))
+    }
   }
   const db = await getDb()
   const posts = await db
     .collection<PostDoc>('posts')
-    .find({ deletedAt: { $exists: false }, visibility: 'public' })
+    .find({ deletedAt: { $exists: false }, visibility: 'public' }, recentOnly ? { projection: { id: 1 } } : {})
     .sort({ createdAt: -1 })
+    .limit(recentOnly ? 200 : 0)
     .toArray()
-  const vectors = await ensureVectors(posts)
+  // 发帖查重只用现成索引，不能在用户请求里触发全站补向量。
+  const spec = embeddingSpec()
+  if (!spec) return []
+  const vectors = recentOnly ? new Map((await (await col()).find({
+    postId: { $in: posts.map(p => p.id) }, model: spec.model, version: spec.version, dimension: q.length,
+  }).toArray()).map(row => [row.postId, row.vector])) : await ensureVectors(posts)
   return posts
     .map((p) => ({ postId: p.id, similarity: vectors.has(p.id) ? cosine(q, vectors.get(p.id)!) : 0 }))
     .filter((h) => h.similarity >= 0.36)

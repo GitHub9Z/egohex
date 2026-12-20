@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Feather, Loader2 } from 'lucide-react'
+import { industryNode } from '@/data/industryTaxonomy'
 import { fetchFeed } from '@/api/social'
 import { api } from '@/api/http'
 import { IndustryPulseCard } from '@/components/career/IndustryPulseCard'
@@ -13,6 +14,7 @@ import { useLocale } from '@/context/LocaleContext'
 import type { ClientPost, FeedMode } from '@/types/post'
 import { EmptyState } from '@/components/EmptyState'
 import { FeedPageSkeleton } from '@/components/skeletons/PageSkeletons'
+import { AgentTip } from './AgentTip'
 import { Composer } from './Composer'
 import { PageShell } from './PageShell'
 import { PostList } from './PostList'
@@ -54,9 +56,12 @@ export function FeedPage() {
   const [error, setError] = useState<string | null>(null)
   const [composerOpen, setComposerOpen] = useState(false)
   const [sharedDraft, setSharedDraft] = useState<string | null>(null)
-  const [industryPulse, setIndustryPulse] = useState<IndustryOverview | null>(null)
+  const [pulse, setPulse] = useState<{ key: string; overview: IndustryOverview | null } | null>(null)
+  const [processing, setProcessing] = useState<string[]>([])
   const [industryRefresh, setIndustryRefresh] = useState(0)
   const [selectedIndustry, setSelectedIndustry] = useState(initialQuery.industryId)
+  const pulseKey = JSON.stringify([user?.id, mode, selectedIndustry])
+  const industryPulse = pulse?.key === pulseKey ? pulse.overview : null
   const [industryOptions, setIndustryOptions] = useState<IndustryOption[]>([])
   const [refreshing, setRefreshing] = useState(false)
   const [ready, setReady] = useState(false)
@@ -88,7 +93,9 @@ export function FeedPage() {
       try {
         const res = await fetchFeed({ mode, cursor: reset ? null : nextCursor, industryId: selectedIndustry || undefined })
         if (id !== requestId.current) return null
-        setPosts((prev) => (reset ? res.posts : [...prev, ...res.posts]))
+        setPosts(prev => reset ? res.posts : [...prev, ...res.posts.filter(row => !prev.some(p => p.id === row.id))])
+        const pending = res.posts.filter(row => row.industryPending).map(row => row.id)
+        if (pending.length) setProcessing(ids => pending.some(id => !ids.includes(id)) ? [...new Set([...ids, ...pending])] : ids)
         setCursor(res.nextCursor)
         return res
       } catch (e) {
@@ -196,8 +203,43 @@ export function FeedPage() {
     })()
   }, [authLoading, ready, user, mode, load, applyFeedScroll])
 
+  // 仅追踪本人的在途文章。深页只更新原位数据，不改变阅读位置或触发阅读计数。
   useEffect(() => {
-    setIndustryPulse(null)
+    if (!user || !processing.length) return
+    let stopped = false
+    const timers = new Map<string, number>()
+    const check = async (id: string, attempt: number) => {
+      if (stopped) return
+      if (document.visibilityState === 'visible') {
+        try {
+          const data = await api<{ pending: boolean; post?: ClientPost }>('/api/feed?processing=' + encodeURIComponent(id))
+          if (stopped) return
+          if (!data.pending) {
+            setProcessing(ids => ids.filter(key => key !== id))
+            setIndustryRefresh(n => n + 1)
+            const post = data.post
+            setPosts(prev => {
+              if (!post || (mode !== 'following' && post.visibility !== 'public')) return prev.filter(p => p.id !== id)
+              return prev.map(p => p.id === id ? { ...post, industryMatch: p.industryMatch } : p)
+            })
+            if (mode === 'industry' && (document.querySelector('.page-shell__scroll')?.scrollTop ?? 0) < 100) {
+              void load(true, null, true)
+            }
+            return
+          }
+        } catch { /* transient failure */ }
+        attempt++
+      }
+      if (!stopped && attempt < 10) timers.set(id, window.setTimeout(() => void check(id, attempt), Math.min(15000, 1200 * 2 ** attempt)))
+    }
+    for (const id of processing) timers.set(id, window.setTimeout(() => void check(id, 0), 1200))
+    return () => {
+      stopped = true
+      timers.forEach(timer => window.clearTimeout(timer))
+    }
+  }, [user, processing, mode, load])
+
+  useEffect(() => {
     if (mode !== 'industry' || !user) return
     let cancelled = false
     const loadOverview = async () => {
@@ -205,9 +247,9 @@ export function FeedPage() {
         const data = await api<{ overview: IndustryOverview | null }>(
           `/api/career/industry-overview?t=${Date.now()}${selectedIndustry ? `&industryId=${encodeURIComponent(selectedIndustry)}` : ''}`,
         )
-        if (!cancelled) setIndustryPulse(data.overview)
+        if (!cancelled) setPulse({ key: pulseKey, overview: data.overview })
       } catch {
-        if (!cancelled) setIndustryPulse((prev) => prev)
+        // 刷新失败时保留同一用户在当前行业看到的上一次数据。
       }
     }
     void loadOverview()
@@ -221,7 +263,7 @@ export function FeedPage() {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', tick)
     }
-  }, [mode, user, selectedIndustry, industryRefresh])
+  }, [mode, user, selectedIndustry, industryRefresh, pulseKey])
 
   useEffect(() => {
     if (!user) return
@@ -336,6 +378,7 @@ export function FeedPage() {
 
   const myIndustry = industryOptions.find((item) => item.isMine)?.industryId ?? (selectedIndustry ? '' : industryPulse?.industryId ?? '')
   const currentIndustry = selectedIndustry || industryPulse?.industryId || ''
+  const parent = industryNode(industryNode(currentIndustry)?.parentId)
 
   const chooseMode = (next: FeedMode) => {
     modeTouched.current = true
@@ -388,11 +431,12 @@ export function FeedPage() {
             setSharedDraft(null)
           }}
           onCreated={(post) => {
+            if (post.industryPending) setProcessing(ids => [...new Set([...ids, post.id])])
             setSharedDraft(null)
             if (mode === 'industry') {
               void load(true, null, true)
               setIndustryRefresh(n => n + 1)
-            } else {
+            } else if (mode === 'following' || post.visibility === 'public') {
               setPosts((prev) => [post, ...prev])
             }
           }}
@@ -459,8 +503,9 @@ export function FeedPage() {
             ) : null}
             <div className="feed-stream">
               {mode === 'industry' && industryPulse ? (
-                <IndustryTimeline industryId={industryPulse.industryId} currentMonths={industryPulse.months} />
+                <IndustryTimeline key={industryPulse.industryId} industryId={industryPulse.industryId} currentMonths={industryPulse.months} refreshKey={industryRefresh} />
               ) : null}
+              {user && !authLoading && <AgentTip key={user.id} userId={user.id} />}
               {(mode === 'following' || mode === 'industry') && !user && !authLoading ? (
                 <EmptyState inCard description={mode === 'industry' ? s.feed.signInIndustry : s.feed.signInForFollowing}>
                   <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn()}>
@@ -481,6 +526,12 @@ export function FeedPage() {
                     if (mode === 'industry') setIndustryRefresh(n => n + 1)
                   }}
                 />
+              )}
+              {mode === 'industry' && user && parent && !loading && !error &&
+                posts.filter(post => post.industryMatch === 'content').length < 4 && (
+                <button className="s-btn feed-parent" type="button" onClick={() => chooseIndustry(parent.id)}>
+                  {s.feed.expandIndustry}{parent.name}
+                </button>
               )}
             </div>
           </div>
