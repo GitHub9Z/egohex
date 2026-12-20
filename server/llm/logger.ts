@@ -76,15 +76,16 @@ export async function listLlmCallLogs(query: LlmCallLogQuery = {}): Promise<LlmC
   const filter: Record<string, unknown> = {}
   if (query.purpose?.trim()) filter.purpose = query.purpose.trim()
   if (query.status?.trim()) filter.status = query.status.trim()
-  const q = query.q?.trim()
+  const q = query.q?.trim().slice(0, 200)
   if (q) {
+    const term = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     filter.$or = [
-      { purpose: { $regex: q, $options: 'i' } },
-      { model: { $regex: q, $options: 'i' } },
-      { error: { $regex: q, $options: 'i' } },
-      { systemPrompt: { $regex: q, $options: 'i' } },
-      { userPrompt: { $regex: q, $options: 'i' } },
-      { responseText: { $regex: q, $options: 'i' } },
+      { purpose: { $regex: term, $options: 'i' } },
+      { model: { $regex: term, $options: 'i' } },
+      { error: { $regex: term, $options: 'i' } },
+      { systemPrompt: { $regex: term, $options: 'i' } },
+      { userPrompt: { $regex: term, $options: 'i' } },
+      { responseText: { $regex: term, $options: 'i' } },
       { 'meta.postId': q },
       { 'meta.userId': q },
     ]

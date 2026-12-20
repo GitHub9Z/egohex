@@ -26,6 +26,11 @@ export async function GET(req: Request) {
       q: url.searchParams.get('q') ?? undefined,
       limit: Number(url.searchParams.get('limit') || 80),
     })
+    if (url.searchParams.get('summary') === '1') {
+      return NextResponse.json({ logs: logs.map(({ id, createdAt, purpose, model, status, durationMs, userPrompt, error }) => ({
+        id, createdAt, purpose, model, status, durationMs, summary: (error || userPrompt || '').slice(0, 100),
+      })) })
+    }
     return NextResponse.json({ logs })
   } catch (e) {
     const message = e instanceof Error ? e.message : '加载失败'

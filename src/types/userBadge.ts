@@ -23,10 +23,27 @@ export const USER_BADGE_LIMITS = {
   text: 12,
 } as const
 
+const founder = { text: '联合创始人', color: '#ffe7ad', background: '#163e32', border: '#345d4b' }
+const legacyFounder = { text: '联合创始人', color: '#5b21b6', background: '#ede9fe', border: '#8b5cf6' }
+
+/** 展示旧预设时直接使用新配色，不改动已存数据或运营手动选择的颜色。 */
+export function badgeAppearance<T extends UserBadgeInput>(badge: T): T {
+  if (badge.text === legacyFounder.text && badge.color.toLowerCase() === legacyFounder.color &&
+    badge.background.toLowerCase() === legacyFounder.background &&
+    (!badge.border || badge.border.toLowerCase() === legacyFounder.border)) {
+    return { ...badge, ...founder }
+  }
+  return badge
+}
+
+export function isFounderBadge(text: string): boolean {
+  return /^(联合创始人|co[ -]?founder)$/i.test(text.trim())
+}
+
 /** 管理台快捷预设 */
 export const USER_BADGE_PRESETS: Omit<UserBadge, 'id'>[] = [
   { text: 'VIP', color: '#92400e', background: '#fef3c7', border: '#f59e0b' },
-  { text: '联合创始人', color: '#5b21b6', background: '#ede9fe', border: '#8b5cf6' },
+  founder,
   { text: '官方', color: '#1d4ed8', background: '#dbeafe', border: '#3b82f6' },
   { text: '早期用户', color: '#065f46', background: '#d1fae5', border: '#10b981' },
   { text: '顾问', color: '#9f1239', background: '#ffe4e6', border: '#fb7185' },

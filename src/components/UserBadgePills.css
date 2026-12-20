@@ -60,6 +60,7 @@
   z-index: 0;
 }
 
+.user-badge-pill > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 .user-badge-pill > span {
   position: relative;
   z-index: 1;
@@ -101,7 +102,7 @@
     z-index: 2;
   }
 
-  .user-badge-pill:hover::after {
+  .user-badge-pill:not(.user-badge-pill--founder):hover::after {
     animation: user-badge-sheen 0.85s ease;
   }
 }
@@ -119,3 +120,30 @@
     transform: translateX(280%) skewX(-18deg);
   }
 }
+
+/* 与品牌标志同一组切面，紧凑尺寸也保留清晰的轮廓。 */
+.user-badge-pills .user-badge-pill--founder {
+  gap: 4px;
+  height: 22px;
+  padding: 0 7px 0 5px;
+  border-radius: 6px;
+  background: linear-gradient(112deg, #ffffff0c, transparent 48%, #0000000c), var(--badge-bg);
+  box-shadow: inset 0 1px 0 #fff9db12;
+  text-shadow: none;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: .035em;
+}
+.user-badge-pill--founder::before,
+.user-badge-pill--founder::after { display: none; }
+.user-badge-pill__emblem { display: inline-flex; flex: none; }
+.user-badge-pills--compact .user-badge-pill--founder {
+  height: 18px;
+  padding: 0 5px 0 4px;
+  border-radius: 5px;
+  gap: 3px;
+  font-size: 10px;
+  max-width: 6.5rem;
+}
+.user-badge-pills--compact .user-badge-pill__emblem svg { width: 12px; height: 12px; }

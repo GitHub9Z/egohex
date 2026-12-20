@@ -1,6 +1,9 @@
 import type { CSSProperties } from 'react'
-import type { UserBadge } from '@/types/userBadge'
+import { EgohexLogo } from './EgohexLogo'
+import { badgeAppearance, isFounderBadge, type UserBadge } from '@/types/userBadge'
 import './UserBadgePills.css'
+
+const gold = ['#edc47e','#fff8d9','#ffe6aa','#bb853d','#edbd72','#b5813e','#dba451','#ca9143','#f8d489']
 
 type Props = {
   badges?: UserBadge[] | null
@@ -17,23 +20,28 @@ export function UserBadgePills({ badges, className, compact }: Props) {
         .filter(Boolean)
         .join(' ')}
     >
-      {badges.map((badge) => (
-        <span
+      {badges.map(raw => {
+        const badge = badgeAppearance(raw)
+        const founder = isFounderBadge(badge.text)
+        return <span
           key={badge.id}
-          className="user-badge-pill"
+          className={founder ? 'user-badge-pill user-badge-pill--founder' : 'user-badge-pill'}
           style={
             {
               '--badge-fg': badge.color,
               '--badge-bg': badge.background,
-              '--badge-bd': badge.border || `${badge.color}66`,
+              '--badge-bd': badge.border || 'color-mix(in srgb, var(--badge-fg) 36%, transparent)',
               color: badge.color,
             } as CSSProperties
           }
           title={badge.text}
         >
+          {founder && <span aria-hidden="true" className="user-badge-pill__emblem">
+            <EgohexLogo size={14} palette={gold} title="" />
+          </span>}
           <span>{badge.text}</span>
         </span>
-      ))}
+      })}
     </span>
   )
 }

@@ -319,3 +319,19 @@ test('定时任务不发布无可信来源、无正文、超长或标题混入�
   for (const body of ['标题\n正文\n' + url + '/untrusted', '标题\n' + url, url + '\n正文\n' + url,
     '标题\n' + '字'.repeat(901) + '\n' + url]) assert.equal(normalizeDraft(body, new Set([url])), null)
 })
+
+test('联合创始人旧预设使用新配色，普通身份与自定义配色保持不变', async () => {
+  const { badgeAppearance, isFounderBadge, USER_BADGE_PRESETS } = await import('../src/types/userBadge.ts')
+  const purple = { id: 'a', text: '联合创始人', color: '#5B21B6', background: '#ede9fe', border: '#8b5cf6' }
+  const founder = USER_BADGE_PRESETS.find(b => b.text === purple.text)
+  assert.ok(isFounderBadge(purple.text))
+  assert.ok(isFounderBadge('Co-Founder'))
+  assert.ok(!isFounderBadge('联合创始人助理'))
+  assert.deepEqual(badgeAppearance(purple), { id: 'a', ...founder })
+  assert.equal(badgeAppearance({ ...purple, border: undefined }).color, founder.color)
+  assert.equal(purple.color, '#5B21B6')
+  for (const patch of [{ text: '顾问' }, { background: '#aaa' }, { border: '#acf' }, { color: '#123456' }]) {
+    const custom = { ...purple, ...patch }
+    assert.equal(badgeAppearance(custom), custom)
+  }
+})

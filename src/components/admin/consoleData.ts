@@ -1,0 +1,61 @@
+import type { AdminEventRow, AdminLog, AdminOverview, AdminUserSummary } from '@/types/admin'
+
+export type LogSummary = Pick<AdminLog, 'id' | 'purpose' | 'model' | 'createdAt' | 'durationMs' | 'status'> & { summary: string }
+export type Results = {
+  overview: AdminOverview
+  users: { users: AdminUserSummary[] }
+  events: { events: AdminEventRow[] }
+  llm: { logs: LogSummary[] }
+}
+export type Tab = keyof Results
+export type Filters = { q?: string; userId?: string; type?: string; purpose?: string; status?: string }
+export type Selection = { kind: 'user' | 'llm'; id: string } | { kind: 'event'; event: AdminEventRow }
+export type RequestAdmin = <T>(path: string, options?: RequestInit) => Promise<T>
+
+const endpoints = { overview: 'overview', users: 'users?limit=50', events: 'events?limit=150', llm: 'llm-logs?summary=1&limit=100' }
+export function listPath(tab: Tab, filters: Filters) {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(filters)) if (value?.trim()) query.set(key, value.trim())
+  return endpoints[tab] + (query.size ? '&' + query.toString() : '')
+}
+
+export class SessionExpired extends Error {}
+export async function readAdmin<T>(token: string, path: string, options?: RequestInit): Promise<T> {
+  const result = await fetch('/api/admin/' + path, {
+    ...options, cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + token, ...(options?.body ? { 'Content-Type': 'application/json' } : {}) },
+  })
+  if (result.status === 401) throw new SessionExpired('运维令牌无效，请重新输入')
+  const data = await result.json().catch(() => null)
+  if (!result.ok || !data) throw new Error(data?.error || '数据加载失败，请稍后重试')
+  return data
+}
+
+const dateFormat = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+})
+export function fmt(iso?: string | null) {
+  return iso && Number.isFinite(Date.parse(iso)) ? dateFormat.format(new Date(iso)) : '—'
+}
+export const count = (n: number) => n.toLocaleString('zh-CN')
+export const describe = (error: unknown) => error instanceof Error ? error.message : '请求失败，请稍后重试'
+export const statuses = { ok: '成功', error: '失败', empty: '空响应', skipped: '已跳过' }
+
+const actions: Record<string, string> = {
+  pageview: '页面访问', 'post.create': '发布博客', 'post.like': '点赞博客', 'post.comment': '评论博客',
+  'automation.create': '创建任务', 'automation.update': '更新任务', 'automation.delete': '删除任务',
+  'auth.register': '用户注册', 'dm.message': '发送私信', 'pet.customize': '装扮宠物', follow: '调整关注',
+  'automation.run': '运行任务', 'automation.copy_prompt': '复制任务提示词', 'composer.open_ai_task': '打开 AI 任务',
+  'search.submit': '发起搜索', 'profile.view': '查看主页', 'auth.login': '用户登录',
+}
+export const actionTitle = (type: string) => Object.hasOwn(actions, type) ? actions[type]! : type
+const paths: Record<string, string> = {
+  '/': '首页', '/app': 'AI 找人', '/feed': '动态', '/me': '我的', '/messages': '消息',
+  '/network': '人脉', '/notifications': '通知', '/automations': 'AI 任务', '/me/pet': '我的宠物',
+  '/stars': '我的 Star', '/career': '职业体检', '/admin': '运营工作台',
+}
+export function pathTitle(path: string) {
+  const url = path.split('?')[0] ?? ''
+  return Object.hasOwn(paths, url) ? paths[url]! : (url.startsWith('/p/') ? '博客详情' : url.startsWith('/u/') ? '个人主页' :
+    url.startsWith('/industry/events/') ? '行业事件' : path)
+}

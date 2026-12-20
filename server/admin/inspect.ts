@@ -1,63 +1,8 @@
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { cleanUserBadges, type UserBadge } from '@/types/userBadge'
 
-export type AdminUserSummary = {
-  id: string
-  phoneMasked: string
-  displayName: string
-  createdAt: string
-  tags: string[]
-  badges: UserBadge[]
-  posts: number
-  connections: number
-  followers: number
-  following: number
-  lastActiveAt: string | null
-}
-
-export type AdminUserDetail = AdminUserSummary & {
-  card: {
-    role: string
-    bio: string
-    region: string
-    image: string
-    isPublicAccount: boolean
-    tagItems: { category: string; tag: string; level: number; verified: boolean }[]
-  } | null
-  dmMessages: number
-  searches: number
-  connectionsList: { id: string; name: string; role: string; since: string }[]
-  followersList: { id: string; name: string; since: string }[]
-  followingList: { id: string; name: string; since: string }[]
-  postsList: {
-    id: string
-    type: string
-    title: string
-    excerpt: string
-    createdAt: string
-    likeCount: number
-    commentCount: number
-  }[]
-  automations: {
-    id: string
-    prompt: string
-    frequency: string
-    enabled: boolean
-    lastRunAt?: string
-    lastError?: string
-  }[]
-  events: AdminEventRow[]
-}
-
-export type AdminEventRow = {
-  id: string
-  userId: string | null
-  userName: string
-  type: string
-  path: string
-  meta: Record<string, string | number | boolean>
-  createdAt: string
-}
+import type { AdminEventRow, AdminUserDetail, AdminUserSummary } from '@/types/admin'
+export type { AdminEventRow, AdminUserDetail, AdminUserSummary } from '@/types/admin'
 
 type UserRow = {
   id?: string
@@ -114,9 +59,13 @@ export async function listAdminUsers(q = '', limit = 40): Promise<AdminUserSumma
   if (!mongoEnabled()) return []
   const db = await getDb()
   const query = q.trim().slice(0, 40)
+  const matchingCards = query ? await db.collection<CardRow>('user_cards').distinct('userId', {
+    displayName: { $regex: escapeRegex(query), $options: 'i' },
+  }) : []
   const filter = query
     ? {
         $or: [
+          { id: { $in: [query, ...matchingCards] } },
           { displayName: { $regex: escapeRegex(query), $options: 'i' } },
           { phoneMasked: { $regex: escapeRegex(query.replace(/\s/g, '')) } },
         ],
@@ -165,17 +114,18 @@ export async function listAdminUsers(q = '', limit = 40): Promise<AdminUserSumma
   const cardMap = new Map(cards.map((c) => [c.userId, c]))
   const postCount = new Map(postAgg.map((r) => [r._id, r.n]))
   const lastActive = new Map(eventAgg.map((r) => [r._id, r.last]))
+  const wanted = new Set(ids)
   const connCount = new Map<string, number>()
   for (const row of connRows) {
-    for (const id of ids) {
-      if (row.userLow === id || row.userHigh === id) connCount.set(id, (connCount.get(id) ?? 0) + 1)
+    for (const id of [row.userLow, row.userHigh]) {
+      if (wanted.has(id)) connCount.set(id, (connCount.get(id) ?? 0) + 1)
     }
   }
   const followerCount = new Map<string, number>()
   const followingCount = new Map<string, number>()
   for (const row of followRows) {
-    if (ids.includes(row.followeeId)) followerCount.set(row.followeeId, (followerCount.get(row.followeeId) ?? 0) + 1)
-    if (ids.includes(row.followerId)) followingCount.set(row.followerId, (followingCount.get(row.followerId) ?? 0) + 1)
+    if (wanted.has(row.followeeId)) followerCount.set(row.followeeId, (followerCount.get(row.followeeId) ?? 0) + 1)
+    if (wanted.has(row.followerId)) followingCount.set(row.followerId, (followingCount.get(row.followerId) ?? 0) + 1)
   }
 
   return users.map((u) => {
