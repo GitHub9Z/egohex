@@ -1051,3 +1051,36 @@
     font-size: 12px;
   }
 }
+
+.jr-daily {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  white-space: nowrap;
+  font-size: clamp(12px, 2cqw, 17px);
+  font-variant-numeric: tabular-nums;
+}
+.jr-daily strong:first-child {
+  margin-right: 0.6em;
+}
+.jr-daily strong,
+.jr-reward strong,
+.jr .jr-record svg {
+  color: var(--sun);
+}
+.jr .jr-progress {
+  position: relative;
+  padding: 0 0 5px;
+  white-space: nowrap;
+  background: linear-gradient(#494472, #494472) left bottom / 100% 3px no-repeat;
+  font-variant-numeric: tabular-nums;
+}
+.jr .jr-progress i {
+  height: 3px;
+}
+.jr .jr-progress strong {
+  margin-left: 0.5em;
+}
+.jr .jr-progress + span {
+  margin-left: 1em;
+}

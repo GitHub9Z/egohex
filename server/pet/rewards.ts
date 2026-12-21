@@ -268,6 +268,8 @@ export async function starProgress(
   const { row, ...daily } = await syncDaily(userId, now, await syncIntro(userId, prior))
   const week = weekOf(daily.date)
   const summary = await weekly(userId, daily.date, row, influence)
+  // Add whole-spark slot prizes to flight earnings before converting ledger units.
+  const prizes = Object.values(row?.runDays ?? {}).reduce((sum, amount) => sum + amount, 0)
   return {
     week,
     pending: Object.values(row?.pending ?? {}),
@@ -276,8 +278,7 @@ export async function starProgress(
     industries: row?.industries?.length ?? 0,
     careers: row?.industries ?? [],
     milestones: Object.values(row?.stages ?? {}).reduce((sum, amount) => sum + amount, 0),
-    runTotal:
-      (row?.runUnits ?? 0) / 10000 + Object.values(row?.runDays ?? {}).reduce((sum, amount) => sum + amount, 0),
+    runTotal: ((row?.runUnits ?? 0) + prizes * 10000) / 10000,
     runToday: row?.runDays?.[daily.date] ?? null,
     weekly: summary,
     ...daily,

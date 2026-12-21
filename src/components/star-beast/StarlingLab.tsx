@@ -328,10 +328,16 @@ export function StarlingLab({
     if (openAtlas) window.history.replaceState(null, '', location.pathname)
   }
   const [running, setRunning] = useState(openRun)
-  const [demoRun, setDemoRun] = useState({ best: 0, claimed: false, dailyUnits: 0 })
+  const [date] = useState(() => new Date(Date.now() + 28800000).toISOString().slice(0, 10))
+  const [demoRun, setDemoRun] = useState({
+    best: 0,
+    claimed: false,
+    dailyUnits: 0,
+    dailyBonus: 0,
+    runDate: date,
+  })
   const [demoPending, setDemoPending] = useState<TaskReward[]>([])
   const [history, setHistory] = useState<SparkEntry[]>([])
-  const [date] = useState(() => new Date(Date.now() + 28800000).toISOString().slice(0, 10))
   const [tasks, setTasks] = useState<'tasks' | 'wallet' | null>(null)
   function closeTasks() {
     setTasks(null)
@@ -485,7 +491,7 @@ export function StarlingLab({
               setState(sample)
               setDemoPending([])
               setHistory([])
-              setDemoRun({ best: 0, claimed: false, dailyUnits: 0 })
+              setDemoRun({ best: 0, claimed: false, dailyUnits: 0, dailyBonus: 0, runDate: date })
               setBookKey((n) => n + 1)
               setGallery(false)
               setTrial(undefined)
@@ -666,7 +672,13 @@ export function StarlingLab({
             if (userId) {
               setAttempt((n) => n + 1)
             } else {
-              setDemoRun({ best: r.best, claimed: r.claimed, dailyUnits: r.dailyUnits })
+              setDemoRun({
+                best: r.best,
+                claimed: r.claimed,
+                dailyUnits: r.dailyUnits,
+                dailyBonus: r.dailyBonus,
+                runDate: r.runDate,
+              })
               if (r.dailyFlight && r.award == null)
                 setDemoPending((prev) => [
                   ...prev,
@@ -677,7 +689,9 @@ export function StarlingLab({
               if (amount)
                 setHistory((prev) => [
                   {
-                    title: r.award ? '跑酷抽奖' : '无尽跑酷 · ' + r.meters + ' 米',
+                    title: r.award
+                      ? '跑酷抽奖'
+                      : '无尽跑酷 · ' + r.meters + ' 米' + (r.bonus ? ' · 含纪录奖 ' + r.bonus : ''),
                     amount,
                     at: new Date().toISOString(),
                   },

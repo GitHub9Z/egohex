@@ -17,7 +17,7 @@ import {
   flightCredit,
   GOAL,
   FLIGHT_TICK,
-  CHECKPOINT,
+  isRunCheckpoint,
   type Run,
   type Ticket,
   type Trace,
@@ -41,7 +41,16 @@ type Ledger = {
   runDays?: Record<string, number>
   runBest?: number
   flightDays?: Record<string, number>
+  recordDays?: Record<string, number>
   runUnits?: number
+}
+
+function runDay(row: Ledger | null, date: string) {
+  return {
+    runDate: date,
+    dailyUnits: row?.flightDays?.[date] ?? 0,
+    dailyBonus: row?.recordDays?.[date] ?? 0,
+  }
 }
 
 async function ledger() {
@@ -59,14 +68,18 @@ export async function startRun(userId: string, now = new Date()): Promise<Ticket
   const row = await col.findOneAndUpdate(
     { _id: userId },
     { $set: { run: { id, seed, ride, started: +now } } },
-    { upsert: true, returnDocument: 'after', projection: { runDays: 1, runBest: 1, flightDays: 1 } },
+    {
+      upsert: true,
+      returnDocument: 'after',
+      projection: { runDays: 1, runBest: 1, flightDays: 1, recordDays: 1 },
+    },
   )
   const date = today(now).date
   return {
     id,
     seed,
     ride,
-    dailyUnits: row?.flightDays?.[date] ?? 0,
+    ...runDay(row, date),
     best: row?.runBest ?? 0,
     claimed: row?.runDays?.[date] != null,
   }
@@ -85,7 +98,7 @@ export async function finishRun(
   const col = await ledger()
   const filter = { _id: userId, 'run.id': trace.id }
   const row = await col.findOne(filter, {
-    projection: { run: 1, runBest: 1, runDays: 1, flightDays: 1, missions: 1 },
+    projection: { run: 1, runBest: 1, runDays: 1, flightDays: 1, recordDays: 1, missions: 1 },
   })
   if (!row?.run) fail(409, '本局已被新一局替换')
   const run = row.run
@@ -98,8 +111,7 @@ export async function finishRun(
   if (run.snapshot && run.snapshot.track === undefined) fail(409, '赛道已更新，请重新开始')
   if (!Number.isInteger(trace.ticks) || +now - run.started < (trace.ticks * 1000) / HZ - 100)
     fail(400, '飞行记录校验失败')
-  if (checkpoint && trace.ticks !== FLIGHT_TICK && (trace.ticks - FLIGHT_TICK) % CHECKPOINT !== 0)
-    fail(400, '无效存档点')
+  if (checkpoint && !isRunCheckpoint(trace.ticks, track)) fail(400, '无效存档点')
   const checked =
     trace.exit === true &&
     !checkpoint &&
@@ -114,21 +126,15 @@ export async function finishRun(
     fail(400, '飞行记录校验失败')
   const { meters, coins, rides } = checked
   const date = today(now).date
-  const { sparks, dailyUnits, delta } = flightCredit(
-    meters,
-    coins,
-    track,
-    row.flightDays?.[date] ?? 0,
-    run.checkpoint,
-  )
+  const { delta, ...credit } = flightCredit(meters, coins, track, runDay(row, date), run.checkpoint)
+  const { dailyUnits, dailyBonus, sparks, bonus } = credit
   const flight = meters >= GOAL && from < FLIGHT_TICK && !row.missions?.[date]?.flight
   const receipt: Receipt = {
     meters,
     coins,
     rides,
     track,
-    dailyUnits,
-    sparks,
+    ...credit,
     best: Math.max(row.runBest ?? 0, meters),
     claimed: row.runDays?.[date] != null,
     odds: runOdds(meters),
@@ -142,10 +148,11 @@ export async function finishRun(
     runBest: receipt.best,
     runUnits: { $add: [{ $ifNull: ['$runUnits', 0] }, delta] },
     ['flightDays.' + date]: dailyUnits,
+    ['recordDays.' + date]: dailyBonus,
     ...(sparks > 0
       ? {
           ['flights.' + run.id]: {
-            title: TRACKS[track].name + ' · ' + meters + ' 米',
+            title: TRACKS[track].name + ' · ' + meters + ' 米' + (bonus ? ' · 含纪录奖 ' + bonus : ''),
             at: now.toISOString(),
             amount: sparks,
           },

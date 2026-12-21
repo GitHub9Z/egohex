@@ -63,7 +63,7 @@ function balance(row: PetDoc | null, earned: number) {
   const sum = (rows?: { price: number }[]) => rows?.reduce((total, r) => total + r.price, 0) ?? 0
   const sold = sum(row?.sales),
     bought = sum(row?.purchases)
-  const wallet = petWallet(earned + sold, unlocks(row), adoptions(row))
+  const wallet = petWallet(roundSparks(earned + sold), unlocks(row), adoptions(row))
   wallet.spent +=
     sum(row?.draws) +
     sum(row?.packs) +

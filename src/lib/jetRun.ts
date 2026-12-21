@@ -8,24 +8,59 @@ export const CHECKPOINT = HZ * 30
 export const FLIGHT_TICK = HZ * 10
 export const GOAL = 100
 export const TRACKS = [
-  { name: '浮空原野', scene: 'polar', difficulty: '轻松', rate: 1, pace: 100 },
-  { name: '极光雪夜', scene: 'tide', difficulty: '进阶', rate: 1.25, pace: 110 },
-  { name: '霓虹港口', scene: 'prism', difficulty: '困难', rate: 1.5, pace: 120 },
-  { name: '赤月火山', scene: 'rift', difficulty: '极限', rate: 1.75, pace: 130 },
+  { name: '浮空原野', scene: 'polar', difficulty: '轻松', rate: 1, pace: 100, goals: [400, 800, 1500, 2500] },
+  { name: '极光雪夜', scene: 'tide', difficulty: '进阶', rate: 1.25, pace: 110, goals: [350, 700, 1200, 2000] },
+  { name: '霓虹港口', scene: 'prism', difficulty: '困难', rate: 1.5, pace: 120, goals: [300, 600, 1000, 1600] },
+  { name: '赤月火山', scene: 'rift', difficulty: '极限', rate: 1.75, pace: 130, goals: [250, 500, 800, 1200] },
 ] as const
 export const validTrack = (track: number) => Number.isInteger(track) && track >= 0 && track < TRACKS.length
 
-// Ledger and replay use ten-thousandths. A checkpoint can straddle midnight:
-// only the new segment uses the new day's budget, never the banked distance.
-export const DAILY_RUN_UNITS = 20000
+// Maps share a single daily ladder. Each tier pays only the difference from
+// the best tier already earned today, independently of the base earnings cap.
+export const DAILY_RUN_UNITS = 40000
+export const RECORD_SPARKS = [1, 2, 4, 6] as const
+export const RECORD_MAX = RECORD_SPARKS[RECORD_SPARKS.length - 1]
+export type RunDay = { runDate: string; dailyUnits: number; dailyBonus: number }
+
+// Bank each map's reward thresholds as well as the regular 100/400/700… m saves.
+export function isRunCheckpoint(tick: number, track: number) {
+  if (tick < FLIGHT_TICK || tick % (HZ / 10) !== 0) return false
+  return (
+    (tick - FLIGHT_TICK) % CHECKPOINT === 0 || TRACKS[track].goals.some((meters) => tick === meters * (HZ / 10))
+  )
+}
+
+export function recordBonus(meters: number, track: number) {
+  const tier = TRACKS[track].goals.filter((goal) => meters >= goal).length
+  return tier ? RECORD_SPARKS[tier - 1] : 0
+}
+export function nextRecord(track: number, dailyBonus: number) {
+  const i = RECORD_SPARKS.findIndex((value) => value > dailyBonus)
+  return i < 0 ? null : { meters: TRACKS[track].goals[i], extra: RECORD_SPARKS[i] - dailyBonus }
+}
+
 export const flightUnits = (meters: number, coins: number, track = 0) =>
   (meters * 8 + coins * 24) * TRACKS[track].rate
-export function flightCredit(meters: number, coins: number, track: number, used: number, previous?: Receipt) {
+
+// Receipts carry the full run total, the ledger books only the new delta.
+// At midnight the previous checkpoint is the origin for both meters and pickups.
+export function flightCredit(meters: number, coins: number, track: number, day: RunDay, previous?: Receipt) {
   const prior = previous ? flightUnits(previous.meters, previous.coins, track) : 0
-  const delta = Math.max(0, Math.min(DAILY_RUN_UNITS - used, flightUnits(meters, coins, track) - prior))
+  const base = Math.max(
+    0,
+    Math.min(DAILY_RUN_UNITS - day.dailyUnits, flightUnits(meters, coins, track) - prior),
+  )
+  const dayStartMeters =
+    previous && previous.runDate !== day.runDate ? previous.meters : (previous?.dayStartMeters ?? 0)
+  const extra = Math.max(0, recordBonus(meters - dayStartMeters, track) - day.dailyBonus)
+  const delta = base + extra * 10000
   return {
     sparks: (Math.round((previous?.sparks ?? 0) * 10000) + delta) / 10000,
-    dailyUnits: used + delta,
+    runDate: day.runDate,
+    dayStartMeters,
+    bonus: (previous?.bonus ?? 0) + extra,
+    dailyUnits: day.dailyUnits + base,
+    dailyBonus: day.dailyBonus + extra,
     delta,
   }
 }
@@ -58,9 +93,11 @@ export const HEIGHT = 240
 export const PILOT_X = 86
 export const FLOOR = 213
 export const CHARGE = 3
-export type RunStats = { best: number; claimed: boolean; dailyUnits: number }
+export type RunStats = RunDay & { best: number; claimed: boolean }
 export type Ticket = RunStats & { id: string; seed: number; ride: RideId }
 export type Receipt = RunStats & {
+  dayStartMeters: number
+  bonus: number
   meters: number
   coins: number
   sparks: number
