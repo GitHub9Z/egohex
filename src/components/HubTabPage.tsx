@@ -85,7 +85,7 @@ function HubTabPageInner({ tab, edit = false }: HubTabPageProps) {
           router.push(hubPath('messages', { peer: afterPeer }))
           return
         }
-        router.replace('/me')
+        router.replace(searchParams.get('from') === 'pet' ? '/me/pet?tab=tasks' : '/me')
       }}
       onClose={() => router.push('/feed')}
       onNetworkChanged={refreshHome}

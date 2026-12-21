@@ -6,11 +6,10 @@ import {
   GUIDE_STEP_COUNT,
   GUIDE_STEP_ORDER,
   emptyGuideDraft,
-  isGuideInputComplete,
+  isGuideDraftComplete,
   isTagsStep,
   type ProfileGuideDraft,
 } from '@/lib/profileGuideSteps'
-import { synthesizeProfileCardLocal } from '@/lib/synthesizeProfileLocal'
 import { regionFilled as regionPartsFilled } from '@/lib/userRegion'
 import { uploadImage } from '@/api/social'
 import { useLocale } from '@/context/LocaleContext'
@@ -44,9 +43,7 @@ const COUNTRY_OPTIONS = [
   '其他',
 ].map((c) => ({ value: c, label: c }))
 
-function buildInitialDraft(
-  initialDraft?: Partial<ProfileGuideDraft>,
-): ProfileGuideDraft {
+function buildInitialDraft(initialDraft?: Partial<ProfileGuideDraft>): ProfileGuideDraft {
   const base = emptyGuideDraft()
   return {
     ...base,
@@ -63,7 +60,7 @@ export function ProfileAgentGuide({
   initialDraft,
   onComplete,
 }: ProfileAgentGuideProps) {
-  const { m, locale } = useLocale()
+  const { m } = useLocale()
   const pa = m.profileAgent
   const inviteMode = variant === 'invite'
 
@@ -71,7 +68,7 @@ export function ProfileAgentGuide({
   const [draft, setDraft] = useState<ProfileGuideDraft>(seed)
   const [stepIndex, setStepIndex] = useState(0)
   const [name, setName] = useState(seed.displayName)
-  const [bio, setBio] = useState(seed.bio)
+  const [bio, setBio] = useState(seed.bio === m.userCardDefaults.bio ? '' : seed.bio)
   const [image, setImage] = useState(seed.image)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -85,9 +82,7 @@ export function ProfileAgentGuide({
 
   const canNext = useMemo(() => {
     if (step === 'identity') {
-      if (name.trim().length < 1) return false
-      if (inviteMode) return bio.trim().length >= 8
-      return true
+      return name.trim().length >= 1 && bio.trim().length >= 8
     }
     if (tagsStep) return false
     if (step === 'region') {
@@ -100,7 +95,7 @@ export function ProfileAgentGuide({
       })
     }
     return false
-  }, [name, bio, draft.country, draft.province, draft.location, step, tagsStep, inviteMode])
+  }, [name, bio, draft.country, draft.province, draft.location, step, tagsStep])
 
   const buildDraftFromFields = useCallback((): ProfileGuideDraft => {
     return {
@@ -146,19 +141,13 @@ export function ProfileAgentGuide({
         setFinishing(false)
         return
       }
-      if (!isGuideInputComplete(merged, variant)) {
+      if (!isGuideDraftComplete(merged, variant)) {
         setError(m.profile.setupIncomplete)
         setFinishing(false)
         return
       }
-      const card = synthesizeProfileCardLocal(merged, locale)
-      const finalized: ProfileGuideDraft = {
-        ...merged,
-        displayName: card.displayName || merged.displayName,
-        bio: merged.bio.trim().length >= 8 ? merged.bio.trim() : card.bio,
-      }
       try {
-        await onComplete(finalized)
+        await onComplete(merged)
       } finally {
         setFinishing(false)
       }
@@ -191,9 +180,7 @@ export function ProfileAgentGuide({
 
   const stepTitle = pa.stepTitles[step]
   const stepHint =
-    step === 'identity' && inviteMode && inviterName
-      ? pa.greetingInvite(inviterName)
-      : pa.stepHints[step]
+    step === 'identity' && inviteMode && inviterName ? pa.greetingInvite(inviterName) : pa.stepHints[step]
 
   return (
     <div className="profile-agent profile-agent--wizard">
@@ -203,10 +190,7 @@ export function ProfileAgentGuide({
           <span>{stepProgressPercent}%</span>
         </div>
         <div className="profile-agent__progress-track">
-          <div
-            className="profile-agent__progress-bar"
-            style={{ width: `${stepProgressPercent}%` }}
-          />
+          <div className="profile-agent__progress-bar" style={{ width: `${stepProgressPercent}%` }} />
         </div>
       </div>
 
@@ -264,20 +248,18 @@ export function ProfileAgentGuide({
                 autoFocus
               />
             </label>
-            {inviteMode ? (
-              <label className="profile-agent__field">
-                <span className="profile-agent__label">{pa.fieldBio}</span>
-                <textarea
-                  className="profile-agent__textarea"
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  placeholder={pa.placeholders.bio}
-                  rows={4}
-                  maxLength={280}
-                />
-                <span className="profile-agent__meta">{pa.bioExampleHint}</span>
-              </label>
-            ) : null}
+            <label className="profile-agent__field">
+              <span className="profile-agent__label">{pa.fieldBio}</span>
+              <textarea
+                className="profile-agent__textarea"
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                placeholder={pa.placeholders.bio}
+                rows={4}
+                maxLength={280}
+              />
+              <span className="profile-agent__meta">{pa.bioExampleHint}</span>
+            </label>
           </div>
         ) : null}
 
@@ -296,9 +278,7 @@ export function ProfileAgentGuide({
               <RegionPicker
                 province={draft.province}
                 location={draft.location}
-                onChange={(province, location) =>
-                  setDraft((d) => ({ ...d, country: '中国', province, location }))
-                }
+                onChange={(province, location) => setDraft((d) => ({ ...d, country: '中国', province, location }))}
               />
             ) : (
               <label className="profile-agent__field">
@@ -331,17 +311,8 @@ export function ProfileAgentGuide({
         ) : (
           <span />
         )}
-        <button
-          type="button"
-          className="profile-agent__primary"
-          disabled={finishing || !canNext}
-          onClick={goNext}
-        >
-          {finishing
-            ? pa.working
-            : stepIndex >= GUIDE_STEP_ORDER.length - 1
-              ? pa.finish
-              : pa.continue}
+        <button type="button" className="profile-agent__primary" disabled={finishing || !canNext} onClick={goNext}>
+          {finishing ? pa.working : stepIndex >= GUIDE_STEP_ORDER.length - 1 ? pa.finish : pa.continue}
         </button>
       </div>
     </div>

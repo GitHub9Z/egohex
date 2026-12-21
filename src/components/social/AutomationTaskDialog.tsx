@@ -41,7 +41,7 @@ type Props = {
   initialAgent?: TaskAgent
   /** 编辑已有的 EgoHex 任务；此时不能切换执行者 */
   editing?: ClientAutomationTask | null
-  /** EgoHex 任务创建或保存成功 */
+  /** 任务记录保存成功 */
   onSaved?: () => void
 }
 
@@ -49,7 +49,7 @@ export function AutomationTaskDialog({ onClose, initialAgent = 'EGOHEX', editing
   const { m } = useLocale()
   const s = m.social.automation
   const { toast } = useToast()
-  const [agent, setAgent] = useState<TaskAgent>(editing ? 'EGOHEX' : initialAgent)
+  const [agent, setAgent] = useState<TaskAgent>(editing?.agent ?? (editing ? 'EGOHEX' : initialAgent))
   const [prompt, setPrompt] = useState(editing?.prompt ?? '')
   const [pickedSchedule, setSchedule] = useState<Schedule>(editing?.frequency ?? 'daily')
   const [time, setTime] = useState(editing ? minutesToTime(editing.timeMinutes) : '09:00')
@@ -71,18 +71,31 @@ export function AutomationTaskDialog({ onClose, initialAgent = 'EGOHEX', editing
     if (!external || template[agent] !== undefined) return
     let cancelled = false
     void api<{ prompt: string }>(`/api/keys/agent-prompt?source=${agent}&mode=task`)
-      .then((res) => { if (!cancelled) setTemplate((prev) => ({ ...prev, [agent]: res.prompt })) })
-      .catch(() => { if (!cancelled) setTemplate((prev) => ({ ...prev, [agent]: '' })) })
-    return () => { cancelled = true }
+      .then((res) => {
+        if (!cancelled) setTemplate((prev) => ({ ...prev, [agent]: res.prompt }))
+      })
+      .catch(() => {
+        if (!cancelled) setTemplate((prev) => ({ ...prev, [agent]: '' }))
+      })
+    return () => {
+      cancelled = true
+    }
   }, [external, agent, template])
 
-  useEscapeKey(true, onClose)
+  const dismiss = () => {
+    if (busy) return
+    if (manual) onSaved?.()
+    onClose()
+  }
+  useEscapeKey(true, dismiss)
   useBodyScrollLock(true)
 
   const weekdayName = s.weekdays[weekday] ?? ''
   const scheduleText =
-    schedule === 'once' ? '立即发布一次'
-      : schedule === 'daily' ? `每天 ${time}（北京时间）`
+    schedule === 'once'
+      ? '立即发布一次'
+      : schedule === 'daily'
+        ? `每天 ${time}（北京时间）`
         : `每${weekdayName} ${time}（北京时间）`
 
   const taskBrief = () => `【本次任务】
@@ -99,7 +112,7 @@ ${prompt.trim()}
     setError(null)
     const draft = {
       prompt: prompt.trim(),
-      frequency: schedule === 'weekly' ? 'weekly' as const : 'daily' as const,
+      frequency: schedule === 'weekly' ? ('weekly' as const) : ('daily' as const),
       time,
       weekday: schedule === 'weekly' ? weekday : undefined,
       visibility,
@@ -126,28 +139,63 @@ ${prompt.trim()}
     }
   }
 
-  const copyExternal = () => {
+  const copyExternal = async () => {
     const base = template[templateKey]
-    if (!base) return
-    const text = base.replace(TASK_SLOT, taskBrief())
-    track('automation.copy_prompt', { agent })
-    void copyText(text)
-      .then(() => {
-        toast(s.copied(taskAgentLabel(agent)))
-        onClose()
-      })
-      .catch(() => setManual(text))
+    if (!base || !external || busy) return
+    setBusy(true)
+    setError(null)
+    const text = base.replace(TASK_SLOT, () => taskBrief())
+    const copied = copyText(text).then(
+      () => true,
+      () => false,
+    )
+    try {
+      if (!editing) {
+        await createAutomation({
+          agent,
+          prompt: prompt.trim(),
+          frequency: schedule,
+          time,
+          weekday: schedule === 'weekly' ? weekday : undefined,
+          visibility,
+          useNews: false,
+          tags: [],
+          enabled: false,
+        })
+        track('automation.create', { agent })
+      }
+      if (!(await copied)) {
+        setManual(text)
+        return
+      }
+      track('automation.copy_prompt', { agent })
+      toast(s.copied(taskAgentLabel(agent)))
+      onSaved?.()
+      onClose()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : s.failed)
+    } finally {
+      setBusy(false)
+    }
   }
 
   const canSubmit = prompt.trim().length >= 10 && !busy && (!external || Boolean(template[templateKey]))
   const schedules: Schedule[] = external ? ['once', 'daily', 'weekly'] : ['daily', 'weekly']
 
   return createPortal(
-    <div className="task-dialog" role="presentation" onClick={onClose}>
-      <div className="task-dialog__card" role="dialog" aria-modal="true" aria-labelledby="task-dialog-title" onClick={(e) => e.stopPropagation()}>
+    <div className="task-dialog" role="presentation" onClick={dismiss}>
+      <div
+        className="task-dialog__card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="task-dialog-title"
+        onClick={(e) => e.stopPropagation()}
+      >
         <header className="task-dialog__head">
-          <h2 id="task-dialog-title">{editing ? s.editTitle : s.create}</h2>
-          <button type="button" className="task-dialog__close" onClick={onClose} aria-label={s.close}>
+          <h2 id="task-dialog-title">
+            {editing?.agent ? taskAgentLabel(editing.agent) : editing ? s.editTitle : s.create}
+          </h2>
+          <button type="button" className="task-dialog__close" onClick={dismiss} aria-label={s.close}>
             <X size={18} aria-hidden />
           </button>
         </header>
@@ -155,10 +203,17 @@ ${prompt.trim()}
         {manual ? (
           <div className="task-dialog__body">
             <p className="task-dialog__hint">{s.manualCopy}</p>
-            <textarea className="task-dialog__manual" readOnly value={manual} rows={10} autoFocus onFocus={(e) => e.currentTarget.select()} />
+            <textarea
+              className="task-dialog__manual"
+              readOnly
+              value={manual}
+              rows={10}
+              autoFocus
+              onFocus={(e) => e.currentTarget.select()}
+            />
           </div>
         ) : (
-          <div className="task-dialog__body">
+          <div className="task-dialog__body" inert={busy || !!editing?.agent}>
             {editing ? null : (
               <div className="task-dialog__field">
                 <span className="task-dialog__label">{s.agent}</span>
@@ -170,7 +225,9 @@ ${prompt.trim()}
                       role="radio"
                       aria-checked={agent === a}
                       className={`task-dialog__agent${agent === a ? ' is-active' : ''}`}
-                      ref={agent === a ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : undefined}
+                      ref={
+                        agent === a ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : undefined
+                      }
                       onClick={() => setAgent(a)}
                     >
                       <AgentIcon agent={a} size={18} />
@@ -198,19 +255,39 @@ ${prompt.trim()}
               <div className="task-dialog__row">
                 <div className="task-dialog__segment" role="radiogroup" aria-label={s.schedule}>
                   {schedules.map((v) => (
-                    <button key={v} type="button" role="radio" aria-checked={schedule === v} className={schedule === v ? 'is-active' : ''} onClick={() => setSchedule(v)}>
+                    <button
+                      key={v}
+                      type="button"
+                      role="radio"
+                      aria-checked={schedule === v}
+                      className={schedule === v ? 'is-active' : ''}
+                      onClick={() => setSchedule(v)}
+                    >
                       {v === 'once' ? s.once : v === 'daily' ? s.daily : s.weekly}
                     </button>
                   ))}
                 </div>
                 {schedule === 'once' ? null : (
-                  <input type="time" className="task-dialog__time" value={time} aria-label={s.time} onChange={(e) => setTime(e.target.value || '09:00')} />
+                  <input
+                    type="time"
+                    className="task-dialog__time"
+                    value={time}
+                    aria-label={s.time}
+                    onChange={(e) => setTime(e.target.value || '09:00')}
+                  />
                 )}
               </div>
               {schedule === 'weekly' ? (
                 <div className="task-dialog__weekdays" role="radiogroup" aria-label={s.weekday}>
                   {WEEK_ORDER.map((d) => (
-                    <button key={d} type="button" role="radio" aria-checked={weekday === d} className={weekday === d ? 'is-active' : ''} onClick={() => setWeekday(d)}>
+                    <button
+                      key={d}
+                      type="button"
+                      role="radio"
+                      aria-checked={weekday === d}
+                      className={weekday === d ? 'is-active' : ''}
+                      onClick={() => setWeekday(d)}
+                    >
                       {s.weekdays[d]?.replace('周', '')}
                     </button>
                   ))}
@@ -222,7 +299,14 @@ ${prompt.trim()}
               <span className="task-dialog__label">{s.visibility}</span>
               <div className="task-dialog__segment" role="radiogroup" aria-label={s.visibility}>
                 {(['public', 'friends'] as PostVisibility[]).map((v) => (
-                  <button key={v} type="button" role="radio" aria-checked={visibility === v} className={visibility === v ? 'is-active' : ''} onClick={() => setVisibility(v)}>
+                  <button
+                    key={v}
+                    type="button"
+                    role="radio"
+                    aria-checked={visibility === v}
+                    className={visibility === v ? 'is-active' : ''}
+                    onClick={() => setVisibility(v)}
+                  >
                     {m.social.visibility[v]}
                   </button>
                 ))}
@@ -230,13 +314,24 @@ ${prompt.trim()}
             </div>
 
             <p className="task-dialog__hint">{external ? s.externalHint(taskAgentLabel(agent)) : s.egohexHint}</p>
-            {error ? <p className="task-dialog__error" role="alert">{error}</p> : null}
+            {external && template[agent] === '' && (
+              <p className="task-dialog__error" role="alert">
+                {s.copyFailed}
+              </p>
+            )}
+            {error ? (
+              <p className="task-dialog__error" role="alert">
+                {error}
+              </p>
+            ) : null}
           </div>
         )}
 
         <footer className="task-dialog__actions">
           {manual ? (
-            <button type="button" className="task-dialog__confirm" onClick={onClose}>{s.close}</button>
+            <button type="button" className="task-dialog__confirm" onClick={dismiss}>
+              {s.close}
+            </button>
           ) : (
             <button
               type="button"
@@ -245,7 +340,7 @@ ${prompt.trim()}
               onClick={() => (external ? copyExternal() : void submitEgohex())}
             >
               {busy || loadingTemplate ? <Loader2 size={16} className="task-dialog__spin" aria-hidden /> : null}
-              {external ? s.copyPrompt : editing ? s.save : s.createTask}
+              {external ? (editing ? s.copyAgain : s.copyPrompt) : editing ? s.save : s.createTask}
             </button>
           )}
         </footer>

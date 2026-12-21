@@ -1,3 +1,5 @@
+import { bonusStars } from '@/lib/starRewards'
+import { starProgress } from '@server/pet/rewards'
 import { NextResponse } from 'next/server'
 import { getPetWallet } from '@server/pet/store'
 import { listMyStars } from '@server/industry/events'
@@ -10,9 +12,9 @@ export async function GET(req: Request) {
   try {
     requireMongo()
     const user = await requireUser(req)
-    const stars = await listMyStars(user.id)
-    const { available, spent } = await getPetWallet(user.id, stars.items.length)
-    return NextResponse.json({ ...stars, available, spent })
+    const [stars, progress] = await Promise.all([listMyStars(user.id), starProgress(user.id)])
+    const { available, spent } = await getPetWallet(user.id, undefined, bonusStars(progress))
+    return NextResponse.json({ ...stars, progress, available, spent }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (e) {
     return errorResponse(e)
   }

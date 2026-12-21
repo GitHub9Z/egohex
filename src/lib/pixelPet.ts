@@ -1,3 +1,4 @@
+import type { BeastLook } from './starBeast'
 export type PetSpecies = 'dog' | 'cat' | 'rabbit' | 'hamster' | 'guineaPig' | 'chinchilla' | 'hedgehog'
 
 export function petGroup(species: PetSpecies) {
@@ -56,7 +57,7 @@ export type PixelPetState = {
   xp: number
 }
 
-export type PublicPet = Omit<PixelPetState, 'xp' | 'evolution'> & { form: PetStage }
+export type PublicPet = Omit<PixelPetState, 'xp' | 'evolution'> & { form: PetStage; beast?: BeastLook }
 
 export function publicPet(input: unknown, influence = 0): PublicPet {
   const { species, breed, outfit, accessory, level, evolution } = normalizePixelPet(input)

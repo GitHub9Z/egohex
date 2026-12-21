@@ -7,6 +7,7 @@
 }
 
 .profile-agent--wizard {
+  flex: none;
   gap: 1rem;
 }
 
@@ -14,8 +15,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  flex: 1;
-  min-height: 0;
+  flex: none;
 }
 
 .profile-agent__step-title {
@@ -43,6 +43,17 @@
   gap: 0.75rem;
 }
 
+.profile-agent__fields--region .eh-select,
+.profile-agent__fields--region .eh-select__trigger {
+  width: 100%;
+}
+.profile-agent__fields--region .eh-select__trigger {
+  justify-content: space-between;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  min-height: 44px;
+}
 .profile-agent__fields--region .region-picker {
   display: flex;
   flex-direction: column;
@@ -91,7 +102,7 @@
   overflow: visible;
 }
 
-.profile-agent__actions--split {
+.profile-agent__actions.profile-agent__actions--split {
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;

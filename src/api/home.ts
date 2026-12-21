@@ -7,8 +7,8 @@ function authHeaders(): HeadersInit {
   return { Authorization: `Bearer ${token}` }
 }
 
-export async function fetchHomePeople(): Promise<Person[]> {
-  const res = await fetch('/api/home/people', { headers: authHeaders() })
+export async function fetchHomePeople(signal?: AbortSignal): Promise<Person[]> {
+  const res = await fetch('/api/home/people', { headers: authHeaders(), signal, cache: 'no-store' })
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { error?: string }
     throw new Error(body.error || `加载人脉失败 (${res.status})`)

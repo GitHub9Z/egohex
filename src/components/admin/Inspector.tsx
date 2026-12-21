@@ -82,7 +82,7 @@ export function Inspector({ selection, request, onClose, userEvents, onSaved }: 
             </button>
           </div>
           <div className="ops-user-sections" role="group" aria-label="用户资料栏目">
-            {([['overview','概览'], ['activity','动态'], ['badges','身份标签'], ['pet','宠物与 Star']] as const).map(([key, text]) =>
+            {([['overview','概览'], ['activity','动态'], ['badges','身份标签'], ['pet','宠物与火花']] as const).map(([key, text]) =>
               <button type="button" key={key} aria-pressed={panel === key} onClick={() => setPanel(key)}>
                 {text}{key === 'badges' && editing === 'dirty' ? ' *' : ''}
               </button>

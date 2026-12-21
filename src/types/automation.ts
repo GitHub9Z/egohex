@@ -1,22 +1,25 @@
+import type { AgentSource } from '@/lib/agentBrand'
 import type { TagCategory } from '@/data/presetTags'
 import type { LinkCard, PostVisibility } from '@/types/post'
 
 export type AutomationPreview = { title: string; body: string; linkCards?: LinkCard[] }
 
-export type AutomationFrequency = 'daily' | 'weekly'
+export type AutomationFrequency = 'daily' | 'weekly' | 'once'
 
 /**
  * 任务归属：
  * - user：用户自己在 /automations 建的，可编辑、限量
+ * - external：仅保存配置，启停与执行由外部 Agent 管理
  * - persona：历史遗留（已停用的系统日报），不再新建
  */
-export type AutomationKind = 'user' | 'persona'
+export type AutomationKind = 'user' | 'persona' | 'external'
 
 export type AutomationTaskDoc = {
   id: string
   kind: AutomationKind
   userId: string
   prompt: string
+  agent?: AgentSource
   frequency: AutomationFrequency
   /** 北京时间当天第几分钟（0–1439） */
   timeMinutes: number
@@ -53,6 +56,7 @@ export type ClientAutomationTask = Omit<AutomationTaskDoc, 'userId' | 'randomSlo
 
 export type AutomationInput = {
   prompt: string
+  agent?: AgentSource
   frequency: AutomationFrequency
   /** HH:MM（北京时间） */
   time: string
@@ -65,6 +69,7 @@ export type AutomationInput = {
 
 export type AutomationDraft = {
   prompt: string
+  agent?: AgentSource
   frequency: AutomationFrequency
   timeMinutes: number
   weekday?: number

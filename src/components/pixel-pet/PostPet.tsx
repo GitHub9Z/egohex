@@ -1,32 +1,21 @@
 'use client'
 
-import { useState } from 'react'
 import { useLocale } from '@/context/LocaleContext'
-import { getPetBreed, type PublicPet } from '@/lib/pixelPet'
-import { createMotionPicker } from './petBehavior'
-import { WIDTH, type Motion, type MotionMode } from './petRig'
-import { PixelPet } from './PixelPet'
+import type { PublicPet } from '@/lib/pixelPet'
+import { STARTER } from '@/lib/starBeast'
+import { Flight } from '../star-beast/Flight'
+import type { MotionMode } from './petRig'
 import './PostPet.css'
 
 export function PostPet({ pet, motion = 'auto' }: { pet: PublicPet; motion?: MotionMode }) {
   const { m } = useLocale()
-  const [reaction, setReaction] = useState<Motion>()
-  const [pick] = useState(() => createMotionPicker(Math.random, true))
-  const breed = getPetBreed(pet.breed)
-  const label = m.pixelPet.playWith(m.pixelPet.breedName(breed.nameZh, breed.nameEn))
-
+  const size = pet.form === 'baby' ? 36 : pet.form === 'junior' ? 42 : 48
   return (
-    <button
-      className="post-pet"
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={(event) => {
-        event.stopPropagation()
-        setReaction(pick(breed.species, reaction ?? (motion === 'auto' ? 'idle' : motion)))
-      }}
-    >
-      <PixelPet pet={pet} motion={motion} reaction={reaction} inPost size={WIDTH} />
-    </button>
+    <Flight
+      look={pet.beast ?? STARTER}
+      size={size}
+      label={m.pixelPet.playWith(m.pixelPet.mine)}
+      still={motion === 'idle'}
+    />
   )
 }

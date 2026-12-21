@@ -1,3 +1,3 @@
-export { MyPetPage as default } from '@/components/pixel-pet/PetHomeCard'
+export { MyStarlingPage as default } from '@/components/star-beast/StarlingLab'
 
-export const metadata = { title: '我的宠物 · EgoHex' }
+export const metadata = { title: '我的小喷友 · EgoHex' }

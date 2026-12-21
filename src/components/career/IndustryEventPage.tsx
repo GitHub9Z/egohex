@@ -2,7 +2,6 @@
 
 import Link from 'next/link'
 import { ArrowUpRight, ChevronDown, ChevronRight } from 'lucide-react'
-import { StarMark } from '@/components/StarMark'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError, api } from '@/api/http'
 import { AvatarImage } from '@/components/AvatarImage'
@@ -93,7 +92,7 @@ export function IndustryEventPage({ eventId }: { eventId: string }) {
                 <Link href={'/u/' + encodeURIComponent(event.starOwner.id)} className="event-page__owner">
                   <AvatarImage src={event.starOwner.image} alt="" className="event-page__avatar" />
                   <strong>{event.starOwner.name}</strong>
-                  <span><StarMark /> 首发</span>
+                  <span>事件首发</span>
                   <ChevronRight size={14} aria-hidden />
                 </Link>
               )}

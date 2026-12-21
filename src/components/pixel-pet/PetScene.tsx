@@ -96,7 +96,7 @@ export function PetScene({ pet, motion, available, demo, controls, interactive }
           {controls ?? <p>{copy.breedName(breed.taglineZh, breed.taglineEn)}</p>}
         </div>
         {demo ? <span className="pet-scene__balance">{balance}</span> :
-          <Link href="/stars" className="pet-scene__balance" aria-label={copy.balance(available)}>
+          <Link href="/me/pet?tab=tasks" className="pet-scene__balance" aria-label={copy.balance(available)}>
             {balance}<ChevronRight size={14} />
           </Link>}
       </div>

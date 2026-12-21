@@ -231,12 +231,13 @@
 .profile-hub__panel--agent {
   display: flex;
   flex-direction: column;
-  min-height: min(52vh, 28rem);
+  min-height: 0;
 }
 
 .profile-hub__onboarding-hint {
+  flex: none;
   margin: 0;
-  padding: 0 1.15rem 0.65rem;
+  padding: 0.9rem 1.15rem 0;
   font-size: var(--eh-text-sm);
   line-height: 1.45;
   color: var(--text-muted);
@@ -802,6 +803,8 @@ select:focus {
 }
 
 .profile-hub__skip {
+  flex: none;
+  border: 0;
   display: block;
   margin: 0.75rem auto 0;
 }

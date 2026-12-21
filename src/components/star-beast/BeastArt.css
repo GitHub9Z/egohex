@@ -1,0 +1,52 @@
+.sb-art {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sb-alive .sb-head {
+    animation: sb-nod 3s steps(1) infinite;
+  }
+  .sb-alive .sb-arm {
+    animation: sb-wave 2s steps(1) infinite;
+  }
+  .sb-alive .sb-foot-l {
+    animation: sb-paddle 1.5s steps(1) infinite;
+  }
+  .sb-alive .sb-foot-r {
+    animation: sb-paddle 1.5s steps(1) -0.75s infinite;
+  }
+}
+@keyframes sb-paddle {
+  25% {
+    transform: translate(1px, -1px);
+  }
+  50% {
+    transform: translate(0, -2px);
+  }
+  75% {
+    transform: translate(-1px, 0);
+  }
+}
+@keyframes sb-wave {
+  40% {
+    transform: translate(-1px, -1px);
+  }
+  68% {
+    transform: none;
+  }
+}
+@keyframes sb-nod {
+  38% {
+    transform: translateY(-1px);
+  }
+  62% {
+    transform: translate(-1px, -1px);
+  }
+  72% {
+    transform: none;
+  }
+}

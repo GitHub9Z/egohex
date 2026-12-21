@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
 import { PeopleSearchContext, type SearchScroll, type SearchSession } from '@/hooks/usePeopleSearch'
 import { findPeopleClient } from '@/api/findPeople'
@@ -17,6 +18,7 @@ function answer(users: number, posts: number): SearchTurn {
 
 /** 在路由外保留最近几次检索。网址只携带随机编号，关键词与人脉资料只留在本标签页内存。 */
 export function PeopleSearchProvider({ children }: { children: ReactNode }) {
+  const router = useRouter()
   const owner = useAuth().user?.id
   const [sessions, setSessions] = useState<SearchSession[]>([])
   if (sessions.length && sessions[0]?.owner !== owner) setSessions([])
@@ -39,7 +41,8 @@ export function PeopleSearchProvider({ children }: { children: ReactNode }) {
     setSessions(prev => [...prev.slice(-4), entry])
     const url = new URL(window.location.href)
     url.searchParams.set('search', id)
-    window.history.pushState(null, '', url)
+    if (url.pathname === '/app') window.history.pushState(null, '', url)
+    else router.push('/app?search=' + id)
     if (!result.query) return
     void searchPostsClient(result.query).then(posts => {
       // 追问开始后，即使首轮博客请求晚到也不能覆盖新的对话。

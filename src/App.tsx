@@ -18,13 +18,12 @@ import { EgohexLogo } from './components/EgohexLogo'
 import { UserProfileHub } from './components/UserProfileHub'
 import { SphereSkeleton } from './components/home/HomeSkeletons'
 import { ImageSphere } from './components/ImageSphere'
-import { SearchResultsPage } from './components/SearchResultsPage'
 import { SPHERE_MOCK_PEOPLE } from './data/sphereMock'
+import { SearchResultsPage } from './components/SearchResultsPage'
 import { AgentInput } from './components/AgentInput'
 import { RecommendDock } from './components/RecommendDock'
 import { findPeopleClient } from './api/findPeople'
 import { fetchHomePeople } from './api/home'
-import { buildRecommendations } from './lib/recommendations'
 import { useH5Stack } from './hooks/useH5Stack'
 import { useAuth } from './context/AuthContext'
 import { usePeopleSearch } from './hooks/usePeopleSearch'
@@ -33,20 +32,23 @@ import type { Person, SearchContext } from './types/person'
 import type { HubTab } from './types/profileHub'
 import './App.css'
 
+const EMPTY_PEOPLE: Person[] = []
+
 function App() {
   const router = useRouter()
   const { user, loading: authLoading, requestSignIn, authOpen } = useAuth()
   const h5 = useH5Stack()
   const { locale, m } = useLocale()
-  const [homePeople, setHomePeople] = useState<Person[]>([])
-  const [homeBootstrapping, setHomeBootstrapping] = useState(true)
-  const layoutSeed = 1
+  const [home, setHome] = useState<{ owner?: string; people: Person[] }>()
+  const owner = user?.id
+  const homeRequest = useRef<AbortController | null>(null)
+  const current = home?.owner === owner ? home : undefined
+  const homePeople = current?.people ?? EMPTY_PEOPLE
   const { session: searchResults, open: openSearch, refine } = usePeopleSearch()
   const searchRevision = useRef(0)
   useEffect(() => () => { searchRevision.current++ }, [user?.id])
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [isSearching, setIsSearching] = useState(false)
-  const [openPersonId, setOpenPersonId] = useState<string | null>(null)
   const [recommendBatch, setRecommendBatch] = useState(0)
   const [profileHub, setProfileHub] = useState<{ open: boolean; tab: HubTab }>({
     open: false,
@@ -64,18 +66,32 @@ function App() {
     Boolean(searchResults)
 
   const refreshHome = useCallback(() => {
-    void fetchHomePeople()
-      .then(setHomePeople)
-      .catch(() => setHomePeople([]))
-      .finally(() => setHomeBootstrapping(false))
-  }, [])
+    if (authLoading) return
+    homeRequest.current?.abort()
+    const controller = new AbortController()
+    homeRequest.current = controller
+    void fetchHomePeople(controller.signal)
+      .then(people => {
+        if (!controller.signal.aborted) setHome({ owner, people })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setHome({ owner, people: [] })
+      })
+  }, [authLoading, owner])
 
   useEffect(() => {
     refreshHome()
-  }, [refreshHome, user?.id])
+    const onVisible = () => { if (owner && !document.hidden) refreshHome() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      homeRequest.current?.abort()
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [refreshHome, owner])
 
   const openSignIn = useCallback(() => {
     requestSignIn({
+      deferWelcome: Boolean(readDmDeepLink()?.peer),
       onSuccess: (result) => {
         setStatusMessage(null)
         if (!result.isNewUser) return
@@ -143,7 +159,6 @@ function App() {
     setProfileHub({ open: false, tab: 'card' })
     setDmPeerId(null)
     setProfileSetupRequired(false)
-    setOpenPersonId(null)
   }, [user])
 
   const networkPeople = useMemo(
@@ -153,36 +168,6 @@ function App() {
 
   const recommendSeed = `${user?.id ?? 'guest'}-${recommendBatch}-${locale}`
 
-  const recommendItems = useMemo(
-    () => buildRecommendations(homePeople, recommendSeed, locale),
-    [homePeople, recommendSeed, locale],
-  )
-
-  const personOverrides = useMemo(() => {
-    const map = new Map<string, Person>()
-    for (const p of homePeople) {
-      map.set(p.id, {
-        ...p,
-        source: p.source ?? 'local',
-        canDm: p.canDm ?? p.degree === 1,
-      })
-    }
-    for (const item of recommendItems) {
-      const base = map.get(item.person.id)
-      if (!base) {
-        map.set(item.person.id, item.person)
-        continue
-      }
-      map.set(item.person.id, {
-        ...item.person,
-        degree: base.degree ?? item.person.degree,
-        pathNames: base.pathNames?.length ? base.pathNames : item.person.pathNames,
-        canDm: base.canDm ?? item.person.canDm,
-      })
-    }
-    return map
-  }, [homePeople, recommendItems])
-
   const dmEligibleIds = useMemo(
     () => new Set(networkPeople.filter((p) => p.degree === 1).map((p) => p.id)),
     [networkPeople],
@@ -190,7 +175,6 @@ function App() {
 
   const handleSearch = useCallback(
     async (query: string, _context: SearchContext) => {
-      setOpenPersonId(null)
       setIsSearching(true)
       const revision = ++searchRevision.current
       setStatusMessage(null)
@@ -218,10 +202,10 @@ function App() {
     [router],
   )
 
-  const showHomeSkeleton = homeBootstrapping && homePeople.length === 0
+  const showHomeSkeleton = authLoading || !current
 
   const showRecommend =
-    !searchResults && !isSearching && (showHomeSkeleton || recommendItems.length > 0)
+    !searchResults && !isSearching && (showHomeSkeleton || homePeople.length > 0)
 
   return (
     <div className={`app${searchResults ? ' app--search-overlay' : ''}`}>
@@ -316,22 +300,8 @@ function App() {
               decorative
               ariaLabel={m.sphere.ariaShowcase}
               autoRotate={!searchResults}
-              layoutSeed={layoutSeed}
               dimmed={isSearching}
               hideSpotlight={Boolean(searchResults)}
-              openPersonId={openPersonId}
-              onOpenPersonConsumed={() => setOpenPersonId(null)}
-              onSelectPerson={(personId) => router.push(`/u/${personId}`)}
-              personOverrides={personOverrides}
-              dmEligibleIds={dmEligibleIds}
-              onOpenDm={(peerId) => {
-                if (h5) {
-                  router.push(hubPath('messages', { peer: peerId }))
-                  return
-                }
-                setDmPeerId(peerId)
-                setProfileHub({ open: true, tab: 'messages' })
-              }}
             />
           )}
         </div>

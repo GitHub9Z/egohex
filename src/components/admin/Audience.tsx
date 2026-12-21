@@ -54,8 +54,9 @@ export function Audience({ data, pending, filters, apply, inspect }: {
           <select className="ops-field" name="pet" aria-label="宠物筛选" value={filters.pet || ''}
             onChange={e => update(e.target.form!)}>
             <option value="">全部宠物</option><option value="owned">已认领</option><option value="none">未认领</option>
-            <option value="paid">消费过 Star</option>
-            <optgroup label="当前品种">{PET_BREEDS.map(b => <option key={b.id} value={b.id}>{b.nameZh}</option>)}</optgroup>
+            <option value="paid">消费过火花</option>
+            <option value="starling">小喷友</option>
+            <optgroup label="历史品种">{PET_BREEDS.map(b => <option key={b.id} value={b.id}>{b.nameZh}</option>)}</optgroup>
           </select>
           <button type="submit" className="ops-btn ops-btn--primary" disabled={pending}>搜索</button>
           <button className="ops-link" type="button" onClick={e => { e.currentTarget.form?.reset(); apply({}) }}>重置</button>
@@ -82,7 +83,7 @@ export function Audience({ data, pending, filters, apply, inspect }: {
             {u.action && <small>{activityTitle(u.action)}</small>}
           </button>
           <button className="ops-member__pet" onClick={() => open('pet')}>
-            {u.petBreed ? <><PawPrint size={14} />{getPetBreed(u.petBreed).nameZh}</> : <small>未认领</small>}
+            {u.petBreed ? <><PawPrint size={14} />{u.petBreed === 'starling' ? '小喷友' : getPetBreed(u.petBreed).nameZh}</> : <small>未认领</small>}
           </button>
           <span className="ops-member__stats">
             <span>发布 </span>{u.posts}<i /><span>人脉 </span>{u.connections}<i /><span>粉丝 </span>{u.followers}

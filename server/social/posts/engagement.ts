@@ -19,9 +19,9 @@ export function recordEarning(doc: Pick<PostDoc, 'id' | 'authorId' | 'kind'>, ac
 }
 
 /** 发布博客记入作者博客收益；不阻塞请求 */
-export function recordPublishEarning(doc: Pick<PostDoc, 'id' | 'authorId' | 'kind'>): void {
-  if (!doc.authorId || doc.kind === 'find_people' || doc.kind === 'game') return
-  void (async () => {
+export function recordPublishEarning(doc: Pick<PostDoc, 'id' | 'authorId' | 'kind'>): Promise<void> {
+  if (!doc.authorId || doc.kind === 'find_people' || doc.kind === 'game') return Promise.resolve()
+  return (async () => {
     if (!(await recordPublishInfluence(await getDb(), doc))) return
     scheduleCareerRefresh(doc.authorId)
   })().catch(() => {})

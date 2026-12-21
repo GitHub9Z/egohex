@@ -16,6 +16,7 @@ export async function POST(req: Request, ctx: Ctx) {
     const { id } = await ctx.params
     const task = await getTask(id)
     if (!task || task.userId !== user.id) fail(404, '任务不存在')
+    if (task.kind === 'external') fail(403,'外部任务只能在对应的 Agent 中执行')
     const mode = new URL(req.url).searchParams.get('mode') === 'preview' ? 'preview' : 'publish'
     const result = await runTask(task, { mode })
     if (!result.ok) fail(400, result.error)

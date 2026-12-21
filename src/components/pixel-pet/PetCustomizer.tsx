@@ -56,7 +56,7 @@ export function PetOptions({ editor, form, tab, intro }: Props & { tab: Tab; int
   }
   const check = <Check className="pet-option__check" size={16} strokeWidth={3} aria-hidden />
   const label = (item: { id: PetItemId; price: number }) => equipped?.[category] === item.id ? copy.wearing : !item.price ? copy.free
-    : wallet.owned.includes(item.id) ? copy.owned : `${item.price} Star`
+    : wallet.owned.includes(item.id) ? copy.owned : `${item.price} 火花`
 
   if (tab === 'closet') {
     const catalog = category === 'outfit' ? PET_OUTFITS : PET_ACCESSORIES
@@ -102,7 +102,7 @@ export function PetOptions({ editor, form, tab, intro }: Props & { tab: Tab; int
           const adopted = wallet.breeds.includes(breed.id)
           const name = copy.breedName(breed.nameZh, breed.nameEn)
           const cost = adopted ? breed.id === equipped?.breed ? copy.equipped : copy.adopted
-            : wallet.breeds.length ? `${PET_ADOPTION_PRICE} Star` : copy.first
+            : wallet.breeds.length ? `${PET_ADOPTION_PRICE} 火花` : copy.first
           return (
             <button key={breed.id} className="pet-option" type="button" aria-label={name} aria-description={cost}
               aria-pressed={selected} onClick={() => {
@@ -136,7 +136,7 @@ export function PetCheckout({ editor, form, onDone }: Pick<Props, 'editor'> & { 
   const name = copy.breedName(breed.nameZh, breed.nameEn)
   const adopting = adoptionPrice !== undefined
   const short = total - wallet.available
-  const price = (n: number) => n === 0 ? copy.free : `${n} Star`
+  const price = (n: number) => n === 0 ? copy.free : `${n} 火花`
   const breakdown = [
     ...(adopting ? [name + ' ' + price(adoptionPrice)] : []),
     ...items.map(item => copy.breedName(item.nameZh, item.nameEn) + ' ' + price(item.price)),
@@ -166,7 +166,7 @@ export function PetCheckout({ editor, form, onDone }: Pick<Props, 'editor'> & { 
       </button>}
       {short > 0 ? resetDemo ?
         <button type="button" className="s-btn s-btn--primary" onClick={() => { resetDemo(); onDone?.() }}>{starText(copy.short(short) + ' · ' + copy.reset)}</button>
-        : <Link href="/stars" className="s-btn s-btn--primary">{starText(copy.short(short) + ' · ' + copy.earn)}<ChevronRight size={15} /></Link>
+        : <Link href="/me/pet?tab=tasks" className="s-btn s-btn--primary">{starText(copy.short(short) + ' · ' + copy.earn)}<ChevronRight size={15} /></Link>
         : <button type="button" className="s-btn s-btn--primary" disabled={busy} onClick={() => checkout(payment)}>
             {busy ? copy.pending : starText(action)}
           </button>}

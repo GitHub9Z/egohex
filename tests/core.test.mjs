@@ -226,7 +226,7 @@ test('存储空间不足时，新的页面状态和已删除标记不会被旧�
 test('底栏仅在一级页面出现，编辑与切换账号保留返回入口', async () => {
   const { isH5TabRoute } = await import('../src/lib/h5Nav.ts')
   for (const path of ['/app', '/messages', '/network', '/feed', '/me']) assert.ok(isH5TabRoute(path))
-  for (const path of ['/', '/me/edit', '/me/accounts', '/me/pet', '/requests']) assert.equal(isH5TabRoute(path), false)
+  for (const path of ['/', '/me/edit', '/me/accounts', '/me/pet', '/me/atlas', '/requests']) assert.equal(isH5TabRoute(path), false)
 })
 
 test('找人范围区分直接好友、间接人脉和公开账号', async () => {

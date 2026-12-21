@@ -140,7 +140,7 @@ export function BlogPreview({ posts, pet, motion }: Props) {
         </div>
       ) : <p>{zh ? '暂时没有可预览的公开博文。' : 'No public posts are available.'}</p>}
       {current && <p className="blog-preview__hint">{zh
-        ? '公开博文仅供预览，点击留白处的宠物和它互动。'
+        ? '公开博文仅供预览。点一下悬停的小喷友，试试加速和翻滚。'
         : 'Read-only public post. Tap the pet to play.'}</p>}
     </section>
   )

@@ -21,7 +21,7 @@ type DirectoryEntry = {
   createdAt?: string
   phoneMasked?: string
   action?: AdminAction
-  petBreed?: PetBreed
+  petBreed?: PetBreed | 'starling'
 }
 
 export type UserQuery = {
@@ -55,8 +55,8 @@ function lastAction(now: string) {
 
 const petLookup = [
   { $lookup: { from: 'user_pets', localField: 'id', foreignField: 'userId', as: 'pet',
-    pipeline: [{ $project: { _id: 0, breed: 1, paid: { $or: [
-      { $gt: [{ $sum: '$wardrobe.price' }, 0] }, { $gt: [{ $sum: '$adoptions.price' }, 0] },
+    pipeline: [{ $project: { _id: 0, breed: { $cond: ['$beast', 'starling', '$breed'] }, paid: { $or: [
+      { $gt: [{ $sum: '$draws.price' }, 0] }, { $gt: [{ $sum: '$wardrobe.price' }, 0] }, { $gt: [{ $sum: '$adoptions.price' }, 0] },
     ] } } }] } },
   { $set: { petBreed: { $first: '$pet.breed' } } },
 ]

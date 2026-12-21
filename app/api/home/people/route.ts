@@ -20,7 +20,7 @@ export async function GET(req: Request) {
     const networkIds = new Set(network.map((p) => p.id))
     const extraPublic = publicPeople.filter((p) => !networkIds.has(p.id))
     const people = [...network, ...extraPublic]
-    return NextResponse.json({ people: toClientPeople(people) })
+    return NextResponse.json({ people: toClientPeople(people) }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (e) {
     const message = e instanceof Error ? e.message : '加载失败'
     return NextResponse.json({ error: message }, { status: 500 })

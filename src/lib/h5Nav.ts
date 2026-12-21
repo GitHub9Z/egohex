@@ -4,7 +4,7 @@ export const H5_NAV_MQ = '(max-width: 640px)'
 
 export function isH5TabRoute(pathname: string): boolean {
   // 「我的」二级页面由顶部返回，不显示底栏
-  if (pathname === '/me/edit' || pathname === '/me/accounts' || pathname === '/me/pet') return false
+  if (pathname === '/me/edit' || pathname === '/me/accounts' || pathname === '/me/pet' || pathname === '/me/atlas') return false
   return H5_TAB_ROOTS.some((root) => pathname === root || pathname.startsWith(`${root}/`))
 }
 

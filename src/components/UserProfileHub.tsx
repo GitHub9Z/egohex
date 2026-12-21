@@ -506,7 +506,7 @@ export function UserProfileHub({
                       className="profile-hub__ghost profile-hub__skip"
                       onClick={() => {
                         onProfileSetupComplete?.()
-                        handleClose()
+                        if (!isPage) handleClose()
                       }}
                     >
                       {m.social.onboarding.skip}

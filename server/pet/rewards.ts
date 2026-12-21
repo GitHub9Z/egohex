@@ -1,0 +1,231 @@
+import { profileReady, introGrant } from './intro'
+import type { UserCardDoc } from '@server/profile/cardRepository'
+import { hasUserTask } from '@server/automation/tasks'
+import { authoritiesByUser } from '@server/influence/ledger'
+import { getDb } from '@server/db/mongo'
+import { loadIndustryAtlas } from '@server/network/industryAtlas'
+import {
+  DAILY,
+  totalGrants,
+  type DailyGrants,
+  type IntroGrants,
+  DAILY_COMMENT,
+  DAILY_POST,
+  STAR_STAGES,
+  weeklyGrant,
+  type WeeklyGrant,
+  type StarProgress,
+} from '@/lib/starRewards'
+import type { PostDoc } from '@/types/post'
+import type { CommentDoc } from '@server/social/posts/store'
+
+type ProgressDoc = {
+  _id: string
+  industries?: string[]
+  weeks?: Record<string, WeeklyGrant>
+  stages?: Record<string, number>
+  runDays?: Record<string, number>
+  intro?: IntroGrants
+  missions?: Record<string, DailyGrants>
+  days?: Record<string, 'post' | 'comment'>
+}
+
+async function records() {
+  return (await getDb()).collection<ProgressDoc>('star_progress')
+}
+
+export function today(now: Date) {
+  const date = new Date(+now + 8 * 3600000).toISOString().slice(0, 10)
+  const start = +new Date(date + 'T00:00:00+08:00')
+  return { date, range: { $gte: new Date(start).toISOString(), $lt: new Date(start + 86400000).toISOString() } }
+}
+
+// Only server-selected leaf IDs enter the ledger. Removing a contact changes
+// the live atlas but never removes a credit or makes it claimable a second time.
+async function syncIndustries(userId: string, ids: string[]) {
+  const col = await records()
+  let row = await col.findOne({ _id: userId })
+  if (ids.some((id) => !row?.industries?.includes(id))) {
+    row = await col.findOneAndUpdate(
+      { _id: userId },
+      { $addToSet: { industries: { $each: ids } } },
+      { upsert: true, returnDocument: 'after' },
+    )
+  }
+  const count = row?.industries?.length ?? 0
+  for (const stage of STAR_STAGES) {
+    const key = 'stages.' + stage.count
+    if (count >= stage.count && row?.stages?.[stage.count] == null) {
+      await col.updateOne({ _id: userId, [key]: { $exists: false } }, { $set: { [key]: stage.reward } })
+      row = await col.findOne({ _id: userId })
+    }
+  }
+  return row
+}
+
+// Reading the atlas also credits connections made before this feature existed.
+export async function rewardedAtlas(userId: string, summary = false) {
+  const atlas = await loadIndustryAtlas(userId, summary)
+  const row = await syncIndustries(userId, atlas.unlocked)
+  return { ...atlas, lifetime: row?.industries?.length ?? 0 }
+}
+
+export async function awardConnection(a: string, b: string) {
+  // A transient accounting failure must not roll back an accepted friendship.
+  // The next atlas or wallet read reconciles any missing awards.
+  await Promise.all([a, b].map((id) => rewardedAtlas(id, true))).catch((e) => console.error('[star] connection', e))
+}
+
+function words(text: string, minimum: number) {
+  const chars =
+    text
+      .replace(/<[^>]*>|https?:\/\/\S+|&[a-z]+;/gi, '')
+      .toLowerCase()
+      .match(/[\p{L}\p{N}]/gu) ?? []
+  return chars.length >= minimum && new Set(chars).size >= 8 ? chars.join('') : ''
+}
+
+async function dailyEvidence(userId: string, range: ReturnType<typeof today>['range']) {
+  const db = await getDb()
+  const active = { authorId: userId, createdAt: range, deletedAt: { $exists: false } }
+  const blog = {
+    type: 'note' as const,
+    kind: 'blog' as const,
+    visibility: 'public' as const,
+    repostOf: { $exists: false },
+  }
+  const posts = db.collection<PostDoc>('posts')
+  const notes = await posts
+    .find({ ...active, ...blog, automation: { $exists: false } }, { projection: { body: 1, similarity: 1 } })
+    .toArray()
+  const post = notes.some((p) => (p.similarity?.score ?? 0) < 0.92 && words(p.body, DAILY_POST))
+  const replies = await db
+    .collection<CommentDoc>('post_comments')
+    .find(active, { projection: { body: 1, postId: 1 } })
+    .toArray()
+  const valid = replies.map((r) => ({ id: r.postId, text: words(r.body, DAILY_COMMENT) })).filter((r) => r.text)
+  if (!valid.length) return { post, comments: 0 }
+  const targets = await posts
+    .find(
+      { ...blog, authorId: { $ne: userId }, deletedAt: { $exists: false }, id: { $in: valid.map((r) => r.id) } },
+      { projection: { id: 1, authorId: 1 } },
+    )
+    .toArray()
+  const authors = new Map(targets.map((p) => [p.id, p.authorId]))
+  const entries = valid.filter((r) => authors.has(r.id))
+  const done =
+    new Set(entries.map((r) => authors.get(r.id))).size >= 2 && new Set(entries.map((r) => r.text)).size >= 2
+  return { post, comments: done ? 2 : entries.length ? 1 : 0 }
+}
+
+// Frozen amounts make retries harmless and preserve earlier reward schedules.
+async function syncIntro(userId: string, prior: ProgressDoc | null) {
+  if (prior?.intro?.profile && prior.intro.automation) return prior
+  const db = await getDb()
+  const [card, task] = await Promise.all([
+    prior?.intro?.profile
+      ? null
+      : db
+          .collection<UserCardDoc>('user_cards')
+          .findOne({ userId }, { projection: { displayName: 1, bio: 1, country: 1, province: 1, location: 1 } }),
+    prior?.intro?.automation ? false : hasUserTask(userId),
+  ])
+  const fields = {
+    ...(profileReady(card) ? introGrant('profile') : {}),
+    ...(task ? introGrant('automation') : {}),
+  }
+  if (!Object.keys(fields).length) return prior
+  return (await records()).findOneAndUpdate({ _id: userId }, [{ $set: fields }], {
+    upsert: true,
+    returnDocument: 'after',
+  })
+}
+
+async function syncDaily(userId: string, now: Date, prior?: ProgressDoc | null) {
+  const { date, range } = today(now)
+  const col = await records()
+  let row = prior === undefined ? await col.findOne({ _id: userId }) : prior
+  const earned = row?.missions?.[date]
+  let comments = 2
+  if (!earned?.post || !earned.comment) {
+    const evidence = await dailyEvidence(userId, range)
+    comments = evidence.comments
+    const fields: Record<string, unknown> = {}
+    for (const key of ['post', 'comment'] as const) {
+      if (earned?.[key] || !(key === 'post' ? evidence.post : comments === 2)) continue
+      const field = 'missions.' + date + '.' + key
+      fields[field] = { $ifNull: ['$' + field, DAILY[key]] }
+      const first = 'days.' + date
+      fields[first] ??= { $ifNull: ['$' + first, key] }
+    }
+    if (Object.keys(fields).length) {
+      row = await col.findOneAndUpdate({ _id: userId }, [{ $set: fields }], { upsert: true, returnDocument: 'after' })
+    }
+  }
+  const grants = row?.missions?.[date] ?? {}
+  // days used to pay one coin. Count it only when the same task hasn't
+  // been credited at the new rate on that date, including upgrade day.
+  const legacy = Object.entries(row?.days ?? {}).filter(([d, key]) => !row?.missions?.[d]?.[key]).length
+  return {
+    row,
+    date,
+    grants,
+    intro: row?.intro ?? {},
+    today: row?.days?.[date] ?? null,
+    comments: grants.comment ? 2 : comments,
+    daily: Object.values(row?.missions ?? {}).reduce((n, g) => n + totalGrants(g), legacy),
+  }
+}
+
+// Keys are Mondays in the same Beijing calendar as the content task.
+// Freeze both the streak and the award on the first qualifying day. Keeping
+// weekly rewards out of the influence ledger avoids a self-funding feedback loop.
+async function weekly(userId: string, date: string, row: ProgressDoc | null, knownInfluence?: number) {
+  const day = new Date(date + 'T00:00:00Z')
+  const monday = +day - ((day.getUTCDay() + 6) % 7) * 86400000
+  const week = new Date(monday).toISOString().slice(0, 10)
+  const previous = new Date(monday - 7 * 86400000).toISOString().slice(0, 10)
+  let weeks = row?.weeks ?? {}
+  const streak = (weeks[previous]?.streak ?? 0) + 1
+  const influence =
+    knownInfluence ?? weeks[week]?.influence ?? (await authoritiesByUser(await getDb(), [userId])).get(userId) ?? 0
+  const quote = weeklyGrant(influence, streak)
+  if (!weeks[week] && Object.keys(row?.days ?? {}).some((key) => key >= week && key <= date)) {
+    const field = 'weeks.' + week
+    const saved = await (
+      await records()
+    ).findOneAndUpdate({ _id: userId }, [{ $set: { [field]: { $ifNull: ['$' + field, quote] } } }], {
+      returnDocument: 'after',
+      projection: { weeks: 1 },
+    })
+    weeks = saved?.weeks ?? weeks
+  }
+  return {
+    ...(weeks[week] ?? quote),
+    earned: !!weeks[week],
+    total: Object.values(weeks).reduce((sum, item) => sum + item.amount, 0),
+  }
+}
+
+export async function awardDaily(userId: string, now = new Date()) {
+  try {
+    const task = await syncDaily(userId, now)
+    if (task.today) await weekly(userId, task.date, task.row)
+  } catch (e) {
+    console.error('[star] daily', e)
+  }
+}
+
+export async function starProgress(userId: string, now = new Date(), influence?: number): Promise<StarProgress> {
+  const atlas = await loadIndustryAtlas(userId, true)
+  const prior = await syncIndustries(userId, atlas.unlocked)
+  const { row, ...daily } = await syncDaily(userId, now, await syncIntro(userId, prior))
+  return {
+    industries: row?.industries?.length ?? 0,
+    milestones: Object.values(row?.stages ?? {}).reduce((sum, amount) => sum + amount, 0),
+    runTotal: Object.values(row?.runDays ?? {}).reduce((sum, amount) => sum + amount, 0),
+    runToday: row?.runDays?.[daily.date] ?? null,
+    weekly: await weekly(userId, daily.date, row, influence),
+    ...daily,
+  }
+}

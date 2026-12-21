@@ -1,3 +1,5 @@
+import { DAILY_COMMENT } from '@/lib/starRewards'
+import { awardDaily } from '@server/pet/rewards'
 import { randomUUID } from 'node:crypto'
 import { getDb } from '@server/db/mongo'
 import { fail } from '@server/errors'
@@ -71,6 +73,7 @@ export async function addComment(
   await comments.insertOne(row)
   await posts.updateOne({ id: postId }, { $inc: { commentCount: 1 } })
   recordEngagement(doc, userId, 'comment')
+  if (doc.authorId !== userId && body.length >= DAILY_COMMENT) await awardDaily(userId)
 
   void notify({ userId: doc.authorId, type: 'post_comment', actorId: userId, text: body.slice(0, 60), link: `/p/${postId}` })
   if (parent && parent.authorId !== doc.authorId) {

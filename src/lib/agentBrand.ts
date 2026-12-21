@@ -11,7 +11,7 @@ export const AGENT_BRANDS: Record<AgentSource, { label: string; icon: string }> 
 export const AGENT_SOURCES = Object.keys(AGENT_BRANDS) as AgentSource[]
 
 export function isAgentSource(value: string | null | undefined): value is AgentSource {
-  return Boolean(value && value in AGENT_BRANDS)
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(AGENT_BRANDS, value)
 }
 
 /** 发布任务的执行者：EgoHex 内置代理或外部 Agent */

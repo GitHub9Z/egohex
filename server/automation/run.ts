@@ -63,6 +63,7 @@ export async function runTask(
   task: AutomationTaskDoc,
   opts: { mode: 'publish' | 'preview' },
 ): Promise<AutomationRunResult> {
+  if (task.kind === 'external') return { ok: false, error: '请在外部 Agent 中管理和执行该任务' }
   if (!resolveLlmConfig().apiKey) return { ok: false, error: '服务端未配置 LLM key，自动化任务暂不可用' }
 
   if (opts.mode === 'preview') {
@@ -79,7 +80,13 @@ export async function runTask(
   const runs = await runsCol()
   // 先占位：唯一索引保证同一任务同一天只发一篇
   try {
-    await runs.insertOne({ taskId: task.id, dateKey, userId: task.userId, postId: '', createdAt: new Date().toISOString() })
+    await runs.insertOne({
+      taskId: task.id,
+      dateKey,
+      userId: task.userId,
+      postId: '',
+      createdAt: new Date().toISOString(),
+    })
   } catch (e) {
     if ((e as { code?: number }).code === 11000) return { ok: false, error: '今天已经运行过了', already: true }
     throw e

@@ -1,3 +1,4 @@
+import { awardIntro, profileReady } from '@server/pet/intro'
 import { findUserById, syncUserDisplayName } from '@server/auth/store'
 import { getUserCard, upsertUserCard, type UserCardDoc } from '@server/profile/cardRepository'
 import { filterOwnedUploadUrls, type UploadKind } from '@server/uploads/store'
@@ -124,6 +125,7 @@ export async function updateProfileCard(userId: string, body: ProfileCardUpdate)
     badges: existing?.badges,
     updatedAt: new Date().toISOString(),
   })
+  if (profileReady(card)) await awardIntro(userId,'profile')
   if (card.displayName && card.displayName !== user.displayName) await syncUserDisplayName(userId, card.displayName)
   void matchProfileToFindPosts(userId).catch(() => {})
   return toClientUserCard(card)

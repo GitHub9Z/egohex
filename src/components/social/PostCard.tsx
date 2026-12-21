@@ -513,9 +513,7 @@ export function PostCard({ post, previewMotion, onChange, onDeleted, full = fals
             <span className="post-card__action-label">{post.viewCount ?? 0}</span>
           </span>
         ) : null}
-        <span className="post-card__actions-spacer">
-          {post.authorPet && <PostPet key={`${post.id}:${post.authorPet.breed}`} pet={post.authorPet} motion={previewMotion} />}
-        </span>
+        <span className="post-card__actions-spacer" />
         {post.viewer.canContact ? (
           <button type="button" className="s-btn s-btn--sm s-btn--primary" onClick={contact}>
             {post.type === 'service_offer' ? s.post.contactOffer : s.post.contactRequest}
@@ -533,6 +531,7 @@ export function PostCard({ post, previewMotion, onChange, onDeleted, full = fals
           }}
         />
       ) : null}
+      {post.authorPet && <PostPet key={post.id} pet={post.authorPet} motion={previewMotion} />}
       {confirmDialog}
     </article>
   )

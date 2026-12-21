@@ -1,3 +1,4 @@
+import { awardConnection } from '@server/pet/rewards'
 import { MESSAGE_COLLECTION } from '@server/db/messageStore'
 import { randomUUID } from 'node:crypto'
 import { getDb, mongoEnabled } from '@server/db/mongo'
@@ -261,6 +262,7 @@ export async function respondFriendRequest(
   void notify({ userId: doc.fromId, type: 'friend_accepted', actorId: userId, text: '通过了你的好友申请', link: `/u/${userId}` })
 
   await connectUsers(doc.fromId, userId)
+  await awardConnection(doc.fromId, userId)
   await Promise.all([
     // Mutual follows are automatic. Only send the acceptance notice.
     followUser(doc.fromId, userId, { silent: true }).catch(() => {}),

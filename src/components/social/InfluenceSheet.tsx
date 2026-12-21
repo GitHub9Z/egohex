@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
-import { starText } from '@/components/starText'
 import { useLocale } from '@/context/LocaleContext'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
@@ -107,12 +106,12 @@ export function InfluenceSheet({ open, influence, isSelf, onClose, showCareerLin
             <div>
               <dt>
                 {isSelf ? (
-                  <Link href="/stars" className="influence-sheet__link" onClick={onClose}>
-                    {starText(d.stars)}
+                  <Link href="/me/pet?tab=tasks" className="influence-sheet__link" onClick={onClose}>
+                    {d.stars}
                     <small>{d.openStars}</small>
                   </Link>
                 ) : (
-                  starText(d.stars)
+                  d.stars
                 )}
               </dt>
               <dd>{formatCount(influence.stars, locale)}</dd>

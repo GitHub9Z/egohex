@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
-import { errorResponse, readJson, requireMongo, requireUser } from '@server/http'
-import { getUserPet, saveUserPet } from '@server/pet/store'
+import { errorResponse, requireMongo, requireUser } from '@server/http'
+import { getUserPet } from '@server/pet/store'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -15,26 +15,9 @@ export async function GET(req: Request) {
   }
 }
 
-async function changePet(req: Request, purchase: boolean) {
-  try {
-    requireMongo()
-    const user = await requireUser(req)
-    const body = await readJson<{ pet: unknown; userId: string; expectedPrice: unknown; adoptionPrice: unknown }>(req)
-    // A queued outfit change must never follow the browser to another account.
-    if (body.userId !== user.id) {
-      return NextResponse.json({ error: '账号已切换，请刷新后重试' }, { status: 409 })
-    }
-    const payment = purchase ? { expectedPrice: body.expectedPrice, adoptionPrice: body.adoptionPrice } : undefined
-    return NextResponse.json(await saveUserPet(user.id, body.pet, payment))
-  } catch (e) {
-    return errorResponse(e)
-  }
+// Stale clients must not spend Star on retired products.
+export function POST() {
+  return NextResponse.json({ error: '旧版宠物商店已关闭，请刷新后前往我的小喷友' }, { status: 410 })
 }
 
-export function PUT(req: Request) {
-  return changePet(req, false)
-}
-
-export function POST(req: Request) {
-  return changePet(req, true)
-}
+export const PUT = POST

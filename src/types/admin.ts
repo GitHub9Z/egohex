@@ -1,3 +1,4 @@
+import type { CardId } from '@/lib/starBeast'
 import type { PetBreed, PetItemId, PublicPet, PetWallet } from '@/lib/pixelPet'
 import type { UserBadge } from './userBadge'
 
@@ -10,6 +11,7 @@ export type PetMetrics = {
   buyers: number
   adoptionSpend: number
   wardrobeSpend: number
+  drawSpend: number
   breeds: { id: PetBreed; n: number }[]
   items: { id: PetItemId; n: number; spent: number }[]
   recent: { userId: string; displayName: string; breed: PetBreed; updatedAt: string; spent: number; pet: PublicPet }[]
@@ -73,13 +75,13 @@ export type AdminUserSummary = {
   following: number
   lastActiveAt: string | null
   action: AdminAction | null
-  petBreed: PetBreed | null
+  petBreed: PetBreed | 'starling' | null
 }
 
 export type AdminUsersPage = { users: AdminUserSummary[]; page: number; total: number; limit: number; generatedAt: string }
 
 export type AdminUserDetail = AdminUserSummary & {
-  purchases: ({ createdAt: string; price: number } & ({ breed: PetBreed } | { id: PetItemId }))[]
+  purchases: ({ createdAt: string; price: number } & ({ breed: PetBreed } | { id: PetItemId } | { card: CardId }))[]
   pet: PublicPet | null
   influence: number
   wallet: PetWallet

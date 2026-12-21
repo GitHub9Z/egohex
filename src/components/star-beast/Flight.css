@@ -1,0 +1,72 @@
+.sb-airspace {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  isolation: isolate;
+  visibility: hidden;
+}
+.sb-airspace.is-flying {
+  visibility: visible;
+}
+.sb-airspace:not(.is-flying) .sb-alive g {
+  animation-play-state: paused;
+}
+.sb-airspace .sb-pilot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform-origin: center;
+  line-height: 0;
+}
+.sb-airspace .sb-plume {
+  pointer-events: none;
+}
+.sb-airspace.is-flying .sb-pilot {
+  will-change: transform;
+}
+.sb-pilot .sb-back {
+  animation: none;
+}
+.sb-shadow {
+  position: absolute;
+  left: 0;
+  bottom: 6%;
+  width: 28%;
+  max-width: 150px;
+  height: 4%;
+  background: #17163a60;
+  clip-path: polygon(
+    0 30%,
+    12% 30%,
+    12% 0,
+    88% 0,
+    88% 30%,
+    100% 30%,
+    100% 70%,
+    88% 70%,
+    88% 100%,
+    12% 100%,
+    12% 70%,
+    0 70%
+  );
+}
+.sb-airspace:not(.sb-testflight) .sb-pilot {
+  transition: opacity 0.12s linear;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.sb-airspace .sb-pilot:focus-visible {
+  outline: 2px solid currentColor;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-airspace .sb-pilot {
+    transition: none;
+  }
+}

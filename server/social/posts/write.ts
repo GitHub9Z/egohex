@@ -1,3 +1,5 @@
+import { DAILY_POST } from '@/lib/starRewards'
+import { awardDaily } from '@server/pet/rewards'
 import { createHash, randomUUID } from 'node:crypto'
 import { fail } from '@server/errors'
 import { getUserCard } from '@server/profile/cardRepository'
@@ -229,7 +231,12 @@ export async function createPost(
   schedulePostEmbedding(doc)
   if (kind === 'blog') {
     void scheduleIndustryWork(doc)
-    recordPublishEarning(doc)
+    const earning = recordPublishEarning(doc)
+    if (isPublic && !opts.automation && body.length >= DAILY_POST) {
+      // Include the publish points before freezing this week's influence tier.
+      await earning
+      await awardDaily(authorId, new Date(doc.createdAt))
+    }
   }
   if (industryIds.length) {
     void recordCareerEvent(

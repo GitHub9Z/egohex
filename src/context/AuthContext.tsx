@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { usePathname } from 'next/navigation'
+import { useRouter, usePathname } from 'next/navigation'
 import { PhoneAuthPanel } from '@/components/PhoneAuthPanel'
 import { track } from '@/lib/analytics'
 import { fetchMe, logoutApi } from '@/api/auth'
@@ -19,6 +19,8 @@ import type { PhoneAuthResult, UserProfile } from '@/types/auth'
 type ProfilePatch = { displayName?: string }
 
 type SignInOptions = {
+  /** Invitation and direct-message flows finish their own pending action first. */
+  deferWelcome?: boolean
   onSuccess?: (result: PhoneAuthResult) => void
   onCancel?: () => void
 }
@@ -38,6 +40,7 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname()
+  const router = useRouter()
   const [signIn, setSignIn] = useState<SignInOptions | null>(null)
   const requestSignIn = useCallback((options: SignInOptions = {}) => setSignIn(options), [])
   // 离开当前页面时丢弃它的登录回调。
@@ -112,7 +115,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             login(result)
             track(result.isNewUser ? 'auth.register' : 'auth.login')
             setSignIn(null)
-            signIn.onSuccess?.(result)
+            if (result.isNewUser && !signIn.deferWelcome) {
+              router.push('/me/pet?tab=tasks&welcome=1')
+            } else signIn.onSuccess?.(result)
           }}
         />
       )}

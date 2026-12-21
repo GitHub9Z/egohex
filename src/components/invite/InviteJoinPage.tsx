@@ -154,7 +154,7 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
       })
       return
     }
-    requestSignIn({ onSuccess: (result) => { void continueWithSession(result) } })
+    requestSignIn({ deferWelcome: true, onSuccess: (result) => { void continueWithSession(result) } })
   }
 
   const handleGuideComplete = useCallback(
@@ -267,12 +267,12 @@ export function InviteJoinPage({ token }: InviteJoinPageProps) {
                   </>
                 ) : null}
                 <Link
-                  href="/feed"
+                  href={session?.isNewUser ? "/me/pet?tab=tasks&welcome=1" : "/feed"}
                   className="invite-join__primary"
                   style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: '1rem' }}
-                  onClick={() => uiSession.setItem('egohex:show-module-tour', '1')}
+                  onClick={() => !session?.isNewUser && uiSession.setItem('egohex:show-module-tour', '1')}
                 >
-                  {m.invite.doneCta}
+                  {session?.isNewUser ? '去小喷友查看新手奖励' : m.invite.doneCta}
                 </Link>
               </>
             ) : null}

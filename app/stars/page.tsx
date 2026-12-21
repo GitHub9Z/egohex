@@ -1,3 +1,5 @@
-import { StarPage } from '@/components/career/StarPage'
-export const metadata = { title: '我的 Star · EgoHex' }
-export default function Page() { return <StarPage /> }
+import { permanentRedirect } from 'next/navigation'
+
+export default function Page() {
+  permanentRedirect('/me/pet?tab=tasks')
+}

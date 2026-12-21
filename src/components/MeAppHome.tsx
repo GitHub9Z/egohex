@@ -3,12 +3,13 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import {
+  BookOpen,
   Clock3,
   ChevronRight,
   CreditCard,
   ArrowLeftRight,
   LogOut,
-  PawPrint,
+  Orbit,
   Settings,
   Share2,
   UserPlus,
@@ -18,6 +19,7 @@ import { fetchMyProfileSummary } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { FollowListSheet } from '@/components/social/FollowListSheet'
 import { InfluenceSheet } from '@/components/social/InfluenceSheet'
+import { useIndustryAtlas } from '@/hooks/useIndustryAtlas'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { bioFirstLine } from '@/lib/bioDisplay'
@@ -54,6 +56,15 @@ function MeRow({ href, icon, label, hint }: RowProps) {
       <ChevronRight className="me-app-home__chevron" size={18} strokeWidth={1.75} aria-hidden />
     </Link>
   )
+}
+
+function AtlasLink({ userId }: { userId: string }) {
+  const { m: { atlas: t } } = useLocale()
+  const { data } = useIndustryAtlas(userId, true)
+  const hint = data && (data.fresh.length
+    ? t.newPins(data.fresh.length)
+    : data.unlocked.length ? `${data.unlocked.length} / ${data.total}` : t.first)
+  return <MeRow href="/me/atlas" icon={<BookOpen size={22} strokeWidth={1.5} />} label={t.title} hint={hint ?? undefined} />
 }
 
 function MeStats({ userId }: { userId: string }) {
@@ -108,7 +119,7 @@ function MeStats({ userId }: { userId: string }) {
   return (
     <>
       <div className="me-app-home__stats" aria-busy={!summary && !failed}>
-        <Link className="me-app-home__stat" href="/stars"
+        <Link className="me-app-home__stat" href="/me/pet?tab=tasks"
           aria-label={summary ? m.pixelPet.balance(summary.availableStars) : labels.starBalance}>
           {renderCount(summary?.availableStars, true)}
           <span>{labels.starBalance}</span>
@@ -211,7 +222,8 @@ export function MeAppHome({
           label={m.profile.edit}
           hint={incomplete ? m.social.onboarding.complete : undefined}
         />
-        <MeRow href="/me/pet" icon={<PawPrint size={22} strokeWidth={1.5} />} label={m.pixelPet.mine} />
+        <AtlasLink key={view.userId} userId={view.userId} />
+        <MeRow href="/me/pet" icon={<Orbit size={22} strokeWidth={1.5} />} label={m.pixelPet.mine} />
       </section>
 
       <section className="me-app-home__group">

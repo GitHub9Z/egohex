@@ -1,3 +1,4 @@
+import { awardConnection } from '@server/pet/rewards'
 import { NextResponse } from 'next/server'
 import { getInvite } from '@server/invite/repository'
 import { areDirectFriends } from '@server/messages/requests'
@@ -26,6 +27,7 @@ export async function POST(req: Request, { params }: Params) {
 
     const alreadyFriends = await areDirectFriends(invite.inviterUserId, user.id)
     await connectUsers(invite.inviterUserId, user.id, invite.token)
+    await awardConnection(invite.inviterUserId, user.id)
 
     if (!alreadyFriends) {
       // 与好友申请通过一致：直接好友 + 双向关注

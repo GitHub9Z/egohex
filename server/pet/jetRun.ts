@@ -1,0 +1,99 @@
+import { DAILY } from '@/lib/starRewards'
+import { randomInt, randomUUID } from 'node:crypto'
+import { getDb } from '@server/db/mongo'
+import { fail } from '@server/errors'
+import { LOT_SIZE, runOdds, runPrize, HZ, replay, type Ticket, type Trace, type Receipt } from '@/lib/jetRun'
+import { today } from './rewards'
+
+type Ledger = {
+  _id: string
+  run?: { id: string; seed: number; started: number; receipt?: Receipt }
+  missions?: Record<string, { flight?: number }>
+  runDays?: Record<string, number>
+  runBest?: number
+}
+
+async function ledger() {
+  return (await getDb()).collection<Ledger>('star_progress')
+}
+
+// Starting a new run supersedes any unfinished run on another tab/device.
+export async function startRun(userId: string, now = new Date()): Promise<Ticket> {
+  const col = await ledger()
+  const id = randomUUID()
+  const seed = randomInt(2 ** 32)
+  const row = await col.findOneAndUpdate(
+    { _id: userId },
+    { $set: { run: { id, seed, started: +now } } },
+    { upsert: true, returnDocument: 'after', projection: { runDays: 1, runBest: 1 } },
+  )
+  return { id, seed, best: row?.runBest ?? 0, claimed: row?.runDays?.[today(now).date] != null }
+}
+
+export async function finishRun(userId: string, trace: Trace, now = new Date()): Promise<Receipt> {
+  if (typeof trace.id !== 'string' || trace.id.length !== 36) fail(400, '无效的飞行记录')
+  const col = await ledger()
+  const filter = { _id: userId, 'run.id': trace.id }
+  const row = await col.findOne(filter)
+  if (!row?.run) fail(409, '本局已被新一局替换')
+  const run = row.run
+  if (run.receipt) return run.receipt
+  const elapsed = +now - run.started
+  if (elapsed > 600000) fail(410, '本局已过期，请重新开始')
+  const meters = replay(run.seed, trace)
+  if (meters === null || elapsed < (trace.ticks * 1000) / HZ - 100) fail(400, '飞行记录校验失败')
+  const date = today(now).date
+  const receipt: Receipt = {
+    meters,
+    best: Math.max(row.runBest ?? 0, meters),
+    chance: runOdds(meters),
+    claimed: row.runDays?.[date] != null,
+    ...(runOdds(meters) && !row.missions?.[date]?.flight ? { dailyFlight: DAILY.flight } : {}),
+  }
+  const result = await col.updateOne(
+    { ...filter, 'run.receipt': { $exists: false } },
+    {
+      $set: {
+        'run.receipt': receipt,
+        ...(receipt.dailyFlight ? { ['missions.' + date + '.flight']: receipt.dailyFlight } : {}),
+      },
+      $max: { runBest: meters },
+    },
+  )
+  if (result.matchedCount) return receipt
+  const prior = await col.findOne(filter)
+  if (!prior?.run?.receipt) fail(409, '本局已被新一局替换')
+  return prior.run.receipt
+}
+
+// The ledger records zero for a miss. Never use truthiness to check a daily
+// claim. The highest score, card purchases and daily social grants are independent.
+export async function claimRun(
+  userId: string,
+  id: string,
+  now = new Date(),
+  roll = () => randomInt(LOT_SIZE),
+): Promise<Receipt> {
+  if (typeof id !== 'string' || id.length !== 36) fail(400, '无效的飞行记录')
+  const col = await ledger()
+  const filter = { _id: userId, 'run.id': id }
+  const row = await col.findOne(filter)
+  const r = row?.run?.receipt
+  if (!r || !row?.run) fail(409, '本局未结算或已放弃')
+  if (r.award != null) return r
+  if (!r.chance) fail(409, '本局未达到抽取里程')
+  if (+now - row.run.started > 600000) fail(410, '本局已过期，请重新开始')
+  const date = today(now).date
+  if (r.claimed || row.runDays?.[date] != null) fail(409, '今日机会已使用')
+  const award = runPrize(r.chance, roll())
+  const receipt = { ...r, claimed: true, award }
+  const key = 'runDays.' + date
+  const result = await col.updateOne(
+    { ...filter, 'run.receipt.award': { $exists: false }, [key]: { $exists: false } },
+    { $set: { 'run.receipt': receipt, [key]: award } },
+  )
+  if (result.matchedCount) return receipt
+  const prior = (await col.findOne(filter))?.run?.receipt
+  if (prior?.award == null) fail(409, '本局已放弃或今日机会已使用')
+  return prior
+}
