@@ -4,6 +4,26 @@
   gap: 0.8rem;
 }
 
+.career-page__actions,
+.career-page__actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+.career-page__actions a {
+  min-height: 2.75rem;
+  font-size: var(--eh-text-sm);
+  font-weight: 600;
+  color: var(--eh-brand);
+  text-decoration: none;
+}
+.career-page__actions a:hover { text-decoration: underline; }
+@media (max-width: 400px) {
+  .career-page__actions a svg { display: none; }
+  .career-page__actions .page-shell__icon-btn { width: 2rem; }
+}
+
 .career-page__loading,
 .career-page__error {
   display: flex;

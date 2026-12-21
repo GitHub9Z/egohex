@@ -76,7 +76,6 @@ export function IndustryTimeline({ industryId, currentMonths, refreshKey = 0 }: 
         <h2 id="industry-timeline-title">
           行业事件{!failed && !loading && events.length ? <em>{events.length}</em> : null}
         </h2>
-        <Link href="/me/pet?tab=tasks" className="industry-timeline__mine">我的 <StarMark /></Link>
       </div>
       {loading ? (
         <p className="industry-timeline__empty">

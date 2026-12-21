@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
-import { Activity, Check, Loader2, LockKeyhole, Pencil, RefreshCw } from 'lucide-react'
+import { Activity, ChartScatter, Check, Loader2, LockKeyhole, Pencil, RefreshCw } from 'lucide-react'
 import { api } from '@/api/http'
 import { PageShell } from '@/components/social/PageShell'
 import { AvatarImage } from '@/components/AvatarImage'
@@ -152,16 +152,21 @@ export function CareerPage() {
     <PageShell
       title="职业体检"
       actions={
-        <button
-          type="button"
-          className="page-shell__icon-btn"
-          aria-label="重新生成职业体检"
-          title="重新生成体检"
-          disabled={loading}
-          onClick={() => void load()}
-        >
-          {loading ? <Loader2 size={18} className="feed-pull__spin" aria-hidden /> : <RefreshCw size={18} strokeWidth={1.6} aria-hidden />}
-        </button>
+        <div className="career-page__actions">
+          <Link href={career ? `/industry/all?industryId=${encodeURIComponent(career.industryId)}` : '/industry/all'}>
+            <ChartScatter size={16} aria-hidden /> 所有行业
+          </Link>
+          <button
+            type="button"
+            className="page-shell__icon-btn"
+            aria-label="重新生成职业体检"
+            title="重新生成体检"
+            disabled={loading}
+            onClick={() => void load()}
+          >
+            {loading ? <Loader2 size={18} className="feed-pull__spin" aria-hidden /> : <RefreshCw size={18} strokeWidth={1.6} aria-hidden />}
+          </button>
+        </div>
       }
     >
       <div className="career-page">

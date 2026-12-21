@@ -58,7 +58,7 @@ export const actionTitle = (type: string) => Object.hasOwn(actions, type) ? acti
 const paths: Record<string, string> = {
   '/': '首页', '/app': 'AI 找人', '/feed': '动态', '/me': '我的', '/messages': '消息',
   '/network': '人脉', '/notifications': '通知', '/automations': 'AI 任务', '/me/pet': '我的小喷友', '/me/atlas': '行业图鉴',
-  '/stars': '我的火花', '/career': '职业体检', '/admin': '运营工作台',
+  '/stars': '我的火花', '/career': '职业体检', '/industry/all': '所有行业', '/admin': '运营工作台',
 }
 export function pathTitle(path: string) {
   const url = path.split('?')[0] ?? ''

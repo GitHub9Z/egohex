@@ -68,7 +68,10 @@ export function IndustryPulseCard({ overview, industrySwitch }: { overview: Indu
           <strong>{overview.replacementPct}%</strong>
         </div>
         <div className="industry-pulse__footer">
-          <small>基于 AIOE 行业暴露数据</small>
+          <small title="基于 AIOE 行业暴露数据">AIOE 数据</small>
+          <Link href={`/industry/all?industryId=${encodeURIComponent(overview.industryId)}`} className="industry-pulse__cta">
+            所有行业 <ArrowUpRight size={16} strokeWidth={2} aria-hidden />
+          </Link>
           <Link href="/career" className="industry-pulse__cta">
             职业体检 <ArrowUpRight size={16} strokeWidth={2} aria-hidden />
           </Link>

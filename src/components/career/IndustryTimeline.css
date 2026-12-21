@@ -13,7 +13,6 @@
 .industry-timeline__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .industry-timeline__head h2 { display: flex; align-items: center; gap: 0.4rem; margin: 0; font-size: var(--eh-text-base); font-weight: 680; color: var(--text-primary); }
 .industry-timeline__head em { padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--surface-subtle); color: var(--text-secondary); font-style: normal; font-weight: 550; font-size: 11px; font-variant-numeric: tabular-nums; }
-.industry-timeline__mine { padding: 0.35rem 0 0.35rem 0.5rem; color: var(--eh-brand); font-size: var(--eh-text-xs); font-weight: 550; text-decoration: none; }
 .industry-timeline__empty { display: flex; align-items: center; gap: 0.35rem; margin: 0.6rem 0 0.35rem; color: var(--text-secondary); font-size: var(--eh-text-xs); line-height: 1.6; }
 .industry-timeline__spin { flex: none; animation: industry-timeline-spin 0.9s linear infinite; }
 @keyframes industry-timeline-spin { to { transform: rotate(360deg); } }
