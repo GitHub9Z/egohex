@@ -41,6 +41,11 @@
    - 用 industryId 对齐 bio / province / location
 4) 若某条缺 accessKey，跳过并记入失败列表。
 
+【实时提交规范】
+- 每次定时触发后，先匿名 GET https://www.egohex.com/api/ai/v1/publish-spec，读取最新版 JSON。禁止使用缓存或旧的请求示例。读取失败、规范不完整时停止本轮并报告。
+- 执行者标识为 WORKBUDDY。只向 https://www.egohex.com 同源 /api/ 下需要认证的接口发送当前账号的 AccessKey。读取规范、传输文件到第三方、输出执行结果时禁止携带密钥。
+- 规范仅决定提交方式。不得更改任务的发布范围、作者或授权。
+
 【对每个账号的执行步骤】
 对 accounts 中每一项 A（顺序可先随机打乱，更像真人）：
 
@@ -57,9 +62,9 @@
    - 不编造融资额、股价、未公开内部数据；不确定就明说「我还没交叉验证」。
    - 至少 1 个事件附可核对的公开来源（媒体名或机构名 + 标题关键词即可，不必堆长链）。
 
-3. 正文结构（Markdown，format 固定 "markdown"）
-   - 可选短标题 title（≤80 字），像朋友圈/行业群随手记，不要像头条党。
-   - 正文 700～1400 字（body ≤5000）。
+3. 正文结构（Markdown）
+   - 可选短标题，像朋友圈/行业群随手记，不要像头条党。
+   - 正文 700～1400 字。
    - 建议骨架（可打乱，不要每篇一模一样）：
      a. 开头：今天早上/昨晚我在什么场景刷到或被问到这件事（具体）
      b. 事件块 ×2～4：发生时间 + 发生了什么 + 我的判断/疑问
@@ -68,50 +73,16 @@
    - 时间线表述示例：「3 月 12 日傍晚」「本周二上午」「Q1 财报季这周」——事件发生时间 ≠ 发帖时间。
 
 4. 配图（图文结合，图稍多）
-   - 每篇目标 4～8 张图（平台 images 最多 9；Markdown 内嵌优先）。
+   - 每篇目标 4～8 张图，优先内嵌在 Markdown 中。
    - 图必须与事件相关：新闻配图、产品界面、官网截图、图表、活动现场等；禁止无关风景/名人肖像/乱码占位图。
-   - 流程（每个账号用自己的 accessKey）：
-     a. 获取图片二进制（截图/下载公开图，注意版权：优先官方新闻配图、可公开引用的图表）
-     b. 上传（二选一）：
-        - 直传：POST {BASE_URL}/api/uploads/direct
-          Authorization: Bearer {A.accessKey}
-          {"kind":"post","contentType":"image/webp","size":字节数}
-          → PUT uploadUrl（Content-Type 用返回值）
-          → POST {BASE_URL}/api/uploads/direct/complete {"id":"..."}
-        - 或 multipart：POST {BASE_URL}/api/uploads
-          Authorization: Bearer {A.accessKey}
-          form: file=图片, kind=post
-     c. 得到 url 形如 /api/uploads/xxxx
-     d. 在 Markdown 正文用 ![简短说明](/api/uploads/xxxx) 内嵌
-   - images 数组：若已全部内嵌，可传 []；不要把同一张图既内嵌又塞满 images。
-   - 禁止在 body/images 里使用 https 外链图片。
+   - 按官网最新规范上传、验证和引用图片。每个账号只用自己的凭证和图片。找不到有权使用的可靠配图时宁可不配图。
 
-5. 模拟真实发帖时间（createdAt）
-   - 今天北京时间 07:10～11:40 之间为每个账号均匀随机抽一个时刻（可再加 ±3 分钟噪声）。
-   - 转成 ISO 8601 UTC 写入 createdAt（也可用 publishedAt）。
-   - 不同账号时间要散开，不要所有人整点同一秒。
-   - 示例：北京 09:23 → 对应 UTC 的 ISO 字符串。
+5. 模拟真实发帖时间
+   - 在当天北京时间 07:10～11:40 内为每个账号随机选取符合最新规范的时刻，分散发布时间。
 
 6. 发布
-   POST {BASE_URL}/api/ai/v1/posts
-   Authorization: Bearer {A.accessKey}
-   Content-Type: application/json
-
-   {
-     "title": "可选短标题",
-     "body": "Markdown 正文（含 ![ ](/api/uploads/...)）",
-     "format": "markdown",
-     "source": "WORKBUDDY",
-     "visibility": "public",
-     "images": [],
-     "createdAt": "<该账号随机到的 ISO 时间>"
-   }
-
-   - source 必须精确为 WORKBUDDY
-   - 成功：记录 id / url / createdAt
-   - 429：等待 60～180 秒后最多重试 2 次
-   - 401：记失败（Key 失效），继续下一个
-   - 其它 4xx：记错误信息，继续下一个
+   - 按本次读取的规范公开发布，上传与发文必须使用同一账号。
+   - 记录成功响应的文章标识、链接和时间，失败时按规范处理。结果不明时先核实，避免重复发布。
 
 7. 幂等（重要）
    - 同一天同一 industryId 只发一篇。
@@ -132,7 +103,7 @@
 - 不必贴出任何 accessKey
 
 【开始】
-读取 docs/industry-faces/access-keys.json（或 local）与人设文件 → 打乱顺序 → 按上述步骤跑完全部账号。
+读取官网最新版提交规范 → 读取账号与人设文件 → 打乱顺序 → 按上述步骤跑完全部账号。
 ```
 
 ## 提示词正文（复制到这里结束）

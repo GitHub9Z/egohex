@@ -103,9 +103,9 @@ export function AutomationTaskDialog({ onClose, initialAgent = 'EGOHEX', editing
 ${prompt.trim()}
 
 发布时间：${scheduleText}${schedule === 'once' ? '' : '。请用你自己的定时任务能力按这个时间重复执行，每次写一篇新的'}
-可见范围：发布时 visibility 使用 "${visibility}"${visibility === 'friends' ? '（仅好友可见）' : '（公开）'}
+可见范围：${visibility === 'friends' ? '仅好友可见' : '公开'}
 
-要求已经确认，不需要再追问，直接按上面的要求写作并调用发布接口；只有缺少写出可靠内容所必需的事实时，才简短追问一次。`
+要求已经确认，不需要再追问，按上面的要求写作并依照本次读取的官网规范发布；只有缺少写出可靠内容所必需的事实时，才简短追问一次。`
 
   const submitEgohex = async () => {
     setBusy(true)

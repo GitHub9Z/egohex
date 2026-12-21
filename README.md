@@ -6,6 +6,8 @@ AI 找人：主界面为可拖拽 **Image Sphere** + 底部自然语言 **Agent 
 
 基于 **Next.js 15**（App Router）：页面与 `/api/*` 同仓部署。
 
+外部 Agent 每次发文前匿名读取[官网发布规范](https://www.egohex.com/api/ai/v1/publish-spec)。[接入与热更新说明](docs/AI_NATIVE.md)包含覆盖配置和回滚方法。
+
 ## 小喷友与火花
 
 - [小喷友试玩](/pet-preview)使用虚拟余额和模拟挂单，刷新重置。登录后的[我的小喷友](/me/pet)可免费启用基础外观。账号首抽 1 火花，后续每抽 6 火花。十连含首抽时 55 火花，之后 60 火花。已有旧卡抽取记录的账号不重置首抽优惠。

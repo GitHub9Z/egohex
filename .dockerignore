@@ -10,4 +10,5 @@ dist
 README.md
 *.md
 .DS_Store
+server/data/publish-spec.json
 server/data/accounts.json

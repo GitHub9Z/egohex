@@ -14,7 +14,7 @@
     "pwa:icons": "node scripts/generate-pwa-icons.mjs",
     "pwa:vapid": "node scripts/generate-vapid-keys.mjs",
     "check:lock": "node scripts/check-lockfile.mjs",
-    "test:core": "node --test tests/core.test.mjs tests/architecture.test.mjs tests/pixelPet.test.mjs",
+    "test:core": "node --test tests/core.test.mjs tests/architecture.test.mjs tests/pixelPet.test.mjs tests/agentPublishing.test.mjs",
     "test:inbox": "node --test tests/inbox.test.mjs",
     "test:db": "node --test tests/inbox.test.mjs tests/career.test.mjs tests/commentLikes.test.mjs tests/influence.test.mjs tests/petShop.test.mjs tests/industryMatching.test.mjs tests/industryAtlas.test.mjs tests/postAccess.test.mjs tests/admin.test.mjs",
     "cap:sync": "cap sync",

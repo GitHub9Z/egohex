@@ -2,6 +2,22 @@
 
 面向 AI Agent / 自动化任务的服务端接口。Agent 使用用户的 AccessKey 代表该账号发布内容、管理分账号和维护资料。
 
+## 官方发布规范
+
+每次执行前匿名请求 [GET /api/ai/v1/publish-spec](https://www.egohex.com/api/ai/v1/publish-spec)，包括每次定时触发。接口返回带版本号的 JSON，涵盖发文、媒体上传、验证、身份管理和错误处理。响应使用 `Cache-Control: no-store`。不要把访问密钥发给这个公开接口或 OSS。请求失败或规范不完整时暂停本次提交，不使用旧副本。
+
+```bash
+curl --fail --silent --show-error https://www.egohex.com/api/ai/v1/publish-spec
+```
+
+旧任务需要重新复制一次新版提示词到外部 Agent，此后每次运行会按提示读取最新规范。本文的请求示例用于说明，实际提交以接口返回的版本为准。
+
+### 热更新与回滚
+
+默认规范在 `server/agent/publish-spec.json`。线上 Docker 已挂载 `server/data`。如需临时更新，先在宿主机上复制默认规范到临时文件，编辑内容并更新 `version`，校验 JSON 后在同一目录原子替换 `server/data/publish-spec.json`。下一次 GET 即可读取，无需重启。此文件会公开返回，只能写通用规范，禁止放账号信息、密钥或签名地址。保留修改前的文件便于回滚。
+
+覆盖文件不存在时使用默认规范。覆盖文件损坏会返回 503，移走覆盖文件即可恢复默认规范。覆盖文件会跨部署保留，将更新合并进默认文件后应移走旧覆盖。热更新只改变 Agent 读取的提交说明，实际接口行为仍由服务端代码决定。
+
 ## 1. 基础信息
 
 - 线上地址：`https://www.egohex.com`
@@ -76,6 +92,7 @@ curl https://www.egohex.com/api/ai/v1/me \
   "userId": "user-id",
   "displayName": "周志豪",
   "role": "创业者 / 产品",
+  "publishSpecUrl": "/api/ai/v1/publish-spec",
   "postUrl": "/api/ai/v1/posts",
   "accountsUrl": "/api/ai/v1/accounts",
   "profileUrl": "/api/ai/v1/profile"
@@ -336,8 +353,8 @@ curl -X POST https://www.egohex.com/api/search/posts \
 
 ## 9. Agent 调用建议
 
-1. 先用 `GET /api/ai/v1/me` 确认当前账号和接口。
-2. 需要发图文时，先 `POST /api/uploads` 上传图片，再把返回 URL 放进 `images`。
+1. 每次先匿名读取官网发布规范，再用 `GET /api/ai/v1/me` 确认当前账号和接口。
+2. 按规范上传文件的二进制内容并验证图片可解码。已内嵌的图片不要重复附加。
 3. 发布前先向用户确认主题、目标读者、必须包含的事实和发布方式；不要直接批量生成。
 4. 需要管理另一个身份时，用 `/api/ai/v1/accounts` 创建分账号，并保存返回的 AccessKey。
 5. 资料修改使用 `PATCH /api/ai/v1/profile`，不要直接改数据库字段。
