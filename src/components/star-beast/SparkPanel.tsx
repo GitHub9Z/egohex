@@ -17,11 +17,12 @@ type Props = {
   price: number | null
   look: BeastLook
   close: () => void
+  atlas:()=>void
   play: () => void
   draw: () => void
 }
 
-export function SparkPanel({ initial, preview, welcome, price, look, close, play, draw }: Props) {
+export function SparkPanel({ initial, preview, welcome, price, look, close, play, draw,atlas }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const [tab, setTab] = useState(initial)
   const [data, setData] = useState<MyStars>()
@@ -104,7 +105,7 @@ export function SparkPanel({ initial, preview, welcome, price, look, close, play
                 </div>
               </div>
             )}
-            <StarTasks progress={data?.progress} play={play} welcome={welcome} />
+            <StarTasks atlas={atlas} progress={data?.progress} play={play} welcome={welcome} />
           </>
         )}
       </div>
@@ -134,6 +135,7 @@ function Ledger({ data }: { data: MyStars }) {
             影响力周奖: p.weekly.total,
             图鉴和里程碑: p.industries + p.milestones,
             事件首发: data.items.length,
+            市场卖出: data.market?.sold ?? 0,
           }).map(([name, n]) => (
             <div key={name}>
               <dt>{name}</dt>
@@ -141,6 +143,28 @@ function Ledger({ data }: { data: MyStars }) {
             </div>
           ))}
         </dl>
+      )}
+      {data.market && (
+        <>
+          <p>累计消耗中包含市场购入 {data.market.bought} 火花。</p>
+          {data.market.recent?.length ? (
+            <details className="sb-history">
+              <summary>最近交易</summary>
+              {data.market.recent.map((t) => (
+                <div key={t.setId + t.createdAt}>
+                  <span>
+                    {t.delta > 0 ? '卖出' : '买入'} #{t.setId}
+                  </span>
+                  <time>{t.createdAt.slice(0, 10)}</time>
+                  <b>
+                    {t.delta > 0 ? '+' : ''}
+                    {t.delta}
+                  </b>
+                </div>
+              ))}
+            </details>
+          ) : null}
+        </>
       )}
       <h3>事件首发记录</h3>
       <p>每个有效事件的首发者获得 1 火花和 20% 的影响力分红。消费火花不影响首发归属和分红。</p>
@@ -173,7 +197,7 @@ function Ledger({ data }: { data: MyStars }) {
                   <span className="star-item__industry">
                     {item.event.industryName?.split(' / ').pop() ?? item.event.industryId}
                   </span>
-                  <time dateTime={item.event.eventDate}>{item.event.eventDate.slice(0, 10)}</time>
+                  <time dateTime={item.event.eventDate}>{item.event.eventDate?.slice(0, 10)}</time>
                 </div>
                 <Link href={`/industry/events/${encodeURIComponent(item.event.id)}`} className="star-item__title">
                   {item.event.title}

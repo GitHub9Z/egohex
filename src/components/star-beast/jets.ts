@@ -43,12 +43,12 @@ export const JETS = {
 
 // Shape the exhaust in local coordinates. The plume bends away from travel,
 // lengthens on acceleration, then breaks into a different particle pattern for each engine.
-export function jetPaths(skin: Jet, frame: number, thrust = 0.5, wind = 0) {
+export function jetPaths(skin: Jet, frame: number, thrust = 0.5, wind = 0, stretch = 1) {
   const { ports } = JETS[skin]
   const paths = ['', '', '', '']
   const tick = Math.floor(frame) % 120
   const pulse = Math.sin(tick * 1.61)
-  const height = 0.55 + thrust * 0.72
+  const height = (0.55 + thrust * 0.72) * stretch
   function dot(x: number, y: number, color: number, w = 1, h = 1) {
     const v = Math.round(y * height)
     const u = Math.round(x + v * (0.32 + wind))

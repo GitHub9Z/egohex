@@ -1,12 +1,13 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { rideById, type RideId } from '@/lib/jetMounts'
 import { PixelIcon } from './PixelIcon'
 import { goldBurst } from './goldBurst'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { BeastArt } from './BeastArt'
 import { Rank } from './Rank'
-import { SLOT_NAME, STARTER, wear, type Card } from '@/lib/starBeast'
+import { setLook, type JetSet } from '@/lib/jetSets'
 import { canvasView, packPrints, type Motion, type PackView } from './packArt'
 import './PackOpening.css'
 
@@ -45,17 +46,19 @@ const ease = (n: number) => 1 - (1 - n) ** 3
 export function PackOpening({
   card,
   cards,
+  bonus,
   busy,
   error,
   equip,
   close,
   demo = false,
 }: {
-  card: Card
-  cards: Card[]
+  card: JetSet
+  cards: JetSet[]
+  bonus?: RideId[]
   busy: boolean
   error: string
-  equip: (choice: Card) => void
+  equip: (choice: JetSet) => void
   close: () => void
   demo?: boolean
 }) {
@@ -65,6 +68,9 @@ export function PackOpening({
   const multi = cards.length === 10
   const [spread, setSpread] = useState(false)
   const [pick, setPick] = useState(0)
+  const gift = bonus?.length ? (
+    <small className="sb-gift">额外掉落 · 坐骑皮肤 {bonus.map((id) => rideById(id)?.name).join('、')}</small>
+  ) : null
   const gold = card.tier === 'SSR'
   const step = useRef<Step>('seal')
   const [phase, setPhase] = useState<Step>('seal')
@@ -242,14 +248,14 @@ export function PackOpening({
             <small>JET PAL　/　10</small>
             <strong>十连收获</strong>
           </header>
-          <div className="sb-batch-cards" role="group" aria-label="选择一张新卡装备">
+          <div className="sb-batch-cards" role="group" aria-label="选择一套藏品装备">
             {cards.map((item, i) => (
               <button
                 key={item.id}
                 disabled={busy}
                 aria-pressed={pick === i}
                 style={{ animationDelay: i * 60 + 'ms' }}
-                aria-label={item.name + ' · ' + item.tier}
+                aria-label={item.tier + ' #' + item.id}
                 type="button"
                 className={'sb-card sb-' + item.tier}
                 onClick={() => setPick(i)}
@@ -259,22 +265,23 @@ export function PackOpening({
                   {pick === i && <PixelIcon name="check" />}
                 </span>
                 <div>
-                  <BeastArt look={wear(STARTER, item)} part={item.slot} />
+                  <BeastArt look={setLook(item)} />
                 </div>
-                <strong>{item.name}</strong>
+                <strong>#{item.id}</strong>
               </button>
             ))}
           </div>
           <div className="sb-reveal-actions">
             <div role="status">
-              <Rank tier={cards[pick].tier} /> {cards[pick].name} <span>· {SLOT_NAME[cards[pick].slot]}</span>
+              <Rank tier={cards[pick].tier} /> #{cards[pick].id}
+              {gift}
             </div>
             {error && <p role="alert">{error}</p>}
             <button type="button" disabled={busy} onClick={close}>
-              收进卡册
+              收进藏品
             </button>
             <button type="button" disabled={busy} onClick={() => equip(cards[pick])}>
-              {busy ? '保存中…' : '装备选中卡'}
+              {busy ? '保存中…' : '装备选中套装'}
             </button>
           </div>
         </div>
@@ -304,7 +311,7 @@ export function PackOpening({
             ) : (
               <>
                 <small>EGOHEX　/　JET PAL</small>
-                <strong>{result ? '获得新卡' : multi ? '小喷友十连包' : '小喷友神秘包'}</strong>
+                <strong>{result ? '获得新套装' : multi ? '小喷友十连包' : '小喷友神秘包'}</strong>
               </>
             )}
           </header>
@@ -329,20 +336,21 @@ export function PackOpening({
           {result ? (
             <div className="sb-reveal-actions">
               <div role="status">
-                {demo ? <b>演示</b> : <Rank tier={card.tier} />} {card.name} <span>· {SLOT_NAME[card.slot]}</span>
+                <Rank tier={card.tier} /> {demo ? '演示' : '#' + card.id}
+                {!multi && gift}
               </div>
               {error && <p role="alert">{error}</p>}
               {multi ? (
                 <button type="button" onClick={() => setSpread(true)}>
-                  查看全部 10 张
+                  查看全部 10 套
                 </button>
               ) : (
                 <>
                   <button type="button" disabled={busy} onClick={close}>
-                    {demo ? '结束演示' : '收进卡册'}
+                    {demo ? '结束演示' : '收进藏品'}
                   </button>
                   <button type="button" disabled={busy} onClick={() => equip(card)}>
-                    {busy ? '保存中…' : demo ? '试用背景' : '立即装备'}
+                    {busy ? '保存中…' : demo ? '试穿套装' : '立即装备'}
                   </button>
                 </>
               )}
@@ -356,7 +364,7 @@ export function PackOpening({
                   </>
                 ) : (
                   <>
-                    <PixelIcon name="up" /> 向上抽出卡片
+                    <PixelIcon name="up" /> 向上抽出套装
                   </>
                 )}
               </strong>

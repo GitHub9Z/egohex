@@ -305,7 +305,7 @@ export const zhMessages = {
     networkSearch: '搜索人脉',
     networkNoMatch: '没有匹配的人脉',
     networkEmptyTitle: '人脉还是空的',
-    networkEmpty: '邀请好友加入，在「我的」里点亮行业图鉴。',
+    networkEmpty: '邀请好友加入，在「小喷友」里点亮职业图鉴。',
     networkEmptyCta: '邀请好友',
     onboardingTitle: '先完善你的名片',
     onboardingHint: '用两步完善名片，填好简介和所在地，让同行更容易找到你。',

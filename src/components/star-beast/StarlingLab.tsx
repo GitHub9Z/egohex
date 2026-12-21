@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Rank } from './Rank'
 import { PixelIcon } from './PixelIcon'
 import Link from 'next/link'
@@ -10,35 +10,19 @@ import { api } from '@/api/http'
 import { EmptyState } from '../EmptyState'
 import { PageShell } from '../social/PageShell'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
+import { RIDE_CHANCE, RIDES } from '@/lib/jetMounts'
 import { petGrowth } from '@/lib/pixelPet'
-import {
-  CARDS,
-  THEMES,
-  themeLooks,
-  themeName,
-  FREE_CARDS,
-  SLOT_NAME,
-  SLOTS,
-  STARTER,
-  DRAW_PRICE,
-  drawPrice,
-  cardById,
-  drawPool,
-  drawCards,
-  type DrawCount,
-  partName,
-  INVENTORY,
-  wear,
-  type Slot,
-  type BeastState,
-  type BeastLook,
-  type Card,
-} from '@/lib/starBeast'
+import { THEMES, themeLooks, themeName, DRAW_PRICE, partName, type DrawCount, type BeastLook } from '@/lib/starBeast'
+import { drawPrice, compareSets, SET_ODDS, setLook, makeSet, type JetSet, type BeastState } from '@/lib/jetSets'
+import { sample, simulate, type LabState, type LabAction } from './previewSets'
+import { CollectionBook } from './CollectionBook'
 import { SparkPanel } from './SparkPanel'
 import { BeastArt, Scenery } from './BeastArt'
-import { JETS, jetPaths } from './jets'
 import { Flight } from './Flight'
 import { EXHIBIT } from './pixelArt'
+import { CareerBook } from './CareerBook'
+import { STAR_STAGES } from '@/lib/starRewards'
+import { CAREER_DROPS, careerPool } from '@/lib/careerDrops'
 import { JetRun } from './JetRun'
 import { PackOpening } from './PackOpening'
 import './StarlingLab.css'
@@ -52,62 +36,7 @@ function Coins({ amount }: { amount: number }) {
   )
 }
 
-// One low-rate clock for the visible shelf, independent of the flight stage.
-function CardShelf({ children, paused }: { children: ReactNode; paused: boolean }) {
-  const shelf = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const el = shelf.current!
-    if (paused) return
-    const noMotion = matchMedia('(prefers-reduced-motion: reduce)')
-    const previews = Array.from(el.querySelectorAll<HTMLElement>('[data-card]')).flatMap((node) => {
-      const item = cardById(node.dataset.card)
-      if (item?.slot !== 'back') return []
-      const paths = node.querySelectorAll<SVGPathElement>('.sb-plume path')
-      const frames = Array.from({ length: 16 }, (_, i) => jetPaths(item.skin, i, 0.46))
-      return [{ paths, frames }]
-    })
-    if (!previews.length) return
-    let visible = false,
-      tick = 0,
-      timer: number | undefined
-    function sync() {
-      window.clearInterval(timer)
-      if (!visible || document.hidden || noMotion.matches) return
-      timer = window.setInterval(() => {
-        tick = (tick + 1) % 16
-        for (const { paths, frames } of previews) paths.forEach((p, i) => p.setAttribute('d', frames[tick][i]))
-      }, 110)
-    }
-    const io = new IntersectionObserver((entries) => {
-      visible = entries[entries.length - 1].isIntersecting
-      sync()
-    })
-    io.observe(el)
-    document.addEventListener('visibilitychange', sync)
-    noMotion.addEventListener('change', sync)
-    return () => {
-      io.disconnect()
-      window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', sync)
-      noMotion.removeEventListener('change', sync)
-    }
-  }, [paused])
-  return (
-    <div className="sb-cards" ref={shelf}>
-      {children}
-    </div>
-  )
-}
 const path = '/api/pet/beast'
-const sample: BeastState = {
-  userId: '',
-  active: true,
-  look: STARTER,
-  owned: FREE_CARDS,
-  available: 1 + (CARDS.length - FREE_CARDS.length - 1) * DRAW_PRICE,
-  influence: 160,
-  revision: 0,
-}
 
 function AccountLab({ userId }: { userId: string }) {
   const params = useSearchParams()
@@ -119,6 +48,7 @@ function AccountLab({ userId }: { userId: string }) {
       userId={userId}
       openRun={play}
       openTasks={tasks}
+      openAtlas={!play && params.get('tab') === 'atlas'}
       welcome={tasks && params.get('welcome') === '1'}
     />
   )
@@ -135,7 +65,7 @@ export function MyStarlingPage() {
           <AccountLab userId={user.id} />
         </Suspense>
       ) : (
-        <EmptyState description="登录后可保存小喷友和部件卡">
+        <EmptyState description="登录后可保存小喷友和套装藏品">
           <button className="s-btn s-btn--primary" onClick={() => requestSignIn()}>
             登录
           </button>
@@ -175,12 +105,14 @@ function ConfirmDraw({
   busy,
   draw,
   preview,
+  atlas,
   close,
 }: {
   state: BeastState
   busy: boolean
   draw: (count: DrawCount) => void
   preview?: () => void
+  atlas: () => void
   close: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -190,9 +122,8 @@ function ConfirmDraw({
     node.showModal()
     return () => node.close()
   }, [])
-  const pool = drawPool(state.owned)
   const [count, setCount] = useState<DrawCount>(1)
-  const price = drawPrice(state.owned, count)
+  const price = drawPrice(state.firstDraw, count)
   const short = price > state.available
   return (
     <dialog
@@ -213,25 +144,21 @@ function ConfirmDraw({
         </header>
         <div className="sb-count" role="group" aria-label="抽取数量">
           {([1, 10] as const).map((n) => (
-            <button
-              key={n}
-              type="button"
-              disabled={busy || pool.cards.length < n}
-              aria-pressed={count === n}
-              onClick={() => setCount(n)}
-            >
+            <button key={n} type="button" disabled={busy} aria-pressed={count === n} onClick={() => setCount(n)}>
               <b>{n === 1 ? '单抽' : '十连'}</b>
-              {pool.cards.length < n ? '剩余不足 10 张' : <Coins amount={drawPrice(state.owned, n)} />}
+              <Coins amount={drawPrice(state.firstDraw, n)} />
             </button>
           ))}
         </div>
         <p>
-          {pool.slots.map((s) => SLOT_NAME[s]).join('、')}
-          {pool.slots.length === 1 ? '为最后一类' : '等概率掉落'}。剩余 {pool.cards.length} 张，本次抽 {count}{' '}
-          张，不会重复。{count === 10 && '以下为首张概率，每张抽取后重新计算。'}
+          头部、身体、喷射器按最高等级定级。每种组合全服仅一套，不含背景。以下为初始概率，售罄的等级按剩余权重重分。
         </p>
+        <button className="cb-rule" type="button" disabled={busy} onClick={atlas}>
+          职业限定部件 · 已入池 {CAREER_DROPS.length - careerPool(state.careers).size}/{CAREER_DROPS.length}
+          <PixelIcon name="arrow" />
+        </button>
         <div className="sb-odds">
-          {pool.odds.map(({ tier, pct }) => (
+          {SET_ODDS.map(({ tier, pct }) => (
             <span className={'sb-' + tier} key={tier}>
               <Rank tier={tier} />
               {pct}%
@@ -239,10 +166,13 @@ function ConfirmDraw({
           ))}
         </div>
         <p>
+          {state.skins.length < RIDES.filter((r) => r.price).length
+            ? '每抽另有 ' + RIDE_CHANCE + '% 概率获得未拥有的坐骑皮肤。'
+            : '坐骑皮肤已集齐。'}
           首抽 1 火花，之后每抽 {DRAW_PRICE} 火花。
           {short
             ? '还差 ' + (price - state.available) + ' 火花。'
-            : '本次抽取后剩余 ' + (state.available - price) + ' 火花，卡片自动入册。'}
+            : '本次抽取后剩余 ' + (state.available - price) + ' 火花，套装自动入藏。'}
         </p>
         <button type="button" className="sb-main" disabled={busy || short} onClick={() => draw(count)}>
           {busy ? (
@@ -268,23 +198,31 @@ export function StarlingLab({
   userId = '',
   onLook,
   openRun = false,
+  openGarage = false,
+  openAtlas = false,
   openTasks = false,
   welcome = false,
 }: {
   userId?: string
   onLook?: (value: BeastLook) => void
   openRun?: boolean
+  openGarage?: boolean
+  openAtlas?: boolean
   openTasks?: boolean
   welcome?: boolean
 }) {
-  const [state, setState] = useState<BeastState | null>(userId ? null : sample)
+  const [state, setState] = useState<LabState | null>(userId ? null : sample)
   const [attempt, setAttempt] = useState(0)
-  const [onlyOwned, setOnlyOwned] = useState(false)
-  const [bookPage, setBookPage] = useState(0)
-  const [slot, setSlot] = useState<Slot>('head')
+  const [bookKey, setBookKey] = useState(0)
   const [trial, setTrial] = useState<BeastLook>()
   const [themes, setThemes] = useState(true)
   const [gallery, setGallery] = useState(false)
+  const [garageOnEntry, setGarageOnEntry] = useState(openGarage)
+  const [showAtlas, setShowAtlas] = useState(false)
+  const closeAtlas = () => {
+    setShowAtlas(false)
+    if (openAtlas) window.history.replaceState(null, '', location.pathname)
+  }
   const [running, setRunning] = useState(openRun)
   const [demoRun, setDemoRun] = useState({ best: 0, claimed: false })
   const [tasks, setTasks] = useState<'tasks' | 'wallet' | null>(null)
@@ -295,8 +233,8 @@ export function StarlingLab({
   }
   const [confirm, setConfirm] = useState(false)
   const [demo, setDemo] = useState(false)
-  const [batch, setBatch] = useState<Card[]>([])
-  const [prize, setPrize] = useState<Card>()
+  const [batch, setBatch] = useState<JetSet[]>([])
+  const [prize, setPrize] = useState<JetSet>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const lock = useRef(false)
@@ -349,90 +287,62 @@ export function StarlingLab({
     )
 
   const account = state
-  const pool = drawPool(account.owned)
-  const price = drawPrice(account.owned)
+  const price = drawPrice(account.firstDraw)
   const look = trial ?? account.look
   const theme = themeName(look)
-  const all = INVENTORY.filter((item) => item.slot === slot)
-  const collected = all.filter((item) => account.owned.includes(item.id))
-  const visible = onlyOwned ? collected : all
-  const pages = Math.ceil(visible.length / 8)
-  const page = Math.min(pages - 1, bookPage)
-  const pageCards = visible.slice(page * 8, page * 8 + 8)
-  const pageOf = (item: Card) =>
-    Math.max(
-      0,
-      Math.floor(
-        INVENTORY.filter((c) => c.slot === item.slot && (!onlyOwned || account.owned.includes(c.id))).findIndex(
-          (c) => c.id === item.id,
-        ) / 8,
-      ),
-    )
-  const growth = petGrowth(account.influence)
-  const stage = growth.current.nameZh
+  const stage = petGrowth(account.influence).current.nameZh
+  const equipped = account.sets.find((item) => item.id === account.equipped)
 
-  async function submit(card?: Card, count: DrawCount = 1) {
-    if (lock.current) return
+  async function submit(command: LabAction): Promise<boolean> {
+    if (lock.current) return false
     lock.current = true
     setBusy(true)
     setError('')
+    const isDraw = 'count' in command
     try {
-      let next: BeastState
+      let next: LabState
       if (userId) {
-        const id = Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) =>
-          n.toString(16).padStart(8, '0'),
-        ).join('')
+        const trade = 'action' in command
         const body = {
           userId,
           revision: account.revision,
-          ...(card ? { card: card.id } : { expectedPrice: drawPrice(account.owned, count), requestId: id, count }),
+          ...command,
+          ...(isDraw
+            ? {
+                expectedPrice: drawPrice(account.firstDraw, command.count),
+                requestId: Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) =>
+                  n.toString(16).padStart(8, '0'),
+                ).join(''),
+              }
+            : {}),
         }
-        next = await api<BeastState>(path, { method: card ? 'PUT' : 'POST', body })
-        if (next.userId !== userId) throw new Error('账号已切换')
-      } else if (card) {
-        next = { ...account, drawn: undefined, batch: undefined, look: wear(account.look, card) }
-      } else {
-        const ids = drawCards(account.owned, count, (total) => Math.floor(Math.random() * total))
-        next = {
-          ...account,
-          available: account.available - drawPrice(account.owned, count),
-          owned: [...account.owned, ...ids],
-          drawn: ids[0],
-          batch: ids,
-        }
-      }
-      if (card) {
-        setSlot(card.slot)
-        setBookPage(pageOf(card))
-      }
+        next = await api<BeastState>(trade ? '/api/pet/market' : path, {
+          method: isDraw || trade ? 'POST' : 'PUT',
+          body,
+        })
+        if (next.userId !== userId) throw Error('账号已切换')
+      } else next = simulate(account, command)
       setGallery(false)
-      setState(next)
-      const picked = next.batch?.map((id) => cardById(id)!) ?? []
-      const sorted = picked.sort((a, b) => INVENTORY.indexOf(a) - INVENTORY.indexOf(b))
-      setBatch(sorted)
-      setPrize(sorted[0] ?? cardById(next.drawn))
       setTrial(undefined)
+      setState(next)
+      const sorted = [...(next.batch ?? [])].sort(compareSets)
+      setBatch(sorted)
+      setPrize(sorted[0])
+      if (isDraw) setBookKey((n) => n + 1)
+      return true
     } catch (err) {
-      setError(err instanceof Error ? err.message : '操作失败，请重试')
       setAttempt((n) => n + 1)
+      if (!isDraw && !prize) throw err
+      setError(err instanceof Error ? err.message : '操作失败，请重试')
+      return false
     } finally {
       setConfirm(false)
       setBusy(false)
       lock.current = false
     }
   }
-
-  function choose(item: Card) {
-    if (busy) return
-    setGallery(false)
-    if (account.owned.includes(item.id)) {
-      const same = account.look[item.slot] === item.skin
-      if (!same || !account.active) void submit(item)
-      else setTrial(undefined)
-    } else {
-      const same = trial?.[item.slot] === item.skin
-      setTrial(same ? undefined : wear(account.look, item))
-    }
+  function enable() {
+    void submit({ setId: null }).catch((err) => setError(err instanceof Error ? err.message : '请重试'))
   }
 
   return (
@@ -449,9 +359,7 @@ export function StarlingLab({
             onClick={() => {
               setState(sample)
               setDemoRun({ best: 0, claimed: false })
-              setBookPage(0)
-              setOnlyOwned(false)
-              setSlot('head')
+              setBookKey((n) => n + 1)
               setGallery(false)
               setTrial(undefined)
               setError('')
@@ -462,6 +370,10 @@ export function StarlingLab({
             <PixelIcon name="refresh" />
           </button>
         )}
+        <button type="button" className="cb-start" aria-haspopup="dialog" onClick={() => setShowAtlas(true)}>
+          <PixelIcon name="grid" />
+          职业图鉴
+        </button>
         <button type="button" aria-haspopup="dialog" onClick={() => setTasks('tasks')}>
           <PixelIcon name="task" />
           任务赚火花
@@ -476,14 +388,7 @@ export function StarlingLab({
                 type="button"
                 aria-label={'试穿' + (themes ? THEMES[themeLooks[i].head] : partName(example, 'head')) + '搭配'}
                 onClick={() => {
-                  setOnlyOwned(false)
-                  setBookPage(
-                    Math.floor(
-                      INVENTORY.filter((c) => c.slot === 'head').findIndex((c) => c.skin === example.head) / 8,
-                    ),
-                  )
                   setTrial(themes ? example : { ...example, scene: account.look.scene })
-                  setSlot('head')
                   setGallery(false)
                 }}
               >
@@ -503,16 +408,24 @@ export function StarlingLab({
                 主题套装
               </button>
               <button type="button" aria-pressed={!themes} onClick={() => setThemes(false)}>
-                自由混搭
+                组合示例
               </button>
             </div>
           ) : (
             <span>
-              {trial
-                ? '试穿 · ' + (theme ? THEMES[theme] : partName(look, slot))
-                : slot === 'back'
-                  ? '已装备 · ' + partName(look, slot)
-                  : stage + ' · ' + partName(look, 'head')}
+              {trial ? (
+                theme ? (
+                  '试穿 · ' + THEMES[theme]
+                ) : (
+                  '试穿中'
+                )
+              ) : equipped ? (
+                <>
+                  <Rank tier={equipped.tier} /> #{equipped.id}
+                </>
+              ) : (
+                stage
+              )}
             </span>
           )}
           <button type="button" aria-pressed={gallery} onClick={() => setGallery(!gallery)}>
@@ -524,10 +437,10 @@ export function StarlingLab({
           <>
             <span className="sb-counter">
               <PixelIcon name="bag" />
-              {account.owned.length} / {CARDS.length}
+              {account.sets.length} 套
             </span>
             {!account.active && !trial && (
-              <button className="sb-reset" disabled={busy} onClick={() => void submit(cardById('head-polar')!)}>
+              <button className="sb-reset" disabled={busy} onClick={enable}>
                 免费带上博客 <PixelIcon name="arrow" />
               </button>
             )}
@@ -550,12 +463,7 @@ export function StarlingLab({
         >
           <PixelIcon name="game" /> 喷气跑酷
         </button>
-        {!pool.total ? (
-          <span className="sb-complete">
-            <PixelIcon name="check" />
-            卡册已集齐
-          </span>
-        ) : price > account.available ? (
+        {price > account.available ? (
           <button type="button" onClick={() => setTasks('tasks')} className="sb-main sb-short">
             差 {price - account.available} 火花 · 去赚取 <PixelIcon name="arrow" />
           </button>
@@ -570,141 +478,95 @@ export function StarlingLab({
             }}
           >
             <PixelIcon name="bag" />
-            {pool.cards.length >= 10 ? '单抽 / 十连' : '打开神秘包'}
-            <Coins amount={price} />
-            {pool.cards.length >= 10 && '起'}
+            单抽 / 十连
+            <Coins amount={price} />起
           </button>
         )}
       </div>
-      <div className="sb-tabs" role="group" aria-label="浏览卡册">
-        {SLOTS.map((key) => (
-          <button
-            type="button"
-            key={key}
-            disabled={busy}
-            aria-pressed={slot === key}
-            onClick={() => {
-              setSlot(key)
-              setBookPage(0)
-              setGallery(false)
-              setTrial(undefined)
-              setError('')
-            }}
-          >
-            <PixelIcon name={key} />
-            {SLOT_NAME[key]}
-          </button>
-        ))}
-      </div>
-      <div className="sb-bookbar">
-        <button
-          type="button"
-          aria-pressed={onlyOwned}
-          onClick={() => {
-            setOnlyOwned(!onlyOwned)
-            setBookPage(0)
-            setTrial(undefined)
-            setGallery(false)
-          }}
-        >
-          <span>{onlyOwned && <PixelIcon name="check" />}</span>已拥有 {collected.length}/{all.length}
-        </button>
-        <div>
-          <span className="sb-order">稀有度 ↓</span>
-          {pages > 1 && (
-            <>
-              <button type="button" disabled={!page} aria-label="上一页" onClick={() => setBookPage(page - 1)}>
-                <PixelIcon name="arrow" />
-              </button>
-              <span aria-live="polite">
-                {page + 1} / {pages}
-              </span>
-              <button
-                type="button"
-                disabled={page + 1 >= pages}
-                aria-label="下一页"
-                onClick={() => setBookPage(page + 1)}
-              >
-                <PixelIcon name="arrow" />
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-      <CardShelf
-        key={pageCards.map((item) => item.id).join()}
-        paused={running || slot !== 'back' || !!tasks || openTasks || !!prize || confirm}
-      >
-        {pageCards.map((item) => {
-          const owned = account.owned.includes(item.id)
-          const wearing = account.look[slot] === item.skin
-          const trying = trial?.[slot] === item.skin
-          const display = trying ? look : wearing ? account.look : wear(STARTER, item)
-          const name = item.name
-          return (
-            <button
-              type="button"
-              key={item.id}
-              disabled={busy}
-              onClick={() => choose(item)}
-              className={'sb-card sb-' + item.tier + (wearing ? ' equipped' : '') + (trying ? ' trying' : '')}
-              aria-pressed={trial ? trying : wearing}
-              data-card={item.id}
-              aria-label={name + ' · ' + item.tier + (wearing ? ' · 已装备' : owned ? ' · 点击装备' : ' · 试穿')}
-            >
-              <span>
-                <Rank tier={item.tier} />
-                {wearing ? <PixelIcon name="check" /> : !owned ? <PixelIcon name="lock" /> : null}
-              </span>
-              <div>
-                <BeastArt part={slot} look={display} />
-              </div>
-              <strong>{name}</strong>
-            </button>
-          )
-        })}
-      </CardShelf>
       {error && !prize && (
-        <p className="sb-error" role="alert">
+        <p role="alert" className="sb-error">
           {error}
         </p>
       )}
-      <p className="sb-tip">
-        {slot === 'back'
-          ? partName(look, 'back') + ' · ' + JETS[look.back].name + ' · 点击场景加速'
-          : trial
-            ? '试穿不影响抽取结果，每一款都是独立卡'
-            : !userId
-              ? '试玩余额，刷新重置 · 全池随机，不重复'
-              : '头部、身体、喷射器、背景随机掉落 · 不重复'}
-      </p>
+      <CollectionBook
+        key={bookKey}
+        state={account}
+        busy={busy}
+        submit={submit}
+        refresh={() => setAttempt((n) => n + 1)}
+        openDraw={() => (price > account.available ? setTasks('tasks') : setConfirm(true))}
+      />
       {running && (
         <JetRun
+          openGarage={garageOnEntry}
           userId={userId}
           look={look}
           demo={demoRun}
+          account={account}
+          busy={busy}
+          equipRide={(ride, expectedPrice) => submit({ ride, expectedPrice })}
           onResult={(r) => {
             if (userId) {
-              if (r.award) setAttempt((n) => n + 1)
+              setAttempt((n) => n + 1)
             } else {
               setDemoRun({ best: r.best, claimed: r.claimed })
-              if (r.award) setState((prev) => prev && { ...prev, available: prev.available + (r.award ?? 0) })
+              setState(
+                (prev) =>
+                  prev && {
+                    ...prev,
+                    coins: prev.coins + (r.award == null ? r.coins : 0),
+                    available: prev.available + (r.award ?? 0),
+                  },
+              )
             }
           }}
           close={() => {
             setRunning(false)
+            setGarageOnEntry(false)
             if (userId) setAttempt((n) => n + 1)
           }}
+        />
+      )}
+      {(showAtlas || openAtlas) && (
+        <CareerBook
+          lit={account.careers}
+          close={closeAtlas}
+          draw={() => {
+            closeAtlas()
+            if (price > account.available) setTasks('tasks')
+            else setConfirm(true)
+          }}
+          unlockDemo={
+            userId
+              ? undefined
+              : (id) =>
+                  setState((prev) =>
+                    prev && !prev.careers.includes(id)
+                      ? {
+                          ...prev,
+                          careers: [...prev.careers, id],
+                          available:
+                            prev.available +
+                            1 +
+                            (STAR_STAGES.find((stage) => stage.count === prev.careers.length + 1)?.reward ?? 0),
+                        }
+                      : prev,
+                  )
+          }
         />
       )}
       {(tasks || openTasks) && (
         <SparkPanel
           key={tasks}
+          atlas={() => {
+            closeTasks()
+            setShowAtlas(true)
+          }}
           initial={tasks ?? 'tasks'}
           preview={!userId}
           welcome={welcome}
           look={look}
-          price={pool.total ? price : null}
+          price={price}
           close={closeTasks}
           play={() => {
             closeTasks()
@@ -720,6 +582,10 @@ export function StarlingLab({
         <ConfirmDraw
           state={account}
           busy={busy}
+          atlas={() => {
+            setConfirm(false)
+            setShowAtlas(true)
+          }}
           close={() => setConfirm(false)}
           preview={
             userId
@@ -728,16 +594,17 @@ export function StarlingLab({
                   setConfirm(false)
                   setBatch([])
                   setDemo(true)
-                  setPrize(cardById('scene-eclipse'))
+                  setPrize(makeSet('DEMO', { head: 'eclipse', body: 'eclipse', back: 'eclipse' }, ''))
                 }
           }
-          draw={(count) => void submit(undefined, count)}
+          draw={(count) => void submit({ count })}
         />
       )}
       {prize && (
         <PackOpening
           card={prize}
           cards={batch}
+          bonus={demo ? undefined : account.bonus}
           error={error}
           busy={busy}
           demo={demo}
@@ -746,11 +613,8 @@ export function StarlingLab({
             setDemo(false)
           }}
           equip={(choice) => {
-            if (!demo) return void submit(choice)
-            setOnlyOwned(false)
-            setBookPage(0)
-            setSlot(prize.slot)
-            setTrial(wear(account.look, prize))
+            if (!demo) return void submit({ setId: choice.id })
+            setTrial(setLook(prize, account.look.scene))
             setGallery(false)
             setPrize(undefined)
             setDemo(false)

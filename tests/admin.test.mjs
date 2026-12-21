@@ -139,4 +139,11 @@ test('宠物运营按实付统计，赠送、早期宠物与已删除用户不�
     assert.equal(detail.wallet.spent, 3)
     assert.deepEqual(detail.purchases.map(r => r.price), [2, 1])
     assert.equal(detail.pet.breed, 'corgi')
+    await db.collection('user_pets').insertOne({userId:'c',updatedAt:createdAt,
+      purchases:[{setId:'0000001',listingId:'test',price:9,createdAt}]})
+    const after = await petMetrics()
+    assert.equal(after.marketSpend,9)
+    assert.equal(after.buyers,2)
+    assert.ok((await owners({pet:'paid'})).includes('c'))
+    assert.equal((await getAdminUserDetail('c')).purchases[0].label,'市场购入 #0000001')
   }))

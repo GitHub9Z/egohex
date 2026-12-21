@@ -3,8 +3,6 @@ export type Slot = (typeof SLOTS)[number]
 export const SLOT_NAME = { head: '头部', body: '身体', back: '喷射器', scene: '背景' }
 export const DRAW_PRICE = 6
 export type DrawCount = 1 | 10
-export const drawPrice = (owned: CardId[], count: DrawCount = 1) =>
-  (owned.length === FREE_CARDS.length ? 1 : DRAW_PRICE) + (count - 1) * DRAW_PRICE
 export const RARITIES = ['R', 'SR', 'SSR'] as const
 export type Rarity = 'N' | (typeof RARITIES)[number]
 
@@ -150,13 +148,10 @@ export type Card = {
     slot: S
     skin: BeastLook[S]
     tier: Rarity
-    weight: number
   }
 }[Slot]
 
 export const STARTER: BeastLook = { head: 'polar', body: 'polar', back: 'polar', scene: 'polar' }
-// Split the initial 60:30:10 rarity budget evenly between cards in each tier.
-const budget = { N: 0, R: 144, SR: 72, SSR: 24 }
 export const CARDS: Card[] = SLOTS.flatMap((slot) => {
   const entries = CATALOG[slot]
   return entries.map(
@@ -167,7 +162,6 @@ export const CARDS: Card[] = SLOTS.flatMap((slot) => {
         slot,
         skin,
         tier,
-        weight: budget[tier] / entries.filter((item) => item[2] === tier).length,
       }) as Card,
   )
 })
@@ -217,60 +211,4 @@ export function restoreLook(stored?: StoredLook): BeastLook {
     look = wear(look, cardById(legacy[base.id]?.[variant - 1]) ?? base)
   }
   return look
-}
-
-// Select each nonempty category equally, then weight its remaining cards.
-// Convert the two draws into exact integer tickets for one secure randomInt.
-function gcd(a: number, b: number): number {
-  return b ? gcd(b, a % b) : a
-}
-
-export function drawPool(owned: CardId[]) {
-  const groups = SLOTS.map((slot) => {
-    const remaining = CARDS.filter((card) => card.slot === slot && card.weight > 0 && !owned.includes(card.id))
-    return { slot, remaining, weight: remaining.reduce((sum, card) => sum + card.weight, 0) }
-  }).filter((group) => group.weight)
-  const perGroup = groups.reduce((n, group) => (n / gcd(n, group.weight)) * group.weight, 1)
-  const cards = groups.flatMap((group) =>
-    group.remaining.map((card) => ({
-      ...card,
-      weight: card.weight * (perGroup / group.weight),
-    })),
-  )
-  const total = perGroup * groups.length
-  const odds = RARITIES.map((tier) => {
-    const weight = cards.reduce((sum, card) => sum + (card.tier === tier ? card.weight : 0), 0)
-    return { tier, pct: total ? Math.round((weight * 1000) / total) / 10 : 0 }
-  })
-  return { cards, total, odds, slots: groups.map((group) => group.slot) }
-}
-
-export function pickCard(pool: ReturnType<typeof drawPool>, ticket: number): Card {
-  if (!Number.isInteger(ticket) || ticket < 0 || ticket >= pool.total) throw new RangeError('Invalid ticket')
-  return pool.cards.find((card) => (ticket -= card.weight) < 0)!
-}
-
-// Rebuild the remaining pool after each pull, including when a category empties.
-export function drawCards(owned: CardId[], count: DrawCount, random: (total: number) => number) {
-  const next = [...owned]
-  const cards: CardId[] = []
-  for (let i = 0; i < count; i++) {
-    const pool = drawPool(next)
-    const id = pickCard(pool, random(pool.total)).id
-    next.push(id)
-    cards.push(id)
-  }
-  return cards
-}
-
-export type BeastState = {
-  userId: string
-  look: BeastLook
-  active: boolean
-  owned: CardId[]
-  available: number
-  influence: number
-  revision: number
-  drawn?: CardId
-  batch?: CardId[]
 }

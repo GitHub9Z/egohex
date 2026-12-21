@@ -12,6 +12,7 @@ export type PetMetrics = {
   adoptionSpend: number
   wardrobeSpend: number
   drawSpend: number
+  marketSpend: number
   breeds: { id: PetBreed; n: number }[]
   items: { id: PetItemId; n: number; spent: number }[]
   recent: { userId: string; displayName: string; breed: PetBreed; updatedAt: string; spent: number; pet: PublicPet }[]
@@ -81,7 +82,7 @@ export type AdminUserSummary = {
 export type AdminUsersPage = { users: AdminUserSummary[]; page: number; total: number; limit: number; generatedAt: string }
 
 export type AdminUserDetail = AdminUserSummary & {
-  purchases: ({ createdAt: string; price: number } & ({ breed: PetBreed } | { id: PetItemId } | { card: CardId }))[]
+  purchases: ({ createdAt: string; price: number } & ({ breed: PetBreed } | { id: PetItemId } | { card: CardId } | { label: string }))[]
   pet: PublicPet | null
   influence: number
   wallet: PetWallet

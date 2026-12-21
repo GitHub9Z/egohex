@@ -216,12 +216,13 @@ export async function awardDaily(userId: string, now = new Date()) {
   }
 }
 
-export async function starProgress(userId: string, now = new Date(), influence?: number): Promise<StarProgress> {
+export async function starProgress(userId: string, now = new Date(), influence?: number): Promise<StarProgress & { careers: string[] }> {
   const atlas = await loadIndustryAtlas(userId, true)
   const prior = await syncIndustries(userId, atlas.unlocked)
   const { row, ...daily } = await syncDaily(userId, now, await syncIntro(userId, prior))
   return {
     industries: row?.industries?.length ?? 0,
+    careers: row?.industries??[],
     milestones: Object.values(row?.stages ?? {}).reduce((sum, amount) => sum + amount, 0),
     runTotal: Object.values(row?.runDays ?? {}).reduce((sum, amount) => sum + amount, 0),
     runToday: row?.runDays?.[daily.date] ?? null,

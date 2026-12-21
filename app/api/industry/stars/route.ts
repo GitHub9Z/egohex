@@ -13,8 +13,8 @@ export async function GET(req: Request) {
     requireMongo()
     const user = await requireUser(req)
     const [stars, progress] = await Promise.all([listMyStars(user.id), starProgress(user.id)])
-    const { available, spent } = await getPetWallet(user.id, undefined, bonusStars(progress))
-    return NextResponse.json({ ...stars, progress, available, spent }, { headers: { 'Cache-Control': 'private, no-store' } })
+    const { available, spent, market } = await getPetWallet(user.id, undefined, bonusStars(progress))
+    return NextResponse.json({ ...stars, progress, available, spent, market }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (e) {
     return errorResponse(e)
   }

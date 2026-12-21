@@ -1,6 +1,5 @@
 import { RANKS } from './rarityArt'
-import { SLOT_NAME, STARTER, wear, type Card } from '@/lib/starBeast'
-import { landscape } from './landscapes'
+import { setLook, type JetSet } from '@/lib/jetSets'
 import { EXHIBIT, printBeast } from './pixelArt'
 
 type Paint = CanvasRenderingContext2D
@@ -125,7 +124,7 @@ function cardBack() {
   label(c, 'EGOHEX', 384, 817, 96, yellow, '400')
   return c.canvas
 }
-function face(card: Card) {
+function face(card: JetSet) {
   const c = surface(1060)
   const tint = inks[card.tier]
   block(c, 0, 0, 768, 1060, black)
@@ -147,19 +146,16 @@ function face(card: Card) {
     [591, 662, 8],
   ])
     star(c, x, y, z, '#fff')
-  if (card.slot === 'scene') {
-    c.imageSmoothingEnabled = false
-    block(c, 66, 268, 636, 370, black)
-    c.drawImage(landscape(card.skin), 76, 278, 616, 350)
-  } else printBeast(c, wear(STARTER, card), 384, 461, 435, card.slot)
+  const look = setLook(card)
+  printBeast(c, look, 384, 461, 455)
   block(c, 40, 747, 688, 190, black)
-  label(c, card.name, 384, 824, 78, '#fff', '400', 'EgoPixel, monospace')
-  label(c, SLOT_NAME[card.slot] + '   /   ' + card.tier, 384, 898, 38, tint, '400', 'EgoPixel, monospace')
-  label(c, '★   J E T   P A L    •    0 1   ★', 384, 980, 26, black)
+  label(c, '#' + card.id, 384, 843, Math.min(104, 1040 / (card.id.length + 1)), '#fff')
+  for (const x of [94, 674]) star(c, x, 839, 6, tint)
+  label(c, 'J E T   P A L', 384, 980, 36, black)
   c.restore()
   return c.canvas
 }
-export function packPrints(card: Card) {
+export function packPrints(card: JetSet) {
   return { gold: card.tier === 'SSR', bag: wrapper(), front: face(card), back: cardBack() }
 }
 

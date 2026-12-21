@@ -13,7 +13,7 @@ type PetReport = {
   recent: { beast?: StoredLook; userId: string; name: string; nickname?: string; spent: number; updatedAt: string }[]
 }
 
-const empty: Totals = { owners: 0, adoptions: 0, buyers: 0, adoptionSpend: 0, wardrobeSpend: 0, drawSpend: 0 }
+const empty: Totals = { owners: 0, adoptions: 0, buyers: 0, adoptionSpend: 0, wardrobeSpend: 0, drawSpend: 0, marketSpend: 0 }
 
 /** 旧版宠物没有认领账本，按免费首只计。每笔取实付价，避免用现价重算。 */
 export async function petMetrics(): Promise<PetMetrics> {
@@ -22,18 +22,21 @@ export async function petMetrics(): Promise<PetMetrics> {
   const [accounts, [report]] = await Promise.all([
     db.collection('users').countDocuments({ id: trackedUser }),
     db.collection('user_pets').aggregate<PetReport>([
-      { $match: { userId: trackedUser } },
+      { $match: { userId: trackedUser, $or: [{ beast: { $exists: true } }, { breed: { $exists: true } }, { 'purchases.0': { $exists: true } }] } },
       ...registered('userId'),
       { $set: {
-        drawCost: { $sum: '$draws.price' }, adoptionCost: { $sum: '$adoptions.price' }, wardrobeCost: { $sum: '$wardrobe.price' },
+        marketCost: { $sum: '$purchases.price' },
+        beast: { $ifNull: ['$beast', { $cond: ['$breed', '$REMOVE', {}] }] },
+        drawCost: { $add: [{ $sum: '$draws.price' }, { $sum: '$packs.price' }, { $sum: '$scenes.price' }] }, adoptionCost: { $sum: '$adoptions.price' }, wardrobeCost: { $sum: '$wardrobe.price' },
         adopted: { $max: [1, { $size: { $ifNull: ['$adoptions', []] } }] },
       } },
-      { $set: { spent: { $add: ['$adoptionCost', '$wardrobeCost', '$drawCost'] } } },
+      { $set: { spent: { $add: ['$adoptionCost', '$wardrobeCost', '$drawCost', '$marketCost'] } } },
       { $facet: {
         totals: [
           { $group: {
             _id: null, owners: { $sum: 1 }, adoptions: { $sum: '$adopted' },
             buyers: { $sum: { $cond: [{ $gt: ['$spent', 0] }, 1, 0] } },
+            marketSpend: { $sum: '$marketCost' },
             drawSpend: { $sum: '$drawCost' }, adoptionSpend: { $sum: '$adoptionCost' }, wardrobeSpend: { $sum: '$wardrobeCost' },
           } },
           { $unset: '_id' },

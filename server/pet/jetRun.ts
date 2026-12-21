@@ -1,16 +1,19 @@
+import { rideById, type RideId } from '@/lib/jetMounts'
+import { collection } from './records'
 import { DAILY } from '@/lib/starRewards'
 import { randomInt, randomUUID } from 'node:crypto'
 import { getDb } from '@server/db/mongo'
 import { fail } from '@server/errors'
-import { LOT_SIZE, runOdds, runPrize, HZ, replay, type Ticket, type Trace, type Receipt } from '@/lib/jetRun'
+import { LOT_SIZE, runOdds, runPrize, HZ, replayRun, type Ticket, type Trace, type Receipt } from '@/lib/jetRun'
 import { today } from './rewards'
 
 type Ledger = {
   _id: string
-  run?: { id: string; seed: number; started: number; receipt?: Receipt }
+  run?: { id: string; seed: number; ride: RideId; started: number; receipt?: Receipt }
   missions?: Record<string, { flight?: number }>
   runDays?: Record<string, number>
   runBest?: number
+  runCoins?: number
 }
 
 async function ledger() {
@@ -22,12 +25,15 @@ export async function startRun(userId: string, now = new Date()): Promise<Ticket
   const col = await ledger()
   const id = randomUUID()
   const seed = randomInt(2 ** 32)
+  // Never trust a client-supplied vehicle or a mid-run equipment change.
+  const equipment = await (await collection()).findOne({ userId }, { projection: { ride: 1 } })
+  const ride = rideById(equipment?.ride)?.id ?? 'pulse'
   const row = await col.findOneAndUpdate(
     { _id: userId },
-    { $set: { run: { id, seed, started: +now } } },
+    { $set: { run: { id, seed, ride, started: +now } } },
     { upsert: true, returnDocument: 'after', projection: { runDays: 1, runBest: 1 } },
   )
-  return { id, seed, best: row?.runBest ?? 0, claimed: row?.runDays?.[today(now).date] != null }
+  return { id, seed, ride, best: row?.runBest ?? 0, claimed: row?.runDays?.[today(now).date] != null }
 }
 
 export async function finishRun(userId: string, trace: Trace, now = new Date()): Promise<Receipt> {
@@ -40,11 +46,14 @@ export async function finishRun(userId: string, trace: Trace, now = new Date()):
   if (run.receipt) return run.receipt
   const elapsed = +now - run.started
   if (elapsed > 600000) fail(410, '本局已过期，请重新开始')
-  const meters = replay(run.seed, trace)
-  if (meters === null || elapsed < (trace.ticks * 1000) / HZ - 100) fail(400, '飞行记录校验失败')
+  const checked = replayRun(run.seed, trace, rideById(run.ride)?.model)
+  if (!checked || elapsed < (trace.ticks * 1000) / HZ - 100) fail(400, '飞行记录校验失败')
+  const { meters, coins, rides } = checked
   const date = today(now).date
   const receipt: Receipt = {
     meters,
+    coins,
+    rides,
     best: Math.max(row.runBest ?? 0, meters),
     chance: runOdds(meters),
     claimed: row.runDays?.[date] != null,
@@ -58,6 +67,7 @@ export async function finishRun(userId: string, trace: Trace, now = new Date()):
         ...(receipt.dailyFlight ? { ['missions.' + date + '.flight']: receipt.dailyFlight } : {}),
       },
       $max: { runBest: meters },
+      $inc: { runCoins: coins },
     },
   )
   if (result.matchedCount) return receipt

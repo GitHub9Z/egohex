@@ -173,7 +173,7 @@ export function Flight({ look, stage = false, reaction = 0, size = 42, label, st
       const tick = Math.floor(time * 14)
       if (burn !== tick) {
         burn = tick
-        const paths = jetPaths(look.back, tick, power, wind)
+        const paths = jetPaths(look.back, tick, power, wind, stage ? 1.55 : 1.2)
         plumes.forEach((path, i) => path.setAttribute('d', paths[i]))
       }
       boost = Math.max(0, boost - dt / 1.1)

@@ -64,10 +64,12 @@ function Mission({
 }
 
 export function StarTasks({
+  atlas,
   progress: p,
   play,
   welcome,
 }: {
+  atlas:()=>void
   progress?: StarProgress
   play: () => void
   welcome: boolean
@@ -189,7 +191,7 @@ export function StarTasks({
       </details>
       <details>
         <summary>
-          行业图鉴 <span>{p ? '点亮 ' + p.industries + ' 个' : '每个 +1'}</span>
+          职业图鉴 <span>{p ? '点亮 ' + p.industries + ' 个' : '每个 +1'}</span>
         </summary>
         <p>通过直接好友首次点亮一个行业得 1 火花，解除好友后奖励保留。集齐下列数量再获得里程碑奖励。</p>
         <ol>
@@ -204,11 +206,7 @@ export function StarTasks({
             </li>
           ))}
         </ol>
-        {p && (
-          <Link href="/me/atlas">
-            查看行业图鉴 <PixelIcon name="arrow" />
-          </Link>
-        )}
+        <button type="button" onClick={atlas}>查看职业图鉴和限定部件 <PixelIcon name="arrow"/></button>
       </details>
       <details>
         <summary>

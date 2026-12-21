@@ -25,7 +25,7 @@ export function PetPanel({ data, pending, users, inspect }: {
 }) {
   const [expanded, setExpanded] = useState(false)
   if (!data) return pending ? <div className="ops-empty" role="status">正在加载宠物数据…</div> : null
-  const { accounts, owners, buyers, adoptions, adoptionSpend, wardrobeSpend, drawSpend, breeds, items, recent } = data
+  const { accounts, owners, buyers, adoptions, adoptionSpend, wardrobeSpend, drawSpend, marketSpend, breeds, items, recent } = data
   const most = Math.max(1, ...breeds.map(b => b.n))
   const peak = Math.max(1, ...items.map(i => i.n))
   return <div className="ops-pets">
@@ -43,8 +43,8 @@ export function PetPanel({ data, pending, users, inspect }: {
         <small>占宠物主人 {percent(buyers, owners)}</small>
       </button>
       <div className="ops-panel">
-        <span>累计消耗火花</span><strong>{count(adoptionSpend + wardrobeSpend + drawSpend)}</strong>
-        <small>抽卡 {count(drawSpend)} · 认领 {count(adoptionSpend)} · 服饰 {count(wardrobeSpend)}</small>
+        <span>累计支出火花</span><strong>{count(adoptionSpend + wardrobeSpend + drawSpend + marketSpend)}</strong>
+        <small>抽卡和背景 {count(drawSpend)} · 市场 {count(marketSpend)} · 认领和服饰 {count(adoptionSpend + wardrobeSpend)}</small>
       </div>
     </div>
     <div className="ops-recent">
@@ -104,7 +104,7 @@ export function Companion({ user }: { user: AdminUserDetail }) {
       <div><dt>累计获得</dt><dd>{count(wallet.earned)}</dd></div>
       <div><dt>累计消耗</dt><dd>{count(wallet.spent)}</dd></div>
     </dl>
-    <p className="ops-wallet-note">含有效首发、首次解锁行业、阶段和日常任务奖励。</p>
+    <p className="ops-wallet-note">含有效首发、首次解锁行业、阶段和日常任务奖励，以及市场卖出收入。</p>
     {pet && <>
       <h3>已认领 · {wallet.breeds.length}</h3>
       <p>{wallet.breeds.map(id => getPetBreed(id).nameZh).join('、')}</p>
@@ -112,8 +112,8 @@ export function Companion({ user }: { user: AdminUserDetail }) {
       <p>{wallet.owned.map(itemName).join('、') || '还没有解锁付费服饰'}</p>
       <h3>火花消费明细</h3>
       {user.purchases.length ? <ul>{user.purchases.map(row => {
-        const label = 'card' in row ? '抽卡 · ' + cardById(row.card)?.name : 'breed' in row ? '认领' + getPetBreed(row.breed).nameZh : '购买' + itemName(row.id)
-        return <li key={label}><span>{label}</span><time>{fmt(row.createdAt)}</time><b>−{count(row.price)}</b></li>
+        const label = 'label' in row ? row.label : 'card' in row ? '抽卡 · ' + cardById(row.card)?.name : 'breed' in row ? '认领' + getPetBreed(row.breed).nameZh : '购买' + itemName(row.id)
+        return <li key={label + row.createdAt}><span>{label}</span><time>{fmt(row.createdAt)}</time><b>−{count(row.price)}</b></li>
       })}</ul> : <p>暂无消费</p>}
     </>}
   </section>

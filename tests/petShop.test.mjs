@@ -22,15 +22,21 @@ const { EXHIBIT, layers, artBounds } = await import('../src/components/star-beas
 const { INLAYS } = await import('../src/components/star-beast/inlays.ts')
 const { JETS, jetPaths } = await import('../src/components/star-beast/jets.ts')
 const { flightPoint, flightDeck, maneuvers } = await import('../src/components/star-beast/flightPath.ts')
-const { drawPool, pickCard, CARDS, themeLooks, THEMES, SLOTS, INVENTORY, wear, STARTER, partName, restoreLook, ownedCards } = await import('../src/lib/starBeast.ts')
+const { combinationKey, drawSets, makeSet, setLook, SCENE_PRICES } = await import('../src/lib/jetSets.ts')
+const { changeMarket, marketPage, tradeHistory } = await import('../server/pet/market.ts')
+const { CARDS, themeLooks, THEMES, SLOTS, INVENTORY, wear, STARTER, partName, restoreLook, ownedCards } = await import('../src/lib/starBeast.ts')
 const { startRun, finishRun, claimRun } = await import('../server/pet/jetRun.ts')
-const { GOAL, HZ, MAX_TICKS, runOdds, runPrize, LOT_SIZE, newRun, advance, replay } = await import('../src/lib/jetRun.ts')
+const { GOAL, HZ, MAX_TICKS, runOdds, runPrize, LOT_SIZE, newRun, advance, replay, speed, replayRun, PILOT_X, FLOOR, MISSILE_LOCK, blinkTarget, startPower } = await import('../src/lib/jetRun.ts')
+const { rideById, rollRides, RIDES } = await import('../src/lib/jetMounts.ts')
+const { CAREER_DROPS, careerPool } = await import('../src/lib/careerDrops.ts')
+const { atlasIndustries } = await import('../src/lib/industryAtlas.ts')
 hooks.deregister()
 
 function shop(earned, run) {
   return withDatabase(async db => {
     useDb(db)
     await db.collection('user_pets').createIndex({ userId: 1 }, { unique: true })
+    await db.collection('user_pets').createIndex({ 'packs.items.parts': 1 }, { unique:true,sparse:true })
     await db.collection('industry_events').insertMany([
       ...Array.from({ length: earned }, (_, i) => ({ id: 'e' + i, starOwnerId: 'owner' })),
       { id: 'removed', starOwnerId: 'owner', deletedAt: 'yesterday' },
@@ -168,59 +174,48 @@ test('首抽全账号一次、重复请求返回原卡、异步竞争不多扣�
     await assert.rejects(changeBeast('owner', { ...draw, expectedPrice: 0 }, true), { status: 409 })
     const results = await Promise.all(Array.from({ length: 5 }, () => changeBeast('owner', draw, true)))
     const first = results[0]
-    const [slot, skin] = first.drawn.split('-')
-    assert.ok(SLOTS.includes(slot))
-    assert.ok(results.every(r => r.drawn === first.drawn && r.available === 6 && r.revision === 1))
+    const item = first.batch[0]
+    assert.equal(item.id,first.sets[0].id)
+    assert.ok(results.every(r => r.batch[0].id === item.id && r.available === 6 && r.revision === 1))
     for (const extra of [{ slot: 'back' }, { card: 'scene-eclipse' }, { variant: 1 }]) {
       await assert.rejects(changeBeast('owner', { ...draw, ...extra }, true), { status: 400 })
     }
-    const equipped = await changeBeast('owner', { card: first.drawn, revision: 1 }, false)
-    assert.equal(equipped.look[slot], skin)
+    const equipped = await changeBeast('owner', { setId: item.id, revision: 1 }, false)
+    assert.deepEqual(equipped.look, setLook(item))
     assert.equal(equipped.available, 6)
     const competing = await Promise.allSettled([1, 2].map(n =>
       changeBeast('owner', { ...draw, requestId: 'another-request-' + n, revision: 2, expectedPrice: 6 }, true)))
     assert.equal(competing.filter(r => r.status === 'fulfilled').length, 1)
     assert.equal((await getPetWallet('owner')).available, 0)
     const again = await changeBeast('owner', draw, true)
-    assert.equal(again.drawn, first.drawn)
+    assert.deepEqual(again.batch, first.batch)
     assert.equal(again.revision, 3)
     const doc = (await getAuthorPets(['owner'])).get('owner')
     assert.deepEqual(doc.beast, equipped.look)
     assert.ok(!('draws' in doc) && !('wallet' in doc))
-    assert.equal((await db.collection('user_pets').findOne({ userId: 'owner' })).draws.length, 2)
+    assert.equal((await db.collection('user_pets').findOne({ userId: 'owner' })).packs.length, 2)
     await assert.rejects(changeBeast('owner', { ...draw, requestId: 'third-request-0000', revision: 3, expectedPrice: 6 }, true), { status: 409 })
   }))
 
-test('全池随机抽卡的每个剩余类别等概率，类内按稀有度加权，集齐后不再扣款', () =>
-  shop(596, async () => {
-    let state = await getBeast('owner')
-    assert.equal(state.owned.length, 4)
-    const full = drawPool(state.owned)
-    assert.deepEqual(full.odds.map(r => r.pct), [60, 30, 10])
-    assert.deepEqual(full.slots, SLOTS)
-    const counts = Array.from({ length: full.total }, (_, n) => pickCard(full, n).id)
-    for (const item of full.cards) assert.equal(counts.filter(id => id === item.id).length, item.weight)
-    for (let n = 0; n < 100; n++) {
-      const pool = drawPool(state.owned)
-      assert.equal(pool.cards.length, 100 - n)
-      for (const slot of SLOTS) {
-        const remaining = CARDS.some(card => card.slot === slot && !state.owned.includes(card.id))
-        assert.equal(pool.slots.includes(slot), remaining)
-        const tickets = pool.cards.filter(card => card.slot === slot).reduce((sum, c) => sum + c.weight, 0)
-        assert.equal(tickets, remaining ? pool.total / pool.slots.length : 0)
-      }
-      state = await changeBeast('owner', { requestId: 'draw-request-all-' + n,
-        revision: state.revision, expectedPrice: n === 0 ? 1 : 6 }, true)
-      assert.equal(state.owned.length, n + 5)
-      assert.ok(Number.isSafeInteger(pool.total) && pool.total < 2**48)
-      assert.ok(pool.cards.some(c => c.id === state.drawn))
+test('按整套概率抽取，任一部位 SSR 即出金，十连即使相同随机数也不会重复外观', () => {
+  const counts={R:0,SR:0,SSR:0}
+  for(let n=0;n<100;n++){
+    const items=drawSets(10,max=>max===100?n:0,i=>String(i),'now')
+    assert.equal(new Set(items.map(x=>JSON.stringify(x.parts))).size,10)
+    for(const item of items){
+      assert.ok(!('scene' in item.parts))
+      assert.ok(!('name' in item), '套装以永久编号标识，不沿用头部名称')
+      const ranks=Object.entries(item.parts).map(([slot,skin])=>CARDS.find(c=>c.id===slot+'-'+skin).tier)
+      assert.ok(!ranks.includes('N'))
+      assert.equal(item.tier,ranks.includes('SSR')?'SSR':ranks.includes('SR')?'SR':'R')
+      counts[item.tier]++
     }
-    assert.equal(new Set(state.owned).size, 104)
-    assert.equal(drawPool(state.owned).total, 0)
-    await assert.rejects(changeBeast('owner', { revision: state.revision,
-      requestId: 'extra-request-all-1', expectedPrice: 6 }, true), { status: 409 })
-    assert.equal((await getBeast('owner')).available, 1)
-  }))
+  }
+  assert.deepEqual(counts,{R:850,SR:130,SSR:20})
+  const basic={head:'cat',body:'sailor',back:'kiln',scene:'eclipse'}
+  assert.equal(makeSet('1',basic,'now').tier,'R')
+  for(const slot of ['head','body','back'])assert.equal(makeSet('1',{...basic,[slot]:'eclipse'},'now').tier,'SSR')
+})
 
 test('旧小喷友自动补齐免费背景，原穿搭和消费记录保留，换景不会改变部件', () =>
   shop(7, async db => {
@@ -283,7 +278,7 @@ test('日常任务按北京时间跨日，同一日并行发文和评论各奖�
     p = await starProgress('owner',now)
     assert.equal(p.today,'comment')
     assert.deepEqual(p.grants,{comment:4,post:6})
-    const trace=fly(await startRun('owner',new Date(+now-30000)))
+    const trace=fly(await startRun('owner',new Date(+now-91000)))
     await Promise.all(Array.from({length:5},()=>finishRun('owner',trace,now)))
     assert.equal((await starProgress('owner',now)).daily,14)
     await db.collection('posts').deleteOne({id:'h'})
@@ -418,12 +413,28 @@ test('旧款式拆分保留原权益，新卡只有单件，不能越权或通�
   }))
 
 // Generate inputs against the actual course instead of setting a client score.
-function fly({id,seed}, steerUntil = GOAL * HZ / 10) {
-  const s = newRun(seed)
+function steer(s){
+  const g=s.gates[s.next],dx=g.x-s.scroll-PILOT_X
+  const time=dx/speed(s.tick)
+  let aim=g.y
+  if(g.kind==='rocket'&&dx<=MISSILE_LOCK) aim=g.lock<120?185:62
+  if(!s.mounted)return s.y+s.vy*.185>aim
+  if(s.model==='mech')return s.pressed&&s.tick-s.stroke<55||s.y===FLOOR&&time<.91&&time>0&&aim<144
+  if(s.model==='gravity')return !s.pressed&&(s.flipped?s.y<aim-8:s.y>aim+8)
+  if(s.model==='blink')return Math.abs(s.y-aim)>24&&Math.abs(blinkTarget(s.tick+1)-aim)<16 && !s.pressed
+  if(s.model==='drake')return s.y+s.vy*.15<aim
+  if(s.model==='ray')return s.y>aim+13&&s.vy>0 &&!s.pressed
+  if(s.vy<0&&s.pressed)return true
+  if(s.jumps===0&&time<.79&&time>0&&aim<144)return !s.pressed
+  if(s.jumps===1&&s.vy>0&&time<.5&&time>0&&s.y>aim+5)return !s.pressed
+  return false
+}
+function fly({id,seed,ride}, steerUntil = GOAL * HZ / 10) {
+  const s = newRun(seed,rideById(ride)?.model)
   const edges = []
   let held = false
   while (!s.ended) {
-    const desired = s.tick < steerUntil && s.y + s.vy * .22 > s.gates[s.next].y
+    const desired = s.tick < steerUntil && steer(s)
     if (desired !== held) edges.push(s.tick)
     held = desired
     advance(s, held)
@@ -482,7 +493,7 @@ test('跑酷概率 · 100 米起递增，中奖后 5 火花 占千分之一', ()
 test('跑酷奖励 · 放弃不扣次数，未中奖也只可抽一次，跨日恢复，重试不重抽', () =>
   shop(0, async db => {
     const start = new Date('2026-08-01T15:58:00Z')
-    const end = new Date('2026-08-01T15:58:30Z')
+    const end = new Date('2026-08-01T15:59:31Z')
     const abandoned = fly(await startRun('owner',start))
     await assert.rejects(claimRun('owner',abandoned.id,end),{status:409})
     const first = await finishRun('owner',abandoned,end)
@@ -508,7 +519,7 @@ test('跑酷奖励 · 放弃不扣次数，未中奖也只可抽一次，跨日�
     const newDay = new Date('2026-08-01T16:00:01Z')
     assert.equal((await starProgress('owner',newDay)).runToday,null)
     const next=fly(await startRun('owner',newDay))
-    const later=new Date(+newDay+30000)
+    const later=new Date(+newDay+91000)
     const quote=await finishRun('owner',next,later)
     const batch=await Promise.all(Array.from({length:8},()=>claimRun('owner',next.id,later,()=>quote.chance*999)))
     assert.equal(batch[0].award,5)
@@ -528,29 +539,31 @@ test('十连 · 首次 55 后续 60，重复提交原样返还，不超扣、不
     for (const row of rows)assert.deepEqual(row,rows[0])
     const row=rows[0]
     assert.equal(row.available,60)
-    assert.equal(row.owned.length,14)
-    assert.equal(new Set(row.batch).size,10)
+    assert.equal(row.sets.length,10)
+    assert.equal(new Set(row.batch.map(x=>x.id)).size,10)
     assert.equal(row.revision,1)
-    assert.equal((await db.collection('user_pets').findOne({userId:'owner'})).draws.length,10)
+    assert.equal((await db.collection('user_pets').findOne({userId:'owner'})).packs[0].items.length,10)
     const next=await changeBeast('owner',{...request,revision:1,expectedPrice:60,requestId:'ten-draw-request-02'},true)
     assert.equal(next.available,0)
-    assert.equal(next.owned.length,24)
-    assert.ok(next.batch.every(id=>!row.owned.includes(id)))
+    assert.equal(next.sets.length,20)
+    assert.equal(new Set(next.sets.map(x=>x.id)).size,20)
     const chosen=next.batch[8]
-    const after=await changeBeast('owner',{revision:2,card:chosen},false)
-    assert.equal(after.look[chosen.split('-')[0]],chosen.split('-')[1])
+    const after=await changeBeast('owner',{revision:2,setId:chosen.id},false)
+    assert.deepEqual(after.look,setLook(chosen))
     assert.deepEqual((await changeBeast('owner',request,true)).batch,row.batch)
   }))
 
-test('十连 · 余额或剩余卡片不足时整单不扣', () =>
+test('十连 · 余额不足时整单不扣，旧卡册不限制新套装', () =>
   shop(54, async db => {
     const request={requestId:'ten-draw-request-03',expectedPrice:55,count:10,revision:0}
     await assert.rejects(changeBeast('owner',request,true),{status:409})
     assert.equal((await getBeast('owner')).available,54)
     await db.collection('industry_events').insertMany(Array.from({length:10},(_,i)=>({id:'more'+i,starOwnerId:'owner'})))
     await db.collection('user_pets').insertOne({userId:'owner',draws:CARDS.filter(c=>c.tier!=='N').slice(9).map(c=>({card:c.id,price:0,single:true}))})
-    await assert.rejects(changeBeast('owner',{...request,expectedPrice:60},true),{status:409})
-    assert.equal((await getBeast('owner')).available,64)
+    const state=await changeBeast('owner',{...request,expectedPrice:60},true)
+    assert.equal(state.available,4)
+    assert.equal(state.sets.length,10)
+    assert.equal(state.owned.length,95)
   }))
 
 test('影响力复利按北京周一计，周内只发一次，连续活跃封顶 5 火花，断周回到基础档', () =>
@@ -637,4 +650,300 @@ test('所有头部共用相同像素外壳，内部花纹各自独立',()=>{
   }
   assert.equal(shape.size,1)
   assert.equal(designs.size,32)
+})
+
+const drawOne={requestId:'jet-set-mint-000001',expectedPrice:1,revision:0}
+const offerFor=(item,revision=0)=>({action:'buy',revision,setId:item.id,listingId:item.listing.id,expectedPrice:item.listing.price})
+async function marketTest(db){
+  await db.collection('user_pets').createIndex({'sets.id':1},{unique:true,partialFilterExpression:{'sets.id':{$type:'string'}}})
+  await db.collection('industry_events').insertMany(Array.from({length:20},(_,i)=>({starOwnerId:i<10?'a':'b'})))
+}
+test('固定套装、独立背景和市场流转，重复购买和重放开包都不会复制藏品',()=>shop(50,async db=>{
+  await marketTest(db)
+  const scene=await changeBeast('owner',{scene:'scene-eclipse',revision:0,expectedPrice:SCENE_PRICES.SSR},false)
+  assert.equal(scene.firstDraw,true)
+  const request={...drawOne,revision:1}
+  const minted=await changeBeast('owner',request,true)
+  const setId=minted.sets[0].id
+  const wearing=await changeBeast('owner',{setId,revision:2},false)
+  assert.deepEqual(wearing.look,setLook(minted.sets[0],'eclipse'))
+  await assert.rejects(changeBeast('owner',{card:'head-polar',revision:3},false),{status:409})
+  await assert.rejects(changeBeast('a',{setId,revision:0},false),{status:403})
+  const list={action:'list',expectedPrice:8,setId,revision:3}
+  for(const expectedPrice of [0,-5,1.1,10000,'6'])await assert.rejects(changeMarket('owner',{...list,expectedPrice}),{status:400})
+  await assert.rejects(changeMarket('a',{...list,revision:0}),{status:403})
+  const posted=await changeMarket('owner',list)
+  assert.deepEqual(posted.look,{...STARTER,scene:'eclipse'})
+  assert.deepEqual((await getAuthorPets(['owner'])).get('owner').beast,posted.look)
+  await assert.rejects(changeBeast('owner',{setId,revision:4},false),{status:409})
+  const page=await marketPage('a',0,'')
+  assert.equal(page.total,1)
+  assert.equal(page.items[0].mine,false)
+  assert.ok(!('name' in page.items[0]))
+  assert.equal((await marketPage('owner',0,page.items[0].tier)).items[0].mine,true)
+  assert.ok(!JSON.stringify(page).includes('owner'))
+  const buy=offerFor(page.items[0])
+  await assert.rejects(changeMarket('a',{...buy,expectedPrice:1}),{status:409})
+  await assert.rejects(changeMarket('a',{...buy,parts:{}}),{status:400})
+  await assert.rejects(changeMarket('owner',{...buy,revision:4}),{status:403})
+  await assert.rejects(changeMarket('other',buy),{status:409})
+  await changeMarket('owner',{...buy,revision:4,action:'cancel'})
+  const listed=await changeMarket('owner',{...list,revision:5})
+  await assert.rejects(changeMarket('a',buy),{status:409})
+  const order=offerFor(listed.sets[0])
+  const bought=await Promise.all(Array.from({length:4},()=>changeMarket('a',order)))
+  for(const state of bought){
+    assert.equal(state.sets.length,1)
+    assert.equal(state.sets[0].id,setId)
+    assert.equal(state.available,2)
+    assert.equal(state.look.scene,'polar')
+  }
+  const retry=await changeBeast('owner',request,true)
+  assert.deepEqual(retry.batch,minted.batch)
+  assert.equal(retry.sets.length,0)
+  assert.equal(retry.available,33)
+  assert.equal((await getPetWallet('owner')).market.sold,8)
+  await assert.rejects(changeBeast('owner',{setId,revision:retry.revision},false),{status:403})
+  const relist=await changeMarket('a',{...list,revision:bought[0].revision,expectedPrice:9})
+  const back=await changeMarket('owner',offerFor(relist.sets[0],retry.revision))
+  assert.deepEqual(back.sets[0],{...minted.sets[0],transfers:2})
+  assert.equal(back.available,24)
+  const wallet=await getPetWallet('owner')
+  assert.deepEqual(wallet.market.recent.map(x=>x.delta).sort((a,b)=>a-b),[-9,8])
+  assert.ok(wallet.market.recent.every(x=>x.setId===setId && !x.buyer && !x.seller))
+  assert.equal((await changeMarket('a',order)).sets.length,0)
+  assert.equal((await getBeast('a')).available,11)
+  const history=await tradeHistory(setId)
+  assert.deepEqual(history.map(x=>x.price),[9,8])
+  assert.ok(!JSON.stringify(history).includes('owner'))
+}))
+
+test('并发抢购仅扣胜者，卖家仅收到一次，竞争抽卡不能超支',()=>shop(5,async db=>{
+  await marketTest(db)
+  const {sets}=await changeBeast('owner',drawOne,true)
+  const list=await changeMarket('owner',{action:'list',revision:1,setId:sets[0].id,expectedPrice:10})
+  const order=offerFor(list.sets[0])
+  const result=await Promise.allSettled(['a','b'].map(user=>changeMarket(user,order)))
+  assert.equal(result.filter(r=>r.status==='fulfilled').length,1)
+  const users=await Promise.all(['a','b','owner'].map(getBeast))
+  assert.equal(users.flatMap(x=>x.sets).length,1)
+  assert.equal(users.find(x=>x.sets.length).available,0)
+  assert.equal(users[2].available,14)
+  assert.equal(users[0].available+users[1].available,10)
+  assert.equal(await db.collection('user_pets').countDocuments({pending:{$exists:true}}),0)
+  const winner=users.find(x=>x.sets.length)
+  const again=await changeMarket(winner.userId,{action:'list',revision:winner.revision,setId:sets[0].id,expectedPrice:10})
+  const loser=users.find(x=>x.available===10)
+  const cmd=offerFor(again.sets[0],loser.revision)
+  const race=await Promise.allSettled([changeMarket(loser.userId,cmd),changeBeast(loser.userId,{...drawOne,revision:loser.revision},true)])
+  assert.equal(race.filter(r=>r.status==='fulfilled').length,1)
+  assert.ok([0,9].includes((await getBeast(loser.userId)).available))
+}))
+
+test('预扣后进程中断，下一次余额查询恢复结算，重复恢复只交付一次',()=>shop(5,async db=>{
+  await marketTest(db)
+  const {sets}=await changeBeast('owner',drawOne,true)
+  const setId=sets[0].id
+  const list=await changeMarket('owner',{action:'list',revision:1,setId,expectedPrice:7})
+  const pending={seller:'owner',price:7,setId,listingId:list.sets[0].listing.id}
+  await db.collection('user_pets').insertOne({userId:'a',revision:1,pending})
+  await Promise.all([getBeast('a'),getPetWallet('a'),getBeast('a')])
+  assert.equal((await getBeast('a')).sets.length,1)
+  assert.equal((await getPetWallet('a')).available,3)
+  assert.equal((await getPetWallet('owner')).available,11)
+  assert.equal((await tradeHistory(setId)).length,1)
+}))
+
+
+test('六种坐骑采用不同操作，皮肤不改性能，骑乘不倒计时，撞毁先弹出再消耗护盾',()=>{
+  for(const ride of RIDES){
+    const ticket={id:'test',seed:12345,ride:ride.id}
+    const trace=fly(ticket,MAX_TICKS)
+    const state=replayRun(ticket.seed, trace, ride.model)
+    assert.equal(state.meters,900)
+    assert.ok(state.coins>0 && state.rides>0)
+    const free=RIDES.find(r=>r.model===ride.model && !r.price)
+    assert.deepEqual(trace,fly({...ticket,ride:free.id}, MAX_TICKS))
+  }
+  const mounted=model=>Object.assign(newRun(1,model),{mounted:true, y:FLOOR})
+  const bike=mounted('bike'), ray=mounted('ray'), drake=mounted('drake')
+  for(const s of [bike,ray,drake])advance(s,true)
+  assert.ok(bike.vy < ray.vy && ray.vy < 0 && drake.vy === 0)
+  advance(drake,false)
+  assert.ok(drake.vy < 0)
+  for(let i=0;i<3;i++){advance(bike,false);advance(bike,true)}
+  assert.equal(bike.jumps,2)
+  const long=mounted('bike')
+  for(const g of long.gates) g.x+=1300
+  long.charge=3
+  for(let i=0;i<600;i++)advance(long,false)
+  assert.equal(long.mounted,true)
+  while(long.mounted&&!long.ended)advance(long,false)
+  assert.ok(!long.ended && long.bailed===long.tick && long.vy<0)
+  assert.equal(long.charge,3)
+})
+
+test('导弹提前锁定，喷火拦截仅在俯冲生效，激光预警无伤害',()=>{
+  for(const down of [true,false]){
+    const s=Object.assign(newRun(1,'drake'),{mounted:true})
+    Object.assign(s.gates[0],{kind:'rocket', x:PILOT_X+17, lock:s.y})
+    advance(s,down)
+    assert.equal(s.gates[0].broken,down)
+    assert.equal(s.blast===s.tick,down)
+  }
+  const s=newRun(1)
+  s.y=FLOOR
+  Object.assign(s.gates[0],{kind:'laser',x:PILOT_X+60,center:FLOOR})
+  advance(s,false)
+  assert.equal(s.crashed,false)
+  while(!s.ended)advance(s,false)
+  assert.equal(s.next,0)
+  assert.equal(s.crashed,true)
+})
+
+test('金币以开局装备回放为准，重复结算只入账一次，并发购买不会透支',()=>shop(0,async db=>{
+  const change=(ride,revision,expectedPrice=0)=>changeBeast('owner',{ride,revision,expectedPrice},false)
+  await assert.rejects(change('frost',0,480),{status:409})
+  const state=await change('ash',0)
+  assert.equal(state.active,false)
+  const ticket=await startRun('owner')
+  assert.equal(ticket.ride,'ash')
+  await change('surf',state.revision)
+  const trace=fly(ticket,MAX_TICKS)
+  const expected=replayRun(ticket.seed,trace,'drake')
+  const results=await Promise.all(Array.from({length:4},()=>finishRun('owner',{...trace,coins:99999,ride:'surf'},new Date(Date.now()+91000))))
+  for(const result of results)assert.equal(result.coins,expected.coins)
+  assert.equal((await getBeast('owner')).coins,expected.coins)
+  await db.collection('star_progress').updateOne({_id:'owner'},{$set:{runCoins:180}})
+  await assert.rejects(change('race',2,0),{status:409})
+  const purchases=await Promise.allSettled([change('race',2,160),change('petal',2,180)])
+  assert.equal(purchases.filter(p=>p.status==='fulfilled').length,1)
+  const after=await getBeast('owner')
+  assert.equal(after.coins,180-rideById(after.ride).price)
+  assert.equal(after.skins.length,1)
+  assert.equal((await change(after.ride,after.revision)).coins,after.coins)
+  assert.deepEqual(rollRides(10,after.skins,()=>8),[])
+  const rewards=rollRides(10,after.skins,()=>0)
+  assert.equal(new Set(rewards).size,10)
+  assert.ok(!rewards.includes(after.ride))
+}))
+
+test('全服只发行一次，尾库存并发只能一人成功，转手后仍不回池',()=>shop(10, async db=>{
+  await marketTest(db)
+  const parts=[]
+  const skins=slot=>CARDS.filter(c=>c.slot===slot&&c.tier!=='N').map(c=>c.skin)
+  for(const head of skins('head'))for(const body of skins('body'))for(const back of skins('back'))parts.push({head,body,back})
+  assert.equal(new Set(parts.map(combinationKey)).size,18259)
+  const last=parts.splice(parts.findIndex(p=>p.head==='eclipse'&&p.body==='sprout'&&p.back==='solar'),1)[0]
+  assert.equal(drawSets(1,()=>0,String,'now',new Set(parts.map(combinationKey)))[0].tier,'SSR')
+  const col=db.collection('user_pets')
+  for(let i=0;i<parts.length;i+=500){
+    await col.insertOne({userId:'mint-'+i,packs:[{items:parts.slice(i,i+500).map(parts=>({parts}))}]})
+  }
+  await assert.rejects(col.insertOne({userId:'duplicate',packs:[{items:[{parts:parts[0]}]}]}),{code:11000})
+  const results=await Promise.allSettled(['a','b'].map(id=>changeBeast(id,drawOne,true)))
+  assert.equal(results.filter(x=>x.status==='fulfilled').length,1)
+  assert.equal(results.find(x=>x.status==='rejected').reason.status,409)
+  const winner=results.find(x=>x.status==='fulfilled').value
+  assert.deepEqual(winner.sets[0].parts,last)
+  const loser=winner.userId==='a'?'b':'a'
+  assert.equal((await getBeast(loser)).available,10)
+  const listing=await changeMarket(winner.userId,{action:'list',revision:1,setId:winner.sets[0].id,expectedPrice:1})
+  await changeMarket('owner',offerFor(listing.sets[0]))
+  await assert.rejects(changeBeast(loser,drawOne,true),{status:409})
+  assert.equal((await getBeast(loser)).available,10)
+}))
+
+
+test('职业限定部件必须逐项满足，三件跨组时要满足所有组，缺项不会降级或放行',()=>{
+  const all=atlasIndustries.map(i=>i.industryId)
+  assert.equal(careerPool(all).size,0)
+  assert.equal(careerPool([]).size,CAREER_DROPS.length)
+  for(const rule of CAREER_DROPS){
+    assert.ok(CARDS.some(c=>c.id===rule.part))
+    for(const id of rule.ids)assert.ok(careerPool(all.filter(i=>i!==id)).has(rule.part))
+    assert.ok(!careerPool(rule.ids).has(rule.part))
+  }
+  const desired='cyborg/rally/rescue'
+  const eligible=[...new Set(CAREER_DROPS.filter(r=>['head-cyborg','body-rally','back-rescue'].includes(r.part)).flatMap(r=>r.ids))]
+  const issued=new Set()
+  for(const head of CARDS.filter(c=>c.slot==='head'))for(const body of CARDS.filter(c=>c.slot==='body'))for(const back of CARDS.filter(c=>c.slot==='back')){
+    const key=[head.skin,body.skin,back.skin].join('/')
+    if(key!==desired)issued.add(key)
+  }
+  const draw=(ids,n=1)=>drawSets(n,()=>0,String,'now',issued,ids)
+  assert.equal(draw(eligible,10).length,0)
+  for(const id of eligible)assert.equal(draw(eligible.filter(item=>item!==id)).length,0)
+  assert.equal(combinationKey(draw(eligible)[0].parts),desired)
+})
+
+test('个人抽卡只信服务端首次点亮记录，同一行业两人只算一项，去好友后资格保留',()=>shop(20,async db=>{
+  await assert.rejects(changeBeast('owner',{...drawOne,careers:['web-frontend','web-backend']},true),{status:400})
+  for(const [userId,industryId] of [['p1','web-frontend'],['p2','web-frontend'],['p3','web-backend']]){
+    await db.collection('users').insertOne({id:userId})
+    await db.collection('user_cards').insertOne({userId,industryId})
+    await db.collection('connections').insertOne({userLow:'owner',userHigh:userId})
+    const account=await getBeast('owner')
+    assert.equal(careerPool(account.careers).has('head-cyborg'),userId!=='p3')
+  }
+  await db.collection('connections').deleteMany({userLow:'owner'})
+  const after=await changeBeast('owner',drawOne,true)
+  assert.deepEqual(after.careers.sort(),['web-backend','web-frontend'])
+  assert.deepEqual((await getBeast('other')).careers,[])
+}))
+
+test('重装悬停与落地震击、反转重力、光环瞬移和冷却各自独立',()=>{
+  const mech=Object.assign(newRun(3,'mech'),{y:FLOOR,mounted:true})
+  for(let i=0;i<52;i++)advance(mech,true)
+  assert.equal(mech.vy,18)
+  assert.ok(mech.y<110)
+  mech.gates[0].x+=42
+  while(mech.tick<100&&mech.impact<0)advance(mech,false)
+  assert.equal(mech.y,FLOOR)
+  assert.ok(mech.gates[0].broken&&mech.mounted)
+  const g=Object.assign(newRun(1,'gravity'),{mounted:true})
+  advance(g,true);assert.ok(g.flipped&&g.vy<0)
+  advance(g,true);assert.ok(g.flipped)
+  advance(g,false);advance(g,true);assert.ok(!g.flipped&&g.vy>0)
+  const b=Object.assign(newRun(1,'blink'),{mounted:true})
+  advance(b,true);advance(b,false);advance(b,true)
+  assert.equal(b.y,blinkTarget(1))
+  while(b.tick<22)advance(b,false)
+  advance(b,true);assert.equal(b.y,blinkTarget(23))
+})
+test('触发三种赛道道具和复活，挑战奖励只发一次',()=>{
+  for(const power of ['double','rush','magnet']){
+    const s=newRun(1)
+    s.pickups=[{power,x:PILOT_X,y:s.y,taken:0},{x:PILOT_X,y:s.y+(power==='magnet'?73:0),taken:0}]
+    advance(s,false)
+    assert.equal(s.power,power)
+    assert.equal(s.coins,power==='double'?2:1)
+    if(power==='rush'){s.gates[0].x=PILOT_X+51;advance(s,false);assert.ok(s.gates[0].broken)}
+  }
+  const s=Object.assign(newRun(1),{near:3,y:FLOOR})
+  s.pickups=[]
+  while(!s.ended)advance(s,false)
+  assert.ok(s.revived>0)
+  assert.equal(s.next,1)
+  const t=Object.assign(newRun(1),{tick:599,coins:25,rides:1})
+  t.pickups=[]
+  advance(t,false);advance(t,false)
+  assert.equal(t.coins,33)
+})
+
+test('开局道具只能三选一，回放按实际效果结算并拒绝非法道具', () => {
+  for (const starter of ['magnet', 'double', 'rush']) {
+    const s = newRun(1)
+    startPower(s, starter)
+    advance(s, false)
+    startPower(s, starter === 'rush' ? 'double' : 'rush')
+    assert.equal(s.power, starter)
+    assert.equal(s.powerUntil, HZ * (starter === 'rush' ? 3 : 4))
+    while (!s.ended) advance(s, false)
+    const trace = { id: 'X', ticks: s.tick, edges: [], starter }
+    assert.deepEqual(replayRun(1, trace), s)
+    for (const invalid of ['constructor', ['rush'], null, 'bonus']) {
+      assert.equal(replayRun(1, { ...trace, starter: invalid }), null)
+    }
+  }
 })

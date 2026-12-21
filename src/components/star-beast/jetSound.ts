@@ -1,0 +1,140 @@
+import { PILOT_X, type Run } from '@/lib/jetRun'
+
+// Short voices die on their own. The continuous engine and wind share a
+// single gain envelope and are silenced on blur, pause, retry and settlement.
+export function createJetSound() {
+  const a = new AudioContext()
+  const master = a.createGain()
+  master.gain.value = 0.42
+  const limiter = a.createDynamicsCompressor()
+  limiter.threshold.value = -14
+  master.connect(limiter).connect(a.destination)
+  function note(f: number, ms: number, v: number, type: OscillatorType = 'triangle', end = f, delay = 0) {
+    const t = a.currentTime + delay
+    const o = a.createOscillator(),
+      env = a.createGain()
+    o.type = type
+    o.frequency.setValueAtTime(f, t)
+    o.frequency.exponentialRampToValueAtTime(end, t + ms)
+    env.gain.setValueAtTime(0.0001, t)
+    env.gain.linearRampToValueAtTime(v, t + 0.005)
+    env.gain.exponentialRampToValueAtTime(0.0001, t + ms)
+    o.connect(env).connect(master)
+    o.start(t)
+    o.stop(t + ms + 0.01)
+  }
+  const noise = a.createBuffer(1, a.sampleRate, a.sampleRate)
+  const data = noise.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+  function hiss(freq: number, volume: number, length: number) {
+    const src = a.createBufferSource(),
+      filter = a.createBiquadFilter(),
+      env = a.createGain()
+    filter.type = 'lowpass'
+    filter.frequency.value = freq
+    src.buffer = noise
+    env.gain.setValueAtTime(volume, a.currentTime)
+    env.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + length)
+    src.connect(filter).connect(env).connect(master)
+    src.start()
+    src.stop(a.currentTime + length + 0.01)
+  }
+  const drive = a.createGain(),
+    motor = a.createOscillator(),
+    air = a.createBufferSource(),
+    lp = a.createBiquadFilter()
+  drive.gain.value = 0
+  lp.type = 'lowpass'
+  lp.frequency.value = 420
+  air.loop = true
+  air.buffer = noise
+  motor.type = 'triangle'
+  motor.connect(drive)
+  air.connect(lp).connect(drive)
+  drive.connect(master)
+  motor.start()
+  air.start()
+  function tone(...pitches: number[]) {
+    pitches.forEach((f, j) => {
+      note(f, 0.18, 0.112, 'square', f, j * 0.071)
+      note(f * 2, 0.25, 0.07, 'sine', f * 2, j * 0.071)
+    })
+  }
+  let lastWarn = -1
+  const bass = [49, 55, 61.74, 41.2]
+  function step(s: Run) {
+    if (a.state !== 'running') return
+    const t = s.tick
+    const m = s.mounted ? s.model : null
+    if (t % 3 === 0) {
+      const freq = !m ? 81 : { bike: 56, mech: 39, gravity: 100, ray: 138, drake: 47, blink: 161 }[m]
+      const power = s.pressed || s.power === 'rush'
+      motor.frequency.setTargetAtTime(freq + (power ? 48 : 0) + Math.abs(s.vy) * 0.18, a.currentTime, 0.045)
+      drive.gain.setTargetAtTime(power ? 0.098 : 0.027, a.currentTime, 0.035)
+      lp.frequency.setTargetAtTime(power ? 1800 : 720, a.currentTime, 0.06)
+    }
+    // A four-bar chip sequence, synced to game time rather than a wall-clock timer.
+    if (t % 8 === 0) {
+      const i = t / 8
+      const base = bass[Math.floor(i / 16) % 4]
+      if (i % 4 === 0) note(124, 0.18, 0.225, 'sine', 38)
+      if (i % 4 === 2) hiss(2800, 0.12, 0.09)
+      if (i % 2 === 0) note(base * (i % 8 === 6 ? 1.5 : 1), 0.26, 0.13)
+      if (i % 2 || s.power) note(base * [4, 6, 8, 9, 6, 8, 12, 9][i % 8], 0.18, 0.035, 'square')
+    }
+    if (t === s.stroke && m) {
+      if (m === 'mech') {
+        hiss(1350, 0.4, 0.34)
+        note(55, 0.37, 0.26, 'sawtooth', 159)
+      }
+      if (m === 'blink') {
+        note(1810, 0.24, 0.135, 'sine', 254)
+        note(212, 0.24, 0.15, 'sine', 1670, 0.06)
+      }
+      if (m === 'gravity') note(s.flipped ? 168 : 920, 0.18, 0.19, 'triangle', s.flipped ? 920 : 168)
+      if (m === 'ray') {
+        hiss(1100, 0.28, 0.4)
+        note(488, 0.18, 0.14, 'sine', 817)
+      }
+      if (m === 'bike') note(78, 0.25, 0.16, 'triangle', 267)
+    }
+    if (m === 'drake' && s.pressed && t % 8 === 0) hiss(1550, 0.18, 0.23)
+    if (t === s.landed) {
+      hiss(890, 0.48, 0.2)
+      note(107, 0.25, 0.32, 'sine', 32)
+    }
+    if (t === s.blast || t === s.hit || s.crashed) {
+      hiss(2710, 0.64, 0.5)
+      note(183, 0.39, 0.3, 'sawtooth', 29)
+    }
+    if (t === s.nearAt) {
+      hiss(4150, 0.29, 0.27)
+      note(309, 0.27, 0.18, 'sine', 1130)
+    }
+    if (t === s.powered) tone(659, 988, 1318)
+    if (t === s.mission || t === s.revived) tone(523, 659, 784, 1047, 1568)
+    if (t === s.coinAt) note([1046, 1174, 1318, 1568, 1760, 2093][s.coins % 6], 0.14, 0.16, 'sine')
+    const g = s.gates[s.next]
+    if (
+      g &&
+      !g.broken &&
+      (g.kind === 'laser' || g.kind === 'rocket') &&
+      g.x - s.scroll - PILOT_X < 153 &&
+      lastWarn !== g.x
+    ) {
+      lastWarn = g.x
+      note(680, 0.135, 0.075, 'square', 854)
+      note(680, 0.135, 0.075, 'square', 854, 0.18)
+    }
+  }
+  const quiet = () => drive.gain.setTargetAtTime(0, a.currentTime, 0.021)
+  return {
+    tone,
+    step,
+    quiet,
+    enable: () => {
+      if (a.state !== 'running') void a.resume().catch(() => {})
+    },
+    close: () => void a.close().catch(() => {}),
+  }
+}

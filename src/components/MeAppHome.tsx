@@ -3,7 +3,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import {
-  BookOpen,
   Clock3,
   ChevronRight,
   CreditCard,
@@ -19,7 +18,6 @@ import { fetchMyProfileSummary } from '@/api/social'
 import { AvatarImage } from '@/components/AvatarImage'
 import { FollowListSheet } from '@/components/social/FollowListSheet'
 import { InfluenceSheet } from '@/components/social/InfluenceSheet'
-import { useIndustryAtlas } from '@/hooks/useIndustryAtlas'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import { bioFirstLine } from '@/lib/bioDisplay'
@@ -58,14 +56,6 @@ function MeRow({ href, icon, label, hint }: RowProps) {
   )
 }
 
-function AtlasLink({ userId }: { userId: string }) {
-  const { m: { atlas: t } } = useLocale()
-  const { data } = useIndustryAtlas(userId, true)
-  const hint = data && (data.fresh.length
-    ? t.newPins(data.fresh.length)
-    : data.unlocked.length ? `${data.unlocked.length} / ${data.total}` : t.first)
-  return <MeRow href="/me/atlas" icon={<BookOpen size={22} strokeWidth={1.5} />} label={t.title} hint={hint ?? undefined} />
-}
 
 function MeStats({ userId }: { userId: string }) {
   const { m, locale } = useLocale()
@@ -222,7 +212,6 @@ export function MeAppHome({
           label={m.profile.edit}
           hint={incomplete ? m.social.onboarding.complete : undefined}
         />
-        <AtlasLink key={view.userId} userId={view.userId} />
         <MeRow href="/me/pet" icon={<Orbit size={22} strokeWidth={1.5} />} label={m.pixelPet.mine} />
       </section>
 
