@@ -1,3 +1,4 @@
+import { sparkHistory } from '@server/pet/history'
 import { bonusStars } from '@/lib/starRewards'
 import { starProgress } from '@server/pet/rewards'
 import { NextResponse } from 'next/server'
@@ -14,7 +15,11 @@ export async function GET(req: Request) {
     const user = await requireUser(req)
     const [stars, progress] = await Promise.all([listMyStars(user.id), starProgress(user.id)])
     const { available, spent, market } = await getPetWallet(user.id, undefined, bonusStars(progress))
-    return NextResponse.json({ ...stars, progress, available, spent, market }, { headers: { 'Cache-Control': 'private, no-store' } })
+    const entries = await sparkHistory(user.id, progress, stars.items)
+    return NextResponse.json(
+      { entries, ...stars, progress, available, spent, market },
+      { headers: { 'Cache-Control': 'private, no-store' } },
+    )
   } catch (e) {
     return errorResponse(e)
   }

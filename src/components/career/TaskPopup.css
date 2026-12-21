@@ -1,0 +1,82 @@
+.eh-task-pop {
+  position: fixed;
+  inset: max(24px, env(safe-area-inset-top)) 0 auto;
+  margin: auto;
+  width: min(92vw, 378px);
+  border: 3px solid #231f42;
+  background: #fff8dc;
+  color: #231f42;
+  box-shadow:
+    0 4px #272248,
+    0 14px 40px #13092530;
+  padding: 13px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  z-index: 99999;
+}
+.eh-task-pop > .icon-check {
+  color: #13906f;
+  width: 24px;
+  height: 24px;
+}
+.eh-task-pop div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+}
+.eh-task-pop strong {
+  font-size: 17px;
+}
+.eh-task-pop a,
+.eh-task-pop b {
+  white-space: nowrap;
+  color: inherit;
+  background: #ffd54e;
+  border: 2px solid #231f42;
+  padding: 6px 11px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.eh-task-pop button {
+  color: #655a75;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 30px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .eh-task-pop {
+    animation: task-in 0.24s ease-out;
+  }
+}
+@keyframes task-in {
+  from {
+    transform: translateY(-50%);
+    opacity: 0;
+  }
+}
+
+.eh-task-pop[data-quiet='true'] {
+  pointer-events: none;
+  inset: max(10px, env(safe-area-inset-top)) 0 auto;
+  box-shadow:
+    0 3px #201e3c,
+    0 8px 20px #160f2933;
+  border-color: #201e3c;
+  background: #fff4c0;
+  max-width: min(86vw, 336px);
+  padding: 9px 12px;
+}
+.eh-task-pop[data-quiet='true'] b {
+  background: #ffcd36;
+  font-size: 14px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.eh-task-pop[data-quiet='true'] strong {
+  color: #146646;
+  font-weight: 700;
+}

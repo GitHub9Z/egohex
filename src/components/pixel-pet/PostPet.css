@@ -1,8 +1,35 @@
-/* The overlay is a sibling of the blog content. The footer spacer keeps
-   its original flex dimensions and links remain available during flybys. */
-.post-card:has(> .sb-airspace) {
+.post-card:has(> .post-runway) {
   position: relative;
 }
-.post-card > .sb-airspace {
+.post-card > .post-runway {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
   border-radius: inherit;
+}
+.post-runway > span {
+  position: absolute;
+  bottom: 3px;
+  overflow: hidden;
+}
+.post-runway .post-pet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.post-runway canvas {
+  position: absolute;
+  width: 216px;
+  height: 128px;
+  max-width: none;
+  left: 50%;
+  margin-bottom: -64px;
+  transform-origin: center;
+  image-rendering: pixelated;
+  pointer-events: none;
 }

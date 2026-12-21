@@ -10,9 +10,26 @@ import { api } from '@/api/http'
 import { EmptyState } from '../EmptyState'
 import { PageShell } from '../social/PageShell'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
-import { earnedSkins, RIDE_CHANCE, RIDES } from '@/lib/jetMounts'
-import { petGrowth } from '@/lib/pixelPet'
-import { THEMES, themeLooks, themeName, DRAW_PRICE, partName, type DrawCount, type BeastLook } from '@/lib/starBeast'
+import { DAILY } from '@/lib/starRewards'
+import { RIDE_CHANCE, RIDES } from '@/lib/jetMounts'
+import {
+  reward,
+  roundSparks,
+  CHESTS,
+  type TaskReward,
+  type SparkEntry,
+  weekOf,
+  STAR_STAGES,
+} from '@/lib/starRewards'
+import {
+  THEMES,
+  themeLooks,
+  themeName,
+  DRAW_PRICE,
+  partName,
+  type DrawCount,
+  type BeastLook,
+} from '@/lib/starBeast'
 import { drawPrice, compareSets, SET_ODDS, setLook, makeSet, type JetSet, type BeastState } from '@/lib/jetSets'
 import { sample, simulate, type LabState, type LabAction } from './previewSets'
 import { CollectionBook } from './CollectionBook'
@@ -21,7 +38,6 @@ import { BeastArt, Scenery } from './BeastArt'
 import { Flight } from './Flight'
 import { EXHIBIT } from './pixelArt'
 import { CareerBook } from './CareerBook'
-import { STAR_STAGES } from '@/lib/starRewards'
 import { CAREER_DROPS, careerPool } from '@/lib/careerDrops'
 import { JetRun } from './JetRun'
 import { PackOpening } from './PackOpening'
@@ -81,7 +97,12 @@ export function MyStarlingPage() {
 function Habitat({ look }: { look: BeastLook }) {
   const [reaction, setReaction] = useState(0)
   return (
-    <button className="sb-habitat" aria-label="和小喷友互动" type="button" onClick={() => setReaction((n) => n + 1)}>
+    <button
+      className="sb-habitat"
+      aria-label="和小喷友互动"
+      type="button"
+      onClick={() => setReaction((n) => n + 1)}
+    >
       <Scenery skin={look.scene} />
       <span className="sb-motes" aria-hidden="true">
         {Array.from({ length: 13 }, (_, i) => (
@@ -95,8 +116,87 @@ function Habitat({ look }: { look: BeastLook }) {
           />
         ))}
       </span>
-      <Flight look={look} stage reaction={reaction} />
+      <Flight look={look} reaction={reaction} />
     </button>
+  )
+}
+
+function GameSettings({
+  visible,
+  demo,
+  busy,
+  error,
+  change,
+  close,
+}: {
+  visible: boolean
+  demo: boolean
+  busy: boolean
+  error: string
+  change: (on: boolean) => void
+  close: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const [audio, setAudio] = useState(() => {
+    try {
+      return localStorage.getItem('egohex.run.audio') !== 'off'
+    } catch {
+      return true
+    }
+  })
+  useBodyScrollLock(true)
+  useLayoutEffect(() => {
+    const node = ref.current!
+    node.showModal()
+    return () => node.close()
+  }, [])
+  return (
+    <dialog
+      className="sb-rules sb-settings"
+      aria-label="游戏设置"
+      ref={ref}
+      onCancel={(e) => {
+        e.preventDefault()
+        close()
+      }}
+    >
+      <header>
+        游戏设置
+        <button type="button" aria-label="关闭" onClick={close}>
+          <PixelIcon name="close" />
+        </button>
+      </header>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={visible}
+        disabled={busy}
+        onClick={() => change(!visible)}
+      >
+        在我的博客展示小喷友
+        <i />
+      </button>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={audio}
+        onClick={() => {
+          try {
+            localStorage.setItem('egohex.run.audio', audio ? 'off' : 'on')
+          } catch {}
+          setAudio(!audio)
+        }}
+      >
+        跑酷音效
+        <i />
+      </button>
+      {demo && <small>试玩设置不会更改账号展示。</small>}
+      {error && (
+        <p className="sb-error" role="alert">
+          {error}
+        </p>
+      )}
+    </dialog>
   )
 }
 
@@ -144,7 +244,13 @@ function ConfirmDraw({
         </header>
         <div className="sb-count" role="group" aria-label="抽取数量">
           {([1, 10] as const).map((n) => (
-            <button key={n} type="button" disabled={busy} aria-pressed={count === n} onClick={() => setCount(n)}>
+            <button
+              key={n}
+              type="button"
+              disabled={busy}
+              aria-pressed={count === n}
+              onClick={() => setCount(n)}
+            >
               <b>{n === 1 ? '单抽' : '十连'}</b>
               <Coins amount={drawPrice(state.firstDraw, n)} />
             </button>
@@ -171,8 +277,8 @@ function ConfirmDraw({
             : '坐骑皮肤已集齐。'}
           首抽 1 火花，之后每抽 {DRAW_PRICE} 火花。
           {short
-            ? '还差 ' + (price - state.available) + ' 火花。'
-            : '本次抽取后剩余 ' + (state.available - price) + ' 火花，套装自动入藏。'}
+            ? '还差 ' + roundSparks(price - state.available) + ' 火花。'
+            : '本次抽取后剩余 ' + roundSparks(state.available - price) + ' 火花，套装自动入藏。'}
         </p>
         <button type="button" className="sb-main" disabled={busy || short} onClick={() => draw(count)}>
           {busy ? (
@@ -196,7 +302,6 @@ function ConfirmDraw({
 
 export function StarlingLab({
   userId = '',
-  onLook,
   openRun = false,
   openGarage = false,
   openAtlas = false,
@@ -204,7 +309,6 @@ export function StarlingLab({
   welcome = false,
 }: {
   userId?: string
-  onLook?: (value: BeastLook) => void
   openRun?: boolean
   openGarage?: boolean
   openAtlas?: boolean
@@ -224,13 +328,17 @@ export function StarlingLab({
     if (openAtlas) window.history.replaceState(null, '', location.pathname)
   }
   const [running, setRunning] = useState(openRun)
-  const [demoRun, setDemoRun] = useState({ best: 0, claimed: false })
+  const [demoRun, setDemoRun] = useState({ best: 0, claimed: false, dailyUnits: 0 })
+  const [demoPending, setDemoPending] = useState<TaskReward[]>([])
+  const [history, setHistory] = useState<SparkEntry[]>([])
+  const [date] = useState(() => new Date(Date.now() + 28800000).toISOString().slice(0, 10))
   const [tasks, setTasks] = useState<'tasks' | 'wallet' | null>(null)
   function closeTasks() {
     setTasks(null)
-    if (openTasks) window.history.replaceState(null, '', '/me/pet')
+    if (openTasks) window.history.replaceState(null, '', location.pathname)
     if (userId) setAttempt((n) => n + 1)
   }
+  const [settings, setSettings] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [demo, setDemo] = useState(false)
   const [batch, setBatch] = useState<JetSet[]>([])
@@ -258,16 +366,14 @@ export function StarlingLab({
       if (!document.hidden) void load()
     }
     void load()
+    window.addEventListener('egohex:tasks-updated', visible)
     document.addEventListener('visibilitychange', visible)
     return () => {
       latest++
+      window.removeEventListener('egohex:tasks-updated', visible)
       document.removeEventListener('visibilitychange', visible)
     }
   }, [userId, attempt])
-
-  useEffect(() => {
-    if (state) onLook?.(trial ?? state.look)
-  }, [state, trial, onLook])
 
   if (!state)
     return error ? (
@@ -290,7 +396,7 @@ export function StarlingLab({
   const price = drawPrice(account.firstDraw)
   const look = trial ?? account.look
   const theme = themeName(look)
-  const stage = petGrowth(account.influence).current.nameZh
+
   const equipped = account.sets.find((item) => item.id === account.equipped)
 
   async function submit(command: LabAction): Promise<boolean> {
@@ -321,7 +427,26 @@ export function StarlingLab({
           body,
         })
         if (next.userId !== userId) throw Error('账号已切换')
-      } else next = simulate(account, command)
+      } else {
+        next = simulate(account, command)
+        const amount = roundSparks(next.available - account.available)
+        next.available = roundSparks(next.available)
+        if (amount)
+          setHistory((prev) => [
+            {
+              title: isDraw
+                ? '开包'
+                : 'ride' in command
+                  ? '坐骑皮肤'
+                  : 'scene' in command
+                    ? '背景'
+                    : '交易市场',
+              amount,
+              at: new Date().toISOString(),
+            },
+            ...prev,
+          ])
+      }
       setGallery(false)
       setTrial(undefined)
       setState(next)
@@ -341,8 +466,8 @@ export function StarlingLab({
       lock.current = false
     }
   }
-  function enable() {
-    void submit({ setId: null }).catch((err) => setError(err instanceof Error ? err.message : '请重试'))
+  function setDisplay(showOnBlog: boolean) {
+    void submit({ showOnBlog }).catch((err) => setError(err instanceof Error ? err.message : '请重试'))
   }
 
   return (
@@ -358,7 +483,9 @@ export function StarlingLab({
             aria-label="重置试玩进度"
             onClick={() => {
               setState(sample)
-              setDemoRun({ best: 0, claimed: false })
+              setDemoPending([])
+              setHistory([])
+              setDemoRun({ best: 0, claimed: false, dailyUnits: 0 })
               setBookKey((n) => n + 1)
               setGallery(false)
               setTrial(undefined)
@@ -376,9 +503,29 @@ export function StarlingLab({
         </button>
         <button type="button" aria-haspopup="dialog" onClick={() => setTasks('tasks')}>
           <PixelIcon name="task" />
-          任务赚火花
+          任务中心{(userId ? account.unclaimed : demoPending.length) ? <i className="sp-dot" /> : null}
+        </button>
+        <button
+          type="button"
+          className="sb-settings-btn"
+          aria-haspopup="dialog"
+          title="游戏设置"
+          aria-label="游戏设置"
+          onClick={() => setSettings(true)}
+        >
+          <PixelIcon name="settings" />
         </button>
       </div>
+      {settings && (
+        <GameSettings
+          visible={account.active}
+          demo={!userId}
+          busy={busy}
+          error={error}
+          change={setDisplay}
+          close={() => setSettings(false)}
+        />
+      )}
       <div className={'sb-scene' + (gallery ? ' sb-collection' : '')}>
         {gallery ? (
           <div className={'sb-gallery' + (themes ? ' sb-themes' : '')} aria-label="搭配图鉴">
@@ -424,7 +571,7 @@ export function StarlingLab({
                   <Rank tier={equipped.tier} /> #{equipped.id}
                 </>
               ) : (
-                stage
+                '小喷友'
               )}
             </span>
           )}
@@ -440,7 +587,7 @@ export function StarlingLab({
               {account.sets.length} 套
             </span>
             {!account.active && !trial && (
-              <button className="sb-reset" disabled={busy} onClick={enable}>
+              <button className="sb-reset" disabled={busy} onClick={() => setDisplay(true)}>
                 免费带上博客 <PixelIcon name="arrow" />
               </button>
             )}
@@ -465,7 +612,7 @@ export function StarlingLab({
         </button>
         {price > account.available ? (
           <button type="button" onClick={() => setTasks('tasks')} className="sb-main sb-short">
-            差 {price - account.available} 火花 · 去赚取 <PixelIcon name="arrow" />
+            差 {roundSparks(price - account.available)} 火花 · 去赚取 <PixelIcon name="arrow" />
           </button>
         ) : (
           <button
@@ -474,7 +621,8 @@ export function StarlingLab({
             disabled={busy}
             onClick={() => {
               setConfirm(true)
-              if (!matchMedia('(prefers-reduced-motion: reduce)').matches) void import('./foil3d').catch(() => {})
+              if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+                void import('./foil3d').catch(() => {})
             }}
           >
             <PixelIcon name="bag" />
@@ -494,10 +642,19 @@ export function StarlingLab({
         busy={busy}
         submit={submit}
         refresh={() => setAttempt((n) => n + 1)}
+        openGarage={() => {
+          setGarageOnEntry(true)
+          setRunning(true)
+        }}
         openDraw={() => (price > account.available ? setTasks('tasks') : setConfirm(true))}
       />
       {running && (
         <JetRun
+          tasks={() => {
+            setRunning(false)
+            setGarageOnEntry(false)
+            setTasks('tasks')
+          }}
           openGarage={garageOnEntry}
           userId={userId}
           look={look}
@@ -509,14 +666,28 @@ export function StarlingLab({
             if (userId) {
               setAttempt((n) => n + 1)
             } else {
-              setDemoRun({ best: r.best, claimed: r.claimed })
+              setDemoRun({ best: r.best, claimed: r.claimed, dailyUnits: r.dailyUnits })
+              if (r.dailyFlight && r.award == null)
+                setDemoPending((prev) => [
+                  ...prev,
+                  reward('flight', r.dailyFlight!, date),
+                  reward('chest', CHESTS[0], date, '1'),
+                ])
+              const amount = r.award ?? r.sparks
+              if (amount)
+                setHistory((prev) => [
+                  {
+                    title: r.award ? '跑酷抽奖' : '无尽跑酷 · ' + r.meters + ' 米',
+                    amount,
+                    at: new Date().toISOString(),
+                  },
+                  ...prev,
+                ])
               setState(
                 (prev) =>
                   prev && {
                     ...prev,
-                    collectedCoins: r.totalCoins,
-                    skins: earnedSkins(r.totalCoins, prev.skins),
-                    available: prev.available + (r.award ?? r.dailyFlight ?? 0),
+                    available: roundSparks(prev.available + (r.award ?? r.sparks)),
                   },
               )
             }
@@ -540,19 +711,17 @@ export function StarlingLab({
           unlockDemo={
             userId
               ? undefined
-              : (id) =>
-                  setState((prev) =>
-                    prev && !prev.careers.includes(id)
-                      ? {
-                          ...prev,
-                          careers: [...prev.careers, id],
-                          available:
-                            prev.available +
-                            1 +
-                            (STAR_STAGES.find((stage) => stage.count === prev.careers.length + 1)?.reward ?? 0),
-                        }
-                      : prev,
-                  )
+              : (id) => {
+                  if (account.careers.includes(id)) return
+                  const stage = STAR_STAGES.find((s) => s.count === account.careers.length + 1)
+                  const items = [
+                    reward('career', 1, '', id),
+                    ...(stage ? [reward('stage', stage.reward, '', String(stage.count))] : []),
+                  ]
+                  setDemoPending((prev) => [...prev, ...items])
+                  setState((prev) => prev && { ...prev, careers: [...prev.careers, id] })
+                  window.dispatchEvent(new CustomEvent('egohex:demo-tasks', { detail: items }))
+                }
           }
         />
       )}
@@ -564,9 +733,48 @@ export function StarlingLab({
             setShowAtlas(true)
           }}
           initial={tasks ?? 'tasks'}
-          preview={!userId}
+          userId={userId}
           welcome={welcome}
-          look={look}
+          sample={{
+            available: account.available,
+            entries: history,
+            items: [],
+            spent: 0,
+            topicInfluence: 0,
+            dividend: 0,
+            progress: {
+              pending: demoPending,
+              chests: demoRun.best >= 100 ? [1] : [],
+              chestTotal: 0,
+              week: weekOf(date),
+              date,
+              industries: account.careers.length,
+              milestones: 0,
+              daily: 0,
+              grants: demoRun.best >= 100 ? { flight: DAILY.flight } : {},
+              intro: {},
+              weekly: { influence: 160, streak: 1, amount: 3, earned: false, total: 0 },
+              runTotal: 0,
+              runToday: null,
+              today: null,
+              comments: 0,
+            },
+          }}
+          update={(data) =>
+            setState(
+              (prev) =>
+                prev && { ...prev, available: data.available, unclaimed: data.progress?.pending.length },
+            )
+          }
+          claimDemo={(item) => {
+            if (!demoPending.some((r) => r.key === item.key)) return
+            setDemoPending((prev) => prev.filter((r) => r.key !== item.key))
+            setHistory((prev) => [
+              { title: item.title, amount: item.amount, at: new Date().toISOString() },
+              ...prev,
+            ])
+            setState((prev) => prev && { ...prev, available: roundSparks(prev.available + item.amount) })
+          }}
           price={price}
           close={closeTasks}
           play={() => {

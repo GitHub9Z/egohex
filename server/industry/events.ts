@@ -1,3 +1,4 @@
+import { EVENT_SPARKS } from '@/lib/starRewards'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import { getDb, mongoEnabled } from '@server/db/mongo'
@@ -242,7 +243,7 @@ async function saveFact(
       industryId, industryIds: match.industries.map(row => row.id),
       industryName: industryNode(industryId)?.name ?? industryLabel(industryId),
       // 先写证据再确认首发，中断重试时不会产生无来源的 Star。
-      starOwner: null, unclaimed: true,
+      starOwner: null, unclaimed: true, firstReportSparks: EVENT_SPARKS,
       dedupeKey,
       signature: match.signature, timelineHidden: true,
       evidenceCount: 1, viewCount: 0, confidence, createdAt: now, updatedAt: now,

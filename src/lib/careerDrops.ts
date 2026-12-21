@@ -15,6 +15,18 @@ export const CAREER_DROPS = [
   { part: 'back-sunwing', group: '逐日计划', ids: ['renewables', 'power', 'eco-environment'] },
   { part: 'head-lion', group: '醒狮出海', ids: ['ecommerce', 'crossborder', 'cpg'] },
   { part: 'body-abyss', group: '深海探索', ids: ['shipping', 'fishery', 'rnd'] },
+  { part: 'head-samurai', group: '雷霆守望', ids: ['cybersecurity', 'devops', 'qa-testing'] },
+  { part: 'back-clock', group: '精密制造', ids: ['instruments', 'electrical', 'machinery'] },
+  { part: 'body-moth', group: '高定工坊', ids: ['textile', 'apparel', 'beauty'] },
+  { part: 'head-opera', group: '国风舞台', ids: ['arts', 'exhibition', 'culture-goods'] },
+  { part: 'back-pirate', group: '环海航线', ids: ['shipping', 'freight-forwarding', 'warehousing'] },
+  { part: 'head-pixel', group: '街机玩家', ids: ['gaming', 'mobile-dev'] },
+  { part: 'body-cactus', group: '荒野之旅', ids: ['tourism', 'hotel'] },
+  { part: 'back-magma', group: '地下探险', ids: ['metal-mining', 'nonmetal-mining'] },
+  { part: 'back-reed', group: '竹林深处', ids: ['forestry', 'paper-printing'] },
+  { part: 'body-comet', group: '星际快递', ids: ['express', 'aviation'] },
+  { part: 'head-cocoa', group: '甜品研究', ids: ['food-mfg', 'food'] },
+  { part: 'back-radish', group: '欢乐农场', ids: ['farming', 'agri-service'] },
 ] as const satisfies readonly { part: Exclude<CardId, `scene-${string}`>; group: string; ids: readonly string[] }[]
 export function careerPool(lit: readonly string[]) {
   const have = new Set(lit)

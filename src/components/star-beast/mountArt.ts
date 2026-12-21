@@ -916,6 +916,48 @@ export function mountFrame(ride: Ride, t: number) {
       for (let j = 0; j < 4; j++) r(11 + j * 5, -5 + (j % 2) * 2, 3, 2, glow)
     }
   }
+  // Three themed attachments follow each chassis, including its moving tail.
+  const offset = { mech: -14, ray: -2, drake: 0, blink: 4, gravity: 1, bike: 9 }[ride.model]
+  if (ride.id.startsWith('tide-')) {
+    for (let j = 0; j < 4; j++) {
+      const x = -17 - j * 6,
+        y = offset + Math.round(Math.sin(phase + j) * 2)
+      p(ink, x + 6, y + 6, x - 13, y - 17, x - 11, y - 3, x, y + 9)
+      p(light, x + 3, y + 5, x - 11, y - 13, x - 9, y - 3, x, y + 6)
+      l(x - 8, y - 8, x, y + 4, base, 2)
+      star(x - 11, y - 13, glow)
+    }
+    for (let j = 0; j < 7; j++) d(-54 + j * 3, offset + Math.sin(j + phase) * 11, 1, glow)
+  }
+  if (ride.id.startsWith('thorn-')) {
+    for (let j = 0; j < 5; j++) {
+      const x = -14 - j * 7,
+        y = offset + Math.round(5 * Math.sin(phase + j))
+      p(ink, x + 3, y + 6, x - 3, y - 8, x - 17, y - 14, x - 11, y, x, y + 7)
+      p(base, x, y + 3, x - 4, y - 7, x - 14, y - 11, x - 9, y, x, y + 5)
+      l(x - 12, y - 9, x, y + 3, light)
+      d(x, y + 3, 3, dark)
+      d(x, y + 3, 2, glow)
+    }
+  }
+  if (ride.id.startsWith('dawn-')) {
+    const x = -30,
+      y = offset - 3
+    for (let j = 0; j < 12; j++) {
+      const a = phase * 0.5 + (j * Math.PI) / 6
+      l(x + Math.cos(a) * 14, y + Math.sin(a) * 14, x + Math.cos(a) * 21, y + Math.sin(a) * 21, light, 2)
+    }
+    d(x, y, 15, ink)
+    d(x, y, 13, light)
+    d(x, y, 11, dark)
+    d(x, y, 8, base)
+    d(x, y, 5, glow)
+    star(x, y, white)
+    for (let j = 0; j < 3; j++) {
+      p(light, x - 5, y + j * 4, -65 + j * 6, y - 15 + j * 8, x - 7, y + 5 + j * 4)
+      l(x - 11, y + 1 + j * 4, -62 + j * 6, y - 14 + j * 8, base)
+    }
+  }
   // Bevel large colour fields on the pixel grid. Cached once per pose.
   const bitmap = c.getImageData(0, 0, MW, MH)
   const pixels = bitmap.data,

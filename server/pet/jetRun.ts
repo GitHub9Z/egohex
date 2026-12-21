@@ -1,19 +1,47 @@
 import { rideById, type RideId } from '@/lib/jetMounts'
 import { collection } from './records'
-import { DAILY } from '@/lib/starRewards'
+import { chestStage, complete } from './tasks'
+import { DAILY, reward } from '@/lib/starRewards'
 import { randomInt, randomUUID } from 'node:crypto'
 import { getDb } from '@server/db/mongo'
 import { fail } from '@server/errors'
-import { LOT_SIZE, flightOdds, runPrize, HZ, replayRun, type Ticket, type Trace, type Receipt } from '@/lib/jetRun'
+import {
+  LOT_SIZE,
+  runOdds,
+  validTrack,
+  TRACKS,
+  runPrize,
+  HZ,
+  replaySegment,
+  newRun,
+  flightCredit,
+  GOAL,
+  FLIGHT_TICK,
+  CHECKPOINT,
+  type Run,
+  type Ticket,
+  type Trace,
+  type Receipt,
+} from '@/lib/jetRun'
 import { today } from './rewards'
 
 type Ledger = {
   _id: string
-  run?: { id: string; seed: number; ride: RideId; started: number; receipt?: Receipt }
+  run?: {
+    id: string
+    seed: number
+    ride: RideId
+    started: number
+    touched?: number
+    snapshot?: Run
+    checkpoint?: Receipt
+    receipt?: Receipt
+  }
   missions?: Record<string, { flight?: number }>
   runDays?: Record<string, number>
   runBest?: number
-  runCoins?: number
+  flightDays?: Record<string, number>
+  runUnits?: number
 }
 
 async function ledger() {
@@ -31,51 +59,119 @@ export async function startRun(userId: string, now = new Date()): Promise<Ticket
   const row = await col.findOneAndUpdate(
     { _id: userId },
     { $set: { run: { id, seed, ride, started: +now } } },
-    { upsert: true, returnDocument: 'after', projection: { runDays: 1, runBest: 1 } },
+    { upsert: true, returnDocument: 'after', projection: { runDays: 1, runBest: 1, flightDays: 1 } },
   )
-  return { id, seed, ride, best: row?.runBest ?? 0, claimed: row?.runDays?.[today(now).date] != null }
+  const date = today(now).date
+  return {
+    id,
+    seed,
+    ride,
+    dailyUnits: row?.flightDays?.[date] ?? 0,
+    best: row?.runBest ?? 0,
+    claimed: row?.runDays?.[date] != null,
+  }
 }
 
-export async function finishRun(userId: string, trace: Trace, now = new Date()): Promise<Receipt> {
-  if (typeof trace.id !== 'string' || trace.id.length !== 36) fail(400, '无效的飞行记录')
+// Validate bounded segments. Only server-generated simulation state can be resumed.
+// CAS on both the ticket and the prior tick prevents double settlement or a
+// client splicing two alternate continuations of the same prefix.
+export async function finishRun(
+  userId: string,
+  trace: Trace,
+  now = new Date(),
+  checkpoint = false,
+): Promise<Receipt> {
+  if (typeof trace?.id !== 'string' || trace.id.length !== 36) fail(400, '无效的飞行记录')
   const col = await ledger()
   const filter = { _id: userId, 'run.id': trace.id }
-  const row = await col.findOne(filter)
+  const row = await col.findOne(filter, {
+    projection: { run: 1, runBest: 1, runDays: 1, flightDays: 1, missions: 1 },
+  })
   if (!row?.run) fail(409, '本局已被新一局替换')
   const run = row.run
   if (run.receipt) return run.receipt
-  const elapsed = +now - run.started
-  if (elapsed > 600000) fail(410, '本局已过期，请重新开始')
-  const checked = replayRun(run.seed, trace, rideById(run.ride)?.model)
-  if (!checked || elapsed < (trace.ticks * 1000) / HZ - 100) fail(400, '飞行记录校验失败')
+  if (checkpoint && run.snapshot?.tick === trace.ticks && run.checkpoint) return run.checkpoint
+  if (+now - (run.touched ?? run.started) > 600000) fail(410, '本局已过期，请重新开始')
+  const from = run.snapshot?.tick ?? 0
+  const track = run.snapshot?.track ?? (trace.track === undefined ? 0 : trace.track)
+  if (!validTrack(track) || (trace.track !== undefined && trace.track !== track)) fail(400, '无效赛道')
+  if (run.snapshot && run.snapshot.track === undefined) fail(409, '赛道已更新，请重新开始')
+  if (!Number.isInteger(trace.ticks) || +now - run.started < (trace.ticks * 1000) / HZ - 100)
+    fail(400, '飞行记录校验失败')
+  if (checkpoint && trace.ticks !== FLIGHT_TICK && (trace.ticks - FLIGHT_TICK) % CHECKPOINT !== 0)
+    fail(400, '无效存档点')
+  const checked =
+    trace.exit === true &&
+    !checkpoint &&
+    run.snapshot &&
+    trace.from === from &&
+    trace.ticks === from &&
+    Array.isArray(trace.edges) &&
+    !trace.edges.length
+      ? run.snapshot
+      : replaySegment(run.snapshot ?? newRun(run.seed, rideById(run.ride)?.model, track), trace)
+  if (!checked || (checkpoint ? checked.ended : !checked.ended && trace.exit !== true))
+    fail(400, '飞行记录校验失败')
   const { meters, coins, rides } = checked
   const date = today(now).date
-  const chance = flightOdds(meters, coins)
+  const { sparks, dailyUnits, delta } = flightCredit(
+    meters,
+    coins,
+    track,
+    row.flightDays?.[date] ?? 0,
+    run.checkpoint,
+  )
+  const flight = meters >= GOAL && from < FLIGHT_TICK && !row.missions?.[date]?.flight
   const receipt: Receipt = {
     meters,
     coins,
-    totalCoins: (row.runCoins ?? 0) + coins,
     rides,
+    track,
+    dailyUnits,
+    sparks,
     best: Math.max(row.runBest ?? 0, meters),
-    chance,
     claimed: row.runDays?.[date] != null,
-    ...(chance && !row.missions?.[date]?.flight ? { dailyFlight: DAILY.flight } : {}),
+    odds: runOdds(meters),
+    ...(flight ? { dailyFlight: DAILY.flight } : {}),
   }
-  const result = await col.updateOne(
-    { ...filter, 'run.receipt': { $exists: false } },
-    {
-      $set: {
-        'run.receipt': receipt,
-        ...(receipt.dailyFlight ? { ['missions.' + date + '.flight']: receipt.dailyFlight } : {}),
-      },
-      $max: { runBest: meters },
-      $inc: { runCoins: coins },
-    },
+  const fields: Record<string, unknown> = {
+    'run.touched': +now,
+    ...(checkpoint
+      ? { 'run.snapshot': { $literal: checked }, 'run.checkpoint': { $literal: receipt } }
+      : { 'run.receipt': receipt }),
+    runBest: receipt.best,
+    runUnits: { $add: [{ $ifNull: ['$runUnits', 0] }, delta] },
+    ['flightDays.' + date]: dailyUnits,
+    ...(sparks > 0
+      ? {
+          ['flights.' + run.id]: {
+            title: TRACKS[track].name + ' · ' + meters + ' 米',
+            at: now.toISOString(),
+            amount: sparks,
+          },
+        }
+      : {}),
+    ...(flight
+      ? complete('missions.' + date + '.flight', reward('flight', DAILY.flight, date), DAILY.flight, false)
+      : {}),
+  }
+  const saved = await col.updateOne(
+    { ...filter, 'run.receipt': { $exists: false }, 'run.snapshot.tick': from || { $exists: false } },
+    [
+      { $set: fields },
+      // Retain recent itemized runs without growing the account document on every retry.
+      ...(!checkpoint && sparks > 0
+        ? [{ $set: { flights: { $arrayToObject: { $slice: [{ $objectToArray: '$flights' }, -500] } } } }]
+        : []),
+      ...(flight ? [chestStage(date)] : []),
+      ...(!checkpoint ? [{ $unset: ['run.snapshot', 'run.checkpoint'] }] : []),
+    ],
   )
-  if (result.matchedCount) return receipt
-  const prior = await col.findOne(filter)
-  if (!prior?.run?.receipt) fail(409, '本局已被新一局替换')
-  return prior.run.receipt
+  if (saved.matchedCount) return receipt
+  const prior = (await col.findOne(filter))?.run
+  if (prior?.receipt) return prior.receipt
+  if (checkpoint && prior?.snapshot?.tick === trace.ticks && prior.checkpoint) return prior.checkpoint
+  fail(409, '本局存档已更新')
 }
 
 // The ledger records zero for a miss. Never use truthiness to check a daily
@@ -89,20 +185,26 @@ export async function claimRun(
   if (typeof id !== 'string' || id.length !== 36) fail(400, '无效的飞行记录')
   const col = await ledger()
   const filter = { _id: userId, 'run.id': id }
-  const row = await col.findOne(filter)
+  const row = await col.findOne(filter, { projection: { run: 1, runDays: 1 } })
   const r = row?.run?.receipt
   if (!r || !row?.run) fail(409, '本局未结算或已放弃')
   if (r.award != null) return r
-  if (!r.chance) fail(409, '本局未达到抽取里程')
-  if (+now - row.run.started > 600000) fail(410, '本局已过期，请重新开始')
+  if (!r.odds?.length) fail(409, '本局未达到抽取里程')
+  if (+now - (row.run.touched ?? row.run.started) > 600000) fail(410, '本局已过期，请重新开始')
   const date = today(now).date
   if (r.claimed || row.runDays?.[date] != null) fail(409, '今日机会已使用')
-  const award = runPrize(r.chance, roll())
+  const award = runPrize(r.odds, roll())
   const receipt = { ...r, claimed: true, award }
   const key = 'runDays.' + date
   const result = await col.updateOne(
     { ...filter, 'run.receipt.award': { $exists: false }, [key]: { $exists: false } },
-    { $set: { 'run.receipt': receipt, [key]: award } },
+    {
+      $set: {
+        'run.receipt': receipt,
+        [key]: award,
+        ...(award ? { ['drawTimes.' + date]: now.toISOString() } : {}),
+      },
+    },
   )
   if (result.matchedCount) return receipt
   const prior = (await col.findOne(filter))?.run?.receipt

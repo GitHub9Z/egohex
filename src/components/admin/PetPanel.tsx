@@ -80,7 +80,7 @@ export function PetPanel({ data, pending, users, inspect }: {
           <button type="button" key={userId} onClick={() => inspect({ kind: 'user', id: userId, panel: 'pet' })}>
             <span className="ops-sprite">{pet.beast ? <BeastArt look={pet.beast} /> : <PixelPet pet={pet} size={76} still />}</span>
             <span><b>{displayName || '未命名用户'}</b>
-              <span>{pet.beast ? '小喷友' : getPetBreed(pet.breed).nameZh} · {stage(pet)}</span>
+              <span>{pet.beast ? '小喷友' : getPetBreed(pet.breed).nameZh+' · '+stage(pet)}</span>
               <small>{outfit(pet)}</small>
             </span>
             <time>{fmt(updatedAt)}</time>
@@ -96,7 +96,7 @@ export function Companion({ user }: { user: AdminUserDetail }) {
   return <section className="ops-companion">
     {pet ? <div className="ops-companion__hero">
       {pet.beast ? <span style={{width:126}}><BeastArt look={pet.beast} /></span> : <PixelPet pet={pet} size={126} />}
-      <div><h3>{pet.beast ? '小喷友' : getPetBreed(pet.breed).nameZh} · {stage(pet)}</h3>
+      <div><h3>{pet.beast ? '小喷友' : getPetBreed(pet.breed).nameZh+' · '+stage(pet)}</h3>
         <p>{outfit(pet)}</p><small>影响力 {count(influence)}</small></div>
     </div> : <p>这位用户尚未认领宠物。</p>}
     <dl className="ops-stats">

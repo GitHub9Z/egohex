@@ -7,23 +7,20 @@ import type { BeastLook } from '@/lib/starBeast'
 import {
   advance,
   CHARGE,
-  AMOUNTS,
+  TRACKS,
+  DAILY_RUN_UNITS,
   GOAL,
   POWERS,
   startPower,
   START_POWER,
   type Power,
-  RUN_TASKS,
-  RUN_BONUS,
+  CHECKPOINT,
+  FLIGHT_TICK,
+  flightCredit,
   FLOOR,
   HZ,
   newRun,
-  percent,
   runOdds,
-  flightOdds,
-  coinBoost,
-  COIN_STEP,
-  MAX_COIN_BOOST,
   runPrize,
   LOT_SIZE,
   type Receipt,
@@ -32,15 +29,17 @@ import {
   type Trace,
 } from '@/lib/jetRun'
 import { DAILY } from '@/lib/starRewards'
+import { SparkSlots } from './SparkSlots'
 import { PixelIcon } from './PixelIcon'
 import { Garage, type GarageProps } from './Garage'
-import { MILESTONES, rideById, handling, type Ride } from '@/lib/jetMounts'
+import { rideById, handling, type Ride } from '@/lib/jetMounts'
 import { createJetSound } from './jetSound'
 import { runArt } from './runArt'
 import './JetRun.css'
 
 type Props = GarageProps & {
   userId: string
+  tasks: () => void
   openGarage: boolean
   look: BeastLook
   demo: RunStats
@@ -63,20 +62,45 @@ const initial = {
 const noop = () => {}
 // A modal dialog also receives pointer events on its backdrop (desktop letterboxing).
 const isFlightSurface = (target: EventTarget | null) =>
-  target instanceof Element && !target.closest('button, a, .jr-garage, .jr-starter')
+  target instanceof Element && !target.closest('button, a, .jr-garage, .jr-starter, .jr-tracks')
 
-export function JetRun({ openGarage, userId, look, demo, onResult, close, account, busy, equipRide }: Props) {
+export function JetRun({
+  tasks,
+  openGarage,
+  userId,
+  look,
+  demo,
+  onResult,
+  close,
+  account,
+  busy,
+  equipRide,
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
-  const control = useRef<{ gas: (value: boolean) => void; pause: () => void; retry: () => void; claim: () => void }>({
+  const control = useRef<{
+    choose: (track: number) => void
+    gas: (value: boolean) => void
+    pause: () => void
+    retry: () => void
+    claim: () => void
+    end: () => void
+  }>({
+    choose: noop,
     gas: noop,
     pause: noop,
     retry: noop,
     claim: noop,
+    end: noop,
   })
   // Keep the in-flight simulation alive when a background wallet refresh replaces the look object.
   const [outfit] = useState(look)
   const [round, setRound] = useState(0)
+  const [track, setTrack] = useState(0)
+  const selectedTrack = useRef(0)
+  const [checkpoint, setCheckpoint] = useState<Receipt>()
+  const [stopped, setStopped] = useState(0)
+  const [outcome, setOutcome] = useState<number>()
   const [gear, setGear] = useState<Power>('rush')
   const currentGear = useRef(gear)
   const [phase, setPhase] = useState<Phase>('loading')
@@ -86,7 +110,9 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
   const [error, setError] = useState('')
   const [retryable, setRetryable] = useState(false)
   const pointerId = useRef<number | null>(null)
-  const [startCollection, setStartCollection] = useState(account)
+  const [completed, setCompleted] = useState(false)
+  const [showGoal, setShowGoal] = useState(false)
+  const [waitingForGarage, setWaitingForGarage] = useState(openGarage)
   const [garage, setGarage] = useState(openGarage)
   const ride = rideById(account.ride)!
   const [practice, setPractice] = useState<Ride | null>(null)
@@ -94,18 +120,18 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
   const selected = useRef(ride)
   const guide = handling[machine.model]
   const inGarage = useRef(false)
-  const [sound, setSound] = useState(true)
-  const audible = useRef(true)
-  const audio = useRef<ReturnType<typeof createJetSound> | null>(null)
-  useEffect(() => {
+  const [sound, setSound] = useState(() => {
     try {
-      audible.current = localStorage.getItem('egohex.run.audio') !== 'off'
-      setSound(audible.current)
-    } catch {}
-  }, [])
-  const callbacks = useRef({ demo, onResult })
+      return localStorage.getItem('egohex.run.audio') !== 'off'
+    } catch {
+      return true
+    }
+  })
+  const audible = useRef(sound)
+  const audio = useRef<ReturnType<typeof createJetSound> | null>(null)
+  const callbacks = useRef({ demo, onResult, close })
   useLayoutEffect(() => {
-    callbacks.current = { demo, onResult }
+    callbacks.current = { demo, onResult, close }
     currentGear.current = gear
     selected.current = ride
     inGarage.current = garage
@@ -131,7 +157,14 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
       window.removeEventListener('orientationchange', onTurn)
       el.removeEventListener('touchstart', blockGameTouch)
       el.removeEventListener('touchmove', blockGameTouch)
-      for (const name of ['gesturestart', 'gesturechange', 'dblclick', 'selectstart', 'contextmenu', 'dragstart'])
+      for (const name of [
+        'gesturestart',
+        'gesturechange',
+        'dblclick',
+        'selectstart',
+        'contextmenu',
+        'dragstart',
+      ])
         el.removeEventListener(name, suppress)
       el.close()
       void audio.current?.close()
@@ -168,7 +201,49 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
   }
 
   useEffect(() => {
+    if (waitingForGarage) return
     let live = true
+    let goalTimer = 0
+    let from = 0
+    const queue: Trace[] = []
+    let saving: Promise<void> | undefined
+    function notifyGoal() {
+      if (!live) return
+      setCompleted(true)
+      setShowGoal(true)
+      tone(523, 784, 1047)
+      goalTimer = window.setTimeout(() => setShowGoal(false), 3200)
+    }
+    async function flush() {
+      while (queue.length && live) {
+        const r = await api<Receipt>(endpoint, { body: { action: 'checkpoint', userId, trace: queue[0] } })
+        if (!live) return
+        setCheckpoint(r)
+        queue.shift()
+        if (r.dailyFlight) notifyGoal()
+      }
+    }
+    function save() {
+      if (!userId) {
+        if (run.tick === FLIGHT_TICK && ticket.best < GOAL) notifyGoal()
+        return
+      }
+      queue.push({
+        id: ticket.id,
+        track: run.track,
+        from,
+        ticks: run.tick,
+        edges: edges.splice(0),
+        starter: currentGear.current,
+      })
+      from = run.tick
+      if (!saving)
+        saving = flush()
+          .catch(() => {})
+          .finally(() => {
+            saving = undefined
+          })
+    }
     let frame = 0,
       previous = 0,
       remainder = 0,
@@ -182,7 +257,7 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
     let receipt: Receipt | undefined
     let run = newRun(0)
     const edges: number[] = []
-    const art = runArt(canvas.current!, outfit)
+    let art = runArt(canvas.current!, { ...outfit, scene: TRACKS[selectedTrack.current].scene })
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
     function change(p: Phase) {
       if (p !== 'running') audio.current?.quiet()
@@ -233,7 +308,8 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
     function key(e: KeyboardEvent) {
       if (inGarage.current) return
       if (e.code === 'KeyP' && e.type === 'keydown' && !e.repeat) pause()
-      if ((e.code !== 'Space' && e.code !== 'ArrowUp') || !['running', 'ready', 'paused'].includes(state)) return
+      if ((e.code !== 'Space' && e.code !== 'ArrowUp') || !['running', 'ready', 'paused'].includes(state))
+        return
       e.preventDefault()
       if (!e.repeat) gas(e.type === 'keydown', e.code)
     }
@@ -258,10 +334,12 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
         ticket = t
         vehicle = rideById(t.ride)!
         setMachine(vehicle)
-        run = newRun(t.seed, vehicle.model)
+        run = newRun(t.seed, vehicle.model, selectedTrack.current)
         if (practice) {
+          run.rides = 1
           run.mounted = true
-          run.y = vehicle.model === 'bike' || vehicle.model === 'mech' || vehicle.model === 'gravity' ? FLOOR : 127
+          run.y =
+            vehicle.model === 'bike' || vehicle.model === 'mech' || vehicle.model === 'gravity' ? FLOOR : 127
           setHud({ ...initial, mounted: true })
         }
         setStats(t)
@@ -272,18 +350,28 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
       }
     }
     async function claim() {
-      if (!receipt || receipt.claimed || !receipt.chance || state === 'claiming') return
+      if (!receipt || receipt.claimed || !receipt.odds.length || state === 'claiming') return
       change('claiming')
+      enableAudio()
+      tone(330, 494, 659)
       setError('')
+      setStopped(0)
+      setOutcome(undefined)
+      const delay = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms))
       try {
         const reward = userId
           ? api<Receipt>(endpoint, { body: { action: 'claim', userId, id: ticket.id } })
-          : { ...receipt, claimed: true, award: runPrize(receipt.chance, Math.floor(Math.random() * LOT_SIZE)) }
-        const [r] = await Promise.all([
-          reward,
-          reduced ? undefined : new Promise<void>((resolve) => window.setTimeout(resolve, 760)),
-        ])
+          : { ...receipt, claimed: true, award: runPrize(receipt.odds, Math.floor(Math.random() * LOT_SIZE)) }
+        const [r] = await Promise.all([reward, reduced ? undefined : delay(680)])
         if (!live) return
+        setOutcome(r.award)
+        if (!reduced)
+          for (let i = 1; i <= 3; i++) {
+            setStopped(i)
+            tone(392 + i * 110)
+            await delay(i === 3 ? 210 : 315)
+            if (!live) return
+          }
         receipt = r
         callbacks.current.onResult(r)
         if (r.award) tone(523, 659, 784, 1047, 1318)
@@ -298,29 +386,44 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
       if (!live || state === 'settling') return
       change('settling')
       setError('')
-      const trace: Trace = { id: ticket.id, ticks: run.tick, edges, starter: currentGear.current }
+      const trace: Trace = {
+        id: ticket.id,
+        track: run.track,
+        ticks: run.tick,
+        from,
+        edges,
+        starter: currentGear.current,
+        exit: !run.crashed,
+      }
       try {
         let r: Receipt
         if (practice) {
           r = {
             meters: run.meters,
             coins: run.coins,
-            totalCoins: startCollection.collectedCoins,
+            sparks: 0,
             rides: 0,
             best: 0,
             claimed: true,
-            chance: 0,
+            track: run.track,
+            dailyUnits: ticket.dailyUnits,
+            odds: [],
           }
         } else if (userId) {
+          await saving
+          await flush()
+          if (!live) return
           r = await api<Receipt>(endpoint, { body: { action: 'finish', userId, trace } })
+          if (r.dailyFlight) notifyGoal()
         } else {
           r = {
             meters: run.meters,
             coins: run.coins,
-            totalCoins: startCollection.collectedCoins + run.coins,
+            ...flightCredit(run.meters, run.coins, run.track, ticket.dailyUnits),
+            track: run.track,
             rides: run.rides,
             claimed: ticket.claimed,
-            chance: flightOdds(run.meters, run.coins),
+            odds: runOdds(run.meters),
             ...(run.meters >= GOAL && ticket.best < GOAL ? { dailyFlight: DAILY.flight } : {}),
             best: Math.max(ticket.best, run.meters),
           }
@@ -328,8 +431,6 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
         if (!live) return
         receipt = r
         if (!practice) {
-          if (MILESTONES.some((m) => m.goal <= r.totalCoins && !startCollection.skins.includes(m.id)))
-            tone(523, 659, 784, 1047, 1568)
           callbacks.current.onResult(r)
         }
         setResult(r)
@@ -360,6 +461,8 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
             edges.push(run.tick)
           }
           advance(run, held)
+          if (!run.ended && !practice && run.tick >= FLIGHT_TICK && (run.tick - FLIGHT_TICK) % CHECKPOINT === 0)
+            save()
           audio.current?.step(run)
           remainder--
         }
@@ -380,7 +483,7 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
               run.tick - run.revived < 68
                 ? '险避复活！'
                 : run.tick - run.mission < 63
-                  ? '挑战达成 +' + RUN_BONUS + ' 金币'
+                  ? '连击奖励！'
                   : run.tick - run.nearAt < 37
                     ? run.near === 3
                       ? '复活就绪'
@@ -398,7 +501,6 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
           else if (run.charge === CHARGE) tone(659, 784, 988)
           else tone(784, 988)
         }
-        if (!practice && before < GOAL && run.meters >= GOAL) tone(523, 784, 1047)
         if (run.ended) {
           keys.clear()
           pointerId.current = null
@@ -416,7 +518,27 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
       )
         schedule()
     }
-    control.current = { gas, pause, claim: () => void claim(), retry: () => void (receipt ? claim() : settle()) }
+    control.current = {
+      choose: (id) => {
+        if (state !== 'ready' || practice || selectedTrack.current === id) return
+        selectedTrack.current = id
+        setTrack(id)
+        run = newRun(ticket.seed, vehicle.model, id)
+        art = runArt(canvas.current!, { ...outfit, scene: TRACKS[id].scene })
+        art.resize()
+        paint(performance.now())
+        enableAudio()
+        tone(440 + id * 110, 659 + id * 110)
+      },
+      gas,
+      pause,
+      end: () => {
+        if (state === 'paused' && run.tick) void settle()
+        else if (!run.tick) callbacks.current.close()
+      },
+      claim: () => void claim(),
+      retry: () => void (receipt ? claim() : settle()),
+    }
     window.addEventListener('keydown', key)
     window.addEventListener('keyup', key)
     window.addEventListener('blur', pause)
@@ -425,6 +547,7 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
     schedule()
     return () => {
       live = false
+      window.clearTimeout(goalTimer)
       window.clearTimeout(timer)
       cancelAnimationFrame(frame)
       resize.disconnect()
@@ -433,10 +556,16 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
       window.removeEventListener('blur', pause)
       document.removeEventListener('visibilitychange', hide)
     }
-  }, [userId, outfit, round, practice, startCollection])
+  }, [userId, outfit, round, practice, waitingForGarage])
 
   function fly(e: PointerEvent<HTMLElement>) {
-    if (garage || (!ready && !playing && !paused) || !e.isPrimary || e.button !== 0 || !isFlightSurface(e.target))
+    if (
+      garage ||
+      (!ready && !playing && !paused) ||
+      !e.isPrimary ||
+      e.button !== 0 ||
+      !isFlightSurface(e.target)
+    )
       return
     pointerId.current = e.pointerId
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -447,7 +576,12 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
     pointerId.current = null
     control.current.gas(false)
   }
-  const input = { onPointerDown: fly, onPointerUp: release, onPointerCancel: release, onLostPointerCapture: release }
+  const input = {
+    onPointerDown: fly,
+    onPointerUp: release,
+    onPointerCancel: release,
+    onLostPointerCapture: release,
+  }
   const ready = phase === 'ready'
   const playing = phase === 'running'
   const paused = phase === 'paused'
@@ -456,53 +590,39 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
   const target = hud.meters >= GOAL
   const full = hud.charge === CHARGE
   const rolling = phase === 'claiming'
-  const canDraw = finished && result && result.chance > 0 && !claimed
-  const won = !!result?.award
-  const chance = percent(result?.chance ?? flightOdds(hud.meters, hud.coins))
-  const total = result?.totalCoins ?? startCollection.collectedCoins + hud.coins
-  const unlocked =
-    finished && !practice ? MILESTONES.filter((m) => m.goal <= total && !startCollection.skins.includes(m.id)) : []
-  const nextSkin = MILESTONES.find((m) => m.goal > total && !account.skins.includes(m.id))
-  const milestone = unlocked.length
-    ? '新皮肤 · ' + unlocked.map((m) => m.name).join('、')
-    : nextSkin
-      ? '再收集 ' + (nextSkin.goal - total) + ' 金币解锁「' + nextSkin.name + '」'
-      : '坐骑皮肤已集齐'
-  const oddsDetail =
-    '里程 ' + percent(runOdds(hud.meters)) + ' + 金币 ' + percent(coinBoost(hud.coins)) + ' = ' + chance
-  function rewardHint() {
-    if (practice) return hud.mounted && !finished ? guide.hint : '试驾 · 不计收益和纪录'
-    if (playing && hud.mounted) return guide.hint
-    if (finished || claimed) return milestone
-    if (target) return oddsDetail
-    if (ready) return GOAL + ' 米起抽 · 每 ' + COIN_STEP + ' 金币加 1% · 最多加 ' + MAX_COIN_BOOST + '%'
-    const boost =
-      hud.coins < COIN_STEP
-        ? '再收集 ' + (COIN_STEP - hud.coins) + ' 枚加 1%'
-        : '金币加成 +' + percent(coinBoost(hud.coins))
-    return '离抽奖还差 ' + (GOAL - hud.meters) + ' 米 · ' + boost
-  }
-  const prizeTitle = won
-    ? '获得 ' + result!.award + ' 火花'
-    : result?.award === 0
-      ? '本次未抽中'
-      : result?.meters === 900
-        ? '全程通关！'
-        : result && result.meters > stats.best
-          ? '新纪录！'
-          : '本次飞行'
+  const canDraw = finished && result && result.odds.length > 0 && !claimed
+  const slots = canDraw || rolling || (finished && result?.award != null) ? result : undefined
+  const credit = flightCredit(
+    hud.meters,
+    hud.coins,
+    track,
+    checkpoint?.dailyUnits ?? stats.dailyUnits,
+    checkpoint,
+  )
+  const capped = (result?.dailyUnits ?? credit.dailyUnits) >= DAILY_RUN_UNITS
+  const sparks = (result?.sparks ?? credit.sparks).toFixed(4)
+  const current = TRACKS[track]
   const restart = () => {
     setHud(initial)
     pointerId.current = null
-    setStartCollection(account)
+    setCompleted(false)
+    setShowGoal(false)
     setError('')
     setResult(undefined)
+    setCheckpoint(undefined)
+    setOutcome(undefined)
+    setStopped(0)
     setRetryable(false)
     setPhase('loading')
     setRound((n) => n + 1)
   }
   const leaveGarage = (changed = false) => {
+    if (waitingForGarage) {
+      close()
+      return
+    }
     setGarage(false)
+    setWaitingForGarage(false)
     if (practice || (ready && (changed || machine.id !== ride.id))) {
       setPractice(null)
       restart()
@@ -520,17 +640,18 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
         if (garage) {
           if (!busy) leaveGarage()
         } else if (playing) control.current.pause()
-        else if (!rolling) close()
+        else if (paused && !practice) control.current.end()
+        else if (!rolling && phase !== 'settling') close()
       }}
     >
       {garage && (
         <Garage
           account={account}
-          initialRide={unlocked.at(-1)?.id}
           busy={busy}
           equipRide={equipRide}
           close={leaveGarage}
           tryRide={(r) => {
+            setWaitingForGarage(false)
             setPractice(r)
             setGarage(false)
             restart()
@@ -538,18 +659,22 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
         />
       )}
       <header inert={garage}>
-        <strong>
-          <PixelIcon name="game" />
-          小喷友快跑
+        <strong className="jr-live">
+          <PixelIcon name="star" />
+          {practice ? '试驾' : sparks + ' 火花'}
         </strong>
-        {(practice || !userId) && <small>{practice ? '试驾' : '试玩'}</small>}
         <span />
         {(ready || (practice && paused) || (finished && !canDraw && !error)) && (
           <button type="button" className="jr-garage-btn" onClick={() => setGarage(true)}>
-            坐骑车库
+            坐骑商店
           </button>
         )}
-        <button type="button" aria-label={sound ? '关闭音效' : '开启音效'} aria-pressed={sound} onClick={toggleAudio}>
+        <button
+          type="button"
+          aria-label={sound ? '关闭音效' : '开启音效'}
+          aria-pressed={sound}
+          onClick={toggleAudio}
+        >
           <PixelIcon name={sound ? 'speaker' : 'muted'} />
         </button>
         {playing && (
@@ -557,25 +682,24 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
             <PixelIcon name="pause" />
           </button>
         )}
-        <button type="button" aria-label="退出跑酷" disabled={rolling || phase === 'settling'} onClick={close}>
+        <button
+          type="button"
+          aria-label="退出跑酷"
+          disabled={rolling || phase === 'settling'}
+          onClick={() => {
+            if (playing) control.current.pause()
+            else if (paused && !practice) control.current.end()
+            else close()
+          }}
+        >
           <PixelIcon name="close" />
         </button>
       </header>
       <div className="jr-hud">
-        <div>
-          <b>{hud.meters}</b> 米
-        </div>
-        <div className="jr-money">
-          <i />
-          {hud.coins} 金币
-          {playing && !practice && !claimed && hud.coins >= COIN_STEP && (
-            <small className="jr-bonus">+{percent(coinBoost(hud.coins))}</small>
-          )}
-        </div>
         {hud.mounted && (
-          <div className="jr-mount-time">
+          <span>
             {machine.name} · {guide.action}
-          </div>
+          </span>
         )}
         <div className="jr-charge" aria-label={'护盾能量 ' + hud.charge + ' / ' + CHARGE}>
           {Array.from({ length: CHARGE }, (_, i) => (
@@ -583,18 +707,36 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
           ))}
           {full ? '护盾就绪' : '护盾'}
         </div>
-        <div className="jr-best">最佳 {Math.max(result?.best ?? stats.best, hud.meters)} 米</div>
       </div>
       <div className="jr-screen">
         <canvas
           ref={canvas}
-          aria-label="按住上升，松开下降。避开红色电网和追击弹，收集金币和晶体，飞进能量舱骑乘。"
+          aria-label="按住上升，松开下降。避开红色电网和追击弹，收集火花和晶体，飞进能量舱骑乘。"
         />
-        {ready && (
+        {ready && !practice && (
+          <div className="jr-tracks" role="group" aria-label="选择赛道">
+            {TRACKS.map((option, i) => (
+              <button
+                type="button"
+                key={option.scene}
+                onClick={() => control.current.choose(i)}
+                aria-pressed={track === i}
+              >
+                <b>{option.name}</b>
+                <small>
+                  {option.difficulty} · 火花 ×{option.rate}
+                </small>
+              </button>
+            ))}
+          </div>
+        )}
+        {ready && practice && (
           <div className="jr-intro">
-            <b>{practice ? machine.name + ' · 试驾' : '小喷友快跑'}</b>
+            <b>{machine.name} · 试驾</b>
             <span>JET PAL　★　SKY RUN</span>
-            <small>{practice ? guide.action + ' · ' + guide.hold : '任意处按住上升 · 松开下降'}</small>
+            <small>
+              {guide.action} · {guide.hold}
+            </small>
           </div>
         )}
         {ready && !practice && (
@@ -616,36 +758,42 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
             ))}
           </div>
         )}
-        {playing && (hud.notice || hud.power) && <div className="jr-buff">{hud.notice || hud.power}</div>}
-        {(paused || finished || error || rolling || phase === 'settling') && (
-          <div className={'jr-card' + (won ? ' won' : '')} role="status">
+        {showGoal && playing && (
+          <div role="status" className="jr-goal">
+            <PixelIcon name="check" />
+            任务完成 · 飞满 100 米　回任务页领取
+          </div>
+        )}
+        {playing && !showGoal && (hud.notice || hud.power) && (
+          <div className="jr-buff">{hud.notice || hud.power}</div>
+        )}
+        {slots && (
+          <SparkSlots
+            result={slots}
+            rolling={rolling}
+            stopped={stopped}
+            outcome={outcome}
+            spin={() => control.current.claim()}
+          />
+        )}
+        {!slots && (paused || finished || error || phase === 'settling') && (
+          <div className="jr-card" role="status">
             <strong>
               {paused
                 ? '已暂停'
                 : error
                   ? '无法完成操作'
-                  : rolling
-                    ? '抽取中…'
-                    : !result
-                      ? '结算中…'
-                      : practice
-                        ? '试驾结束'
-                        : prizeTitle}
+                  : !result
+                    ? '结算中…'
+                    : practice
+                      ? '试驾结束'
+                      : result.meters > stats.best
+                        ? '新纪录！'
+                        : '本局结算'}
             </strong>
             {!error && (
               <b>
-                {rolling ? (
-                  <span className="jr-spin" aria-hidden="true">
-                    {AMOUNTS.map((_, i) => (
-                      <PixelIcon name="star" key={i} />
-                    ))}
-                  </span>
-                ) : (
-                  <>
-                    {won && <PixelIcon name="star" />}
-                    {hud.meters} 米 · {hud.coins} 金币
-                  </>
-                )}
+                {hud.meters} 米{!practice && ' · ' + sparks + ' 火花'}
               </b>
             )}
             <span>
@@ -653,82 +801,43 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
                 (paused
                   ? '按住任意位置或空格继续'
                   : practice
-                    ? '试驾不计入收益和纪录'
-                    : rolling
-                      ? oddsDetail
-                      : !result
-                        ? '正在核对里程'
-                        : won
-                          ? userId
-                            ? '已存入火花余额'
-                            : '已存入试玩余额'
-                          : claimed
-                            ? '今日抽取机会已用完'
-                            : target
-                              ? '中奖率 · ' + oddsDetail
-                              : '再飞 ' + (GOAL - hud.meters) + ' 米就能参与抽奖')}
+                    ? '试驾不计收益'
+                    : !result
+                      ? '核对飞行记录中'
+                      : claimed
+                        ? '今日已开奖'
+                        : !target
+                          ? '满 100 米可开奖'
+                          : '')}
             </span>
-            {paused && (
-              <small>
-                {RUN_TASKS} · +{RUN_BONUS} 金币
-              </small>
-            )}
-            {!rolling && (paused || finished) && (
-              <small>
-                {result?.rides ? '骑乘 ' + result.rides + ' 次 · ' : ''}险避 {hud.near} 次 ·{' '}
-                {hud.revived ? '已复活' : hud.near >= 3 ? '复活就绪' : '满 3 次自动复活一次'}
-              </small>
-            )}
-            {finished && hud.challenge && <small>已含挑战奖励 {RUN_BONUS} 金币</small>}
-            {result?.dailyFlight && !rolling && (
-              <small>
-                今日首次飞满 {GOAL} 米 · 已得 {result.dailyFlight} 火花
-              </small>
-            )}
-            {!practice && result?.award != null && !rolling && !error && <small>{oddsDetail}</small>}
-            {canDraw && <small>每天仅一次，未中也计次 · 中奖后各档概率</small>}
-            {canDraw && (
-              <div className="jr-odds">
-                {AMOUNTS.map((n, i) => (
-                  <div key={i}>
-                    <b>
-                      {i + 1} <PixelIcon name="star" />
-                    </b>
-                    {n / 10}%
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
-        )}
-        {playing && !hud.notice && hud.meters >= GOAL && hud.meters < GOAL + 15 && !claimed && (
-          <div className="jr-target">已达标 · 里程和金币提升中奖率</div>
         )}
       </div>
       <footer inert={garage}>
-        <div className={'jr-reward' + (target ? ' met' : '') + (unlocked.length ? ' jr-new' : '')}>
-          <PixelIcon name={!practice && (finished || claimed) ? 'game' : 'star'} />
-          <span>
-            {!userId && !practice ? '试玩 · ' : ''}
-            {rewardHint()}
-          </span>
-          {!practice && (
-            <i
-              style={{
-                width:
-                  (finished || claimed
-                    ? nextSkin
-                      ? (100 * total) / nextSkin.goal
-                      : 100
-                    : Math.min(100, (100 * hud.meters) / GOAL)) + '%',
-              }}
-            />
+        <div className="jr-reward">
+          {practice ? (
+            '试驾 · 不计收益'
+          ) : finished || rolling ? (
+            <span>
+              {result!.meters} 米 · 本局 {sparks} 火花
+              {capped ? ' · 今日跑酷已达上限' : completed ? ' · 任务待领取' : ''}
+            </span>
+          ) : paused ? (
+            '结束后结算火花'
+          ) : capped ? (
+            '今日跑酷已达上限 · 仍可挑战纪录'
+          ) : hud.mounted ? (
+            guide.hint
+          ) : playing ? (
+            current.name + ' · 火花 ×' + current.rate
+          ) : (
+            '按住上升 · 松开下降 · 跑酷每日最多 ' + DAILY_RUN_UNITS / 10000 + ' 火花，开奖另计'
           )}
         </div>
         {canDraw || rolling ? (
           <button type="button" className="sb-main" disabled={rolling} onClick={() => control.current.claim()}>
             <PixelIcon name="star" />
-            {rolling ? '抽取中…' : '立即抽取火花'}
+            {rolling ? '开奖中…' : '拉杆开奖'}
           </button>
         ) : finished || error ? (
           <button
@@ -744,18 +853,20 @@ export function JetRun({ openGarage, userId, look, demo, onResult, close, accoun
           <button type="button" className="jr-back" onClick={restart}>
             保留机会再跑
           </button>
+        ) : paused && !practice ? (
+          <button type="button" className="sb-main" onClick={() => control.current.end()}>
+            结束并结算
+          </button>
         ) : finished || paused || error ? (
-          <button type="button" className="jr-back" onClick={close}>
-            返回小喷友
+          <button
+            type="button"
+            className="jr-back"
+            onClick={finished && !practice && (completed || result?.dailyFlight) ? tasks : close}
+          >
+            {finished && !practice && (completed || result?.dailyFlight) ? '去领任务奖励' : '返回小喷友'}
           </button>
         ) : (
-          <p>
-            {hud.mounted
-              ? practice
-                ? '试驾不计入收益和纪录 · 暂停可换车'
-                : '撞毁后弹出 · 险避 3 次自动复活一次'
-              : '任意处按住或按空格 · P 暂停 · 3 枚晶体充盾'}
-          </p>
+          <p>{practice ? guide.hint : '按住或空格上升 · P 暂停'}</p>
         )}
       </footer>
     </dialog>

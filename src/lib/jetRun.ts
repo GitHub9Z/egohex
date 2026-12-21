@@ -2,31 +2,54 @@ import type { Chassis, RideId } from './jetMounts'
 // Fixed 60 Hz simulation. Viewport, costume, frame rate and visual effects never
 // change the course or the collision boxes. The server replays only input edges.
 export const HZ = 60
-export const MAX_TICKS = HZ * 90
+// Limit work per request only. The race itself has no time or distance cap.
+export const MAX_SEGMENT = HZ * 90
+export const CHECKPOINT = HZ * 30
+export const FLIGHT_TICK = HZ * 10
 export const GOAL = 100
-// Basis points keep the displayed odds and server lottery identical.
-export function runOdds(meters: number) {
-  if (meters < GOAL) return 0
-  const extra = Math.min(800, meters - GOAL)
-  return 2500 + 15 * Math.min(extra, 200) + 5 * Math.max(0, extra - 200)
+export const TRACKS = [
+  { name: '浮空原野', scene: 'polar', difficulty: '轻松', rate: 1, pace: 100 },
+  { name: '极光雪夜', scene: 'tide', difficulty: '进阶', rate: 1.25, pace: 110 },
+  { name: '霓虹港口', scene: 'prism', difficulty: '困难', rate: 1.5, pace: 120 },
+  { name: '赤月火山', scene: 'rift', difficulty: '极限', rate: 1.75, pace: 130 },
+] as const
+export const validTrack = (track: number) => Number.isInteger(track) && track >= 0 && track < TRACKS.length
+
+// Ledger and replay use ten-thousandths. A checkpoint can straddle midnight:
+// only the new segment uses the new day's budget, never the banked distance.
+export const DAILY_RUN_UNITS = 20000
+export const flightUnits = (meters: number, coins: number, track = 0) =>
+  (meters * 8 + coins * 24) * TRACKS[track].rate
+export function flightCredit(meters: number, coins: number, track: number, used: number, previous?: Receipt) {
+  const prior = previous ? flightUnits(previous.meters, previous.coins, track) : 0
+  const delta = Math.max(0, Math.min(DAILY_RUN_UNITS - used, flightUnits(meters, coins, track) - prior))
+  return {
+    sparks: (Math.round((previous?.sparks ?? 0) * 10000) + delta) / 10000,
+    dailyUnits: used + delta,
+    delta,
+  }
 }
-// Coins affect the existing daily draw only. Keep distance odds strictly increasing.
-export const COIN_STEP = 10
-export const MAX_COIN_BOOST = 10
-export function coinBoost(coins: number) {
-  return Math.min(MAX_COIN_BOOST, Math.floor(coins / COIN_STEP)) * 100
-}
-export function flightOdds(meters: number, coins: number) {
-  return meters < GOAL ? 0 : runOdds(meters) + coinBoost(coins)
-}
+
+// Absolute probabilities in basis points for five mutually exclusive reel lines.
+// One uniform roll. All unassigned tickets are misses.
+export const LOT_SIZE = 10000
 export const percent = (bp: number) => Number((bp / 100).toFixed(2)) + '%'
-// Conditional on a win. A single uniform roll covers both the hit and the amount.
-export const AMOUNTS = [850, 120, 25, 4, 1] as const
-export const LOT_SIZE = 10000 * 1000
-export function runPrize(chance: number, roll: number) {
+export const SLOT_LINES = [
+  { symbol: 'berry', min: 3000, max: 3800 },
+  { symbol: 'bolt', min: 1200, max: 2000 },
+  { symbol: 'gem', min: 600, max: 1200 },
+  { symbol: 'crown', min: 300, max: 700 },
+  { symbol: 'flame', min: 200, max: 500 },
+] as const
+export function runOdds(meters: number) {
+  if (meters < GOAL) return []
+  const progress = Math.min(1, (meters - GOAL) / 800)
+  return SLOT_LINES.map(({ min, max }) => min + Math.floor(progress * (max - min)))
+}
+export function runPrize(odds: number[], roll: number) {
   if (!Number.isInteger(roll) || roll < 0 || roll >= LOT_SIZE) throw new RangeError('Invalid roll')
-  for (const [index, weight] of AMOUNTS.entries()) {
-    roll -= chance * weight
+  for (const [index, weight] of odds.entries()) {
+    roll -= weight
     if (roll < 0) return index + 1
   }
   return 0
@@ -35,19 +58,28 @@ export const HEIGHT = 240
 export const PILOT_X = 86
 export const FLOOR = 213
 export const CHARGE = 3
-export type RunStats = { best: number; claimed: boolean }
+export type RunStats = { best: number; claimed: boolean; dailyUnits: number }
 export type Ticket = RunStats & { id: string; seed: number; ride: RideId }
 export type Receipt = RunStats & {
   meters: number
   coins: number
-  totalCoins: number
+  sparks: number
   rides: number
-  chance: number
+  odds: number[]
+  track: number
   award?: number
   dailyFlight?: number
 }
-export type Trace = { id: string; ticks: number; edges: number[]; starter?: Power }
-export const POWERS = { magnet: '磁力全开', rush: '破障冲锋', double: '双倍金币' } as const
+export type Trace = {
+  track?: number
+  id: string
+  ticks: number
+  edges: number[]
+  starter?: Power
+  from?: number
+  exit?: boolean
+}
+export const POWERS = { magnet: '磁力全开', rush: '破障冲锋', double: '双倍拾取' } as const
 export type Power = keyof typeof POWERS
 export const START_POWER: Record<Power, number> = { magnet: 4, double: 4, rush: 3 }
 export function startPower(s: Run, key: Power) {
@@ -71,27 +103,51 @@ export type Gate = {
   close: boolean
 }
 
-export function newRun(seed: number, model: Chassis = 'bike') {
-  const gates: Gate[] = []
-  const pickups: Pickup[] = []
+type Course = {
+  track: number
+  seed: number
+  x: number
+  center: number
+  index: number
+  gates: Gate[]
+  pickups: Pickup[]
+}
+function extend(track: Course, until: number) {
+  let { seed, x, center, index } = track
+  const { gates, pickups, track: level } = track
   const rand = (n: number) => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
     return (seed >>> 8) % n
   }
-  let x = PILOT_X,
-    center = 127
-  while (x < 13200) {
-    const i = gates.length
+  while (x < until) {
+    const i = index++
     const prev = center
     const kind =
-      i < 3 ? 'arc' : i % 7 === 3 ? 'rocket' : i % 7 === 5 ? 'laser' : i % 7 === 0 || rand(5) === 0 ? 'rotor' : 'arc'
+      i < 3
+        ? 'arc'
+        : i % 7 === 3
+          ? 'rocket'
+          : i % 7 === 5
+            ? 'laser'
+            : i % 7 === 0 || rand(5 - level) === 0
+              ? 'rotor'
+              : 'arc'
     const below = i < 2 || (i > 2 && (prev >= 157 || (prev > 88 && rand(2) === 0)))
     const mount = i % 7 === 1
-    const spacing = i === 0 ? 170 : mount ? 218 : kind === 'rocket' ? 245 : kind === 'laser' ? 226 : 155 + rand(46)
+    const spacing =
+      i === 0
+        ? 170
+        : mount
+          ? 218
+          : kind === 'rocket'
+            ? 245
+            : kind === 'laser'
+              ? 330
+              : 155 + rand(46) - level * 4
     x += spacing
     // Each phrase leaves room to switch controls, then introduces a hazard.
     center = i < 2 ? 119 : i === 2 ? 153 : below ? 75 + rand(43) : 137 + rand(40)
-    const half = kind === 'rotor' ? 29 + rand(9) : 25 + rand(16)
+    const half = (kind === 'rotor' ? 29 + rand(9) : 25 + rand(16)) + (i < 3 ? 0 : level * 2)
     const angle = kind === 'rotor' ? rand(63) * 0.1 : i < 2 ? 0 : (rand(3) - 1) * 0.79
     const obstacle = below ? Math.max(168, center + 79) : Math.min(68, center - 78)
     gates.push({
@@ -146,10 +202,14 @@ export function newRun(seed: number, model: Chassis = 'bike') {
     }
     stripe(left, x - (kind === 'rotor' || angle !== 0 ? 44 : 32))
   }
+  Object.assign(track, { seed, x, center, index })
+}
+export function newRun(seed: number, model: Chassis = 'bike', level = 0) {
+  const track: Course = { track: level, seed, x: PILOT_X, center: 127, index: 0, gates: [], pickups: [] }
+  extend(track, 2600)
   return {
     model,
-    gates,
-    pickups,
+    ...track,
     first: 0,
     coins: 0,
     rides: 0,
@@ -188,8 +248,8 @@ export function newRun(seed: number, model: Chassis = 'bike') {
 }
 export type Run = ReturnType<typeof newRun>
 
-export function speed(tick: number) {
-  return 100 + Math.min(60, tick / HZ)
+export function speed(tick: number, track = 0) {
+  return TRACKS[track].pace + Math.min(45, tick / HZ)
 }
 // Shared by the renderer and collision checks. Both ends rotate around the hub.
 export function arcVector(g: Gate, tick: number) {
@@ -197,13 +257,13 @@ export function arcVector(g: Gate, tick: number) {
   return { dx: Math.sin(a) * g.half, dy: Math.cos(a) * g.half }
 }
 export const MISSILE_LOCK = 112
-export const LASER_ON = 21
-export const LASER_OFF = -24
+export const LASER_WARN = 290
+export const LASER_ON = 10
+export const LASER_OFF = -36
 export const missileOffset = (dx: number) => dx * 3.6
 export const blinkTarget = (tick: number) => Math.round(119 + 83 * Math.sin(tick * 0.059))
 export const RUN_BONUS = 10
 export const RUN_TARGET = 50
-export const RUN_TASKS = `骑乘 1 次 · 收集 ${RUN_TARGET} 金币 · 飞满 ${GOAL} 米`
 function touches(g: Gate, dx: number, y: number, tick: number, margin = 0) {
   if (g.kind === 'rocket') return Math.abs(missileOffset(dx)) <= 22 && Math.abs(y - g.lock) < 16 + margin
   if (g.kind === 'laser') return dx <= LASER_ON && dx >= LASER_OFF && Math.abs(y - g.center) < 16 + margin
@@ -214,7 +274,7 @@ function touches(g: Gate, dx: number, y: number, tick: number, margin = 0) {
   return (dx + t * v.dx) ** 2 + (dy + t * v.dy) ** 2 < (radius + margin) ** 2
 }
 
-function steer(s: Run, down: boolean) {
+export function steer(s: Run, down: boolean) {
   const tap = down && !s.pressed
   s.pressed = down
   if (!s.mounted) {
@@ -277,20 +337,28 @@ function steer(s: Run, down: boolean) {
 
 export function advance(s: Run, thrust: boolean) {
   if (s.ended) return
+  if (s.x - s.scroll < 1600) {
+    const drop = Math.max(0, s.next - 1)
+    s.gates.splice(0, drop)
+    s.next -= drop
+    s.pickups.splice(0, s.first)
+    s.first = 0
+    extend(s, s.scroll + 2600)
+  }
   s.tick++
   s.meters = Math.floor(s.tick / (HZ / 10))
-  s.scroll += speed(s.tick) / HZ
+  s.scroll += speed(s.tick, s.track) / HZ
   if (s.tick >= s.powerUntil) s.power = null
   steer(s, thrust)
   for (let i = s.first; i < s.pickups.length; i++) {
     const p = s.pickups[i],
       dx = p.x - s.scroll - PILOT_X
     if (dx > (s.power === 'magnet' ? 89 : 48)) break
-    if (dx < -55) {
+    if (dx < -89) {
       s.first++
       continue
     }
-    const radius = p.mount ? 35 : p.power ? 29 : s.power === 'magnet' ? 88 : s.mounted ? 46 : 17
+    const radius = p.mount && !s.mounted ? 35 : p.power ? 29 : s.power === 'magnet' ? 88 : s.mounted ? 46 : 17
     if (!p.taken && dx * dx + (p.y - s.y) ** 2 <= radius * radius) {
       p.taken = s.tick
       if (p.mount && !s.mounted) {
@@ -378,28 +446,38 @@ export function advance(s: Run, thrust: boolean) {
     }
     if (!g.close && !g.broken && dx <= 60 && touches(g, dx, s.y, s.tick, 10)) g.close = true
   }
-  s.ended = s.crashed || s.tick === MAX_TICKS
+  s.ended = s.crashed
 }
 
-export function replayRun(seed: number, { ticks, edges, starter }: Trace, model: Chassis = 'bike') {
+export function replaySegment(s: Run, { ticks, edges, starter, track, from = 0 }: Trace) {
   if (
     (starter !== undefined && (typeof starter !== 'string' || !Object.hasOwn(START_POWER, starter))) ||
     !Number.isInteger(ticks) ||
-    ticks < 1 ||
-    ticks > MAX_TICKS ||
+    (track !== undefined && s.track !== track) ||
+    s.tick !== from ||
+    ticks <= from ||
+    ticks - from > MAX_SEGMENT ||
     !Array.isArray(edges) ||
     edges.length > ticks ||
-    edges.some((t, i) => !Number.isInteger(t) || t < 0 || t >= ticks || (i && t <= edges[i - 1]))
+    edges.some((t, i) => !Number.isInteger(t) || t < from || t >= ticks || (i && t <= edges[i - 1]))
   )
     return null
-  const s = newRun(seed, model)
-  if (starter) startPower(s, starter)
+  if (!from && starter) startPower(s, starter)
   let i = 0
+  let held = s.pressed
   while (s.tick < ticks && !s.ended) {
-    if (edges[i] === s.tick) i++
-    advance(s, i % 2 === 1)
+    if (edges[i] === s.tick) {
+      i++
+      held = !held
+    }
+    advance(s, held)
   }
-  return s.tick === ticks && s.ended ? s : null
+  return s.tick === ticks ? s : null
+}
+export function replayRun(seed: number, trace: Trace, model: Chassis = 'bike') {
+  if (trace.track !== undefined && !validTrack(trace.track)) return null
+  const s = replaySegment(newRun(seed, model, trace.track), trace)
+  return s?.ended ? s : null
 }
 
 export function replay(seed: number, trace: Trace, model: Chassis = 'bike') {

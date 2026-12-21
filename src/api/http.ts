@@ -32,5 +32,11 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
   if (!res.ok) {
     throw new ApiError(res.status, String(data.error || `请求失败 (${res.status})`), data)
   }
+  if (
+    typeof window !== 'undefined' &&
+    body &&
+    /^\/api\/(posts(\/[^/]+\/comments)?|automations|invite\/[^/]+\/accept|friend-requests\/[^/]+)$/.test(path)
+  )
+    window.dispatchEvent(new Event('egohex:check-tasks'))
   return data as T
 }

@@ -15,6 +15,7 @@ import {
 } from '@/lib/jetSets'
 
 export type LabAction =
+  | { showOnBlog: boolean }
   | { count: DrawCount }
   | { setId: string | null }
   | { card: CardId }
@@ -44,7 +45,6 @@ export const sample: LabState = {
   look: STARTER,
   owned: FREE_CARDS,
   available: 595,
-  collectedCoins: 0,
   ride: 'pulse',
   careers: [
     'web-frontend',
@@ -94,7 +94,8 @@ export function simulate(state: LabState, cmd: LabAction): LabState {
     demo: { ...demo },
   } as LabState
   const now = new Date().toISOString()
-  if ('count' in cmd) {
+  if ('showOnBlog' in cmd) next.active = cmd.showOnBlog
+  else if ('count' in cmd) {
     next.available -= drawPrice(state.firstDraw, cmd.count)
     next.firstDraw = false
     next.batch = drawSets(

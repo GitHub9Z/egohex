@@ -125,7 +125,7 @@ test('长文末尾漏掉的行业由证据和事实共同补回，博客和时�
     }
   }))
 
-test('同一事件在两个行业及父行业可见，跨行业并发仅一颗 Star，分红和寿命只算一次', () =>
+test('同一事件在两个行业及父行业可见，跨行业并发仅一份首发奖励，分红和寿命只算一次', () =>
   fixture(async ({ db, posts, links, events }) => {
     const a = post('a', ['hospital'])
     const b = post('b', ['ai-medical'])
@@ -148,6 +148,7 @@ test('同一事件在两个行业及父行业可见，跨行业并发仅一颗 S
       postId:p.id,authorId:p.authorId,actorId:p.authorId,action:'publish',points:5,
     })))
     const stars = await listMyStars(row.starOwnerId)
+    assert.equal(stars.items[0].event.firstReportSparks, 5)
     assert.deepEqual([stars.items.length, stars.topicInfluence, stars.dividend], [1,10,2])
     const other = row.industryId === 'hospital' ? 'ai-medical' : 'hospital'
     const shifts = await industryEventShifts()

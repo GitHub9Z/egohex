@@ -13,6 +13,7 @@ import { UrlDeepLinkBootstrap } from '@/components/UrlDeepLinkBootstrap'
 import { H5AppShell } from '@/components/H5AppShell'
 import { H5TabBar } from '@/components/H5TabBar'
 import { ModuleTour } from '@/components/ModuleTour'
+import {TaskPopup} from '@/components/career/TaskPopup'
 import { ToastProvider } from '@/components/Toast'
 import { AnalyticsBootstrap } from '@/components/AnalyticsBootstrap'
 import { ScrollTopOnHeaderClick } from '@/components/ScrollTopOnHeaderClick'
@@ -22,6 +23,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <LocaleProvider>
       <AuthProvider>
         <ToastProvider>
+        <TaskPopup />
         <AnalyticsBootstrap />
         <ScrollTopOnHeaderClick />
         <PwaBootstrap />

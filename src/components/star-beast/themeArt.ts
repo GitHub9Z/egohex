@@ -1,6 +1,8 @@
-import type { Theme } from '@/lib/starBeast'
+import type { Motif } from './expedition'
+import type { Theme as AllThemes } from '@/lib/starBeast'
 import type { Grid } from './pixelArt'
 
+type Theme = Exclude<AllThemes, Motif>
 const k = '#100e23',
   w = '#fffce8',
   gold = '#ffce31',

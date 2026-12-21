@@ -1,33 +1,49 @@
 'use client'
-
 import Link from 'next/link'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { api } from '@/api/http'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { fetchMyStars, type MyStars } from '@/api/industry'
+import { type TaskReward, type SparkEntry } from '@/lib/starRewards'
 import { StarTasks } from '../career/StarTasks'
 import { PixelIcon } from './PixelIcon'
-import { BeastArt } from './BeastArt'
-import type { BeastLook } from '@/lib/starBeast'
-import { totalGrants } from '@/lib/starRewards'
 
 type Props = {
   initial: 'tasks' | 'wallet'
-  preview: boolean
+  userId: string
   welcome: boolean
-  price: number | null
-  look: BeastLook
+  price: number
   close: () => void
-  atlas:()=>void
+  atlas: () => void
   play: () => void
   draw: () => void
+  sample: MyStars
+  update: (data: MyStars) => void
+  claimDemo: (task: TaskReward) => void
 }
-
-export function SparkPanel({ initial, preview, welcome, price, look, close, play, draw,atlas }: Props) {
+export function SparkPanel({
+  initial,
+  userId,
+  welcome,
+  price,
+  close,
+  atlas,
+  play,
+  draw,
+  sample,
+  update,
+  claimDemo,
+}: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const [tab, setTab] = useState(initial)
-  const [data, setData] = useState<MyStars>()
-  const [failed, setFailed] = useState(false)
-  const [reloadKey, setReloadKey] = useState(0)
+  const [remote, setRemote] = useState<MyStars>()
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState('')
+  const [error, setError] = useState('')
+  const [refresh, setRefresh] = useState(0)
+  const data = userId ? remote : sample
+  const load = () => setRefresh((n) => n + 1)
+  const key = useRef(0)
   useBodyScrollLock(true)
   useLayoutEffect(() => {
     const dialog = ref.current!
@@ -35,190 +51,155 @@ export function SparkPanel({ initial, preview, welcome, price, look, close, play
     return () => dialog.close()
   }, [])
   useEffect(() => {
-    if (preview) return
+    if (!userId) return
     let active = true
+    const n = ++key.current
     void fetchMyStars()
       .then((next) => {
-        if (active) {
-          setFailed(false)
-          setData(next)
+        if (active && key.current === n) {
+          setRemote(next)
+          setError('')
         }
       })
       .catch(() => {
-        if (active) setFailed(true)
+        if (active && key.current === n) setError('同步失败，点此重试')
       })
-    const refresh = () => {
-      if (!document.hidden) setReloadKey((k) => k + 1)
+    const visible = () => {
+      if (!document.hidden) load()
     }
-    document.addEventListener('visibilitychange', refresh)
-    const offset = 8 * 3600000
-    const timer = window.setTimeout(refresh, 86400000 - ((Date.now() + offset) % 86400000) + 1000)
+    window.addEventListener('egohex:tasks-updated', visible)
+    document.addEventListener('visibilitychange', visible)
+    const timer = setTimeout(load, 86400000 - ((Date.now() + 28800000) % 86400000) + 1000)
     return () => {
-      active = false
       clearTimeout(timer)
-      document.removeEventListener('visibilitychange', refresh)
+      active = false
+      window.removeEventListener('egohex:tasks-updated', visible)
+      document.removeEventListener('visibilitychange', visible)
     }
-  }, [reloadKey, preview])
-  const canDraw = price != null && data && data.available >= price
+  }, [userId, refresh])
+  useEffect(() => {
+    if (status) {
+      const id = setTimeout(() => setStatus(''), 2200)
+      return () => clearTimeout(id)
+    }
+  }, [status])
+  async function claim(task: TaskReward) {
+    if (busy) return
+    window.dispatchEvent(new Event('egohex:task-claimed'))
+    setBusy(true)
+    setError('')
+    setStatus('')
+    ++key.current
+    try {
+      if (userId) {
+        const item = await api<SparkEntry>('/api/pet/tasks', { body: { userId, action: 'claim', key: task.key } })
+        setStatus('已领取 ' + item.amount + ' 火花')
+        const next = await fetchMyStars()
+        setRemote(next)
+        update(next)
+      } else {
+        claimDemo(task)
+        setStatus('已领取 ' + task.amount + ' 试玩火花')
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '领取失败，点此重试')
+      load()
+    } finally {
+      setBusy(false)
+    }
+  }
+  const canDraw = data && data.available >= price
   return (
-    <dialog ref={ref} className="sb-task-preview" aria-label="任务赚火花" onCancel={close}>
+    <dialog
+      ref={ref}
+      className="sb-task-preview"
+      aria-label="任务赚火花"
+      onCancel={(e) => {
+        e.preventDefault()
+        if (!busy) close()
+      }}
+    >
       <header>
         <strong>
           <PixelIcon name="star" />
-          {preview ? '任务试玩' : data ? data.available + ' 火花' : '我的火花'}
+          {data ? data.available + ' 火花' : '我的火花'}
+          {!userId && ' · 试玩'}
         </strong>
-        <button type="button" aria-label="关闭" onClick={close}>
+        <button type="button" disabled={busy} aria-label="关闭" onClick={close}>
           <PixelIcon name="close" />
         </button>
       </header>
-      {!preview && (
-        <nav aria-label="火花">
-          <button type="button" aria-pressed={tab === 'tasks'} onClick={() => setTab('tasks')}>
-            赚火花
-          </button>
-          <button type="button" aria-pressed={tab === 'wallet'} onClick={() => setTab('wallet')}>
-            收支与首发
-          </button>
-        </nav>
+      <nav aria-label="火花">
+        <button aria-pressed={tab === 'tasks'} onClick={() => setTab('tasks')}>
+          任务中心
+        </button>
+        <button aria-pressed={tab === 'wallet'} onClick={() => setTab('wallet')}>
+          收支明细
+        </button>
+      </nav>
+      {error ? (
+        <button role="alert" className="sp-message" onClick={load}>
+          {error}
+        </button>
+      ) : status ? (
+        <div className="sp-message" role="status">
+          {status}
+        </div>
+      ) : null}
+      {!data?.progress ? (
+        <p role="status">正在同步…</p>
+      ) : tab === 'wallet' ? (
+        <Ledger entries={data.entries} />
+      ) : (
+        <StarTasks
+          progress={data.progress}
+          preview={!userId}
+          welcome={welcome}
+          play={play}
+          atlas={atlas}
+          claim={claim}
+          busy={busy}
+        />
       )}
-      <div key={tab} className="spark-scroll">
-        {failed ? (
-          <button type="button" className="sb-main" onClick={() => setReloadKey((k) => k + 1)}>
-            加载失败，点此重试
-          </button>
-        ) : !data && !preview ? (
-          <p role="status">正在同步火花…</p>
-        ) : tab === 'wallet' && data ? (
-          <Ledger data={data} />
-        ) : (
-          <>
-            {welcome && (
-              <div className="spark-welcome">
-                <BeastArt look={look} />
-                <div>
-                  <b>我是小喷友！</b>
-                  <p>
-                    {data?.progress?.intro.profile
-                      ? '资料奖励已到账。试试首抽，给我换套新装备吧。'
-                      : '完善资料就能首抽。也可以先去跑酷，飞满 100 米得 4 火花。'}
-                  </p>
-                </div>
-              </div>
-            )}
-            <StarTasks atlas={atlas} progress={data?.progress} play={play} welcome={welcome} />
-          </>
-        )}
-      </div>
       <footer>
-        <button type="button" className="sb-main" onClick={canDraw ? draw : close}>
-          {preview ? '返回试玩' : canDraw ? '去开卡包 · ' + price + ' 火花起' : '回到小喷友'}{' '}
+        <button type="button" disabled={busy} className="sb-main" onClick={canDraw ? draw : close}>
+          {canDraw ? '去开包 · ' + price + ' 火花起' : '返回小喷友'}
           <PixelIcon name="arrow" />
         </button>
       </footer>
     </dialog>
   )
 }
-
-function Ledger({ data }: { data: MyStars }) {
-  const p = data.progress
+function Ledger({ entries }: { entries: SparkEntry[] }) {
+  const [filter, setFilter] = useState(0)
+  const list = entries.filter((it) => !filter || (filter === 1 ? it.amount > 0 : it.amount < 0))
   return (
-    <section className="star-tasks spark-ledger">
-      <h3>
-        火花收支 <span>累计消耗 {data.spent}</span>
-      </h3>
-      {p && (
-        <dl>
-          {Object.entries({
-            新手任务: totalGrants(p.intro),
-            日常任务: p.daily,
-            跑酷抽奖: p.runTotal,
-            影响力周奖: p.weekly.total,
-            图鉴和里程碑: p.industries + p.milestones,
-            事件首发: data.items.length,
-            市场卖出: data.market?.sold ?? 0,
-          }).map(([name, n]) => (
-            <div key={name}>
-              <dt>{name}</dt>
-              <dd>+{n}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      {data.market && (
-        <>
-          <p>累计消耗中包含市场购入 {data.market.bought} 火花。</p>
-          {data.market.recent?.length ? (
-            <details className="sb-history">
-              <summary>最近交易</summary>
-              {data.market.recent.map((t) => (
-                <div key={t.setId + t.createdAt}>
-                  <span>
-                    {t.delta > 0 ? '卖出' : '买入'} #{t.setId}
-                  </span>
-                  <time>{t.createdAt.slice(0, 10)}</time>
-                  <b>
-                    {t.delta > 0 ? '+' : ''}
-                    {t.delta}
-                  </b>
-                </div>
-              ))}
-            </details>
-          ) : null}
-        </>
-      )}
-      <h3>事件首发记录</h3>
-      <p>每个有效事件的首发者获得 1 火花和 20% 的影响力分红。消费火花不影响首发归属和分红。</p>
-      {!data.items.length ? (
-        <Link className="spark-empty" href="/feed?compose=note">
-          还没有首发记录，去写博客 <PixelIcon name="arrow" />
-        </Link>
-      ) : (
-        <>
-          <div className="star-page__stats">
-            <div>
-              <span>累计首发</span>
-              <strong>{data.items.length}</strong>
-            </div>
-            <div>
-              <span>事件影响力</span>
-              <strong>{data.topicInfluence}</strong>
-            </div>
-            <div>
-              <span>分红影响力</span>
-              <strong>+{data.dividend}</strong>
-            </div>
-          </div>
-
-          <ul className="star-page__list">
-            {data.items.map((item) => (
-              <li key={item.event.id} className="star-item">
-                <div className="star-item__head">
-                  <span>+1 火花</span>
-                  <span className="star-item__industry">
-                    {item.event.industryName?.split(' / ').pop() ?? item.event.industryId}
-                  </span>
-                  <time dateTime={item.event.eventDate}>{item.event.eventDate?.slice(0, 10)}</time>
-                </div>
-                <Link href={`/industry/events/${encodeURIComponent(item.event.id)}`} className="star-item__title">
-                  {item.event.title}
-                </Link>
-                {item.event.summary ? <p>{item.event.summary}</p> : null}
-                {item.quote && item.postId ? (
-                  <Link href={`/p/${item.postId}`} className="star-item__quote">
-                    “{item.quote}”
-                  </Link>
-                ) : null}
-                <div className="star-item__foot">
-                  <span>
-                    {item.event.evidenceCount} 篇相关博客 · 事件影响力 {item.event.topicInfluence}
-                  </span>
-                  <b>分红 +{item.dividend}</b>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </section>
+    <>
+      <div className="sp-tabs">
+        {['全部', '收入', '支出'].map((title, i) => (
+          <button key={i} aria-pressed={filter === i} onClick={() => setFilter(i)}>
+            {title}
+          </button>
+        ))}
+      </div>
+      <div className="spark-scroll" key={filter}>
+        {list.length ? (
+          list.map(({ title, amount, at, href }, i) => (
+            <article className="sp-entry" key={i}>
+              <div>
+                <strong>{href ? <Link href={href}>{title}</Link> : title}</strong>
+                <small>{at.length > 10 ? new Date(at).toLocaleString('zh-CN', { hour12: false }) : at}</small>
+              </div>
+              <b className={amount > 0 ? 'income' : ''}>
+                {amount > 0 ? '+' : ''}
+                {amount}
+              </b>
+            </article>
+          ))
+        ) : (
+          <p>暂无记录</p>
+        )}
+      </div>
+    </>
   )
 }

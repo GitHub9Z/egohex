@@ -18,6 +18,8 @@ export type StarOwner = {
 }
 
 export type IndustryEvent = {
+  /** Frozen at creation. Older first reports paid one spark. */
+  firstReportSparks?: number
   id: string
   title: string
   eventType: IndustryEventType

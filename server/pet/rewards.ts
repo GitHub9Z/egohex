@@ -1,3 +1,5 @@
+import { reserve, complete, chestStage, type TaskLedger } from './tasks'
+import { atlasIndustries } from '@/lib/industryAtlas'
 import { profileReady, introGrant } from './intro'
 import type { UserCardDoc } from '@server/profile/cardRepository'
 import { hasUserTask } from '@server/automation/tasks'
@@ -6,6 +8,8 @@ import { getDb } from '@server/db/mongo'
 import { loadIndustryAtlas } from '@server/network/industryAtlas'
 import {
   DAILY,
+  reward,
+  weekOf,
   totalGrants,
   type DailyGrants,
   type IntroGrants,
@@ -19,7 +23,7 @@ import {
 import type { PostDoc } from '@/types/post'
 import type { CommentDoc } from '@server/social/posts/store'
 
-type ProgressDoc = {
+type ProgressDoc = TaskLedger & {
   _id: string
   industries?: string[]
   weeks?: Record<string, WeeklyGrant>
@@ -30,6 +34,7 @@ type ProgressDoc = {
   days?: Record<string, 'post' | 'comment'>
 }
 
+const projection = { flights: 0, collected: 0, run: 0, notices: 0 }
 async function records() {
   return (await getDb()).collection<ProgressDoc>('star_progress')
 }
@@ -44,26 +49,48 @@ export function today(now: Date) {
 // the live atlas but never removes a credit or makes it claimable a second time.
 async function syncIndustries(userId: string, ids: string[]) {
   const col = await records()
-  let row = await col.findOne({ _id: userId })
+  let row = await col.findOne({ _id: userId }, { projection })
   if (ids.some((id) => !row?.industries?.includes(id))) {
     row = await col.findOneAndUpdate(
       { _id: userId },
-      { $addToSet: { industries: { $each: ids } } },
-      { upsert: true, returnDocument: 'after' },
+      [
+        {
+          $set: {
+            industries: { $setUnion: [{ $ifNull: ['$industries', []] }, ids] },
+            ...Object.assign(
+              {},
+              ...ids
+                .filter((id) => !row?.industries?.includes(id))
+                .map((id) =>
+                  reserve(
+                    {
+                      ...reward('career', 1, '', id),
+                      title: '点亮 · ' + (atlasIndustries.find((i) => i.industryId === id)?.name ?? id),
+                    },
+                    { $not: [{ $in: [id, { $ifNull: ['$industries', []] }] }] },
+                  ),
+                ),
+            ),
+          },
+        },
+      ],
+      { upsert: true, projection, returnDocument: 'after' },
     )
   }
   const count = row?.industries?.length ?? 0
   for (const stage of STAR_STAGES) {
     const key = 'stages.' + stage.count
     if (count >= stage.count && row?.stages?.[stage.count] == null) {
-      await col.updateOne({ _id: userId, [key]: { $exists: false } }, { $set: { [key]: stage.reward } })
-      row = await col.findOne({ _id: userId })
+      await col.updateOne({ _id: userId, [key]: { $exists: false } }, [
+        { $set: complete(key, reward('stage', stage.reward, '', String(stage.count))) },
+      ])
+      row = await col.findOne({ _id: userId }, { projection })
     }
   }
   return row
 }
 
-// Reading the atlas also credits connections made before this feature existed.
+// Old connections also count toward unlocks, with rewards available to claim.
 export async function rewardedAtlas(userId: string, summary = false) {
   const atlas = await loadIndustryAtlas(userId, summary)
   const row = await syncIndustries(userId, atlas.unlocked)
@@ -90,7 +117,7 @@ async function dailyEvidence(userId: string, range: ReturnType<typeof today>['ra
   const active = { authorId: userId, createdAt: range, deletedAt: { $exists: false } }
   const blog = {
     type: 'note' as const,
-    kind: 'blog' as const,
+    $or: [{ kind: 'blog' as const }, { kind: { $exists: false } }],
     visibility: 'public' as const,
     repostOf: { $exists: false },
   }
@@ -137,6 +164,7 @@ async function syncIntro(userId: string, prior: ProgressDoc | null) {
   if (!Object.keys(fields).length) return prior
   return (await records()).findOneAndUpdate({ _id: userId }, [{ $set: fields }], {
     upsert: true,
+    projection,
     returnDocument: 'after',
   })
 }
@@ -144,7 +172,7 @@ async function syncIntro(userId: string, prior: ProgressDoc | null) {
 async function syncDaily(userId: string, now: Date, prior?: ProgressDoc | null) {
   const { date, range } = today(now)
   const col = await records()
-  let row = prior === undefined ? await col.findOne({ _id: userId }) : prior
+  let row = prior === undefined ? await col.findOne({ _id: userId }, { projection }) : prior
   const earned = row?.missions?.[date]
   let comments = 2
   if (!earned?.post || !earned.comment) {
@@ -154,13 +182,24 @@ async function syncDaily(userId: string, now: Date, prior?: ProgressDoc | null) 
     for (const key of ['post', 'comment'] as const) {
       if (earned?.[key] || !(key === 'post' ? evidence.post : comments === 2)) continue
       const field = 'missions.' + date + '.' + key
-      fields[field] = { $ifNull: ['$' + field, DAILY[key]] }
+      const legacyPaid = row?.days?.[date] === key ? 1 : 0
+      Object.assign(fields, complete(field, reward(key, DAILY[key] - legacyPaid, date), DAILY[key]))
       const first = 'days.' + date
       fields[first] ??= { $ifNull: ['$' + first, key] }
     }
     if (Object.keys(fields).length) {
-      row = await col.findOneAndUpdate({ _id: userId }, [{ $set: fields }], { upsert: true, returnDocument: 'after' })
+      row = await col.findOneAndUpdate({ _id: userId }, [{ $set: fields }, chestStage(date)], {
+        upsert: true,
+        projection,
+        returnDocument: 'after',
+      })
     }
+  }
+  if (
+    row?.missions?.[date] &&
+    Object.keys(row.missions[date]).length > Object.keys(row.chests?.[date] ?? {}).length
+  ) {
+    row = await col.findOneAndUpdate({ _id: userId }, [chestStage(date)], { projection, returnDocument: 'after' })
   }
   const grants = row?.missions?.[date] ?? {}
   // days used to pay one coin. Count it only when the same task hasn't
@@ -181,9 +220,8 @@ async function syncDaily(userId: string, now: Date, prior?: ProgressDoc | null) 
 // Freeze both the streak and the award on the first qualifying day. Keeping
 // weekly rewards out of the influence ledger avoids a self-funding feedback loop.
 async function weekly(userId: string, date: string, row: ProgressDoc | null, knownInfluence?: number) {
-  const day = new Date(date + 'T00:00:00Z')
-  const monday = +day - ((day.getUTCDay() + 6) % 7) * 86400000
-  const week = new Date(monday).toISOString().slice(0, 10)
+  const week = weekOf(date)
+  const monday = Date.parse(week + 'T00:00:00Z')
   const previous = new Date(monday - 7 * 86400000).toISOString().slice(0, 10)
   let weeks = row?.weeks ?? {}
   const streak = (weeks[previous]?.streak ?? 0) + 1
@@ -194,11 +232,15 @@ async function weekly(userId: string, date: string, row: ProgressDoc | null, kno
     const field = 'weeks.' + week
     const saved = await (
       await records()
-    ).findOneAndUpdate({ _id: userId }, [{ $set: { [field]: { $ifNull: ['$' + field, quote] } } }], {
+    ).findOneAndUpdate({ _id: userId }, [{ $set: complete(field, reward('week', quote.amount, week), quote) }], {
       returnDocument: 'after',
-      projection: { weeks: 1 },
+      projection: { weeks: 1, ['pending.week_' + week]: 1 },
     })
     weeks = saved?.weeks ?? weeks
+    if (row && saved?.pending?.['week_' + week]) {
+      row.pending ??= {}
+      row.pending['week_' + week] = saved.pending['week_' + week]
+    }
   }
   return {
     ...(weeks[week] ?? quote),
@@ -216,17 +258,28 @@ export async function awardDaily(userId: string, now = new Date()) {
   }
 }
 
-export async function starProgress(userId: string, now = new Date(), influence?: number): Promise<StarProgress & { careers: string[] }> {
+export async function starProgress(
+  userId: string,
+  now = new Date(),
+  influence?: number,
+): Promise<StarProgress & { careers: string[] }> {
   const atlas = await loadIndustryAtlas(userId, true)
   const prior = await syncIndustries(userId, atlas.unlocked)
   const { row, ...daily } = await syncDaily(userId, now, await syncIntro(userId, prior))
+  const week = weekOf(daily.date)
+  const summary = await weekly(userId, daily.date, row, influence)
   return {
+    week,
+    pending: Object.values(row?.pending ?? {}),
+    chests: Object.keys(row?.chests?.[daily.date] ?? {}).map(Number),
+    chestTotal: Object.values(row?.chests ?? {}).reduce((n, d) => n + Object.values(d).reduce((s, v) => s + v, 0), 0),
     industries: row?.industries?.length ?? 0,
-    careers: row?.industries??[],
+    careers: row?.industries ?? [],
     milestones: Object.values(row?.stages ?? {}).reduce((sum, amount) => sum + amount, 0),
-    runTotal: Object.values(row?.runDays ?? {}).reduce((sum, amount) => sum + amount, 0),
+    runTotal:
+      (row?.runUnits ?? 0) / 10000 + Object.values(row?.runDays ?? {}).reduce((sum, amount) => sum + amount, 0),
     runToday: row?.runDays?.[daily.date] ?? null,
-    weekly: await weekly(userId, daily.date, row, influence),
+    weekly: summary,
     ...daily,
   }
 }

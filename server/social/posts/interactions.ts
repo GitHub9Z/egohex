@@ -73,7 +73,7 @@ export async function addComment(
   await comments.insertOne(row)
   await posts.updateOne({ id: postId }, { $inc: { commentCount: 1 } })
   recordEngagement(doc, userId, 'comment')
-  if (doc.authorId !== userId && body.length >= DAILY_COMMENT) await awardDaily(userId)
+  if (doc.authorId !== userId && body.length >= DAILY_COMMENT) await awardDaily(userId,new Date(row.createdAt))
 
   void notify({ userId: doc.authorId, type: 'post_comment', actorId: userId, text: body.slice(0, 60), link: `/p/${postId}` })
   if (parent && parent.authorId !== doc.authorId) {

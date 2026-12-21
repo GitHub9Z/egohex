@@ -6,7 +6,6 @@ import { Fragment, useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
 import { ArrowUpRight, ChevronRight, Eye, Heart, MessageCircle, MoreHorizontal, Plus, Share2, Users } from 'lucide-react'
 import { deletePost, fetchPost, recordPostShare, setPostLiked, setServiceStatus } from '@/api/social'
-import type { MotionMode } from '@/components/pixel-pet/petRig'
 import { PostPet } from '@/components/pixel-pet/PostPet'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
@@ -33,7 +32,6 @@ import './GameCard.css'
 
 type PostCardProps = {
   post: ClientPost
-  previewMotion?: MotionMode
   onChange?: (post: ClientPost) => void
   onDeleted?: (id: string) => void
   /** 详情页展示全文，不折叠 */
@@ -106,7 +104,7 @@ function LinkCardList({ cards }: { cards: NonNullable<ClientPost['linkCards']> }
 }
 
 
-export function PostCard({ post, previewMotion, onChange, onDeleted, full = false, flat = false, onCommentClick }: PostCardProps) {
+export function PostCard({ post, onChange, onDeleted, full = false, flat = false, onCommentClick }: PostCardProps) {
   const router = useRouter()
   const { user, requestSignIn } = useAuth()
   const { locale, m } = useLocale()
@@ -531,7 +529,7 @@ export function PostCard({ post, previewMotion, onChange, onDeleted, full = fals
           }}
         />
       ) : null}
-      {post.authorPet && <PostPet key={post.id} pet={post.authorPet} motion={previewMotion} />}
+      {post.authorPet && <PostPet key={post.id} pet={post.authorPet} href={user ? "/me/pet?play=run" : "/pet-preview?play=run"} onOpen={rememberFeed} />}
       {confirmDialog}
     </article>
   )

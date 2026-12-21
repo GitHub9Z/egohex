@@ -1,5 +1,6 @@
+import { fabrics, isMotif, portrait, jacket, shell } from './expedition'
 import { themedHead, themedPack, themedSuit, uniforms } from './themeArt'
-import { CATALOG, THEMES, themeLooks, type Theme, type BeastLook, type Slot } from '@/lib/starBeast'
+import { CATALOG, THEMES, type BeastLook, type Slot } from '@/lib/starBeast'
 import { JETS, jetPaths, type Jet } from './jets'
 import { INLAYS } from './inlays'
 
@@ -76,11 +77,12 @@ function helmet(id: number) {
   const g = grid()
   const { rect: r, box: b, oval: o, line: l, pattern, render } = g
   const skin = CATALOG.head[id][0]
-  if (skin in THEMES) {
+  if (skin in THEMES || isMotif(skin)) {
     const insert = grid()
-    const theme = skin as Theme
-    themedHead(theme, insert)
-    const [, shade, deep, trim] = uniforms[theme]
+    const theme = skin as keyof typeof uniforms
+    if (isMotif(skin)) portrait(skin, insert)
+    else themedHead(theme, insert)
+    const [, shade, deep, trim] = isMotif(skin) ? fabrics[skin] : uniforms[theme]
     o(1, 2, 28, 27, shade)
     o(2, 3, 26, 25, deep, '#a4e6f8')
     // Rasterize the theme inside the visor, centered on the same neck joint.
@@ -275,7 +277,7 @@ function helmet(id: number) {
   r(14, 26, 8, 1, '#47474b')
   r(7, 27, 7, 1, ink)
   r(8, 27, 4, 1, '#343436')
-  // Match all 32 helmets to the original stepped contour, including the rim
+  // Match all helmets to the original stepped contour, including the rim
   // above the chin. No themed hat, ear or fin may protrude past the glass.
   const inset = [11, 8, 6, 5, 4, 3, 2, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 2]
   for (let y = 0; y < 24; y++) {
@@ -534,7 +536,8 @@ function pack(skin: Jet) {
       b(34, 26, 5, 6, '#8b52e3')
       break
     default:
-      themedPack(skin, g)
+      if (isMotif(skin)) shell(skin, g)
+      else themedPack(skin, g)
   }
   for (const p of ports) {
     b(p - 3, 31, 7, 5, metal)
@@ -548,6 +551,7 @@ function pack(skin: Jet) {
 // Six common attachment points, rendered back to front.
 const suits = {
   ...uniforms,
+  ...fabrics,
   polar: ['#fdfdfb', '#d8d9dc', '#343435', '#ed3535'],
   sprout: ['#e5793b', '#a56140', '#6e3820', '#f3373c'],
   solar: ['#5197e6', '#476c9e', '#204872', '#d948da'],
@@ -644,17 +648,21 @@ function suit(skin: BeastLook['body'], part: string) {
       r(10, 30, 1, 4, led)
     }
   }
-  if (skin in THEMES) themedSuit(skin as Theme, part, g)
+  if (isMotif(skin)) jacket(skin, part, g)
+  else if (skin in THEMES) themedSuit(skin as keyof typeof uniforms, part, g)
   return render()
 }
 
 // Each row is a complete look made from independent, obtainable cards.
-export const EXHIBIT: BeastLook[] = CATALOG.head.slice(0, -themeLooks.length).map(([head], i) => ({
+export const EXHIBIT: BeastLook[] = CATALOG.head.slice(0, 24).map(([head], i) => ({
   head,
   body: CATALOG.body[[0, 2, 1, 2, 2, 0, 1, 2, 1, 1, 0, 2, 0, 2, 1, 6, 6, 7, 7, 10, 8, 9, 4, 11][i]][0],
   back: CATALOG.back[[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 8, 11, 10, 12, 13, 15, 16, 17, 18, 22, 20, 19, 23, 14][i]][0],
   scene: 'polar',
 }))
+for (const [head] of CATALOG.head)
+  if (isMotif(head) && !(head in THEMES))
+    EXHIBIT.push({ head, body: CATALOG.body[20 + (EXHIBIT.length % 20)][0], back: head, scene: 'polar' })
 
 const parts = ['back', 'foot-l', 'foot-r', 'suit', 'arm', 'head'] as const
 type Layer = (typeof parts)[number]

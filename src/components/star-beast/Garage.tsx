@@ -1,5 +1,6 @@
 'use client'
 import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react'
+import { roundSparks } from '@/lib/starRewards'
 import { RIDES, RIDE_CHANCE, handling, type Ride, type RideId, FAMILIES, type Chassis } from '@/lib/jetMounts'
 import type { BeastState } from '@/lib/jetSets'
 import { mountFrame, MW, MH } from './mountArt'
@@ -58,10 +59,10 @@ export function Garage({
     <section
       className="jr-garage"
       style={{ '--glow': chosen.paint[3], '--core': chosen.paint[1] } as CSSProperties}
-      aria-label="坐骑车库"
+      aria-label="坐骑商店"
     >
       <header>
-        <strong>坐骑车库</strong>
+        <strong>坐骑商店</strong>
         <small>
           已收集 {RIDES.filter(owned).length} / {RIDES.length}
         </small>
@@ -98,14 +99,6 @@ export function Garage({
             <b />
           </div>
           <strong>{chosen.name}</strong>
-          {!owned(chosen) && (
-            <div className="jr-unlock">
-              <span>
-                累计 {account.collectedCoins} / {chosen.goal} 金币免费解锁
-              </span>
-              <i style={{ width: (100 * account.collectedCoins) / chosen.goal + '%' }} />
-            </div>
-          )}
           <p>{error || handling[chosen.model].hint}</p>
           <div className="jr-actions">
             <button type="button" className="jr-try" disabled={busy} onClick={() => tryRide(chosen)}>
@@ -128,8 +121,8 @@ export function Garage({
                   : !cost
                     ? '装备坐骑'
                     : cost > account.available
-                      ? '还差 ' + (cost - account.available) + ' 火花'
-                      : (confirm ? '确认支付 ' : '提前解锁 · ') + cost + ' 火花'}
+                      ? '还差 ' + roundSparks(cost - account.available) + ' 火花'
+                      : (confirm ? '确认支付 ' : '购买 · ') + cost + ' 火花'}
             </button>
           </div>
         </div>
@@ -143,7 +136,7 @@ export function Garage({
               disabled={busy}
               onClick={() => choose(r.id)}
             >
-              <em>{['基础', '稀有', '典藏'][index]}</em>
+              <em>{['基础', '稀有', '典藏', '稀有', '史诗', '典藏'][index]}</em>
               <RideArt ride={r} />
               <span>{r.name}</span>
               <small>{account.ride === r.id ? '使用中' : owned(r) ? '已拥有' : r.price + ' 火花'}</small>
@@ -151,9 +144,7 @@ export function Garage({
           ))}
         </div>
       </div>
-      <p>
-        累计收集 {account.collectedCoins} 金币 · 自动解锁不扣除 · 抽卡另有 {RIDE_CHANCE}% 概率掉落新皮肤
-      </p>
+      <p>购买后立即装备 · 抽卡另有 {RIDE_CHANCE}% 概率掉落新皮肤</p>
     </section>
   )
 }

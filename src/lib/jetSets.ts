@@ -48,7 +48,7 @@ export type BeastState = {
   available: number
   influence: number
   revision: number
-  collectedCoins: number
+  unclaimed?: number
   ride: RideId
   careers: string[]
   skins: RideId[]
@@ -121,4 +121,27 @@ export function drawSets(
     items.pop()
     return makeSet(serial(i), parts, mintedAt)
   })
+}
+
+// Marginal chance of a specific part in a fresh, fully unlocked pool. Count
+// triples whose maximum tier is exactly t by subtracting the preceding prefix.
+export function initialPartOdds(id: CardId) {
+  const part = cardById(id)
+  if (!part || part.tier === 'N' || part.slot === 'scene') return 0
+  let prev = 0,
+    hits = 0,
+    odds = 0
+  for (const { tier, pct } of SET_ODDS) {
+    let total = 1,
+      match = 1
+    for (const cards of [heads, bodies, backs]) {
+      const eligible = cards.filter((c) => c.tier !== 'N' && RARITIES.indexOf(c.tier) <= RARITIES.indexOf(tier))
+      total *= eligible.length
+      match *= cards[0].slot === part.slot ? Number(eligible.some((c) => c.id === id)) : eligible.length
+    }
+    if (total > prev) odds += (pct * (match - hits)) / (total - prev)
+    prev = total
+    hits = match
+  }
+  return odds
 }

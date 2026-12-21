@@ -15,8 +15,8 @@ export async function POST(req: Request) {
     const headers = { 'Cache-Control': 'private, no-store' }
     if (body.action === 'start') return NextResponse.json(await startRun(id), { headers })
     if (body.action === 'claim' && body.id) return NextResponse.json(await claimRun(id, body.id), { headers })
-    if (body.action !== 'finish' || !body.trace) fail(400, '无效的飞行记录')
-    return NextResponse.json(await finishRun(id, body.trace), { headers })
+    if ((body.action !== 'finish' && body.action !== 'checkpoint') || !body.trace) fail(400, '无效的飞行记录')
+    return NextResponse.json(await finishRun(id, body.trace, new Date(), body.action === 'checkpoint'), { headers })
   } catch (error) {
     return errorResponse(error)
   }

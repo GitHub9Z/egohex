@@ -13,6 +13,7 @@ type Sale = Purchase & { buyer: string; item: JetSet }
 export type PetDoc = Partial<PixelPetState> & {
   userId: string
   updatedAt: string
+  showOnBlog?: boolean
   beast?: StoredLook
   revision?: number
   draws?: Draw[]

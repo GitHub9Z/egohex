@@ -8,12 +8,17 @@ import { CAREER_DROPS, careerPool } from '@/lib/careerDrops'
 import { atlasIndustries } from '@/lib/industryAtlas'
 import { STAR_STAGES } from '@/lib/starRewards'
 import { industrySymbols } from '../home/industrySymbols'
-import { cardById, STARTER, wear } from '@/lib/starBeast'
+import { initialPartOdds } from '@/lib/jetSets'
+import { INVENTORY, cardById, STARTER, wear } from '@/lib/starBeast'
 import { PixelIcon } from './PixelIcon'
 import { BeastArt } from './BeastArt'
 import { Rank } from './Rank'
 import './CareerBook.css'
 
+const order = INVENTORY.map((c) => c.id)
+const ranked = CAREER_DROPS.map((r) => ({ ...r, chance: initialPartOdds(r.part) })).sort(
+  (a, b) => order.indexOf(a.part) - order.indexOf(b.part),
+)
 const byId = new Map(atlasIndustries.map((i) => [i.industryId, i]))
 const label = (id: string) => byId.get(id)?.name ?? id
 const short = (id: string) => industrySymbols[id]?.[0] ?? label(id)
@@ -99,12 +104,12 @@ export function CareerBook({ lit, close, unlockDemo, draw }: Props) {
           <i style={{ width: (100 * have.size) / atlasIndustries.length + '%' }} />
         </div>
         <p>
-          结识直接好友，首次点亮职业得 1 火花。
+          结识直接好友，每点亮一个新职业可领 1 火花。
           {next ? '再点亮 ' + (next.count - have.size) + ' 个，额外得 ' + next.reward + ' 火花。' : '全部点亮！'}
         </p>
         <nav>
           {[
-            '限定部件  ' + eligible + '/' + CAREER_DROPS.length,
+            '稀有度排名  ' + eligible + '/' + CAREER_DROPS.length,
             '全部职业  ' + have.size + '/' + atlasIndustries.length,
           ].map((s, i) => (
             <button
@@ -133,7 +138,7 @@ export function CareerBook({ lit, close, unlockDemo, draw }: Props) {
             </button>
           </div>
         ) : (
-          <p>集齐同一组的全部职业，部件永久加入抽卡池。已拥有和市场交易不受限制。</p>
+          <p>点亮所需职业后入池。下方为全解锁、满库存时的单件抽中率。</p>
         )}
         <div className="cb-scroll" key={String(all)}>
           {all ? (
@@ -155,7 +160,7 @@ export function CareerBook({ lit, close, unlockDemo, draw }: Props) {
             </div>
           ) : (
             <div className="cb-drops">
-              {CAREER_DROPS.map((r) => {
+              {ranked.map((r) => {
                 const card = cardById(r.part)!
                 const missing = r.ids.filter((key) => !have.has(key))
                 return (
@@ -168,7 +173,11 @@ export function CareerBook({ lit, close, unlockDemo, draw }: Props) {
                       <section>
                         <small>{r.group}</small>
                         <b>{card.name}</b>
-                        <em>{missing.length ? '还差 ' + missing.length + ' 个职业' : '✓ 已入池'}</em>
+                        <small className="cb-chance">{r.chance.toFixed(3)}%</small>
+                        <em>
+                          {missing.length > 0 && <PixelIcon name="lock" />}
+                          {missing.length ? '还差 ' + missing.length + ' 项' : '✓ 已入池'}
+                        </em>
                       </section>
                     </div>
                     <div className="cb-tags">

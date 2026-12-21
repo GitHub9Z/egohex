@@ -15,6 +15,7 @@ export async function fetchUserCardRemote(): Promise<UserCard | null> {
     throw new Error(body.error || `加载名片失败 (${res.status})`)
   }
   const data = (await res.json()) as { card: UserCard | null }
+  window.dispatchEvent(new Event('egohex:check-tasks'))
   return data.card
 }
 

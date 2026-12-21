@@ -1,5 +1,6 @@
+import { complete } from './tasks'
 import { getDb } from '@server/db/mongo'
-import { INTRO, type IntroGrants } from '@/lib/starRewards'
+import { reward, INTRO, type IntroGrants } from '@/lib/starRewards'
 import { regionFilled } from '@/lib/userRegion'
 import type { UserCardDoc } from '@server/profile/cardRepository'
 
@@ -16,7 +17,7 @@ export function profileReady(card: UserCardDoc | null) {
 }
 
 export function introGrant(key: keyof IntroGrants) {
-  return { ['intro.' + key]: { $ifNull: ['$intro.' + key, INTRO[key]] } }
+  return complete('intro.' + key, reward(key, INTRO[key]))
 }
 
 // Record successful writes immediately. A later balance read can also

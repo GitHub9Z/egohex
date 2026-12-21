@@ -1,3 +1,4 @@
+import { isMotif, motifs } from './expedition'
 import type { BeastLook } from '@/lib/starBeast'
 export type Jet = BeastLook['back']
 
@@ -7,6 +8,38 @@ function motor(ports: number[], bright: string, shade: string, spark: string, na
   return { ports, colors: [shade, bright, spark, '#fffde4'], name }
 }
 export const JETS = {
+  crane: motor([26, 36], '#ecefe3', '#749ac3', '#fc5338', '鹤羽风箱尾迹'),
+  lotus: motor([31], '#f795b7', '#b4477c', '#72ffce', '碧莲花灯尾迹'),
+  samurai: motor([26, 36], '#7664ec', '#552d91', '#fbf36c', '太鼓雷鸣尾迹'),
+  peach: motor([26, 36], '#fda4ab', '#d44871', '#97ffdb', '软糖气罐尾迹'),
+  clock: motor([31], '#e9a448', '#925331', '#71fff4', '发条飞轮尾迹'),
+  orca: motor([26, 36], '#4e96ec', '#235197', '#9cfff6', '冰核反应堆尾迹'),
+  scarab: motor([26, 36], '#58db91', '#157373', '#eaff73', '锹甲双刃尾迹'),
+  pirate: motor([31], '#5866ca', '#2b3c8c', '#ffc850', '海盗舰炮尾迹'),
+  comet: motor([26, 36], '#4297f5', '#3954a9', '#ff789c', '信封推进尾迹'),
+  cactus: motor([26, 36], '#81cb51', '#448348', '#ffac4c', '左轮火筒尾迹'),
+  opera: motor([31], '#f84163', '#972651', '#4cffff', '锦扇火轮尾迹'),
+  cocoa: motor([26, 36], '#d08548', '#86442f', '#ffd89a', '巧克力喷泉尾迹'),
+  medusa: motor([26, 36], '#e685ff', '#9952c5', '#55ffeb', '海葵波束尾迹'),
+  magma: motor([31], '#fd6a32', '#9e2c40', '#ffea58', '裂地钻头尾迹'),
+  pixel: motor([26, 36], '#31dfe0', '#447ee8', '#ff48a1', '点阵街机尾迹'),
+  moth: motor([26, 36], '#b788fa', '#624da9', '#fff5a2', '荧蝶双翼尾迹'),
+  clown: motor([31], '#e34a76', '#952557', '#64fff0', '礼花大炮尾迹'),
+  king: motor([26, 36], '#ffb62d', '#bf531c', '#fff887', '黄金星盘尾迹'),
+  reed: motor([26, 36], '#65cdb0', '#2d8078', '#f6e289', '墨竹剑匣尾迹'),
+  snow: motor([31], '#cff4fd', '#6ba6da', '#fd485c', '雪橇尾焰尾迹'),
+  slime: motor([26, 36], '#aade45', '#519a31', '#dcf979', '酸雨喷罐尾迹'),
+  puff: motor([26, 36], '#f6b548', '#df5d26', '#9bffff', '珍珠气泡尾迹'),
+  toad: motor([31], '#ff5847', '#c33439', '#ffdf99', '孢子花炮尾迹'),
+  knight: motor([26, 36], '#786afa', '#494085', '#ffec74', '圣光长枪尾迹'),
+  chick: motor([26, 36], '#ffe245', '#fe8a35', '#fffacb', '蛋壳火花尾迹'),
+  owl: motor([31], '#df8c4c', '#984543', '#fde480', '报时沙漏尾迹'),
+  alien: motor([26, 36], '#87ff7b', '#33b681', '#c679ff', '飞碟光束尾迹'),
+  cassette: motor([26, 36], '#ea76b3', '#7c47a4', '#38ffe6', '磁带回旋尾迹'),
+  mummy: motor([31], '#eddab2', '#b49680', '#66fa95', '幽冥之眼尾迹'),
+  swan: motor([26, 36], '#c5edff', '#639fde', '#fff677', '钻石天翼尾迹'),
+  radish: motor([26, 36], '#ff9635', '#d15722', '#7eec37', '胡萝卜炮尾迹'),
+  raccoon: motor([31], '#aab4ca', '#66718a', '#f79a3c', '探照灯塔尾迹'),
   lion: motor([27, 36], '#ffaf19', '#e73127', '#ffe462', '烟花齐放'),
   abyss: motor([31], '#00fbdc', '#2353bc', '#d988ff', '浮游光须'),
   rally: motor([27, 36], '#37bcff', '#1057e3', '#afffff', '双轨氮焰'),
@@ -79,6 +112,25 @@ export function jetPaths(skin: Jet, frame: number, thrust = 0.5, wind = 0, stret
   const x = ports[0],
     t = tick % 6,
     len = Math.round(9 + pulse * 2)
+  if (isMotif(skin)) {
+    const i = motifs.indexOf(skin)
+    ports.forEach((p, j) => {
+      const dir = j ? 1 : -1
+      beam(p, len + 3 + (i % 7), dir * ((i % 5) - 2) * 0.11)
+      for (let k = 0; k < 4; k++) {
+        const y = (tick * (1 + (i % 3) * 0.5) + k * 6 + i) % 24
+        const u = p + dir * (2 + (i % 4)) * Math.sin(y * 0.3 + tick * 0.21 + i)
+        if (i % 4 === 0) spark(u, y, 2, 1)
+        if (i % 4 === 1) ring(u, y, 1 + (k % 3), 2)
+        if (i % 4 === 2) dot(u, y, 1 + (k % 3), 2, 3)
+        if (i % 4 === 3) {
+          dot(u, y, 1, 3)
+          dot(u + dir, y + 2, 2, 2, 2)
+        }
+      }
+    })
+    return paths
+  }
   switch (skin) {
     case 'lion':
       ports.forEach((p, i) => {

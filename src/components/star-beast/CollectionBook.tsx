@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { roundSparks } from '@/lib/starRewards'
 import { api } from '@/api/http'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { INVENTORY, RARITIES, STARTER, SLOT_NAME, cardById, wear, type Card } from '@/lib/starBeast'
@@ -24,10 +25,17 @@ import { PixelIcon } from './PixelIcon'
 import './CollectionBook.css'
 
 const market = '/api/pet/market'
-const tabs = { bag: '我的藏品', market: '交易市场', scene: '背景', body: '旧卡' }
+const tabs = { bag: '我的藏品', market: '交易市场', scene: '背景' }
 type Tab = keyof typeof tabs
 type Do = (cmd: LabAction) => Promise<boolean>
-type Props = { state: LabState; busy: boolean; submit: Do; refresh: () => void; openDraw: () => void }
+type Props = {
+  openGarage: () => void
+  state: LabState
+  busy: boolean
+  submit: Do
+  refresh: () => void
+  openDraw: () => void
+}
 function Panel({
   title,
   close,
@@ -168,8 +176,8 @@ function Detail({
             <p>
               余额 {state.available} 火花。
               {state.available >= listing.price
-                ? '购买后剩余 ' + (state.available - listing.price) + ' 火花，可再次出售。'
-                : '还差 ' + (listing.price - state.available) + ' 火花。'}
+                ? '购买后剩余 ' + roundSparks(state.available - listing.price) + ' 火花，可再次出售。'
+                : '还差 ' + roundSparks(listing.price - state.available) + ' 火花。'}
             </p>
             <button
               className="sb-main"
@@ -249,7 +257,7 @@ function SetTile({ item, worn, mine, open }: { item: JetSet; worn: boolean; mine
   )
 }
 
-export function CollectionBook({ state, busy, submit, refresh, openDraw }: Props) {
+export function CollectionBook({ openGarage, state, busy, submit, refresh, openDraw }: Props) {
   const [tab, setTab] = useState<Tab>('bag')
   const [page, setPage] = useState(0)
   const [tier, setTier] = useState('')
@@ -262,9 +270,7 @@ export function CollectionBook({ state, busy, submit, refresh, openDraw }: Props
   const [scene, setScene] = useState<Card>()
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
-  const legacy = INVENTORY.filter((card) => card.slot !== 'scene' && state.owned.includes(card.id))
   const scenes = INVENTORY.filter((c) => c.slot === 'scene')
-  const showLegacy = legacy.length > 3
   const matching = (item: JetSet) => !tier || item.tier === tier
   const mine = state.sets.filter(matching).sort(compareSets)
   const localOffers = state.demo
@@ -274,13 +280,7 @@ export function CollectionBook({ state, busy, submit, refresh, openDraw }: Props
       ]
     : null
   const total =
-    tab === 'market'
-      ? (localOffers?.length ?? marketPage?.total ?? 0)
-      : tab === 'bag'
-        ? mine.length
-        : tab === 'scene'
-          ? scenes.length
-          : legacy.length
+    tab === 'market' ? (localOffers?.length ?? marketPage?.total ?? 0) : tab === 'bag' ? mine.length : scenes.length
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const current = Math.min(pages - 1, page)
   const start = current * PAGE_SIZE
@@ -352,14 +352,16 @@ export function CollectionBook({ state, busy, submit, refresh, openDraw }: Props
   return (
     <>
       <div className="sb-tabs sb-collection-tabs" role="group" aria-label="藏品与市场">
-        {(Object.keys(tabs) as Tab[])
-          .filter((key) => key !== 'body' || showLegacy)
-          .map((key) => (
-            <button key={key} disabled={busy} aria-pressed={key === tab} onClick={() => select(key)}>
-              <PixelIcon name={key} />
-              {tabs[key]}
-            </button>
-          ))}
+        {(Object.keys(tabs) as Tab[]).map((key) => (
+          <button key={key} disabled={busy} aria-pressed={key === tab} onClick={() => select(key)}>
+            <PixelIcon name={key} />
+            {tabs[key]}
+          </button>
+        ))}
+        <button type="button" disabled={busy} onClick={openGarage}>
+          <PixelIcon name="game" />
+          坐骑
+        </button>
       </div>
       <div className="sb-bookbar">
         {sets ? (
@@ -390,11 +392,7 @@ export function CollectionBook({ state, busy, submit, refresh, openDraw }: Props
             </button>
           </div>
         ) : (
-          <span>
-            {tab === 'scene'
-              ? '已解锁 ' + scenes.filter((c) => state.owned.includes(c.id)).length + ' / ' + scenes.length
-              : '旧卡保留 · 不可交易'}
-          </span>
+          <span>{'已解锁 ' + scenes.filter((c) => state.owned.includes(c.id)).length + ' / ' + scenes.length}</span>
         )}
         <div>
           {!loading &&
@@ -468,13 +466,13 @@ export function CollectionBook({ state, busy, submit, refresh, openDraw }: Props
         )
       ) : (
         <div className="sb-cards">
-          {(tab === 'scene' ? scenes : legacy).slice(start, start + PAGE_SIZE).map((card) => {
+          {scenes.slice(start, start + PAGE_SIZE).map((card) => {
             const wearing = (card.slot === 'scene' || !state.equipped) && state.look[card.slot] === card.skin
             const owned = state.owned.includes(card.id)
             return (
               <button
                 key={card.id}
-                disabled={busy || (tab === 'body' && !!state.equipped)}
+                disabled={busy}
                 className={'sb-card sb-' + card.tier + (wearing ? ' equipped' : '')}
                 onClick={() => {
                   setError('')
@@ -502,25 +500,17 @@ export function CollectionBook({ state, busy, submit, refresh, openDraw }: Props
           })}
         </div>
       )}
-      {tab === 'body' && state.equipped ? (
-        <button className="sb-main" disabled={busy} onClick={() => void act({ setId: null })}>
-          换回初始装扮后使用旧卡
-        </button>
-      ) : (
-        <p className="sb-tip">
-          {tab === 'scene'
-            ? '背景独立使用，不参与套装评级和交易'
-            : tab === 'market'
-              ? state.demo
-                ? '模拟市场 · 试玩交易刷新后重置'
-                : '新上架优先 · 成交后可再次出售'
-              : tab === 'body'
-                ? '仅支持搭配旧版已拥有的部件'
-                : state.demo
-                  ? '试玩藏品 · 刷新重置'
-                  : '等级从高到低 · 点击藏品装备或出售'}
-        </p>
-      )}
+      <p className="sb-tip">
+        {tab === 'scene'
+          ? '背景独立使用，不参与套装评级和交易'
+          : tab === 'market'
+            ? state.demo
+              ? '模拟市场 · 试玩交易刷新后重置'
+              : '新上架优先 · 成交后可再次出售'
+            : state.demo
+              ? '试玩藏品 · 刷新重置'
+              : '等级从高到低 · 点击藏品装备或出售'}
+      </p>
       {detail && <Detail item={detail} state={state} busy={busy} close={close} submit={act} error={error} />}
       {scene && (
         <Panel title={scene.name} close={close} busy={busy}>
@@ -546,7 +536,7 @@ export function CollectionBook({ state, busy, submit, refresh, openDraw }: Props
             {unlocked
               ? '使用背景'
               : state.available < cost
-                ? '还差 ' + (cost - state.available) + ' 火花'
+                ? '还差 ' + roundSparks(cost - state.available) + ' 火花'
                 : '解锁并使用 · ' + cost + ' 火花'}
           </button>
         </Panel>

@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto'
-import { bonusStars } from '@/lib/starRewards'
+import { bonusStars, roundSparks } from '@/lib/starRewards'
 import { starProgress } from './rewards'
 import { restoreLook, ownedCards, cardById, wear, STARTER } from '@/lib/starBeast'
 import { getDb, mongoEnabled } from '@server/db/mongo'
@@ -49,7 +49,14 @@ function adoptions(row: PetDoc | null): PetAdoption[] {
 
 async function countEarnedStars(userId: string) {
   const db = await getDb()
-  return db.collection('industry_events').countDocuments({ starOwnerId: userId, deletedAt: { $exists: false } })
+  const [row] = await db
+    .collection('industry_events')
+    .aggregate<{ total: number }>([
+      { $match: { starOwnerId: userId, deletedAt: { $exists: false } } },
+      { $group: { _id: null, total: { $sum: { $ifNull: ['$firstReportSparks', 1] } } } },
+    ])
+    .toArray()
+  return row?.total ?? 0
 }
 
 function balance(row: PetDoc | null, earned: number) {
@@ -58,8 +65,13 @@ function balance(row: PetDoc | null, earned: number) {
     bought = sum(row?.purchases)
   const wallet = petWallet(earned + sold, unlocks(row), adoptions(row))
   wallet.spent +=
-    sum(row?.draws) + sum(row?.packs) + sum(row?.scenes) + sum(row?.sparkRides) + bought + (row?.pending?.price ?? 0)
-  wallet.available = Math.max(0, wallet.earned - wallet.spent)
+    sum(row?.draws) +
+    sum(row?.packs) +
+    sum(row?.scenes) +
+    sum(row?.sparkRides) +
+    bought +
+    (row?.pending?.price ?? 0)
+  wallet.available = Math.max(0, roundSparks(wallet.earned - wallet.spent))
   return { ...wallet, ...(sold || bought ? { market: { sold, bought } } : {}) }
 }
 
@@ -74,7 +86,13 @@ async function petStats(userId: string) {
       .collection<{ _id: string; runCoins?: number }>('star_progress')
       .findOne({ _id: userId }, { projection: { runCoins: 1 } }),
   ])
-  return { influence, earned: earned + bonusStars(progress), coins: run?.runCoins ?? 0, careers: progress.careers }
+  return {
+    influence,
+    earned: earned + bonusStars(progress),
+    coins: run?.runCoins ?? 0,
+    careers: progress.careers,
+    unclaimed: progress.pending.length,
+  }
 }
 
 export async function getPetWallet(userId: string, earned?: number, rewards?: number) {
@@ -87,7 +105,9 @@ export async function getPetWallet(userId: string, earned?: number, rewards?: nu
   if (!wallet.market) return wallet
   const recent = [
     ...(row?.sales ?? []).slice(-10).map(({ setId, price, createdAt }) => ({ setId, delta: price, createdAt })),
-    ...(row?.purchases ?? []).slice(-10).map(({ setId, price, createdAt }) => ({ setId, delta: -price, createdAt })),
+    ...(row?.purchases ?? [])
+      .slice(-10)
+      .map(({ setId, price, createdAt }) => ({ setId, delta: -price, createdAt })),
   ]
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 10)
@@ -154,8 +174,24 @@ export async function getAuthorPets(userIds: string[]): Promise<Map<string, Publ
   if (!ids.length || !mongoEnabled()) return new Map()
   const rows = await (await collection())
     .find(
-      { userId: { $in: ids }, $or: [{ breed: { $exists: true } }, { beast: { $exists: true } }] },
-      { projection: { _id: 0, userId: 1, breed: 1, outfit: 1, accessory: 1, level: 1, evolution: 1, beast: 1 } },
+      {
+        userId: { $in: ids },
+        showOnBlog: { $ne: false },
+        $or: [{ breed: { $exists: true } }, { beast: { $exists: true } }],
+      },
+      {
+        projection: {
+          _id: 0,
+          userId: 1,
+          breed: 1,
+          outfit: 1,
+          accessory: 1,
+          level: 1,
+          evolution: 1,
+          beast: 1,
+          ride: 1,
+        },
+      },
     )
     .toArray()
   const scores = await authoritiesByUser(
@@ -165,7 +201,11 @@ export async function getAuthorPets(userIds: string[]): Promise<Map<string, Publ
   return new Map(
     rows.map((row) => [
       row.userId,
-      { ...publicPet(row, scores.get(row.userId)), ...(row.beast && { beast: restoreLook(row.beast) }) },
+      {
+        ...publicPet(row, scores.get(row.userId)),
+        ...(row.ride && { ride: row.ride }),
+        ...(row.beast && { beast: restoreLook(row.beast) }),
+      },
     ]),
   )
 }
@@ -194,7 +234,8 @@ export async function saveUserPet(
     const companions = adoptions(row)
     const wallet = balance(row, earned)
     const { items, total, adoptionPrice, payment } = petOrder(pet, wallet)
-    if (payment && !purchase) fail(403, adoptionPrice !== undefined ? '请先认领这只宠物' : '请先购买试穿中的服饰')
+    if (payment && !purchase)
+      fail(403, adoptionPrice !== undefined ? '请先认领这只宠物' : '请先购买试穿中的服饰')
     // A lost response can be retried without charging or replacing a newer look.
     if (purchase && !payment && row) return { pet: normalizePixelPet(row), influence, wallet }
     if (purchase && (purchase.expectedPrice !== total || purchase.adoptionPrice !== adoptionPrice)) {
@@ -247,16 +288,17 @@ function beastView(
   influence: number,
   coins: number,
   careers: string[],
+  unclaimed: number,
 ): BeastState {
   return {
     userId,
     influence,
-    active: !!(row?.beast || row?.breed),
+    active: !!(row?.beast || row?.breed) && row?.showOnBlog !== false,
     look: restoreLook(row?.beast),
     owned: ownedCards([...(row?.draws ?? []), ...(row?.scenes ?? [])]),
     available: balance(row, earned).available,
     revision: row?.revision ?? 0,
-    collectedCoins: coins,
+    unclaimed,
     careers,
     ride: row?.ride ?? 'pulse',
     skins: earnedSkins(coins, [
@@ -272,7 +314,7 @@ function beastView(
 
 export async function getBeast(userId: string) {
   const [row, stats] = await Promise.all([readRecord(userId), petStats(userId)])
-  return beastView(userId, row, stats.earned, stats.influence, stats.coins, stats.careers)
+  return beastView(userId, row, stats.earned, stats.influence, stats.coins, stats.careers, stats.unclaimed)
 }
 
 export type BeastCommand = {
@@ -283,6 +325,7 @@ export type BeastCommand = {
   card?: unknown
   setId?: unknown
   scene?: unknown
+  showOnBlog?: unknown
   ride?: unknown
 }
 
@@ -294,13 +337,15 @@ export async function changeBeast(userId: string, cmd: BeastCommand, draw: boole
   if (count !== 1 && count !== 10) fail(400, '仅支持单抽或十连')
   const allowed = draw
     ? ['requestId', 'expectedPrice', 'count']
-    : cmd.ride !== undefined
-      ? ['ride', 'expectedPrice']
-      : cmd.scene !== undefined
-        ? ['scene', 'expectedPrice']
-        : cmd.setId !== undefined
-          ? ['setId']
-          : ['card']
+    : cmd.showOnBlog !== undefined
+      ? ['showOnBlog']
+      : cmd.ride !== undefined
+        ? ['ride', 'expectedPrice']
+        : cmd.scene !== undefined
+          ? ['scene', 'expectedPrice']
+          : cmd.setId !== undefined
+            ? ['setId']
+            : ['card']
   if (Object.keys(cmd).some((key) => !['revision', 'userId', ...allowed].includes(key)))
     fail(400, '请刷新后按套装操作')
   const requestId = typeof cmd.requestId === 'string' ? cmd.requestId : ''
@@ -308,6 +353,7 @@ export async function changeBeast(userId: string, cmd: BeastCommand, draw: boole
   const card = cardById(cmd.scene ?? cmd.card)
   if (
     !draw &&
+    cmd.showOnBlog === undefined &&
     cmd.ride === undefined &&
     cmd.setId === undefined &&
     (!card || (cmd.scene !== undefined && card.slot !== 'scene'))
@@ -315,8 +361,11 @@ export async function changeBeast(userId: string, cmd: BeastCommand, draw: boole
     fail(400, '无效外观')
 
   for (let i = 0; i < 8; i++) {
-    const [row, { earned, influence, coins, careers }] = await Promise.all([readRecord(userId), petStats(userId)])
-    const state = beastView(userId, row, earned, influence, coins, careers)
+    const [row, { earned, influence, coins, careers, unclaimed }] = await Promise.all([
+      readRecord(userId),
+      petStats(userId),
+    ])
+    const state = beastView(userId, row, earned, influence, coins, careers, unclaimed)
     if (draw) {
       const receipt = row?.packs?.find((item) => item.requestId === requestId)
       if (receipt) {
@@ -357,13 +406,18 @@ export async function changeBeast(userId: string, cmd: BeastCommand, draw: boole
       bonus = rollRides(count, state.skins, (n) => randomInt(n))
       fields.packs = [...(row?.packs ?? []), { requestId, items: batch, bonus, price, createdAt: updatedAt }]
       fields.sets = [...state.sets, ...batch]
+    } else if (cmd.showOnBlog !== undefined) {
+      if (typeof cmd.showOnBlog !== 'boolean') fail(400, '无效展示设置')
+      fields.showOnBlog = cmd.showOnBlog
+      if (!cmd.showOnBlog && !row?.beast) delete fields.beast
     } else if (cmd.ride !== undefined) {
       const ride = rideById(cmd.ride)
       if (!ride) fail(400, '未知坐骑皮肤')
       const cost = state.skins.includes(ride.id) ? 0 : ride.price
       if (cost !== cmd.expectedPrice) fail(409, '请确认火花价格')
       if (state.available < cost) fail(409, '可用火花不足')
-      if (cost) fields.sparkRides = [...(row?.sparkRides ?? []), { ride: ride.id, price: cost, createdAt: updatedAt }]
+      if (cost)
+        fields.sparkRides = [...(row?.sparkRides ?? []), { ride: ride.id, price: cost, createdAt: updatedAt }]
       fields.ride = ride.id
       if (!row?.beast) delete fields.beast
     } else if (cmd.setId !== undefined) {
@@ -413,7 +467,11 @@ export async function changeBeast(userId: string, cmd: BeastCommand, draw: boole
         throw error
       }
     }
-    return { ...beastView(userId, { ...row, userId, ...fields }, earned, influence, coins, careers), batch, bonus }
+    return {
+      ...beastView(userId, { ...row, userId, ...fields }, earned, influence, coins, careers, unclaimed),
+      batch,
+      bonus,
+    }
   }
   fail(409, '藏品更新中，请稍后再试')
 }

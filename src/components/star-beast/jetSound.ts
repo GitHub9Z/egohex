@@ -1,4 +1,4 @@
-import { PILOT_X, type Run } from '@/lib/jetRun'
+import { LASER_WARN, LASER_ON, PILOT_X, type Run } from '@/lib/jetRun'
 
 // Short voices die on their own. The continuous engine and wind share a
 // single gain envelope and are silenced on blur, pause, retry and settlement.
@@ -60,7 +60,8 @@ export function createJetSound() {
       note(f * 2, 0.25, 0.07, 'sine', f * 2, j * 0.071)
     })
   }
-  let lastWarn = -1
+  let lastWarn = -1,
+    lastCharge = -1
   const bass = [49, 55, 61.74, 41.2]
   function step(s: Run) {
     if (a.state !== 'running') return
@@ -119,12 +120,16 @@ export function createJetSound() {
       g &&
       !g.broken &&
       (g.kind === 'laser' || g.kind === 'rocket') &&
-      g.x - s.scroll - PILOT_X < 153 &&
+      g.x - s.scroll - PILOT_X < (g.kind === 'laser' ? LASER_WARN : 153) &&
       lastWarn !== g.x
     ) {
       lastWarn = g.x
       note(680, 0.135, 0.075, 'square', 854)
       note(680, 0.135, 0.075, 'square', 854, 0.18)
+    }
+    if (g?.kind === 'laser' && !g.broken && lastCharge !== g.x && g.x - s.scroll - PILOT_X < LASER_ON + 75) {
+      lastCharge = g.x
+      note(445, 0.38, 0.12, 'sawtooth', 1650)
     }
   }
   const quiet = () => drive.gain.setTargetAtTime(0, a.currentTime, 0.021)

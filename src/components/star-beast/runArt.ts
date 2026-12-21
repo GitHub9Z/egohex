@@ -1,6 +1,5 @@
 import {
   CHARGE,
-  FLOOR,
   HEIGHT,
   PILOT_X,
   arcVector,
@@ -9,17 +8,17 @@ import {
   speed,
   missileOffset,
   MISSILE_LOCK,
+  LASER_WARN,
   LASER_ON,
   LASER_OFF,
   type Gate,
   type Run,
 } from '@/lib/jetRun'
 import type { BeastLook } from '@/lib/starBeast'
-import { JETS, jetPaths } from './jets'
+import { pilotArt } from './pilotArt'
 import { skyway } from './skyway'
 import { mountFrame } from './mountArt'
 import { RIDES, type Ride } from '@/lib/jetMounts'
-import { layers } from './pixelArt'
 
 const ink = '#1b193b'
 const white = '#fffde1'
@@ -30,44 +29,34 @@ const amber = '#ffcf43'
 // unit preserve small details like the helmet shine when the pilot banks.
 export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
   const ctx = canvas.getContext('2d')!
+  const { pilot, rect, glint, ring, burst } = pilotArt(ctx, look)
   const sky = skyway(look.scene)
-  const jet = JETS[look.back]
-  const parts = layers(look).map(({ layer, runs }) => ({
-    layer,
-    paths: runs.map((r) => ({ color: r.color, path: new Path2D(r.d) })),
-  }))
   let width = 0
   function resize() {
     width = Math.round((HEIGHT * canvas.clientWidth) / Math.max(1, canvas.clientHeight))
-    const dpr = Math.min(4, Math.max(2, Math.round((canvas.clientHeight * (window.devicePixelRatio || 1)) / HEIGHT)))
+    const dpr = Math.min(
+      4,
+      Math.max(2, Math.round((canvas.clientHeight * (window.devicePixelRatio || 1)) / HEIGHT)),
+    )
     canvas.width = width * dpr
     canvas.height = HEIGHT * dpr
     ctx.scale(dpr, dpr)
     ctx.imageSmoothingEnabled = false
   }
-  function rect(x: number, y: number, w: number, h: number, c: string) {
-    ctx.fillStyle = c
-    ctx.fillRect(Math.round(x), Math.round(y), w, h)
-  }
-  function glint(x: number, y: number, c: string, n = 2) {
-    rect(x - n, y, n * 2 + 1, 1, c)
-    rect(x, y - n, 1, n * 2 + 1, c)
-    rect(x, y, 1, 1, white)
-  }
-  function coin(x: number, y: number, t: number) {
-    const w = 1.5 + Math.round(3.5 * Math.abs(Math.cos(t * 0.073)))
-    ctx.save()
-    ctx.translate(x, y)
-    for (let j = -6; j <= 6; j++) {
-      const half = Math.round(w * Math.sqrt(1 - (j / 6.5) ** 2))
-      rect(-half - 1, j, half * 2 + 2, 1, '#713327')
-      rect(-half, j, half * 2, 1, j < -3 ? '#fff497' : j < 3 ? '#ffdc29' : '#f8960e')
-      if (Math.abs(j) < 4 && half > 2) rect(-half + 1, j, 2 * half - 2, 1, '#e48204')
-    }
-    rect(-1, -3, 2, 6, '#fff964')
-    rect(-w + 1, -3, 1, 3, white)
-    if (t % 47 < 12) glint(-2, -4, white, 2)
-    ctx.restore()
+  function ember(x: number, y: number, t: number) {
+    const sway = Math.round(Math.sin(t * 0.22))
+    rect(x - 3, y - 4, 7, 10, '#973335')
+    rect(x - 5, y - 2, 11, 6, '#973335')
+    rect(x - 4, y - 4, 2, 4, '#973335')
+    rect(x - 1 + sway, y - 7, 3, 6, '#973335')
+    rect(x - 4, y - 1, 9, 4, '#ff881a')
+    rect(x - 2, y - 3, 6, 8, '#ffb41e')
+    rect(x + sway, y - 6, 1, 4, '#ffe24b')
+    rect(x - 3, y - 3, 1, 4, '#ffe857')
+    rect(x - 1, y - 2, 3, 6, '#fff38c')
+    rect(x - 2, y + 1, 5, 3, '#fff38c')
+    rect(x, y, 1, 4, white)
+    if (t % 47 < 8) glint(x + 3, y - 4, white, 1)
   }
   function capsule(x: number, y: number, t: number, ride: Ride) {
     ctx.save()
@@ -99,27 +88,6 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
     }
     rect(-7, -3, 6, 4, ink)
     rect(-6, -2, 4, 1, amber)
-    ctx.restore()
-  }
-  function trail(x: number, y: number, t: number, power: number, colors: readonly string[], slope: number) {
-    const length = 15 + power * 47
-    ctx.save()
-    ctx.translate(x, y)
-    for (let j = 0; j < length; j++) {
-      const f = j / length
-      const cy = slope * j + Math.sin(t * 0.32 - j * 0.19) * f * 2
-      const radius = (1 - f) * (2 + power * 2) + 0.6 * Math.sin(t * 0.93 - j * 0.46)
-      if (radius <= 0) continue
-      rect(-j, cy - radius, 2, Math.ceil(2 * radius), colors[0])
-      if (radius > 1) rect(-j, cy - radius * 0.66, 2, Math.ceil(radius * 1.3), colors[1])
-      if (radius > 2) rect(-j, cy - 1, 2, 2, colors[2])
-      if (j < length * 0.35) rect(-j, cy, 2, 1, white)
-    }
-    for (let i = 0; i < 20; i++) {
-      const f = ((t * 1.6 + i * 3.7) % 72) / 72
-      const d = f * (length + 14)
-      rect(-d, slope * d + (((i * 11) % 15) - 7) * f, 1 + Math.round(3 * (1 - f)), 1, colors[i % 3])
-    }
     ctx.restore()
   }
   function scenery(offset: number, t: number) {
@@ -182,16 +150,40 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
     if (g.kind === 'rotor') glint(x, g.center, white, 4)
   }
   function laser(g: Gate, dx: number, t: number) {
-    if (dx > 151 || dx < LASER_OFF) return
+    if (dx > LASER_WARN || dx < LASER_OFF) return
     const y = g.center
     if (dx > LASER_ON) {
-      for (let j = 0; j < width; j += 12) rect(j, y, 8, 2, Math.floor(t / 6) % 2 ? '#ef224a' : '#ff804e')
-      for (let j = 0; j < 3; j++) rect(width - 38 + j * 7, y - 5, 3, 10, dx < 55 + j * 22 ? '#ee1747' : white)
+      const fraction = 1 - (dx - LASER_ON) / (LASER_WARN - LASER_ON)
+      const hot = fraction > 0.69
+      const color = hot ? '#ff3b46' : '#ffb441'
+      // The band matches the full damage lane. Its edges fill inwards as the
+      // emitters charge. A hollow dashed core is always safe.
+      rect(0, y - 16, width, 32, hot ? '#64072888' : '#35112e75')
+      for (const side of [-1, 1]) {
+        const edge = y + side * 15
+        rect(0, edge - 1, width, 3, '#3e1236')
+        rect(0, edge, width, 1, color)
+        const fill = Math.floor((width * fraction) / 2)
+        rect(0, edge - 1, fill, 3, color)
+        rect(width - fill, edge - 1, fill, 3, color)
+      }
+      for (let j = -20; j < width; j += 20) {
+        const px = j + (Math.floor(t / 2) % 20)
+        rect(px - 1, y - 2, 14, 5, '#591032')
+        rect(px, y - 1, 12, 3, color)
+      }
+      for (const cx of [28, width - 28]) {
+        rect(cx - 10, y - 12, 21, 25, ink)
+        rect(cx - 8, y - 10, 17, 21, color)
+        rect(cx - 2, y - 8, 5, 10, ink)
+        rect(cx - 2, y + 4, 5, 4, ink)
+      }
     } else {
-      rect(0, y - 10, width, 21, '#ff43694a')
-      rect(0, y - 5, width, 11, '#de104d')
-      rect(0, y - 3, width, 7, '#ff7031')
-      rect(0, y - 1, width, 3, white)
+      rect(0, y - 16, width, 32, '#6b062ccc')
+      rect(0, y - 13, width, 27, '#fd174c')
+      rect(0, y - 9, width, 19, '#ff6329')
+      rect(0, y - 6, width, 13, '#ffcb38')
+      rect(0, y - 4, width, 9, white)
       for (let j = 0; j < width; j += 27)
         glint(j + (Math.floor(t * 4) % 27), y + Math.round(5 * Math.sin(j + t)), white)
     }
@@ -228,21 +220,6 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
     glint(x + 3, y - 5, white, Math.round(2 + Math.sin(t * 0.14)))
     glint(x - 6, y + 6, cyan, 1)
   }
-  function ring(x: number, y: number, r: number, c: string) {
-    for (let i = 0; i < 48; i++) {
-      const a = (Math.PI * i) / 24
-      rect(x + r * Math.sin(a) - 1, y + r * Math.cos(a) - 1, 3, 3, i % 3 ? c : white)
-    }
-  }
-  function burst(x: number, y: number, age: number, color: string) {
-    if (age > 27) return
-    for (let i = 0; i < 17; i++) {
-      const d = ((i % 3) + 2) * Math.sqrt(age) * 2
-      const angle = i * 2.4
-      const size = age < 12 ? 3 : 1
-      rect(x + d * Math.cos(angle), y + d * Math.sin(angle), size, size, i % 2 ? color : white)
-    }
-  }
   function token(x: number, y: number, power: Power, t: number) {
     ctx.save()
     ctx.translate(x, y + Math.sin(t * 0.09))
@@ -266,15 +243,13 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
     glint(8, -9, white, 2 + Math.round(Math.sin(t * 0.1)))
     ctx.restore()
   }
-  let lastFlame = ''
-  let plume: Path2D[] = []
   function draw(s: Run, thrust: boolean, idle = 0, aftermath = 0, ride: Ride = RIDES[0], alpha = 1) {
     if (!width) resize()
     const f = s.tick && !s.ended ? Math.max(0, 1 - alpha) : 0
     const t = s.tick + idle + aftermath - f
     const x = idle ? width * 0.24 : PILOT_X
     const y = idle ? 137 + 4 * Math.sin(t * 0.065) : s.y - (s.vy * f) / 60
-    const offset = idle ? 0 : s.scroll - (speed(s.tick) * f) / 60
+    const offset = idle ? 0 : s.scroll - (speed(s.tick, s.track) * f) / 60
     const riding = s.mounted
     scenery(offset, t)
     const color = ride.paint[3]
@@ -296,7 +271,13 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
       const age = s.tick - s.stroke
       if (age < 15) {
         for (let j = 0; j < 40; j++)
-          rect(x + Math.sin(j + t * 0.1) * age * 1.3, s.warpY + ((y - s.warpY) * j) / 40, 3, 2, j % 2 ? color : white)
+          rect(
+            x + Math.sin(j + t * 0.1) * age * 1.3,
+            s.warpY + ((y - s.warpY) * j) / 40,
+            3,
+            2,
+            j % 2 ? color : white,
+          )
         burst(x, s.warpY, age, color)
       }
     }
@@ -312,10 +293,10 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
       const x1 = width * 0.82
       const columns = Math.max(3, Math.floor((x1 - x - 86) / 19))
       for (let j = 0; j < columns; j++) {
-        for (const h of [115, 131, 147]) coin(x + 52 + j * 19, h, Math.floor(t) + j * 4)
+        for (const h of [115, 131, 147]) ember(x + 52 + j * 19, h, Math.floor(t) + j * 4)
       }
       if (!riding) capsule(x1, 125, t, ride)
-      else coin(x1, 125, t)
+      else ember(x1, 125, t)
     } else {
       for (let i = s.first; i < s.pickups.length; i++) {
         const p = s.pickups[i]
@@ -325,16 +306,16 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
           const age = s.tick - p.taken + aftermath
           if (!p.power && !p.mount && age < 7) {
             const u = age / 7
-            coin(px + (x - px) * u, p.y + (y - p.y) * u, Math.floor(t) + i * 4)
+            ember(px + (x - px) * u, p.y + (y - p.y) * u, Math.floor(t) + i * 4)
           } else if (age < 14) glint(x + 8, y - 12 - age, white, 3 - Math.floor(age / 5))
         } else if (p.power) token(px, p.y, p.power, t)
         else if (p.mount && !riding) capsule(px, p.y, t, ride)
-        else coin(px, p.y, Math.floor(t) + Math.floor(p.x / 18) * 4)
+        else ember(px, p.y, Math.floor(t) + Math.floor(p.x / 18) * 4)
       }
       for (let i = Math.max(0, s.next - 1); i < s.gates.length; i++) {
         const g = s.gates[i]
         const gx = g.x - offset
-        if (gx > width + 45) break
+        if (gx > Math.max(width + 45, PILOT_X + LASER_WARN)) break
         if (g.broken) continue
         const dx = gx - PILOT_X
         if (g.kind === 'rocket') {
@@ -346,7 +327,7 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
               rocket(mx, g.lock, Math.floor(t))
             }
           }
-        } else if (g.kind === 'laser') laser(g, dx, t)
+        } else if (g.kind === 'laser') laser(g, g.x - s.scroll - PILOT_X, t)
         else arc(g, gx, t)
         if (!g.picked && s.charge < CHARGE) gem(gx, g.y, t)
       }
@@ -358,106 +339,7 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
       const w = (y - 152) * 0.25 * (riding ? 2.3 : 1)
       rect(x - w, 227, w * 2, 2, '#1a235b88')
     }
-    const power = idle ? 0.83 : thrust ? 1 : 0.22
-    const mech = riding && s.model === 'mech'
-    const scale = (idle ? 1.54 : 1) * (mech ? 0.76 : riding ? 0.81 : 0.94)
-    const angle = idle
-      ? -0.07
-      : s.crashed
-        ? -0.4 + aftermath * 0.15
-        : s.vy * (riding && ride.model === 'bike' ? 0.00088 : 0.0013)
-    ctx.save()
-    if (s.crashed) ctx.translate(x + aftermath * 1.6, Math.min(FLOOR, y - 2.6 * aftermath + 0.2 * aftermath ** 2))
-    else ctx.translate(x, y)
-    ctx.rotate(mech ? angle * 0.23 : angle)
-    if (riding && s.model === 'gravity' && s.flipped && !idle) ctx.scale(1, -1)
-    if (riding) {
-      const age = s.tick - s.boarded
-      const size = (idle ? 1.04 : 0.69) * Math.min(1, 0.2 + age / 10)
-      const bike = ride.model === 'bike',
-        ray = ride.model === 'ray'
-      ctx.save()
-      ctx.translate(0, mech ? -12 : bike ? -4 : 1)
-      ctx.scale(size, size)
-      if (mech) {
-        if (!idle && s.y < FLOOR && thrust) {
-          for (const dx of [-16, 16]) {
-            ctx.save()
-            ctx.translate(dx, 36)
-            ctx.rotate(-Math.PI / 2)
-            trail(0, 0, t, 0.71, ride.paint, -0.13)
-            ctx.restore()
-          }
-        }
-        if (shock < 8) {
-          ctx.translate(0, 6 - shock * 0.7)
-          ctx.scale(1.03, 0.87 + shock * 0.016)
-        }
-      } else if (s.model === 'gravity') {
-        for (const dir of [-1, 1]) trail(-51, dir * 7, t, 1, [ride.paint[1], color, white], 0.01)
-        if (s.tick - s.stroke < 16) ring(-28, 0, 18 + (s.tick - s.stroke) * 2, color)
-      } else if (s.model === 'blink') {
-        for (let j = 0; j < 5; j++) glint(-35 - j * 8, Math.sin(j + t * 0.09) * 21, j % 2 ? color : white)
-      } else if (bike) {
-        trail(-45, -1, t, thrust ? 1 : 0.65, ride.paint, 0.045)
-        trail(-42, 4, t, 0.55, ride.paint, 0.02)
-        if (s.tick - s.landed < 7) ctx.scale(1.02, 0.92)
-      } else if (ray) {
-        for (let j = 0; j < 13; j++) {
-          const q = (t * 2 + 13 * j) % 70
-          glint(-20 - q, Math.sin(q * 0.09 + j) * 16, ride.paint[2 + (j % 2)], 1)
-        }
-      } else if (thrust && !idle) {
-        ctx.save()
-        ctx.translate(56, -2)
-        ctx.scale(-1, 1)
-        trail(0, 0, t, 1, [ride.paint[1], ride.paint[2], ride.paint[3]], -0.12)
-        ctx.restore()
-      }
-      // The flap is time-locked to each tap. Wheel rotation follows travel.
-      const pose = bike ? offset * 0.34 + idle : ray && s.tick - s.stroke < 24 ? (s.tick - s.stroke) * 1.5 : t
-      ctx.drawImage(mountFrame(ride, pose), -72, -44)
-      ctx.restore()
-      if (mech) ctx.translate(-2, -12 - size * 12)
-      else ctx.translate(-size * 5, -size * (bike ? 26 : 23))
-      ctx.rotate(bike ? 0.17 : ray ? -0.08 : 0)
-    }
-    ctx.scale(-scale, scale)
-    ctx.translate(-18, -22)
-    if (!riding && (idle || thrust || s.y < FLOOR)) {
-      for (const port of jet.ports) {
-        ctx.save()
-        ctx.translate(port, 35)
-        ctx.scale(-1, 1)
-        trail(0, 0, t, power, jet.colors, thrust ? 0.38 : 0.21)
-        ctx.restore()
-      }
-      const key = Math.floor(t / 3) + '-' + power
-      if (lastFlame !== key) {
-        plume = jetPaths(look.back, Math.floor(t / 3), power, 1.35, 1.7).map((d) => new Path2D(d))
-        lastFlame = key
-      }
-      plume.forEach((path, i) => {
-        ctx.fillStyle = jet.colors[i]
-        ctx.fill(path)
-      })
-    }
-    for (const { layer, paths } of parts) {
-      if (mech && layer !== 'head') continue
-      ctx.save()
-      if (layer.startsWith('foot')) {
-        const stride =
-          (layer === 'foot-r' ? 1 : -1) *
-          Math.round(Math.sin(t * (s.y === FLOOR ? 0.5 : 0.15)) * (s.y === FLOOR ? 3 : 1))
-        ctx.translate(riding ? -3 : stride, riding ? -2 : Math.min(0, stride))
-      }
-      for (const path of paths) {
-        ctx.fillStyle = path.color
-        ctx.fill(path.path)
-      }
-      ctx.restore()
-    }
-    ctx.restore()
+    pilot(s, ride, x, y, t, offset, thrust, idle, aftermath)
     burst(x, y, s.tick - s.powered, white)
     burst(x, y, s.tick - s.revived, '#a9ff83')
     if (s.tick - s.stroke < 18 && riding && ride.model === 'gravity') burst(x, y, s.tick - s.stroke, color)
@@ -478,11 +360,6 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
         )
       }
     }
-    if (!idle && s.tick - s.landed < 14)
-      for (let i = 0; i < 9; i++) {
-        const age = s.tick - s.landed
-        rect(x - 8 - age * (2 + i * 0.3), 224 - Math.sin(age * 0.21) * (i % 4) * 3, 6, 2, white)
-      }
     if (s.crashed) burst(x, y, aftermath, '#ff7734')
   }
   return { draw, resize }
