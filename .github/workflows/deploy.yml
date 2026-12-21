@@ -40,6 +40,16 @@ jobs:
       - name: Write source manifest
         run: git -c core.quotePath=false ls-files app src server > .deploy-manifest.txt
 
+      # 在 scp 创建临时归档之前腾出构建空间，不依赖服务器已有脚本版本。
+      - name: Check Docker storage and reclaim build cache
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.ECS_HOST }}
+          username: ${{ secrets.ECS_USER }}
+          key: ${{ secrets.ECS_SSH_KEY }}
+          port: ${{ secrets.ECS_PORT }}
+          script_path: deploy/prepare-storage.sh
+
       # 轻量/国内机器 git fetch GitHub 常不稳定；由 Actions 推代码，服务器只做 build
       - name: Sync code to server
         uses: appleboy/scp-action@v1.0.0

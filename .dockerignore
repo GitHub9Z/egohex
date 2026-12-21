@@ -10,5 +10,10 @@ dist
 README.md
 *.md
 .DS_Store
-server/data/publish-spec.json
-server/data/accounts.json
+server/data
+.deploy-manifest.txt
+.tmp-tour-shots
+android
+ios
+*.log
+*.tsbuildinfo
