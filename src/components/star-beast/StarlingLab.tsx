@@ -10,7 +10,7 @@ import { api } from '@/api/http'
 import { EmptyState } from '../EmptyState'
 import { PageShell } from '../social/PageShell'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
-import { RIDE_CHANCE, RIDES } from '@/lib/jetMounts'
+import { earnedSkins, RIDE_CHANCE, RIDES } from '@/lib/jetMounts'
 import { petGrowth } from '@/lib/pixelPet'
 import { THEMES, themeLooks, themeName, DRAW_PRICE, partName, type DrawCount, type BeastLook } from '@/lib/starBeast'
 import { drawPrice, compareSets, SET_ODDS, setLook, makeSet, type JetSet, type BeastState } from '@/lib/jetSets'
@@ -514,8 +514,9 @@ export function StarlingLab({
                 (prev) =>
                   prev && {
                     ...prev,
-                    coins: prev.coins + (r.award == null ? r.coins : 0),
-                    available: prev.available + (r.award ?? 0),
+                    collectedCoins: r.totalCoins,
+                    skins: earnedSkins(r.totalCoins, prev.skins),
+                    available: prev.available + (r.award ?? r.dailyFlight ?? 0),
                   },
               )
             }

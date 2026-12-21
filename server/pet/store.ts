@@ -18,7 +18,7 @@ import {
   type PublicPet,
 } from '@/lib/pixelPet'
 
-import { rideById, rollRides, type RideId } from '@/lib/jetMounts'
+import { earnedSkins, rideById, rollRides, type RideId } from '@/lib/jetMounts'
 import {
   drawPrice,
   drawSets,
@@ -57,7 +57,8 @@ function balance(row: PetDoc | null, earned: number) {
   const sold = sum(row?.sales),
     bought = sum(row?.purchases)
   const wallet = petWallet(earned + sold, unlocks(row), adoptions(row))
-  wallet.spent += sum(row?.draws) + sum(row?.packs) + sum(row?.scenes) + bought + (row?.pending?.price ?? 0)
+  wallet.spent +=
+    sum(row?.draws) + sum(row?.packs) + sum(row?.scenes) + sum(row?.sparkRides) + bought + (row?.pending?.price ?? 0)
   wallet.available = Math.max(0, wallet.earned - wallet.spent)
   return { ...wallet, ...(sold || bought ? { market: { sold, bought } } : {}) }
 }
@@ -126,6 +127,11 @@ export async function getAdminPet(userId: string) {
       createdAt,
       price,
     })),
+    ...(row?.sparkRides ?? []).map(({ ride, createdAt, price }) => ({
+      label: '坐骑皮肤 · ' + rideById(ride)?.name,
+      createdAt,
+      price,
+    })),
     ...(row?.purchases ?? []).map(({ setId, createdAt, price }) => ({
       label: '市场购入 #' + setId,
       createdAt,
@@ -134,7 +140,7 @@ export async function getAdminPet(userId: string) {
   ]
     .filter((item) => item.price > 0)
     .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
-  const purchasedOnly = !!row?.purchases?.length && !row.beast && !row.breed
+  const purchasedOnly = (!!row?.purchases?.length || !!row?.sparkRides?.length) && !row.beast && !row.breed
   return {
     ...state,
     pet: purchasedOnly ? normalizePixelPet(row) : state.pet,
@@ -250,10 +256,14 @@ function beastView(
     owned: ownedCards([...(row?.draws ?? []), ...(row?.scenes ?? [])]),
     available: balance(row, earned).available,
     revision: row?.revision ?? 0,
-    coins: Math.max(0, coins - (row?.ridePurchases ?? []).reduce((n, p) => n + p.price, 0)),
+    collectedCoins: coins,
     careers,
     ride: row?.ride ?? 'pulse',
-    skins: [...(row?.ridePurchases ?? []).map((p) => p.ride), ...(row?.packs ?? []).flatMap((p) => p.bonus ?? [])],
+    skins: earnedSkins(coins, [
+      ...(row?.ridePurchases ?? []).map((p) => p.ride),
+      ...(row?.sparkRides ?? []).map((p) => p.ride),
+      ...(row?.packs ?? []).flatMap((p) => p.bonus ?? []),
+    ]),
     firstDraw: !row?.packs?.length && !row?.draws?.length,
     sets: row?.sets ?? [],
     equipped: row?.equipped ?? null,
@@ -351,10 +361,9 @@ export async function changeBeast(userId: string, cmd: BeastCommand, draw: boole
       const ride = rideById(cmd.ride)
       if (!ride) fail(400, '未知坐骑皮肤')
       const cost = state.skins.includes(ride.id) ? 0 : ride.price
-      if (cost !== cmd.expectedPrice) fail(409, '请确认金币价格')
-      if (state.coins < cost) fail(409, '跑酷金币不足')
-      if (cost)
-        fields.ridePurchases = [...(row?.ridePurchases ?? []), { ride: ride.id, price: cost, createdAt: updatedAt }]
+      if (cost !== cmd.expectedPrice) fail(409, '请确认火花价格')
+      if (state.available < cost) fail(409, '可用火花不足')
+      if (cost) fields.sparkRides = [...(row?.sparkRides ?? []), { ride: ride.id, price: cost, createdAt: updatedAt }]
       fields.ride = ride.id
       if (!row?.beast) delete fields.beast
     } else if (cmd.setId !== undefined) {

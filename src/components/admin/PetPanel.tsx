@@ -25,7 +25,7 @@ export function PetPanel({ data, pending, users, inspect }: {
 }) {
   const [expanded, setExpanded] = useState(false)
   if (!data) return pending ? <div className="ops-empty" role="status">正在加载宠物数据…</div> : null
-  const { accounts, owners, buyers, adoptions, adoptionSpend, wardrobeSpend, drawSpend, marketSpend, breeds, items, recent } = data
+  const { accounts, owners, buyers, adoptions, adoptionSpend, wardrobeSpend, drawSpend, rideSpend, marketSpend, breeds, items, recent } = data
   const most = Math.max(1, ...breeds.map(b => b.n))
   const peak = Math.max(1, ...items.map(i => i.n))
   return <div className="ops-pets">
@@ -43,8 +43,8 @@ export function PetPanel({ data, pending, users, inspect }: {
         <small>占宠物主人 {percent(buyers, owners)}</small>
       </button>
       <div className="ops-panel">
-        <span>累计支出火花</span><strong>{count(adoptionSpend + wardrobeSpend + drawSpend + marketSpend)}</strong>
-        <small>抽卡和背景 {count(drawSpend)} · 市场 {count(marketSpend)} · 认领和服饰 {count(adoptionSpend + wardrobeSpend)}</small>
+        <span>累计支出火花</span><strong>{count(adoptionSpend + wardrobeSpend + drawSpend + rideSpend + marketSpend)}</strong>
+        <small>抽卡和背景 {count(drawSpend)} · 坐骑 {count(rideSpend)} · 市场 {count(marketSpend)} · 认领和服饰 {count(adoptionSpend + wardrobeSpend)}</small>
       </div>
     </div>
     <div className="ops-recent">

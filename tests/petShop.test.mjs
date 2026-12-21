@@ -26,8 +26,8 @@ const { combinationKey, drawSets, makeSet, setLook, SCENE_PRICES } = await impor
 const { changeMarket, marketPage, tradeHistory } = await import('../server/pet/market.ts')
 const { CARDS, themeLooks, THEMES, SLOTS, INVENTORY, wear, STARTER, partName, restoreLook, ownedCards } = await import('../src/lib/starBeast.ts')
 const { startRun, finishRun, claimRun } = await import('../server/pet/jetRun.ts')
-const { GOAL, HZ, MAX_TICKS, runOdds, runPrize, LOT_SIZE, newRun, advance, replay, speed, replayRun, PILOT_X, FLOOR, MISSILE_LOCK, blinkTarget, startPower } = await import('../src/lib/jetRun.ts')
-const { rideById, rollRides, RIDES } = await import('../src/lib/jetMounts.ts')
+const { GOAL, HZ, MAX_TICKS, runOdds, flightOdds, coinBoost, runPrize, LOT_SIZE, newRun, advance, replay, speed, replayRun, PILOT_X, FLOOR, MISSILE_LOCK, blinkTarget, startPower } = await import('../src/lib/jetRun.ts')
+const { rideById, rollRides, RIDES, MILESTONES, earnedSkins } = await import('../src/lib/jetMounts.ts')
 const { CAREER_DROPS, careerPool } = await import('../src/lib/careerDrops.ts')
 const { atlasIndustries } = await import('../src/lib/industryAtlas.ts')
 hooks.deregister()
@@ -498,7 +498,7 @@ test('跑酷奖励 · 放弃不扣次数，未中奖也只可抽一次，跨日�
     await assert.rejects(claimRun('owner',abandoned.id,end),{status:409})
     const first = await finishRun('owner',abandoned,end)
     assert.equal(first.claimed,false)
-    assert.equal(first.chance,runOdds(first.meters))
+    assert.equal(first.chance,flightOdds(first.meters, first.coins))
     assert.equal((await starProgress('owner',end)).runToday,null)
     const trace = fly(await startRun('owner',start))
     await assert.rejects(claimRun('owner',abandoned.id,end),{status:409})
@@ -801,7 +801,7 @@ test('导弹提前锁定，喷火拦截仅在俯冲生效，激光预警无伤�
   assert.equal(s.crashed,true)
 })
 
-test('金币以开局装备回放为准，重复结算只入账一次，并发购买不会透支',()=>shop(0,async db=>{
+test('金币按开局装备回放，伪造数值无效，重复结算只累计一次',()=>shop(0,async db=>{
   const change=(ride,revision,expectedPrice=0)=>changeBeast('owner',{ride,revision,expectedPrice},false)
   await assert.rejects(change('frost',0,480),{status:409})
   const state=await change('ash',0)
@@ -812,21 +812,87 @@ test('金币以开局装备回放为准，重复结算只入账一次，并发�
   const trace=fly(ticket,MAX_TICKS)
   const expected=replayRun(ticket.seed,trace,'drake')
   const results=await Promise.all(Array.from({length:4},()=>finishRun('owner',{...trace,coins:99999,ride:'surf'},new Date(Date.now()+91000))))
-  for(const result of results)assert.equal(result.coins,expected.coins)
-  assert.equal((await getBeast('owner')).coins,expected.coins)
-  await db.collection('star_progress').updateOne({_id:'owner'},{$set:{runCoins:180}})
-  await assert.rejects(change('race',2,0),{status:409})
-  const purchases=await Promise.allSettled([change('race',2,160),change('petal',2,180)])
+  for (const result of results) {
+    assert.equal(result.coins,expected.coins)
+    assert.equal(result.totalCoins,expected.coins)
+    assert.equal(result.chance,flightOdds(expected.meters,expected.coins))
+  }
+  assert.equal((await getBeast('owner')).collectedCoins,expected.coins)
+  assert.equal((await db.collection('star_progress').findOne({_id:'owner'})).runCoins,expected.coins)
+}))
+
+test('长短局都能解锁里程碑，旧金币购买记录和旧总数保留且不扣火花',()=>shop(0,async db=>{
+  await db.collection('user_pets').insertOne({userId:'owner',ridePurchases:[{ride:'oni',price:360,createdAt:'2026-01-01'}]})
+  await db.collection('star_progress').insertOne({_id:'owner',runCoins:449})
+  const before=await getBeast('owner')
+  assert.equal(before.collectedCoins,449)
+  assert.deepEqual(before.skins.sort(),['oni','race'])
+  const t=await startRun('owner')
+  const r=await finishRun('owner',fly(t,0),new Date(Date.now()+91000))
+  assert.ok(r.meters<100 && !r.chance && !r.dailyFlight)
+  const after=await getBeast('owner')
+  assert.equal(after.collectedCoins,449+r.coins)
+  assert.deepEqual(after.skins.sort(),['oni','petal','race'])
+  const equipped=await changeBeast('owner',{ride:'petal',revision:0,expectedPrice:0},false)
+  assert.equal(equipped.collectedCoins,after.collectedCoins)
+  assert.equal(equipped.ride,'petal')
+  assert.equal((await getPetWallet('owner')).spent,0)
+}))
+
+test('提前解锁坐骑仅扣火花，拒绝旧价、超支和重复购买，后续抽卡不重复掉落',()=>shop(12,async db=>{
+  const change=(ride,revision,expectedPrice=0)=>changeBeast('owner',{ride,revision,expectedPrice},false)
+  await assert.rejects(change('race',0,160),{status:409})
+  await assert.rejects(change('race',0,0),{status:409})
+  await assert.rejects(change('oracle',0,24),{status:409})
+  const purchases=await Promise.allSettled([change('race',0,12),change('petal',0,12)])
   assert.equal(purchases.filter(p=>p.status==='fulfilled').length,1)
   const after=await getBeast('owner')
-  assert.equal(after.coins,180-rideById(after.ride).price)
+  assert.equal(after.collectedCoins,0)
+  assert.equal(after.available,0)
   assert.equal(after.skins.length,1)
-  assert.equal((await change(after.ride,after.revision)).coins,after.coins)
+  assert.equal((await change(after.ride,after.revision)).available,0)
+  assert.equal((await getPetWallet('owner')).spent,12)
+  assert.equal((await db.collection('user_pets').findOne({userId:'owner'})).sparkRides.length,1)
   assert.deepEqual(rollRides(10,after.skins,()=>8),[])
   const rewards=rollRides(10,after.skins,()=>0)
   assert.equal(new Set(rewards).size,10)
   assert.ok(!rewards.includes(after.ride))
+  assert.equal(MILESTONES.length,12)
+  assert.equal(earnedSkins(20000,after.skins).length,12)
+  assert.deepEqual(rollRides(10,earnedSkins(20000,after.skins),()=>0),[])
 }))
+
+test('水平金币阵列每组有一至三排，列距固定，避开载具舱和道具',()=>{
+  for (const seed of [1,12345,0xffffffff,4321]) {
+    const {gates,pickups}=newRun(seed)
+    const heights=new Set()
+    for(let i=1;i<pickups.length;i++)assert.ok(pickups[i].x>=pickups[i-1].x)
+    let start=PILOT_X
+    for(const gate of gates){
+      const segment=pickups.filter(p=>p.x>start && p.x<gate.x)
+      const coins=segment.filter(p=>!p.mount&&!p.power)
+      const rows=[...new Set(coins.map(p=>p.y))]
+      assert.ok(rows.length>=1 && rows.length<=3)
+      heights.add(rows.length)
+      const xs=[...new Set(coins.map(p=>p.x))]
+      for(const x of xs)assert.deepEqual(coins.filter(p=>p.x===x).map(p=>p.y),rows)
+      for(let j=1;j<rows.length;j++)assert.equal(rows[j]-rows[j-1],16)
+      for(let j=1;j<xs.length;j++)assert.ok(xs[j]-xs[j-1]===18 || xs[j]-xs[j-1]>=55)
+      for(const prize of segment.filter(p=>p.mount||p.power)) assert.ok(xs.every(x=>Math.abs(x-prize.x)>=27))
+      start=gate.x
+    }
+    assert.deepEqual([...heights].sort(),[1,2,3])
+  }
+})
+
+test('当局金币只提高达标后的一次中奖率，保留里程增益、奖额和上限',()=>{
+  assert.equal(flightOdds(99,999),0)
+  assert.deepEqual([0,9,10,69,100,101,10000].map(coinBoost),[0,0,100,600,1000,1000,1000])
+  assert.equal(flightOdds(100,67),3100)
+  assert.equal(flightOdds(300,123),6500)
+  assert.equal(flightOdds(900,9999),9500)
+  for(let m=101;m<=900;m++)assert.ok(flightOdds(m,500)>flightOdds(m-1,500))
+})
 
 test('全服只发行一次，尾库存并发只能一人成功，转手后仍不回池',()=>shop(10, async db=>{
   await marketTest(db)
@@ -925,10 +991,10 @@ test('触发三种赛道道具和复活，挑战奖励只发一次',()=>{
   while(!s.ended)advance(s,false)
   assert.ok(s.revived>0)
   assert.equal(s.next,1)
-  const t=Object.assign(newRun(1),{tick:599,coins:25,rides:1})
+  const t=Object.assign(newRun(1),{tick:599,coins:50,rides:1})
   t.pickups=[]
   advance(t,false);advance(t,false)
-  assert.equal(t.coins,33)
+  assert.equal(t.coins,60)
 })
 
 test('开局道具只能三选一，回放按实际效果结算并拒绝非法道具', () => {

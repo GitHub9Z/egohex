@@ -55,8 +55,8 @@ function lastAction(now: string) {
 
 const petLookup = [
   { $lookup: { from: 'user_pets', localField: 'id', foreignField: 'userId', as: 'pet',
-    pipeline: [{ $project: { _id: 0, breed: { $cond: [{ $or: ['$beast', { $gt: [{ $sum: '$purchases.price' }, 0] }] }, 'starling', '$breed'] }, paid: { $or: [
-      { $gt: [{ $sum: '$packs.price' }, 0] }, { $gt: [{ $sum: '$scenes.price' }, 0] }, { $gt: [{ $sum: '$purchases.price' }, 0] },
+    pipeline: [{ $project: { _id: 0, breed: { $cond: [{ $or: ['$beast', { $gt: [{ $sum: '$sparkRides.price' }, 0] }, { $gt: [{ $sum: '$purchases.price' }, 0] }] }, 'starling', '$breed'] }, paid: { $or: [
+      { $gt: [{ $sum: '$sparkRides.price' }, 0] }, { $gt: [{ $sum: '$packs.price' }, 0] }, { $gt: [{ $sum: '$scenes.price' }, 0] }, { $gt: [{ $sum: '$purchases.price' }, 0] },
       { $gt: [{ $sum: '$draws.price' }, 0] }, { $gt: [{ $sum: '$wardrobe.price' }, 0] }, { $gt: [{ $sum: '$adoptions.price' }, 0] },
     ] } } }] } },
   { $set: { petBreed: { $first: '$pet.breed' } } },

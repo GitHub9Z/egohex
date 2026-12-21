@@ -310,7 +310,10 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
     }
     if (idle) {
       const x1 = width * 0.82
-      for (let j = 1; j <= 6; j++) coin(x + ((x1 - x) * (j + 1)) / 10, 137 + Math.sin(j * 0.54) * 13, t + j * 5)
+      const columns = Math.max(3, Math.floor((x1 - x - 86) / 19))
+      for (let j = 0; j < columns; j++) {
+        for (const h of [115, 131, 147]) coin(x + 52 + j * 19, h, Math.floor(t) + j * 4)
+      }
       if (!riding) capsule(x1, 125, t, ride)
       else coin(x1, 125, t)
     } else {
@@ -320,14 +323,13 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
         if (px > width + 20) break
         if (p.taken) {
           const age = s.tick - p.taken + aftermath
-          if (age < 14) glint(px, p.y - age, white, 3 - Math.floor(age / 5))
+          if (!p.power && !p.mount && age < 7) {
+            const u = age / 7
+            coin(px + (x - px) * u, p.y + (y - p.y) * u, Math.floor(t) + i * 4)
+          } else if (age < 14) glint(x + 8, y - 12 - age, white, 3 - Math.floor(age / 5))
         } else if (p.power) token(px, p.y, p.power, t)
         else if (p.mount && !riding) capsule(px, p.y, t, ride)
-        else {
-          const reach = s.power === 'magnet' ? 128 : riding ? 78 : 27
-          const pull = Math.max(0, 1 - Math.hypot(px - x, p.y - y) / reach)
-          coin(px + (x - px) * pull * pull, p.y + (y - p.y) * pull * pull, Math.floor(t) + i * 4)
-        }
+        else coin(px, p.y, Math.floor(t) + Math.floor(p.x / 18) * 4)
       }
       for (let i = Math.max(0, s.next - 1); i < s.gates.length; i++) {
         const g = s.gates[i]

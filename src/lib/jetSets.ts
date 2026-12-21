@@ -48,7 +48,7 @@ export type BeastState = {
   available: number
   influence: number
   revision: number
-  coins: number
+  collectedCoins: number
   ride: RideId
   careers: string[]
   skins: RideId[]

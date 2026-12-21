@@ -12,6 +12,7 @@ export type PetMetrics = {
   adoptionSpend: number
   wardrobeSpend: number
   drawSpend: number
+  rideSpend: number
   marketSpend: number
   breeds: { id: PetBreed; n: number }[]
   items: { id: PetItemId; n: number; spent: number }[]

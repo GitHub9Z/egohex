@@ -10,6 +10,15 @@ export function runOdds(meters: number) {
   const extra = Math.min(800, meters - GOAL)
   return 2500 + 15 * Math.min(extra, 200) + 5 * Math.max(0, extra - 200)
 }
+// Coins affect the existing daily draw only. Keep distance odds strictly increasing.
+export const COIN_STEP = 10
+export const MAX_COIN_BOOST = 10
+export function coinBoost(coins: number) {
+  return Math.min(MAX_COIN_BOOST, Math.floor(coins / COIN_STEP)) * 100
+}
+export function flightOdds(meters: number, coins: number) {
+  return meters < GOAL ? 0 : runOdds(meters) + coinBoost(coins)
+}
 export const percent = (bp: number) => Number((bp / 100).toFixed(2)) + '%'
 // Conditional on a win. A single uniform roll covers both the hit and the amount.
 export const AMOUNTS = [850, 120, 25, 4, 1] as const
@@ -31,6 +40,7 @@ export type Ticket = RunStats & { id: string; seed: number; ride: RideId }
 export type Receipt = RunStats & {
   meters: number
   coins: number
+  totalCoins: number
   rides: number
   chance: number
   award?: number
@@ -96,22 +106,45 @@ export function newRun(seed: number, model: Chassis = 'bike') {
       broken: false,
       close: false,
     })
-    const count = Math.floor(spacing / 20)
-    for (let j = 1; j < count; j++) {
-      if (mount && (j === 2 || j === 4)) continue
-      const u = j / count,
-        curve = 0.5 - 0.5 * Math.cos(u * Math.PI)
-      const arc = mount ? 0 : Math.sin(u * Math.PI) * (i % 2 ? -1 : 1) * (i > 1 ? 19 : 10)
-      const y = Math.round(prev + (center - prev) * curve + arc)
-      const px = x - spacing + spacing * u
-      const isPod = mount && j === 3
-      const power =
-        i % 3 === 2 && j === Math.floor(count / 2)
-          ? (['magnet', 'double', 'rush'] as const)[Math.floor(i / 3) % 3]
-          : undefined
-      pickups.push({ x: px, y, taken: 0, mount: isPod, power })
-      if (!mount && i % 4 === 2 && u > 0.2 && u < 0.75) pickups.push({ x: px, y: y - 16, taken: 0, mount: false })
+    // A single safe lane per block. Keep the column boundaries clear of
+    // crystals, electrified ends and larger power-ups. Simulation order is x ascending.
+    const rows = [3, 2, 1, 3, 1, 2, 2, 3, 1][i % 9]
+    const power = i % 3 === 2 ? (['magnet', 'double', 'rush'] as const)[Math.floor(i / 3) % 3] : undefined
+    const start = x - spacing
+    // Keep pod and power positions stable across the economy update so an
+    // in-flight run still has the same hazards and control changes on replay.
+    const steps = Math.floor(spacing / 20)
+    const special = (index: number, pod: boolean) => {
+      const u = index / steps
+      const mid = prev + (center - prev) * (0.5 - 0.5 * Math.cos(u * Math.PI))
+      const y = Math.round(mid + (mount ? 0 : Math.sin(u * Math.PI) * (i % 2 ? -19 : 19)))
+      pickups.push({ x: start + spacing * u, y, taken: 0, mount: pod, power: pod ? undefined : power })
     }
+    const stripe = (left: number, right: number) => {
+      const columns = 1 + Math.floor((right - left) / 18)
+      const firstX = Math.round((left + right - (columns - 1) * 18) / 2)
+      for (let col = 0; col < columns; col++) {
+        for (let row = 0; row < rows; row++)
+          pickups.push({
+            x: firstX + col * 18,
+            y: center + (2 * row - rows + 1) * 8,
+            taken: 0,
+            mount: false,
+          })
+      }
+    }
+    let left = start + (i === 0 ? 28 : 42)
+    if (mount) {
+      special(3, true)
+      left = pickups[pickups.length - 1].x + 34
+    }
+    if (power) {
+      const index = Math.floor(steps / 2)
+      stripe(left, start + (spacing * index) / steps - 28)
+      special(index, false)
+      left = pickups[pickups.length - 1].x + 28
+    }
+    stripe(left, x - (kind === 'rotor' || angle !== 0 ? 44 : 32))
   }
   return {
     model,
@@ -168,9 +201,9 @@ export const LASER_ON = 21
 export const LASER_OFF = -24
 export const missileOffset = (dx: number) => dx * 3.6
 export const blinkTarget = (tick: number) => Math.round(119 + 83 * Math.sin(tick * 0.059))
-export const RUN_BONUS = 8
-export const RUN_TARGET = 25
-export const RUN_TASKS = '骑乘 1 次 · 收集 25 金币 · 飞满 100 米'
+export const RUN_BONUS = 10
+export const RUN_TARGET = 50
+export const RUN_TASKS = `骑乘 1 次 · 收集 ${RUN_TARGET} 金币 · 飞满 ${GOAL} 米`
 function touches(g: Gate, dx: number, y: number, tick: number, margin = 0) {
   if (g.kind === 'rocket') return Math.abs(missileOffset(dx)) <= 22 && Math.abs(y - g.lock) < 16 + margin
   if (g.kind === 'laser') return dx <= LASER_ON && dx >= LASER_OFF && Math.abs(y - g.center) < 16 + margin

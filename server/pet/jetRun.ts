@@ -4,7 +4,7 @@ import { DAILY } from '@/lib/starRewards'
 import { randomInt, randomUUID } from 'node:crypto'
 import { getDb } from '@server/db/mongo'
 import { fail } from '@server/errors'
-import { LOT_SIZE, runOdds, runPrize, HZ, replayRun, type Ticket, type Trace, type Receipt } from '@/lib/jetRun'
+import { LOT_SIZE, flightOdds, runPrize, HZ, replayRun, type Ticket, type Trace, type Receipt } from '@/lib/jetRun'
 import { today } from './rewards'
 
 type Ledger = {
@@ -50,14 +50,16 @@ export async function finishRun(userId: string, trace: Trace, now = new Date()):
   if (!checked || elapsed < (trace.ticks * 1000) / HZ - 100) fail(400, '飞行记录校验失败')
   const { meters, coins, rides } = checked
   const date = today(now).date
+  const chance = flightOdds(meters, coins)
   const receipt: Receipt = {
     meters,
     coins,
+    totalCoins: (row.runCoins ?? 0) + coins,
     rides,
     best: Math.max(row.runBest ?? 0, meters),
-    chance: runOdds(meters),
+    chance,
     claimed: row.runDays?.[date] != null,
-    ...(runOdds(meters) && !row.missions?.[date]?.flight ? { dailyFlight: DAILY.flight } : {}),
+    ...(chance && !row.missions?.[date]?.flight ? { dailyFlight: DAILY.flight } : {}),
   }
   const result = await col.updateOne(
     { ...filter, 'run.receipt': { $exists: false } },

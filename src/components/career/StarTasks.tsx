@@ -12,7 +12,7 @@ import {
   weeklyGrant,
   type StarProgress,
 } from '@/lib/starRewards'
-import { GOAL, runOdds, percent } from '@/lib/jetRun'
+import { GOAL, runOdds, percent, COIN_STEP, MAX_COIN_BOOST } from '@/lib/jetRun'
 import { DRAW_PRICE } from '@/lib/starBeast'
 import './StarTasks.css'
 
@@ -130,7 +130,7 @@ export function StarTasks({
       <div className="spark-group">
         <Mission
           title={'喷气跑酷飞满 ' + GOAL + ' 米'}
-          hint={p?.runToday != null ? '额外抽奖机会今日已用' : '另可抽奖一次，飞得越远中奖率越高'}
+          hint={p?.runToday != null ? '额外抽奖机会今日已用' : '另可抽奖一次，里程和金币都提高中奖率'}
           amount={DAILY.flight}
           done={p?.grants.flight}
           icon="game"
@@ -168,8 +168,7 @@ export function StarTasks({
           跑酷抽奖 <span>{p?.runToday != null ? '今日已抽 · +' + p.runToday : '最高 +5'}</span>
         </summary>
         <p>
-          满 {GOAL} 米起有 {percent(runOdds(GOAL))} 概率中奖，最高
-          85%。结算后可放弃重跑，确认抽取才会消耗今日机会。与飞行任务分别结算。
+          满 {GOAL} 米基础中奖率 {percent(runOdds(GOAL))}，随里程升至 85%。当局每 {COIN_STEP} 金币再加 1 个百分点，最多加 {MAX_COIN_BOOST} 个百分点。金币累计解锁坐骑皮肤，未满 {GOAL} 米也计入。结算后可放弃重跑，确认抽取才会消耗今日机会。与飞行任务分别结算。
         </p>
       </details>
       <details>

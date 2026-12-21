@@ -44,7 +44,7 @@ export const sample: LabState = {
   look: STARTER,
   owned: FREE_CARDS,
   available: 595,
-  coins: 480,
+  collectedCoins: 0,
   ride: 'pulse',
   careers: [
     'web-frontend',
@@ -113,8 +113,9 @@ export function simulate(state: LabState, cmd: LabAction): LabState {
   } else if ('ride' in cmd) {
     const ride = rideById(cmd.ride)!
     const price = state.skins.includes(ride.id) ? 0 : ride.price
-    if (price > state.coins) throw Error('金币不足')
-    next.coins -= price
+    if (price !== cmd.expectedPrice) throw Error('请确认火花价格')
+    if (price > state.available) throw Error('火花不足')
+    next.available -= price
     if (price) next.skins = [...state.skins, ride.id]
     next.ride = ride.id
   } else if ('action' in cmd) {

@@ -18,7 +18,9 @@ export type PetDoc = Partial<PixelPetState> & {
   draws?: Draw[]
   packs?: Pack[]
   ride?: RideId
+  // Pre-milestone purchases cost run coins and must never debit sparks.
   ridePurchases?: { ride: RideId; price: number; createdAt: string }[]
+  sparkRides?: { ride: RideId; price: number; createdAt: string }[]
   scenes?: Draw[]
   sets?: JetSet[]
   equipped?: string | null
