@@ -23,6 +23,8 @@ import {
   type Run,
 } from '@/lib/jetRun'
 import type { BeastLook } from '@/lib/starBeast'
+import { runEffects } from './runEffects'
+import { lootArt } from './lootArt'
 import { pilotArt } from './pilotArt'
 import { skyway } from './skyway'
 import { RIDES, type Ride } from '@/lib/jetMounts'
@@ -36,7 +38,10 @@ const amber = '#ffcf43'
 // unit preserve small details like the helmet shine when the pilot banks.
 export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
   const ctx = canvas.getContext('2d')!
-  const { pilot, rect, glint, ring, burst } = pilotArt(ctx, look)
+  const brushes = pilotArt(ctx, look)
+  const { pilot, rect, glint, ring, burst } = brushes
+  const special = runEffects(ctx, brushes)
+  const loot = lootArt(ctx)
   const sky = skyway(look.scene)
   let width = 0
   function resize() {
@@ -385,7 +390,9 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
     const offset = idle ? 0 : s.scroll - (worldSpeed(s) * f) / 60
     const riding = s.mounted && !s.crashed
     scenery(offset, t)
+    if (!idle) loot.portal(s, t, width, offset)
     const color = ride.paint[3]
+    if (!idle && !s.crashed) special(s, x, y, t, width)
     if (!idle && !s.crashed && rushing(s)) {
       for (let i = 0; i < 25; i++) {
         const u = (t * 9 + i * 89) % (width + 76)
@@ -504,30 +511,32 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
         else if (p.mount && canMount(s, p.x)) die(px, p.y, t)
         else coin(px, p.y, Math.floor(t) + Math.floor(p.x / 18) * 4)
       }
+      loot.draw(s, t, width, offset, y)
       for (let i = Math.max(0, s.next - 1); i < s.gates.length; i++) {
         const g = s.gates[i]
         const gx = g.x - offset
         if (gx > Math.max(width + 45, PILOT_X + LASER_WARN)) break
-        if (g.broken) continue
+        if (g.broken && (g.picked || gx < PILOT_X - 19)) continue
         const dx = gx - PILOT_X
-        if (g.kind === 'rocket') {
-          if (i === s.next && dx < 188 && g.lock >= 0) {
-            const mx = PILOT_X + missileOffset(dx)
-            if (dx > MISSILE_LOCK || mx > width) warning(g.lock, dx <= MISSILE_LOCK, t)
-            else {
-              if (dx > 30) warning(g.lock, true, t)
-              rocket(mx, g.lock, Math.floor(t))
+        if (!g.broken) {
+          if (g.kind === 'rocket') {
+            if (i === s.next && dx < 188 && g.lock >= 0) {
+              const mx = PILOT_X + missileOffset(dx)
+              if (dx > MISSILE_LOCK || mx > width) warning(g.lock, dx <= MISSILE_LOCK, t)
+              else {
+                if (dx > 30) warning(g.lock, true, t)
+                rocket(mx, g.lock, Math.floor(t))
+              }
             }
-          }
-        } else if (g.kind === 'laser') laser(g, g.x - s.scroll - PILOT_X, t)
-        else arc(g, gx, t)
+          } else if (g.kind === 'laser') laser(g, g.x - s.scroll - PILOT_X, t)
+          else arc(g, gx, t)
+        }
         // Future draws depend on which cards the pilot collects. Reveal only
         // once the preceding gate can no longer change the current hand.
         if (!g.picked) {
           const prev = s.gates[i - 1]
           const faceUp =
-            i <= s.next ||
-            (i === s.next + 1 && (prev.picked || prev.broken || prev.x - s.scroll - PILOT_X < -12))
+            i <= s.next || (i === s.next + 1 && (prev.picked || prev.x - s.scroll - PILOT_X < -19))
           playingCard(gx, g.y, faceUp ? gateCard(g, s.hand) : null, t)
         }
       }

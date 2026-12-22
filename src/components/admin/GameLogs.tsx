@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight, Gamepad2, Search, SearchX, X } from 'lucide-react'
+import { treasure } from '@/lib/treasures'
 import { roundSparks } from '@/lib/starRewards'
 import { HZ, TRACKS } from '@/lib/jetRun'
 import type { AdminFlight, AdminGamePage } from '@/types/admin'
@@ -68,7 +69,7 @@ function FlightRow({
         </button>
         <span className="ops-flight__track">{TRACKS[row.track]?.name ?? '未知赛道'}</span>
         <span className="ops-flight__state" data-state={row.state}>
-          {states[row.state]}
+          {row.cargo?.extracted ? '已撤离' : states[row.state]}
         </span>
         <span className="ops-flight__stat">
           <small>时长</small>
@@ -128,6 +129,12 @@ function FlightRow({
               <dd>{fmt(row.drawnAt)}</dd>
             </div>
           </dl>
+          {row.cargo && (
+            <p>
+              {row.cargo.extracted ? '带回' : '遗失'} {row.cargo.items.length} 件宝物 ·{' '}
+              {row.cargo.items.map((id) => treasure(id).name).join('、')}
+            </p>
+          )}
           <p>
             {pending
               ? row.state === 'launched'

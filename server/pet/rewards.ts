@@ -45,6 +45,8 @@ const projection = {
   interestEntries: 0,
   flights: 0,
   slotEntries: 0,
+  vault: 0,
+  treasureEntries: 0,
   collected: 0,
   run: 0,
   notices: 0,
@@ -56,7 +58,10 @@ async function records() {
 export function today(now: Date) {
   const date = new Date(+now + 8 * 3600000).toISOString().slice(0, 10)
   const start = +new Date(date + 'T00:00:00+08:00')
-  return { date, range: { $gte: new Date(start).toISOString(), $lt: new Date(start + 86400000).toISOString() } }
+  return {
+    date,
+    range: { $gte: new Date(start).toISOString(), $lt: new Date(start + 86400000).toISOString() },
+  }
 }
 
 // Only server-selected leaf IDs enter the ledger. Removing a contact changes
@@ -146,7 +151,9 @@ async function dailyEvidence(userId: string, range: ReturnType<typeof today>['ra
     .collection<CommentDoc>('post_comments')
     .find(active, { projection: { body: 1, postId: 1 } })
     .toArray()
-  const valid = replies.map((r) => ({ id: r.postId, text: words(r.body, DAILY_COMMENT) })).filter((r) => r.text)
+  const valid = replies
+    .map((r) => ({ id: r.postId, text: words(r.body, DAILY_COMMENT) }))
+    .filter((r) => r.text)
   if (!valid.length) return { post, comments: 0 }
   const targets = await posts
     .find(
@@ -344,6 +351,7 @@ export async function starProgress(
     milestones: Object.values(row?.stages ?? {}).reduce((sum, amount) => sum + amount, 0),
     mapIncome: income,
     runTotal: ((row?.runUnits ?? 0) + prizes * 10000) / 10000,
+    treasureTotal: (row?.treasureUnits ?? 0) / 10000,
     runToday: row?.runDays?.[daily.date] ?? null,
     weekly: summary,
     interest,

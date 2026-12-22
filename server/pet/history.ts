@@ -30,6 +30,7 @@ export async function sparkHistory(userId: string, progress: StarProgress, event
             runDays: 1,
             drawTimes: 1,
             slotEntries: 1,
+            treasureEntries: 1,
           },
         },
       ),
@@ -37,6 +38,7 @@ export async function sparkHistory(userId: string, progress: StarProgress, event
   const rows: SparkEntry[] = [
     ...(progress.mapIncome ?? []),
     ...(log?.interestEntries ?? []),
+    ...(log?.treasureEntries ?? []),
     ...Object.values(log?.collected ?? {}),
     ...Object.values(log?.flights ?? {}),
   ]

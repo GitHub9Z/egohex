@@ -1,5 +1,6 @@
 'use client'
 import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react'
+import { SKILLS } from '@/lib/jetSkills'
 import { roundSparks } from '@/lib/starRewards'
 import { RIDES, RIDE_CHANCE, handling, type Ride, type RideId, FAMILIES, type Chassis } from '@/lib/jetMounts'
 import type { BeastState } from '@/lib/jetSets'
@@ -102,7 +103,13 @@ export function Garage({
             <b />
           </div>
           <strong>{chosen.name}</strong>
-          <p>{error || handling[chosen.model].hint}</p>
+          <p>
+            {error || (
+              <>
+                {handling[chosen.model].hint} · {SKILLS[chosen.model].name}（{SKILLS[chosen.model].hint}）
+              </>
+            )}
+          </p>
           <div className="jr-actions">
             <button type="button" className="jr-try" disabled={busy} onClick={() => tryRide(chosen)}>
               试飞

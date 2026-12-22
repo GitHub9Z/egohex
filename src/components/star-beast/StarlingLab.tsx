@@ -1,6 +1,8 @@
 'use client'
 
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Relic, TreasureVault } from './TreasureVault'
+import { deposit, emptyVault } from '@/lib/treasures'
 import { SparkReward } from './SparkReward'
 import { showSparkReward } from './rewardEvent'
 import { Redeem } from './Redeem'
@@ -34,7 +36,15 @@ import {
   type DrawCount,
   type BeastLook,
 } from '@/lib/starBeast'
-import { drawPrice, compareSets, SET_ODDS, setLook, makeSet, type JetSet, type BeastState } from '@/lib/jetSets'
+import {
+  drawPrice,
+  compareSets,
+  SET_ODDS,
+  setLook,
+  makeSet,
+  type JetSet,
+  type BeastState,
+} from '@/lib/jetSets'
 import { sample, simulate, type LabState, type LabAction } from './previewSets'
 import { CollectionBook } from './CollectionBook'
 import { SparkPanel } from './SparkPanel'
@@ -88,10 +98,13 @@ export function MyStarlingPage() {
         </Suspense>
       ) : (
         <EmptyState description="登录后可保存小喷友和套装藏品">
-          <button className="s-btn s-btn--primary" onClick={() => {
-            const params = new URLSearchParams(window.location.search)
-            requestSignIn({ deferWelcome: params.has('play') || params.has('tab') })
-          }}>
+          <button
+            className="s-btn s-btn--primary"
+            onClick={() => {
+              const params = new URLSearchParams(window.location.search)
+              requestSignIn({ deferWelcome: params.has('play') || params.has('tab') })
+            }}
+          >
             登录
           </button>
           <Link className="s-btn" href="/pet-preview">
@@ -340,6 +353,8 @@ export function StarlingLab({
     setShowAtlas(false)
     if (openAtlas) window.history.replaceState(null, '', location.pathname)
   }
+  const [vaultOpen, setVaultOpen] = useState(false)
+  const [demoVault, setDemoVault] = useState(emptyVault)
   const [running, setRunning] = useState(openRun)
   const [date] = useState(() => new Date(Date.now() + 28800000).toISOString().slice(0, 10))
   const [demoRun, setDemoRun] = useState<RunStats>({
@@ -516,6 +531,7 @@ export function StarlingLab({
             onClick={() => {
               setState(sample)
               setDemoPending([])
+              setDemoVault(emptyVault())
               setHistory([])
               setDemoRun({ best: 0, claimed: false, dailyUnits: 0, dailyBonus: 0, runDate: date })
               setBookKey((n) => n + 1)
@@ -566,7 +582,9 @@ export function StarlingLab({
               <button
                 key={i}
                 type="button"
-                aria-label={'试穿' + (themes ? THEMES[themeLooks[i].head] : partName(example, 'head')) + '搭配'}
+                aria-label={
+                  '试穿' + (themes ? THEMES[themeLooks[i].head] : partName(example, 'head')) + '搭配'
+                }
                 onClick={() => {
                   setTrial(themes ? example : { ...example, scene: account.look.scene })
                   setGallery(false)
@@ -672,6 +690,44 @@ export function StarlingLab({
           </button>
         )}
       </div>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        className="tv-enter"
+        disabled={busy}
+        onClick={() => setVaultOpen(true)}
+      >
+        <b>
+          <Relic id="crown" />
+          宝物展示柜
+        </b>
+        <small>
+          撤离带回 · 展示生息 <PixelIcon name="arrow" />
+        </small>
+      </button>
+      {vaultOpen && (
+        <TreasureVault
+          userId={userId}
+          preview={demoVault}
+          influence={account.influence}
+          close={() => setVaultOpen(false)}
+          play={() => {
+            setVaultOpen(false)
+            setRunning(true)
+          }}
+          update={(vault, entry) => {
+            if (userId) {
+              if (entry) setAttempt((n) => n + 1)
+              return
+            }
+            setDemoVault(vault)
+            if (entry) {
+              setHistory((prev) => [entry, ...prev])
+              setState((prev) => prev && { ...prev, available: roundSparks(prev.available + entry.amount) })
+            }
+          }}
+        />
+      )}
       {error && !prize && (
         <p role="alert" className="sb-error">
           {error}
@@ -691,6 +747,11 @@ export function StarlingLab({
       />
       {running && (
         <JetRun
+          openVault={() => {
+            setRunning(false)
+            setGarageOnEntry(false)
+            setVaultOpen(true)
+          }}
           tasks={() => {
             setRunning(false)
             setGarageOnEntry(false)
@@ -711,6 +772,10 @@ export function StarlingLab({
             if (userId) {
               setAttempt((n) => n + 1)
             } else {
+              if (r.cargo?.extracted && r.award == null) {
+                const items = r.cargo.items
+                setDemoVault((v) => deposit(v, items))
+              }
               setDemoRun({
                 records: TRACKS.map((_, i) => {
                   const best = demoRun.records?.[i]

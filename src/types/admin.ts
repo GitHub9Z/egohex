@@ -156,6 +156,7 @@ export type AdminFlight = {
   gross?: number
   sparks?: number
   share?: number
+  cargo?: import('@/lib/jetLoot').Cargo
   draw?: 'locked' | 'used' | 'available'
   award?: number
   drawnAt?: string

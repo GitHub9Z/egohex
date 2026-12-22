@@ -13,6 +13,8 @@ export type TaskLedger = {
   interest?: { at: number; daily: number; accrued: number; version: number }
   interestUnits?: number
   interestEntries?: SparkEntry[]
+  treasureUnits?: number
+  treasureEntries?: SparkEntry[]
   runUnits?: number
   flights?: Record<string, SparkEntry>
 }

@@ -33,11 +33,21 @@ const { changeMarket, marketPage, tradeHistory } = await import('../server/pet/m
 const { CARDS, themeLooks, THEMES, SLOTS, INVENTORY, wear, STARTER, partName, restoreLook, ownedCards } = await import('../src/lib/starBeast.ts')
 const { logLaunch, logProgress } = await import('../server/pet/runLog.ts')
 const { gameLogs } = await import('../server/admin/gameLogs.ts')
-const { startRun, finishRun, claimRun } = await import('../server/pet/jetRun.ts')
+const { startRun: lobbyTicket, finishRun, claimRun } = await import('../server/pet/jetRun.ts')
+// Simulated rounds below start immediately, with an injected server clock.
+async function startRun(id, now = new Date(), track = 0) {
+  const ticket = await lobbyTicket(id, now)
+  assert.ok(await logLaunch(id, ticket.id, track, now))
+  return ticket
+}
+const { CHARGE, SKILLS, applyAction, activeSkill } = await import('../src/lib/jetSkills.ts')
 const { GOAL, HZ, HANDS, handRank, gateCard, guarding, rushing, canMount, METRE, MOUNT_GUARD, settleFlight, dayUnits, BLINK_COOLDOWN, MAX_SEGMENT, flightCredit, flightUnits, isRunCheckpoint, TRACKS, LASER_WARN, LASER_ON, replaySegment, runOdds, runPrize, LOT_SIZE, newRun, advance, replay, speed, replayRun, PILOT_X, FLOOR, MISSILE_LOCK, blinkTarget, startPower } = await import('../src/lib/jetRun.ts')
 const { dragonSkin, rideById, rollRides, RIDES, MILESTONES, earnedSkins } = await import('../src/lib/jetMounts.ts')
 const { CAREER_DROPS, careerPool } = await import('../src/lib/careerDrops.ts')
 const { atlasIndustries } = await import('../src/lib/industryAtlas.ts')
+const {exitOpen,canExtract,advanceHunt,BAG_SIZE,EXIT_SPAN}=await import('../src/lib/jetLoot.ts')
+const {readVault,changeVault}=await import('../server/pet/treasures.ts')
+const {deposit,emptyVault,updateVault,vaultYield,TREASURE_IDS,treasure}=await import('../src/lib/treasures.ts')
 hooks.deregister()
 
 function shop(earned, run) {
@@ -472,7 +482,7 @@ function fly({id,seed,ride}, steerUntil) {
 }
 
 test('小喷友快跑 · 固定步长可回放，完整赛道可通过，护盾只抵消一次碰撞', () => {
-  for (const seed of [4, 5, 6]) {
+  for (const seed of [4, 7, 17]) {
     const ticket = {seed, id:'test'}
     const all = fly(ticket, MAX_SEGMENT)
     assert.ok(all.ticks > MAX_SEGMENT)
@@ -497,7 +507,7 @@ test('小喷友快跑 · 固定步长可回放，完整赛道可通过，护盾�
 
 test('跑酷结算 · 伪造里程、短局、过快、过期、换号和旧局无法领奖', () =>
   shop(0, async () => {
-    const ticket = await startRun('owner')
+    const ticket = await lobbyTicket('owner')
     const trace = fly(ticket)
     const later = new Date(Date.now()+30000)
     assert.equal((await gameLogs()).total, 0, '预取票据不记录开局')
@@ -576,7 +586,7 @@ test('老虎机资格由回放决定，拾取后不足 100 米也能摇，未拾
   await assert.rejects(claimRun('owner',no.id,later),{status:409})
   const t = await start(7)
   const trace = fly(t)
-  const early = {id:t.id,exit:true,ticks:490,edges:trace.edges.filter(n=>n<490)}
+  const early = {id:t.id,exit:true,ticks:440,edges:trace.edges.filter(n=>n<440)}
   const got = await finishRun('owner',early,later)
   assert.ok(got.slot && got.meters<GOAL && !got.dailyFlight)
   assert.deepEqual(got.odds,runOdds(100))
@@ -1295,7 +1305,7 @@ test('三张牌同帧触发无敌，六档冲刺按距离结束，不消耗护�
     const s=Object.assign(newRun(1),{hand:hand.slice(0,2),shield:true})
     s.pickups=[]
     const g=s.gates[0]
-    Object.assign(g,{x:PILOT_X+1,center:s.y,y:s.y,draw:(hand[2]-2+.5)/50})
+    Object.assign(g,{x:PILOT_X+1,center:s.y,y:s.y,lucky:false,draw:(hand[2]-2+.5)/50})
     advance(s,false)
     assert.ok(g.broken&&rushing(s)&&s.shield&&!s.ended)
     assert.deepEqual(s.hand,[])
@@ -1346,7 +1356,7 @@ test('拾龙保护覆盖 90 帧，护盾不被提前消耗，失去坐骑后 120
 })
 
 test('骰子间隔 14 组，后段日常障碍更密，护盾低频刷新',()=>{
-  const s=newRun(128)
+  const s=newRun(30)
   let seen=0,shields=0
   const dice=[], early=[],late=[]
   while(!s.ended && s.tick<9600){
@@ -1387,7 +1397,8 @@ test('赛道七种掉落可复算，开局不能自选掉落专属道具，破�
   assert.ok(drops.has('slot'))
   const run=newRun(7)
   const trial=newRun(7,undefined,0,false)
-  assert.deepEqual(run.gates,trial.gates)
+  assert.deepEqual(run.gates.map(({cache:_cache,...gate})=>gate),trial.gates)
+  assert.equal(trial.hunt,undefined)
   assert.ok(!trial.pickups.some(p=>p.power==='slot'))
   assert.equal(replaySegment(newRun(7),{ticks:1,edges:[],starter:'slot'}),null)
   startPower(run,'magnet')
@@ -1516,8 +1527,8 @@ test('完成与收款分离，旧奖励保留，跨日并发领取一次，收�
 test('无尽跑酷，首个存档完成任务，无缝恢复超 900 米，重试和退出不重复发放',()=>shop(0,async db=>{
  const now=new Date('2026-08-02T11:08:00Z')
  const ticket=await startRun('owner',now)
- await db.collection('star_progress').updateOne({_id:'owner'},{$set:{'run.seed':128}})
- const run=newRun(128)
+ await db.collection('star_progress').updateOne({_id:'owner'},{$set:{'run.seed':30}})
+ const run=newRun(30)
  const edges=[]
  let from=0
  for(const end of [600,2400,4200,4800,6000,7800,9000,9600]){
@@ -1624,10 +1635,10 @@ test('跨图累计收益，伪造奖励和并发重试无效', () => shop(0,asyn
   await logs.insertOne({_id:'owner',flightDays:{'2026-11-20':100000},runUnits:90000})
   let credited=90000,entries=0
   for (const [track,meters] of [[0,399],[0,399],[0,400],[2,300],[0,800]]) {
-    const ticket = await startRun('owner',now)
+    const ticket = await startRun('owner',now,track)
     assert.equal(ticket.dailyBonus,0)
-    await logs.updateOne({_id:'owner'},{$set:{'run.seed':128}})
-    const run = newRun(128,'bike',track)
+    await logs.updateOne({_id:'owner'},{$set:{'run.seed':30}})
+    const run = newRun(30,'bike',track)
     const edges = []
     while (run.meters < meters && !run.ended) {
       const down = steer(run)
@@ -1659,7 +1670,7 @@ test('跨局超过旧上限仍能累计，跨日只给新里程，不给零元�
   const begin=new Date('2026-11-20T15:59:45Z')
   const logs=db.collection('star_progress')
   await logs.insertOne({_id:'owner',flightDays:{'2026-11-20':99999},runUnits:99999})
-  const ticket=await startRun('owner',begin)
+  const ticket=await startRun('owner',begin,3)
   assert.equal(ticket.dailyUnits,99999)
   const short={ticks:12,edges:[],id:ticket.id,exit:true,track:3,dailyUnits:0}
   const at=new Date(+begin+450)
@@ -1669,7 +1680,7 @@ test('跨局超过旧上限仍能累计，跨日只给新里程，不给零元�
   assert.equal(first.gross,flightUnits(first.meters,first.coins,3)/10000)
   assert.equal(first.sparks,net(first.gross))
   assert.ok(first.sparks>0&&first.sparks<1)
-  const second=await startRun('owner',at)
+  const second=await startRun('owner',at,3)
   assert.equal(second.dailyUnits,99999+Math.round(first.gross*10000))
   const zero=await finishRun('owner',{...short,id:second.id,ticks:1},new Date(+at+500))
   assert.equal(zero.sparks,0)
@@ -1805,8 +1816,8 @@ test('地图同分先到，分成锁定开局持有人，重复存档和退出�
   const t=await startRun('owner',now)
   assert.deepEqual(t.records,[{name:'青空',meters:50,mine:false},{name:'星夜',meters:900,mine:false},null,null])
   await logs.updateOne({_id:'b'},{$set:{'mapBests.t0':{meters:151,at:now}}})
-  await logs.updateOne({_id:'owner'},{$set:{'run.seed':12345}})
-  const trace=fly({...t,seed:12345},2600)
+  await logs.updateOne({_id:'owner'},{$set:{'run.seed':4}})
+  const trace=fly({...t,seed:4},2600)
   let from=0,paid=0,best=0,third=0
   for(const end of [600,2400,2400]){
     const input={id:t.id,from,ticks:end,edges:trace.edges.filter(n=>n>=from&&n<end),exit:end===from,holder:'b',sparks:999}
@@ -1830,7 +1841,7 @@ test('地图同分先到，分成锁定开局持有人，重复存档和退出�
   const shares=(await logs.findOne({_id:'owner'})).recordShares
   assert.equal(shares.length,1)
   for(const track of [0,2]){
-    const ticket=await startRun('owner',now)
+    const ticket=await startRun('owner',now,track)
     assert.deepEqual(ticket.records[0],{name:'玩家',meters:best,mine:true})
     assert.equal(ticket.records[2],null)
     const r=await finishRun('owner',{id:ticket.id,ticks:90,starter:'rush',edges:[],exit:true,track,holder:'b'},new Date(+now+2000))
@@ -1859,3 +1870,207 @@ test('部位榜包含所有头、身体和喷射器，按等级和全解锁初�
   }
   for(const rule of CAREER_DROPS)assert.ok(rows.some(r=>r.card.id===rule.part))
 })
+
+test('无尽寻宝 · 四图可复现，守卫对齐射击，错过撤离口还会出现，背包保留最高价值',()=>{
+  const exits=new Set()
+  for(let track=0;track<4;track++){
+    const run=newRun(5,undefined,track)
+    assert.deepEqual(run.hunt,newRun(5,undefined,track).hunt)
+    exits.add(run.hunt.exit)
+    const gate=run.gates[0]
+    run.tick=1
+    const visit=()=>advanceHunt(run,PILOT_X,false)
+    gate.cache={x:PILOT_X+112,y:run.y,id:'egg',guard:true,hp:3,shot:-99,taken:0}
+    for(const t of [1,8,15]){run.tick=t;visit()}
+    assert.equal(run.hunt.kills,1)
+    assert.deepEqual(run.hunt.bag,['egg'])
+    for(const id of TREASURE_IDS){
+      gate.cache={x:PILOT_X,y:run.y,id,taken:0}
+      run.tick++
+      visit()
+    }
+    assert.equal(run.hunt.bag.length,BAG_SIZE)
+    assert.equal(run.hunt.bag.filter(id=>treasure(id).tier==='SSR').length,3)
+    const first=run.hunt.exit
+    assert.equal(canExtract(run),false)
+    run.meters=first
+    visit()
+    assert.ok(canExtract(run))
+    run.meters=first+EXIT_SPAN
+    assert.ok(!exitOpen(run.hunt,run.meters))
+    visit()
+    assert.ok(run.hunt.exit>run.meters)
+    run.meters=run.hunt.exit
+    assert.ok(canExtract(run))
+    run.crashed=true
+    assert.ok(!canExtract(run))
+  }
+  assert.ok(exits.size>1)
+})
+
+test('展示柜 · 只计上架时间，保留更换前利息，满柜和重复上架被拒，正常封顶',()=>{
+  const day=86400000
+  let v=deposit(emptyVault(),['leaf','egg','crown','phoenix'])
+  assert.equal(vaultYield(v,day).units,0)
+  for(const id of ['leaf','egg','crown'])v=updateVault(v,{action:'display',id},day).vault
+  assert.ok(updateVault(v,{action:'display',id:'leaf'},day).error)
+  assert.ok(updateVault(v,{action:'display',id:'phoenix'},day).error)
+  assert.equal(vaultYield(v,day*1.5).units,2000)
+  v=updateVault(v,{action:'remove',id:'egg'},day*1.5).vault
+  assert.equal(vaultYield(v,day*2).units,3400)
+  assert.equal(vaultYield(v,day*20).units,10000)
+  const claim=updateVault(v,{action:'claim'},day*20)
+  assert.equal(claim.units,10000)
+  assert.equal(vaultYield(claim.vault,day*20).units,0)
+  assert.ok(updateVault(claim.vault,{action:'claim'},day).error)
+})
+
+test('无尽寻宝 · 仅有效撤离入库，伪造宝物、提前撤离、坠毁、普通退出、重复结算不发放',()=>shop(0,async db=>{
+  const now=new Date('2026-12-23T08:00:00Z')
+  const later=new Date(+now+20000)
+  const logs=db.collection('star_progress')
+  async function start(){
+    const t=await startRun('owner',now)
+    await logs.updateOne({_id:'owner'},{$set:{'run.seed':1}})
+    return t.id
+  }
+  const s=newRun(1),edges=[]
+  startPower(s,'rush')
+  while(!s.ended&&s.meters<s.hunt.exit+3){
+    const down=s.tick===0||steer(s)
+    if(down!==s.pressed)edges.push(s.tick)
+    advance(s,down)
+  }
+  assert.ok(canExtract(s) && s.hunt.bag.length)
+  const trace={id:await start(),ticks:s.tick,edges,exit:true,extract:true,starter:'rush',cargo:{items:Array(9).fill('planet')}}
+  await assert.rejects(finishRun('owner',{...trace,ticks:10,edges:edges.filter(e=>e<10)},later),{status:409})
+  const quit=await finishRun('owner',{...trace,extract:false},later)
+  assert.equal(quit.cargo.extracted,false)
+  assert.equal((await readVault('owner')).vault.version,0)
+  const crash={...fly({id:await start(),seed:1},0),exit:true,extract:true}
+  await assert.rejects(finishRun('owner',crash,later),{status:409})
+  trace.id=await start()
+  const save={id:trace.id,starter:'rush',ticks:s.goalTick,edges:edges.filter(e=>e<s.goalTick)}
+  await assert.rejects(finishRun('owner',{...save,extract:true,exit:true},later,true),{status:409})
+  const saved=await finishRun('owner',save,later,true)
+  assert.ok(!saved.cargo)
+  assert.equal((await readVault('owner')).vault.version,0)
+  const final={...trace,from:s.goalTick,edges:edges.filter(e=>e>=s.goalTick)}
+  const [a,b]=await Promise.all([finishRun('owner',final,later),finishRun('owner',final,later)])
+  assert.deepEqual(a,b)
+  assert.deepEqual(a.cargo,{items:s.hunt.bag,extracted:true})
+  assert.equal(a.sparks,quit.sparks)
+  assert.deepEqual((await readVault('owner')).vault,deposit(emptyVault(),s.hunt.bag))
+  assert.deepEqual((await gameLogs({q:trace.id},later)).rows[0].cargo,a.cargo)
+  assert.equal((await readVault('other')).vault.version,0)
+}))
+
+test('展示柜 · 出售和利息原子入账，重复请求不多发，展示中的最后一件不可卖，收支相符',()=>shop(0,async db=>{
+  const now=new Date('2026-12-23T08:00:00Z'),tomorrow=new Date(+now+86400000)
+  const vault=deposit(emptyVault(),['egg','egg'])
+  await db.collection('star_progress').insertOne({_id:'owner',vault})
+  const perform=(command,at=now)=>changeVault('owner',{id:'egg',...command},at)
+  await assert.rejects(perform({action:'sell',version:1,id:'crown'}),{status:409})
+  await assert.rejects(perform({action:'sell',version:1,id:'__proto__'}),{status:409})
+  await perform({action:'display',version:1})
+  const once=async fn=>{
+    const rows=await Promise.allSettled([fn(),fn(),fn()])
+    assert.equal(rows.filter(row=>row.status==='fulfilled').length,1)
+  }
+  await once(()=>perform({action:'sell',version:2,amount:999}))
+  await assert.rejects(perform({action:'sell',version:3}),{status:409})
+  assert.equal((await getPetWallet('owner')).available,.45)
+  await once(()=>perform({action:'claim',version:3},tomorrow))
+  assert.equal((await getPetWallet('owner')).available,.57)
+  const history=await sparkHistory('owner',await starProgress('owner',tomorrow),[])
+  assert.deepEqual(history.map(e=>e.amount),[.12,.45])
+  const {vault:after}=await readVault('owner',tomorrow)
+  assert.equal(after.stock.egg,1)
+  assert.equal(vaultYield(after,+tomorrow).units,0)
+}))
+
+test('飞行输入 · 物品边缘可拾取，幸运补牌不重复，冲刺随牌型递增',()=>{
+  const s=newRun(19)
+  s.pickups=[{x:PILOT_X,y:s.y+21,mount:false,taken:0},{x:PILOT_X,y:s.y+37,mount:false,taken:0,power:'shield'}]
+  Object.assign(s.gates[0],{x:PILOT_X+19,y:s.y-25,center:10})
+  advance(s,false)
+  assert.equal(s.coins,1)
+  assert.equal(s.shield,false)
+  assert.equal(s.hand.length,1)
+  assert.deepEqual(HANDS.map(h=>h.meters),[12,22,36,50,82,120])
+  for(const hand of [[0],[1,14],[11,12],[0,2],[4,18]]){
+    for(let i=0;i<100;i++){
+      const c=gateCard({draw:i/100,lucky:true},hand)
+      assert.ok(!hand.includes(c) && c>=0 && c<52)
+      if(hand.length===2)assert.ok(handRank([...hand,c])>=2)
+    }
+  }
+})
+test('飞行输入 · 六龙满能量才可发动，技能独立生效，丢弃道具前校验原物',()=>{
+  for(const model of Object.keys(SKILLS)){
+    const r=Object.assign(newRun(17,model),{mounted:true,energy:CHARGE-1})
+    assert.ok(!applyAction(r,[0,'skill']))
+    r.energy=CHARGE
+    assert.ok(applyAction(r,[0,'skill']))
+    assert.equal(activeSkill(r),model)
+    assert.equal(r.energy,0)
+    assert.ok(!applyAction(r,[0,'skill']))
+    r.pickups=[{x:PILOT_X+(model==='ray'?100:0),y:r.y,mount:false,taken:0}]
+    Object.assign(r.gates[0],{x:PILOT_X+(model==='drake'?130:14),y:38,center:5})
+    advance(r,false)
+    assert.equal(r.coins,model==='blink'?2:1)
+    assert.equal(r.shield,model==='mech')
+    assert.equal(r.gates[0].broken,model==='drake')
+    assert.equal(r.hand.length,model==='gravity'?1:0)
+    if(model==='bike')assert.ok(r.scroll>3)
+    r.tick=r.skillUntil
+    assert.equal(activeSkill(r),null)
+  }
+  const r=Object.assign(newRun(1),{power:'slow',slotAt:9,shield:true,tick:21})
+  for(const cmd of [['power','slow'],['slot'],['shield']]){
+    assert.ok(applyAction(r,[r.tick,...cmd]))
+    r.tick+=5
+    assert.ok(!applyAction(r,[r.tick,...cmd]))
+  }
+  assert.equal(r.power,null);assert.equal(r.shield,false);assert.ok(r.slotAt<0)
+})
+test('飞行输入 · 双击弃牌、丢宝、放大招跨存档一致，拒绝伪造、错序与越界',()=>{
+  const seed=2070840403,r=newRun(seed),echo=newRun(seed)
+  startPower(r,'magnet')
+  let edges=[],actions=[],from=0,casts=0,drops=0
+  for(const ticks of [600,1200]){
+    while(!r.ended && r.tick<ticks){
+      const on=!r.tick||steer(r)
+      if(on!==r.pressed)edges.push(r.tick)
+      let a
+      if(r.energy===CHARGE){a=[r.tick,'skill'];casts++}
+      else if(r.tick===239){a=[239,'card',0,r.hand[0]];drops++}
+      else if(r.tick===811){a=[811,'item',r.hunt.bag.length-1,r.hunt.bag.at(-1)];drops++}
+      if(a){assert.ok(applyAction(r,a));actions.push(a)}
+      advance(r,on)
+    }
+    const trace={ticks,from,edges,actions,starter:'magnet'}
+    for(const faulty of [null,{},[[from,'skill']],[[from,'item',0,'crown']],[[from,'card',-1,12]],[[ticks,'shield']],[[from-1,'slot']],actions.concat(actions),actions.slice().reverse()]){
+      assert.equal(replaySegment(structuredClone(echo),{...trace,actions:faulty}),null)
+    }
+    assert.deepEqual(replaySegment(echo,trace),r)
+    actions=[];edges=[];from=ticks
+  }
+  assert.ok(casts>=2);assert.equal(drops,2)
+})
+test('真实起飞校验 · 大厅等待不能抵扣飞行时间，锁定地图，伪造技能不入账',()=>shop(0,async db=>{
+  const now=new Date('2026-12-24T06:00:00Z')
+  const t=await lobbyTicket('owner',now)
+  const at=new Date(+now+60000)
+  const trace={id:t.id,exit:true,ticks:90,edges:[],track:0,starter:'rush'}
+  await assert.rejects(finishRun('owner',trace,at),{status:409})
+  await logLaunch('owner',t.id,0,at)
+  await logLaunch('owner',t.id,3,at)
+  await assert.rejects(finishRun('owner',trace,at),{status:400})
+  const end=new Date(+at+2000)
+  await assert.rejects(finishRun('owner',{...trace,track:3},end),{status:400})
+  await assert.rejects(finishRun('owner',{...trace,actions:[[0,'skill']]},end),{status:400})
+  assert.equal((await db.collection('star_progress').findOne({_id:'owner'})).runUnits,undefined)
+  const actual=await finishRun('owner',trace,end)
+  assert.ok(actual.sparks>0)
+}))

@@ -1,3 +1,4 @@
+import { canExtract, cargoFor } from '@/lib/jetLoot'
 import { chestStage, complete } from './tasks'
 import { DAILY, reward } from '@/lib/starRewards'
 import { randomInt, randomUUID } from 'node:crypto'
@@ -32,6 +33,7 @@ type Ledger = {
     seed: number
     holders: (string | null)[]
     started: number
+    launch?: { at: number; track: number }
     touched?: number
     snapshot?: Run
     checkpoint?: Receipt
@@ -112,15 +114,29 @@ export async function finishRun(
   if (!row?.run) fail(409, '本局已被新一局替换')
   const run = row.run
   if (run.receipt) return run.receipt
-  if (checkpoint && run.snapshot?.tick === trace.ticks && run.checkpoint) return run.checkpoint
   if (+now - (run.touched ?? run.started) > 600000) fail(410, '本局已过期，请重新开始')
   const from = run.snapshot?.tick ?? 0
   const track = run.snapshot?.track ?? (trace.track === undefined ? 0 : trace.track)
+  if (!run.launch) fail(409, '起飞尚未确认，请稍后重试')
+  if (track !== run.launch.track) fail(400, '起飞后不能更换赛道')
+  if (
+    (trace.exit !== undefined && typeof trace.exit !== 'boolean') ||
+    (trace.extract !== undefined && typeof trace.extract !== 'boolean') ||
+    (checkpoint && trace.exit && !trace.extract)
+  )
+    fail(400, '无效的飞行记录')
+  if (checkpoint && run.snapshot?.tick === trace.ticks && run.checkpoint) return run.checkpoint
   if (!validTrack(track) || (trace.track !== undefined && trace.track !== track)) fail(400, '无效赛道')
-  if (!run.holders || (run.snapshot && (run.snapshot.track === undefined || !run.snapshot.hand)))
+  if (
+    !run.holders ||
+    (run.snapshot &&
+      (run.snapshot.track === undefined || !run.snapshot.hand || run.snapshot.energy === undefined))
+  )
     fail(409, '赛道已更新，请重新开始')
-  if (!Number.isInteger(trace.ticks) || +now - run.started < (trace.ticks * 1000) / HZ - 100)
-    fail(400, '飞行记录校验失败')
+  // Lobby time cannot be turned into flight time. Allow network jitter on the first press.
+  const elapsed = +now - run.started
+  const budget = Math.min(elapsed + 100, +now - run.launch.at + 1200)
+  if (!Number.isSafeInteger(trace.ticks) || budget < (trace.ticks * 1000) / HZ) fail(400, '飞行记录校验失败')
   const checked =
     trace.exit === true &&
     !checkpoint &&
@@ -128,13 +144,18 @@ export async function finishRun(
     trace.from === from &&
     trace.ticks === from &&
     Array.isArray(trace.edges) &&
-    !trace.edges.length
+    !trace.edges.length &&
+    (trace.actions === undefined || (Array.isArray(trace.actions) && !trace.actions.length)) &&
+    (trace.starter === undefined || trace.starter === run.snapshot.starter)
       ? run.snapshot
       : replaySegment(run.snapshot ?? newRun(run.seed, undefined, track), trace)
   if (!checked || (checkpoint ? checked.ended : !checked.ended && trace.exit !== true))
     fail(400, '飞行记录校验失败')
   if (checkpoint && checked.goalTick !== trace.ticks && !isRunCheckpoint(trace.ticks, track))
     fail(400, '无效存档点')
+  if (trace.extract && (trace.extract !== true || checkpoint || trace.exit !== true || !canExtract(checked)))
+    fail(409, '当前无法撤离，请等待下一个撤离口')
+  const cargo = checkpoint ? undefined : cargoFor(checked, trace.extract === true)
   const { meters, coins, rides } = checked
   const date = today(now).date
   const {
@@ -163,6 +184,7 @@ export async function finishRun(
     ...credit,
     best: Math.max(row.runBest ?? 0, meters),
     claimed: false,
+    ...(cargo ? { cargo } : {}),
     slot: checked.slotAt > 0,
     odds: checked.slotAt > 0 ? runOdds(meters) : [],
     ...(flight ? { dailyFlight: DAILY.flight } : {}),
@@ -189,6 +211,14 @@ export async function finishRun(
     ...(flight
       ? complete('missions.' + date + '.flight', reward('flight', DAILY.flight, date), DAILY.flight, false)
       : {}),
+  }
+  // Add the verified bag and finalize the run in one CAS. Never overwrite concurrent shelf changes.
+  if (cargo?.extracted) {
+    for (const key of new Set(cargo.items)) {
+      const path = 'vault.stock.' + key
+      fields[path] = { $add: [{ $ifNull: ['$' + path, 0] }, cargo.items.filter((id) => id === key).length] }
+    }
+    fields['vault.version'] = { $add: [{ $ifNull: ['$vault.version', 0] }, 1] }
   }
   const saved = await col.updateOne(
     { ...filter, 'run.receipt': { $exists: false }, 'run.snapshot.tick': from || { $exists: false } },

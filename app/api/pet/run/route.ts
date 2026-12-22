@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     const headers = { 'Cache-Control': 'private, no-store' }
     if (body.action === 'start') return NextResponse.json(await startRun(id), { headers })
     if (body.action === 'launch' && body.id && typeof body.track === 'number') {
-      await logLaunch(id, body.id, body.track)
+      if (!(await logLaunch(id, body.id, body.track))) fail(409, '本局已失效，请重新开局')
       return NextResponse.json({ ok: true }, { headers })
     }
     if (body.action === 'claim' && body.id) return NextResponse.json(await claimRun(id, body.id), { headers })

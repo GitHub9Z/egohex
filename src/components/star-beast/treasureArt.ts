@@ -1,0 +1,232 @@
+import { treasure, type TreasureId } from '@/lib/treasures'
+
+// Each row is a pixel scanline. The same silhouettes are used in flight, on the shelf and in the bag.
+const designs: Record<TreasureId, string[]> = {
+  leaf: [
+    '...........wwaa',
+    '........wwaabb',
+    '......waawaabb',
+    '....wwaaabbbcc',
+    '...waawabbcac',
+    '..waaaabbabc',
+    '..waabbabbcc',
+    '.aawbaabcc',
+    '.aabaaccc',
+    '.bbaacc',
+    '.baccc',
+    'bb',
+    'b',
+  ],
+  bottle: [
+    '....gggg',
+    '....yggy',
+    '....waab',
+    '....waab',
+    '...waaaab',
+    '..wwaaaabb',
+    '.wwaaawaaab',
+    '.wwbbbbbbbb',
+    '.wwbbgggbbc',
+    '.wwbgywgybc',
+    '.wabgyggybc',
+    '.wabbbgbbbc',
+    '.wbbbbbbbcc',
+    '..abbbbbcc',
+    '...cccccc',
+  ],
+  cog: [
+    '.....gggg',
+    '.gg..gyyg..gg',
+    '.wggggyyggggg',
+    '..wgyyyyyyyg',
+    '..gyyygggyyyg',
+    'gggyyg...gyyggg',
+    'ygyyg.....gyygy',
+    'yggyg.....gyggy',
+    'yyygyg...gygyyy',
+    '..gyyygggyyyg',
+    '..yygyyyyygyy',
+    '.wgggyygyygggy',
+    '.gyy..gyg..gyy',
+    '......yyy',
+  ],
+  compass: [
+    '......ggg',
+    '.....gwggg',
+    '....ggyyygg',
+    '..ggwwggggggg',
+    '.gwgaaaaarrryg',
+    '.gawaaaarrraayg',
+    'gyaaaaarrrbaaby',
+    'gybaaawrrbbaaby',
+    'gybaawwgbbbbbby',
+    'gybawwwbbbababy',
+    '.ybwwwbbbaaaay',
+    '.yywwbbaaaabyy',
+    '..yyggaaaagyy',
+    '....gyyyyyg',
+  ],
+  crystal: [
+    '......w',
+    '.....wwa',
+    '.....wwab...w',
+    '..w.wwaab..wab',
+    '.wwawwaab.wabb',
+    '.waawwaab.waab',
+    '.waawwaabwaabb',
+    '.wabbwaabwaabc',
+    '.wabbwaabbaabc',
+    '..abbwaabbaac',
+    '..aabbabbabc',
+    '...abbabbcc',
+    '....aabccc',
+    '.....gbgg',
+  ],
+  bell: [
+    '.....ggg',
+    '....gwgyg',
+    '....gggyg',
+    '..ggwwwgggg',
+    '.gwgwwgggggy',
+    '.ggwwgggyygy',
+    '.ggwggggyyyy',
+    '.gggggggyyyy',
+    '.gggyyggyysy',
+    'ggyyyyggyyyyg',
+    'wwggggggggggg',
+    'gyyyyyyyyyyyy',
+    '.....gyy',
+    '.....yy',
+  ],
+  hourglass: [
+    'wwggggggggggg',
+    'gyyyyyyyyyyyg',
+    '.ywaaaaaaaby',
+    '.ywwgggggaby',
+    '.y.wagggabb.y',
+    '.y..wagabb..y',
+    '.y...wgb...y',
+    '.y....g....y',
+    '.y...wgb...y',
+    '.y..wagabb..y',
+    '.y.waagaaab.y',
+    '.ywagggaabb.y',
+    '.ywgggggggb.y',
+    'gwggggggggggg',
+    'gyyyyyyyyyyyg',
+  ],
+  egg: [
+    '.....wwa',
+    '....waaaa',
+    '...waaagab',
+    '..wwaaggabb',
+    '..waagyyabb',
+    '.wwabbbaaaac',
+    '.wabbbaaaabc',
+    '.waabbybbbcc',
+    '.waaggygybcc',
+    '.aabgywgybcc',
+    '.abbbygybbcc',
+    '..abbbybbcc',
+    '...abbcccc',
+    '....ccccc',
+  ],
+  wing: [
+    'w.............w',
+    'ww...........ww',
+    'wawa.......awaw',
+    'waaww.....wwaaw',
+    '.waabb...bbaaw',
+    '.wwaawgggwaaww',
+    '..aaaggwggaaa',
+    '..waagyrygaaw',
+    '...wabyrybaw',
+    '...aabbgbbaa',
+    '....abcycba',
+    '.....bcgcb',
+  ],
+  crown: [
+    '......wgw',
+    '..w...ggg...w',
+    '..g...ygy...g',
+    'w.gg..gyg..gg.w',
+    'ggggyggwggygggg',
+    '.gwgggwgwgggwg',
+    '.ggygggygggygg',
+    '.ggygyrrrygygg',
+    '.gyyyrrwrryyyg',
+    '..yyyyrrryyy',
+    '..gggggyggggg',
+    '..wygggggggyg',
+    '..ygggggggggy',
+    '..yyyyyyyyyyy',
+  ],
+  phoenix: [
+    'g.....rg......g',
+    'yg...gggw....gy',
+    'ygg..ggggg..ggy',
+    '.ygg.yrw...ggy',
+    '.rgyggygygggyr',
+    '..ryggwggggyr',
+    '..yyggwwwggyy',
+    '...rrggwggyr',
+    '....rygggyr',
+    '....rrygyyr',
+    '...ryyygyyyr',
+    '..rygyryrygyr',
+    '..gyrrryrrryg',
+    '.g....ryr....g',
+    '......g.g',
+  ],
+  planet: [
+    '.....wwgggg',
+    '...wwgggyyyg',
+    '..wwagggyyrrg',
+    '..waggaayrrry.w',
+    '.waggaayyyywrwa',
+    '.waaggyygwwaar',
+    '..aggggwwaagyr',
+    '.wagwwwaaygyyr',
+    'wwwwaabbggyyy',
+    'aaabbrryygyr',
+    'b..rrggyyrr',
+    '....rrrrrr',
+  ],
+}
+export const ink = '#1b1437'
+export function pixels(id: TreasureId) {
+  const rows = designs[id]
+  const color = treasure(id).color
+  const palette: Record<string, string> = {
+    w: '#fffbd6',
+    a: color,
+    b: id === 'leaf' ? '#19ab91' : '#7060ca',
+    c: '#493186',
+    g: '#ffce42',
+    y: '#db692e',
+    r: '#ff4173',
+    s: '#ab304b',
+  }
+  const bitmap = new Map<number, string>()
+  const left = Math.floor((18 - Math.max(...rows.map((line) => line.length))) / 2)
+  const top = Math.floor((18 - rows.length) / 2)
+  rows.forEach((line, y) =>
+    Array.from(line).forEach((k, x) => {
+      if (!palette[k]) return
+      const at = (top + y) * 18 + left + x
+      for (const d of [-1, 1, -18, 18]) if (!bitmap.has(at + d)) bitmap.set(at + d, ink)
+      bitmap.set(at, palette[k])
+    }),
+  )
+  return bitmap
+}
+const paths = new Map<TreasureId, Map<string, string>>()
+export function relicPaths(id: TreasureId) {
+  if (!paths.has(id)) {
+    const grouped = new Map<string, string>()
+    for (const [i, color] of pixels(id))
+      grouped.set(color, (grouped.get(color) ?? '') + 'M' + (i % 18) + ' ' + Math.floor(i / 18) + 'h1v1h-1z')
+    paths.set(id, grouped)
+  }
+  return paths.get(id)!
+}

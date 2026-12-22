@@ -75,7 +75,18 @@ export function createJetSound(skin: Jet) {
     const t = s.tick
     const m = s.mounted ? s.model : null
     const active = !m && (s.pressed || s.power === 'rush' || rushing(s))
+    if (t === s.cast + 1) {
+      const root = { bike: 196, mech: 98, gravity: 147, drake: 110, blink: 247, ray: 165 }[s.model]
+      note(root, 0.55, 0.25, 'sawtooth', root * 4)
+      tone(root * 2, root * 3, root * 4, root * 6)
+    }
+    if (t === s.discarded + 1) note(580, 0.16, 0.16, 'triangle', 125)
     if (t === s.dealt) {
+      if (s.handRank >= 2) {
+        note(105, 0.6, 0.33, 'sine', 37)
+        for (let i = 0; i < 5; i++)
+          note(392 * 2 ** (i / 2), 0.22, 0.115, 'square', 415 * 2 ** (i / 2), 0.15 + i * 0.052)
+      }
       hiss(1800, 0.35, 0.32)
       note(125, 0.34, 0.26, 'triangle', 920)
       tone(659, 988, 1319, 1568, 1760 + 120 * s.handRank)
@@ -137,6 +148,11 @@ export function createJetSound(skin: Jet) {
     if (t === s.nearAt) {
       hiss(4150, 0.29, 0.27)
       note(309, 0.27, 0.18, 'sine', 1130)
+    }
+    if (s.hunt) {
+      if (t === s.hunt.opened) tone(392, 523, 784, 1047)
+      if (t === s.hunt.found) tone(988, 1319, 1568)
+      if (s.gates.some((g) => g.cache?.shot === t)) note(1100, 0.12, 0.1, 'triangle', 180)
     }
     if (t === s.slotAt) {
       tone(784, 988, 1175, 1568)

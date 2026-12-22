@@ -1,0 +1,87 @@
+// Prices and daily yield are integer ten-thousandths of a spark.
+export const TREASURE_TIERS = {
+  N: { color: '#79f4cd', price: 800, daily: 200 },
+  R: { color: '#71ccff', price: 1800, daily: 500 },
+  SR: { color: '#e3a0ff', price: 4500, daily: 1200 },
+  SSR: { color: '#ffda55', price: 15000, daily: 2600 },
+} as const
+export const TREASURES = {
+  leaf: { name: '风向羽', tier: 'N' },
+  bottle: { name: '云汽水', tier: 'N' },
+  cog: { name: '黄铜齿轮', tier: 'N' },
+  compass: { name: '逆流罗盘', tier: 'R' },
+  crystal: { name: '极光晶簇', tier: 'R' },
+  bell: { name: '引龙铃', tier: 'R' },
+  hourglass: { name: '星砂漏斗', tier: 'SR' },
+  egg: { name: '月蚀龙蛋', tier: 'SR' },
+  wing: { name: '天使之翼', tier: 'SR' },
+  crown: { name: '太阳王冠', tier: 'SSR' },
+  phoenix: { name: '不死鸟', tier: 'SSR' },
+  planet: { name: '微型星环', tier: 'SSR' },
+} as const
+export type TreasureId = keyof typeof TREASURES
+export const TREASURE_IDS = Object.keys(TREASURES) as TreasureId[]
+export function treasure(id: TreasureId) {
+  const item = TREASURES[id]
+  return { ...item, ...TREASURE_TIERS[item.tier] }
+}
+export const SHELF_SIZE = 3
+export const YIELD_CAP = 10000
+const DAY_MS = 86400000
+export type Vault = {
+  version: number
+  stock: Partial<Record<TreasureId, number>>
+  shelf: TreasureId[]
+  at: number
+  accrued: number
+}
+export const emptyVault = (): Vault => ({ version: 0, stock: {}, shelf: [], at: 0, accrued: 0 })
+export type VaultAction = { action: 'display' | 'remove' | 'sell'; id: TreasureId } | { action: 'claim' }
+export type VaultView = { vault: Vault; now: number }
+export function deposit(vault: Vault, items: TreasureId[]): Vault {
+  const stock = { ...vault.stock }
+  for (const id of items) stock[id] = (stock[id] ?? 0) + 1
+  return { ...vault, version: vault.version + 1, stock }
+}
+
+// Preserve fractional unit-milliseconds on every change. Only displayed items accrue.
+export function vaultYield(vault: Vault, now: number) {
+  const daily = vault.shelf.reduce((sum, id) => sum + treasure(id).daily, 0)
+  const accrued = Math.min(YIELD_CAP * DAY_MS, vault.accrued + Math.max(0, now - vault.at) * daily)
+  return { daily, accrued, units: Math.floor(accrued / DAY_MS) }
+}
+
+export function updateVault(vault: Vault, command: VaultAction, now: number) {
+  const { accrued, units } = vaultYield(vault, now)
+  const next = { ...vault, version: vault.version + 1, accrued, at: now }
+  if (now < vault.at) return { error: '时间已更新，请刷新' } as const
+  if (command.action === 'claim') {
+    if (!units) return { error: '还没有可领的利息' } as const
+    next.accrued -= units * DAY_MS
+    return { vault: next, units, title: '展示柜利息' }
+  }
+  const id = command.id
+  if (typeof id !== 'string' || !Object.hasOwn(TREASURES, id) || !vault.stock[id])
+    return { error: '未拥有这件宝物' } as const
+  const displayed = vault.shelf.includes(id)
+  switch (command.action) {
+    case 'display':
+      if (displayed) return { error: '这件宝物已在展示' } as const
+      if (vault.shelf.length >= SHELF_SIZE) return { error: '展位已满，先取下一件宝物' } as const
+      next.shelf = [...vault.shelf, id]
+      break
+    case 'remove':
+      if (!displayed) return { error: '这件宝物不在展示柜中' } as const
+      next.shelf = vault.shelf.filter((key) => key !== id)
+      break
+    case 'sell': {
+      if (displayed && vault.stock[id] === 1) return { error: '请先取下展示中的宝物' } as const
+      next.stock = { ...vault.stock, [id]: vault.stock[id] - 1 }
+      const item = treasure(id)
+      return { vault: next, units: item.price, title: '出售 · ' + item.name }
+    }
+    default:
+      return { error: '无效的宝物操作' } as const
+  }
+  return { vault: next, units: 0, title: '' }
+}

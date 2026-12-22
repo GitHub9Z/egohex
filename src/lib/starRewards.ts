@@ -76,6 +76,7 @@ export type StarProgress = {
   achievements?: AchievementStats
   achievementTotal?: number
   mapIncome?: SparkEntry[]
+  treasureTotal?: number
   runTotal: number
   runToday: number | null
   today: 'post' | 'comment' | null
@@ -92,6 +93,7 @@ export function bonusStars(progress: StarProgress) {
       progress.daily +
       totalGrants(progress.intro) +
       progress.runTotal +
+      (progress.treasureTotal ?? 0) +
       (progress.mapIncome?.reduce((n, r) => n + r.amount, 0) ?? 0) +
       progress.weekly.total +
       (progress.interestTotal ?? 0) +

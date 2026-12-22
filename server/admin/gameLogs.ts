@@ -131,6 +131,7 @@ export async function gameLogs(query: GameQuery = {}, now = new Date()): Promise
                   sparks: '$result.sparks',
                   share: '$result.share',
                   draw: '$result.draw',
+                  cargo: '$result.cargo',
                   savedAt: { $cond: ['$result.savedAt', { $toString: '$result.savedAt' }, '$$REMOVE'] },
                   award: 1,
                   drawnAt: { $cond: ['$drawnAt', { $toString: '$drawnAt' }, '$$REMOVE'] },
