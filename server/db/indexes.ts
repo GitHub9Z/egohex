@@ -64,6 +64,15 @@ export async function ensureDbIndexes(db: Db) {
 await db.collection('users').dropIndex('phone_1').catch(() => {})
 await db.collection('users').createIndex({ phone: 1 })
   await db.collection('users').createIndex({ id: 1 })
+  await db.collection('minigame_sessions').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+  await db.collection('minigame_players').createIndex({ pilot: 1 }, { unique: true })
+  for (const i of TRACKS.keys()) {
+    const key = 'scores.t' + i
+    await db.collection('minigame_players').createIndex(
+      { [key]: -1, pilot: 1 },
+      { partialFilterExpression: { [key]: { $gt: 0 } } },
+    )
+  }
   await db.collection('star_progress').createIndex({ 'recordShares.holder': 1 }, { sparse: true })
   for (const i of TRACKS.keys()) {
     const key = 'mapBests.t' + i
