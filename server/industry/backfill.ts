@@ -1,9 +1,8 @@
-import { POST_INDUSTRY_MAX } from '@/data/industryTaxonomy'
 import { randomUUID } from 'node:crypto'
 import type { Db } from 'mongodb'
 import type { PostDoc } from '@/types/post'
 import { currentPost, revalidatePostEvidence, reviewPostEvidence } from './eventLinks'
-import { rankPostIndustries } from './matching'
+import { MIN_EVIDENCE, rankPostIndustries } from './matching'
 
 /** 只重算标签和已有事实的关联，不提取新事实、不发 Star、不合并历史记录。 */
 export async function backfillIndustryMatches(db: Db, options: { after: string; limit: number }) {
@@ -32,7 +31,7 @@ export async function backfillIndustryMatches(db: Db, options: { after: string; 
     }
     const allIds = new Set(post.industryIds)
     for (const row of reviews) for (const hit of row?.match?.industries ?? []) allIds.add(hit.id)
-    if (allIds.size) post.industryIds = [...allIds].slice(0, POST_INDUSTRY_MAX)
+    if (allIds.size) post.industryIds = [...allIds]
     if (JSON.stringify([post.industryIds, post.industryScores]) !== previous) {
       const written = await posts.updateOne(currentPost(post), post.industryIds?.length
         ? { $set: { industryIds: post.industryIds, industryScores: post.industryScores } }
@@ -56,7 +55,7 @@ export async function queueMissingFacts(db: Db, options: { after: string; limit:
       repostOf: { $exists: false }, industryWork: { $exists: false }, body: { $type: 'string' },
     } },
     { $sort: { id: 1 } },
-    { $match: { $expr: { $gte: [{ $strLenCP: '$body' }, 60] } } },
+    { $match: { $expr: { $gte: [{ $strLenCP: '$body' }, MIN_EVIDENCE] } } },
     { $lookup: { from: 'event_evidence', localField: 'id', foreignField: 'postId',
       pipeline: [{ $limit: 1 }, { $project: { _id: 1 } }], as: 'links' } },
     { $match: { 'links.0': { $exists: false } } },

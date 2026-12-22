@@ -1,7 +1,7 @@
 import type { Db } from 'mongodb'
 import type { IndustryEvent, EventEvidence } from '@/types/events'
 import type { PostDoc } from '@/types/post'
-import { POST_INDUSTRY_MAX, type RankedIndustry } from '@/data/industryTaxonomy'
+import type { RankedIndustry } from '@/data/industryTaxonomy'
 import { matchEventIndustries, supportsQuote, timelineIndustries, type FactVector, type Match } from './matching'
 
 export type EventDoc = Omit<IndustryEvent, 'topicInfluence'> & {
@@ -78,10 +78,10 @@ export async function syncPostMatch(db: Db, post: PostDoc, match: Match | null) 
   if (!match?.industries.length) return Boolean(await posts.findOne(filter, { projection: { _id: 1 } }))
   const extra = match.industries.map(row => row.id)
   const result = await posts.updateOne(filter, [{ $set: {
-    industryIds: { $slice: [{ $reduce: {
+    industryIds: { $reduce: {
       input: extra, initialValue: { $ifNull: ['$industryIds', []] },
       in: { $cond: [{ $in: ['$$this', '$$value'] }, '$$value', { $concatArrays: ['$$value', ['$$this']] }] },
-    } }, POST_INDUSTRY_MAX] },
+    } },
     eventIndustryIds: { $setUnion: [{ $ifNull: ['$eventIndustryIds', []] }, extra] },
   } }])
   return Boolean(result.matchedCount)

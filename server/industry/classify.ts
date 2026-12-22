@@ -2,7 +2,6 @@ import { getDb, mongoEnabled } from '@server/db/mongo'
 import { embedTexts, embeddingHash, embeddingSpec } from '@server/search/embedding'
 import {
   INDUSTRIES,
-  POST_INDUSTRY_MAX,
   industryPath,
   pickIndustryHits,
   type IndustryNode,
@@ -193,7 +192,7 @@ export async function classifyIndustries(
     purpose: options?.purpose ?? 'post_industry_vector',
     meta: options?.meta,
   })
-  const hits = pickIndustryHits(ranked, { max: options?.max ?? POST_INDUSTRY_MAX })
+  const hits = pickIndustryHits(ranked, { max: options?.max })
   return hits.map((hit) => ({
     id: hit.id,
     confidence: clampConfidence(0.45 + 0.55 * hit.similarity),

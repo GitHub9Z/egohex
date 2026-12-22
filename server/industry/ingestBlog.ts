@@ -36,7 +36,7 @@ export async function ingestBlogIntelligence(post: PostDoc, edited = false) {
   }
   const linked = Boolean(edited && post.industryWork && await revalidatePostEvidence(db, post))
   // 已有证据的文章允许录入新事实，不能通过反复改写领取新的首发。
-  if (post.body?.length >= 60 && await extractAndRecordEvent(post, linked || Boolean(post.industryWork?.historical))) return 'complete'
+  if (await extractAndRecordEvent(post, linked || Boolean(post.industryWork?.historical))) return 'complete'
   if (linked && await db.collection('event_evidence').findOne({ postId: post.id, inactive: { $ne: true } })) {
     return 'complete'
   }

@@ -425,7 +425,6 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         <nav className="post-card__industries" aria-label="相关行业">
           {post.industryMatch === 'author' && <span className="post-card__peer">{s.feed.peerPost}</span>}
           {post.industryIds?.filter((id) => id !== 'other' && industryNode(id))
-            .slice(0, 3)
             .map((id) => (
               <Link
                 key={id}

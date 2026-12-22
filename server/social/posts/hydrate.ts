@@ -128,7 +128,8 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
     if (!author) continue
     const { deletedAt: _omit, game: gameDoc, publicRevisionAt: _published, industryScores: _scores,
       eventIndustryIds: _related, similarity: _similarity, industryWork, ...rest } = d
-    const inferred = d.industryIds?.length ? d.industryIds : []
+    // Earlier posts kept additional evidence hits only in eventIndustryIds.
+    const inferred = [...new Set([...(d.industryIds ?? []), ...(d.eventIndustryIds ?? [])])]
     let game: Omit<GameDoc, 'answer'> | undefined
     if (gameDoc) {
       const { answer: _secret, ...publicGame } = gameDoc

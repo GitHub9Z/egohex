@@ -56,7 +56,8 @@ const hooks = loadServerModules(new Map([
 const { setDb } = await import(connection)
 const { calls, availability } = await import(vectors)
 const { classifyPostIndustries, matchEventIndustries, factSimilarity } = await import('../server/industry/matching.ts')
-const { recordExtractedEvent, listIndustryEvents, getIndustryEventDetail, listMyStars, industryEventShifts, industryTrend } = await import('../server/industry/events.ts')
+const { auditIndustryEvents } = await import('../server/industry/audit.ts')
+const { recordExtractedEvent, extractionPassages, listIndustryEvents, getIndustryEventDetail, listMyStars, industryEventShifts, industryTrend } = await import('../server/industry/events.ts')
 const { setFacts } = await import(mockLlm)
 const { topicInfluenceOf } = await import('../server/influence/ledger.ts')
 const { industryWork, runIndustryWork, ingestBlogIntelligence } = await import('../server/industry/ingestBlog.ts')
@@ -97,9 +98,9 @@ test('长文分段向量覆盖末尾，摘要和证据双重匹配，不把背�
     const ids = await classifyPostIndustries({ body }, { purpose: 'long' })
     assert.ok(calls.find(c => c.purpose === 'long').texts.at(-1).endsWith('背景融资'))
     assert.equal(calls.filter(c => c.purpose === 'long').length, 1)
-    assert.deepEqual(ids, ['medical-device','hospital','ai-medical'])
+    assert.deepEqual(ids, ['medical-device','hospital','ai-medical','banking'])
     const matched = await matchEventIndustries(fact, quote, post('p').industryIds, 'p')
-    assert.deepEqual(matched.industries.map(x => x.id), ['hospital', 'ai-medical'])
+    assert.deepEqual(matched.industries.map(x => x.id), ['hospital', 'medical-device', 'ai-medical'])
     assert.equal(matched.source, 'vector')
     assert.equal((await matchEventIndustries(fact, '无关', ['hospital'], 'p')).industries.length, 0)
     availability(false)
@@ -116,8 +117,8 @@ test('长文末尾漏掉的行业由证据和事实共同补回，博客和时�
     await recordExtractedEvent(p, fact)
     const event = await events.findOne({})
     const updated = await posts.findOne({ id:p.id })
-    assert.equal(updated.industryIds.length, 3)
-    assert.ok(event.industryIds.length === 2 && !event.industryIds.includes('banking'))
+    assert.equal(updated.industryIds.length, 4)
+    assert.ok(event.industryIds.length === 3 && !event.industryIds.includes('banking'))
     for (const id of event.industryIds) {
       assert.ok(updated.industryIds.includes(id))
       assert.equal((await listIndustryEvents(id)).length, 1)
@@ -125,7 +126,7 @@ test('长文末尾漏掉的行业由证据和事实共同补回，博客和时�
     }
   }))
 
-test('同一事件在两个行业及父行业可见，跨行业并发仅一份首发奖励，分红和寿命只算一次', () =>
+test('同一事件在多个行业及父行业可见，跨行业并发仅一份首发奖励，分红和寿命只算一次', () =>
   fixture(async ({ db, posts, links, events }) => {
     const a = post('a', ['hospital'])
     const b = post('b', ['ai-medical'])
@@ -275,17 +276,16 @@ test('历史补算先校验两次向量请求，服务中断保留旧数据，�
     assert.equal(await links.countDocuments({ eventId:id }), 1)
   }))
 
-test('正文三格已满或没有标签时，真实引句仍能单独召回行业和原文', () =>
+test('已有三个正文标签或没有标签时，真实引句仍能单独召回行业和原文', () =>
   fixture(async ({ posts }) => {
-    for (const ids of [['banking', 'insurance', 'cloud'], []]) {
+    for (const ids of [['banking', 'insurance', 'ai-infra'], []]) {
       const p = post('tail-' + ids.length, ids)
       p.body = '未命中行业'.repeat(500) + quote
       await posts.insertOne(p)
       assert.ok(await recordExtractedEvent(p, fact))
       const saved = await posts.findOne({ id: p.id })
       assert.ok(saved.eventIndustryIds.includes('hospital'))
-      assert.ok(saved.industryIds.length <= 3)
-      if (ids.length) assert.deepEqual(saved.industryIds, ids)
+      assert.deepEqual(saved.industryIds, [...ids,'hospital','medical-device','ai-medical'])
     }
     const page = await listFeed({ viewerId: 'viewer', mode: 'industry', industryId: 'hospital' })
     assert.equal(page.posts.length, 2)
@@ -318,6 +318,10 @@ test('持久任务区分向量失败、抽取失败与无事件，租约和新�
     assert.equal((await work()).reason, 'post_vectors_unavailable')
     availability(true)
     await due()
+    await run()
+    assert.equal((await work()).reason, 'event_extract_failed')
+    await due()
+    setFacts({ events: [{ isEvent: true, title: '缺少引句的损坏响应' }] })
     await run()
     assert.equal((await work()).reason, 'event_extract_failed')
     setFacts({ events: [fact] })
@@ -476,3 +480,95 @@ test('行业正文重排结合向量分数、已读和近期作者，多个候�
     assert.equal(seen.length,docs.length)
     assert.deepEqual(new Set(seen),new Set(docs.map(p=>p.id)))
   }))
+
+test('正文和事件都保留第四个达标行业，重算后可从该行业访问文章和事件',()=>fixture(async({db,posts,events})=>{
+  const title='星河医院正式上线影像辅助系统并披露背景融资'
+  const p={...post('four',[]),body:title,industryWork:industryWork(false,true)}
+  await posts.insertOne(p)
+  setFacts({events:[{...fact,title,summary:title,evidenceQuote:title}]})
+  await runIndustryWork(p.id,p.industryWork.id)
+  for (let i=0;i<2;i++){
+    const saved=await posts.findOne({id:p.id})
+    const event=await events.findOne({})
+    const expected=['hospital','medical-device','ai-medical','banking']
+    assert.deepEqual(saved.industryIds,expected)
+    assert.deepEqual(saved.eventIndustryIds.slice().sort(),expected.slice().sort())
+    assert.equal(saved.industryScores.length,4)
+    assert.deepEqual(event.industryIds.slice().sort(),expected.slice().sort())
+    assert.deepEqual((await listIndustryEvents('banking')).map(e=>e.id),[event.id])
+    assert.equal((await listFeed({viewerId:'viewer',mode:'industry',industryId:'banking'})).posts[0].id,p.id)
+    await backfillIndustryMatches(db,{after:'',limit:10})
+  }
+}))
+
+test('短讯同一原句可包含多个事实，同公司不同产品不串档，重复投递只保留一份证据',()=>fixture(async({posts,events,links})=>{
+  const second='星河医院启用门诊排班平台'
+  const sentence=quote+'，同时'+second+'。'
+  const p={...post('short'),body:sentence,industryWork:industryWork(false,false)}
+  await posts.insertOne(p)
+  const one={...fact,evidenceQuote:sentence}
+  const two={...one,title:second,summary:second}
+  setFacts({events:[{...one,confidence:.6},two,one]})
+  await runIndustryWork(p.id,p.industryWork.id)
+  assert.equal((await posts.findOne({id:p.id})).industryWork.status,'complete')
+  assert.equal(await events.countDocuments(),2)
+  await Promise.all([recordExtractedEvent(p,two),recordExtractedEvent(p,one)])
+  assert.equal(await events.countDocuments(),2)
+  assert.equal(await links.countDocuments(),2)
+  assert.deepEqual(new Set(await events.distinct('title')),new Set([one.title,two.title]))
+}))
+
+test('长文分段覆盖切点，十一条独立事实入库，跨段重复事实只记一次',()=>fixture(async({posts,events,links,db})=>{
+  const facts=Array.from({length:11},(_,i)=>{
+    const title='星河医院发布影像诊断系统 '+(i+1)+'.0'
+    return {...fact,title,summary:title,evidenceQuote:title}
+  })
+  const body='引言'.repeat(748)+facts.map(f=>f.title).join('。')+'。'+'补充'.repeat(1100)+facts[10].title
+  const parts=extractionPassages(body)
+  assert.ok(parts.length>1&&parts.every(t=>t.length<=1500))
+  assert.ok(facts.every(f=>parts.some(text=>text.includes(f.evidenceQuote))))
+  const p={...post('long'),body,industryWork:industryWork(false,false)}
+  await posts.insertOne(p)
+  setFacts({events:[...facts,facts[10]]})
+  await runIndustryWork(p.id,p.industryWork.id)
+  assert.equal(await events.countDocuments(),11)
+  assert.equal(await links.countDocuments(),11)
+  assert.equal((await auditIndustryEvents(db)).atLeastTenEvents,1)
+}))
+
+test('同日繁忙时仍查到 160 条以外的改写来源，推断日期跨日并发复用首发',()=>fixture(async({posts,events,links})=>{
+  const p=post('early'), later=post('after')
+  const next={...post('next'),createdAt:'2026-12-02T12:00:00.000Z'}
+  await posts.insertMany([p,later,next])
+  const first=await recordExtractedEvent(p,fact)
+  await events.insertMany(Array.from({length:175},(_,n)=>({
+    id:'other-'+n,title:'其他机构公告 '+n,eventDate:'2026-12-01',eventType:'product',
+    createdAt:'2099-01-01',entities:['不同公司'],industryId:'hospital'
+  })))
+  const report={...fact,title:'星河医院影像辅助诊断系统正式投入使用'}
+  const [a,b]=await Promise.all([recordExtractedEvent(later,report),
+    recordExtractedEvent(next,{...report,occurredAt:'2026-12-02',timePrecision:'inferred'})])
+  assert.equal(a,first)
+  assert.equal(b,first)
+  assert.equal(await links.countDocuments({eventId:first}),3)
+  assert.equal(await events.countDocuments(),176)
+}))
+
+test('只读检查区分无任务、无事实、失联和历史重复，不修改旧记录',()=>fixture(async({db,posts,events})=>{
+  const p=post('audit')
+  await posts.insertMany([p,{...post('no'),industryWork:{status:'no_event'}},
+    {...post('lost'),industryWork:{status:'complete'}},{...post('private'),visibility:'friends'},
+    {...post('unprocessed'),body:quote}])
+  await recordExtractedEvent(p,fact)
+  const row=await events.findOne({},{projection:{_id:0,dedupeKey:0}})
+  await events.insertMany([{...row,id:'legacy'},{...row,id:'legacy2',title:'星河医院影像诊断系统投入运行'}])
+  const stats=await auditIndustryEvents(db)
+  assert.equal(stats.publicBlogs,4)
+  assert.equal(stats.exactPairs,1)
+  assert.equal(stats.similarPairs,2)
+  assert.equal(stats.completeWithoutEvent,1)
+  assert.equal(stats.noEvent,1)
+  assert.equal(stats.unqueued,1)
+  assert.equal(stats.shortWithoutEvent,1)
+  assert.equal(await events.countDocuments(),3)
+}))

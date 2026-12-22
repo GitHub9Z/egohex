@@ -374,42 +374,27 @@ export function isLeafIndustry(id: string): boolean {
 
 export type RankedIndustry = { id: string; similarity: number }
 
-/** 发帖向量多行业：绝对阈值、相对榜首差距、最多条数 */
+/** 正文、事件与证据共用相关性门槛。只有名片等单选场景显式指定数量。 */
 export const POST_INDUSTRY_MIN_SIM = 0.46
 export const POST_INDUSTRY_REL_GAP = 0.07
-export const POST_INDUSTRY_MAX = 3
 
-/**
- * 从相似度排序里挑多个行业：只保留叶子节点，去掉 other，
- * 同树只留一条，且须接近榜首。
- */
 export function pickIndustryHits(
   ranked: RankedIndustry[],
   options?: { minSim?: number; relGap?: number; max?: number },
 ): RankedIndustry[] {
   const minSim = options?.minSim ?? POST_INDUSTRY_MIN_SIM
   const relGap = options?.relGap ?? POST_INDUSTRY_REL_GAP
-  const max = options?.max ?? POST_INDUSTRY_MAX
-  const leaves = ranked.filter((row) => row.id !== 'other' && isLeafIndustry(row.id))
-  const top = leaves.find((row) => row.similarity >= minSim)
-  if (!top) return []
-  const floor = Math.max(minSim, top.similarity - relGap)
-  const pool = leaves.filter((row) => row.similarity >= floor)
-  const picked: RankedIndustry[] = []
-  for (const row of pool) {
-    if (picked.some((p) => industriesRelated(p.id, row.id))) {
-      const ancestorIdx = picked.findIndex(
-        (p) => industryIdPath(row.id).includes(p.id) && p.id !== row.id,
-      )
-      if (ancestorIdx >= 0 && industryIdPath(row.id).length > industryIdPath(picked[ancestorIdx]!.id).length) {
-        picked[ancestorIdx] = row
-      }
-      continue
-    }
-    picked.push(row)
-    if (picked.length >= max) break
+  const best = new Map<string, number>()
+  for (const { id, similarity } of ranked) {
+    if (!Number.isFinite(similarity) || similarity < minSim || id === 'other' || !isLeafIndustry(id)) continue
+    best.set(id, Math.max(best.get(id) ?? -Infinity, similarity))
   }
-  return picked.sort((a, b) => b.similarity - a.similarity)
+  const floor = Math.max(...best.values()) - relGap
+  const hits = [...best]
+    .filter(([, similarity]) => similarity + Number.EPSILON >= floor)
+    .sort((a, b) => b[1] - a[1])
+    .map(([id, similarity]) => ({ id, similarity }))
+  return options?.max == null ? hits : hits.slice(0, Math.max(0, options.max))
 }
 
 export type RoleRisk = { keywords: string[]; delta: number }

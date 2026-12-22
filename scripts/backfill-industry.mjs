@@ -15,7 +15,12 @@ if (apply && (!process.env.EMBEDDING_API_KEY?.trim() || !process.env.EMBEDDING_B
 
 try {
   const db = await getDb()
-  if (enqueue) {
+  if (process.argv.includes('--audit')) {
+    if (apply || enqueue) throw new Error('--audit 仅用于只读检查')
+    loadServerModules(new Map([['@server/db/mongo', new URL('./industry-db.mjs', import.meta.url).href]]))
+    const { auditIndustryEvents } = await import('../server/industry/audit.ts')
+    console.log({ dryRun: true, ...await auditIndustryEvents(db) })
+  } else if (enqueue) {
     loadServerModules(new Map([['@server/db/mongo', new URL('./industry-db.mjs', import.meta.url).href]]))
     const { queueMissingFacts } = await import('../server/industry/backfill.ts')
     console.log({ dryRun: !apply, ...await queueMissingFacts(db, { after, limit, apply }) })

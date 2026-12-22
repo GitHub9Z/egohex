@@ -1,7 +1,7 @@
 import { embedTexts, embeddingSpec, type EmbedOptions } from '@server/search/embedding'
 import { cosine, industryVectors } from './classify'
 import {
-  INDUSTRIES, industryNode, POST_INDUSTRY_MAX, POST_INDUSTRY_MIN_SIM, isLeafIndustry, pickIndustryHits, type RankedIndustry,
+  INDUSTRIES, POST_INDUSTRY_MIN_SIM, isLeafIndustry, pickIndustryHits, type RankedIndustry,
 } from '@/data/industryTaxonomy'
 import type { IndustryEvent } from '@/types/events'
 import { eventIndustryCandidates } from '@/lib/resolveEventIndustry'
@@ -18,11 +18,14 @@ export function normalizeFactText(text: string): string {
   return text.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '')
 }
 
+// An event must have at least one verifiable six-character quotation.
+export const MIN_EVIDENCE = 6
+
 export function supportsQuote(body: string, quote: string) {
   if (!body || !quote) return false
   const text = normalizeFactText(quote)
   const compact = (s: string) => s.replace(/\s+/g, '')
-  return text.length >= 6 && compact(body).includes(compact(quote))
+  return text.length >= MIN_EVIDENCE && compact(body).includes(compact(quote))
 }
 
 /** 既有博客最多 5000 字，按最长 1500 字、相邻 120 字重叠分段，整篇只发一次批量向量请求。 */
@@ -74,7 +77,7 @@ export async function rankPostIndustries(
       hits.set(hit.id, Math.max(hits.get(hit.id) ?? 0, hit.similarity))
     }
   }
-  return [...hits].sort((a, b) => b[1] - a[1]).slice(0, POST_INDUSTRY_MAX).map(([id, similarity]) => ({ id, similarity }))
+  return [...hits].sort((a, b) => b[1] - a[1]).map(([id, similarity]) => ({ id, similarity }))
 }
 
 export async function classifyPostIndustries(post: Parameters<typeof rankPostIndustries>[0], options: EmbedOptions) {
@@ -107,21 +110,13 @@ export async function matchEventIndustries(
     const a = cosine(event!, vector)
     const b = cosine(evidence!, vector)
     if (Math.min(a, b) < POST_INDUSTRY_MIN_SIM) continue
-    // 全行业双重匹配，博客没有剩余展示位也允许命中。
+    // 全行业双重匹配，未入选正文标签也可通过独立证据补充。
     ranked.push({ id, similarity: (a + b) / 2 })
   }
   ranked.sort((a, b) => b.similarity - a.similarity || Number(ids.has(b.id)) - Number(ids.has(a.id)))
-  // 同一父行业下多个相近方向，没有正文佐证时只补最强的一项。
-  const branches = new Set<string>()
-  const distinct = ranked.filter(hit => {
-    const branch = industryNode(hit.id)?.parentId ?? hit.id
-    if (branches.has(branch) && !ids.has(hit.id)) return false
-    branches.add(branch)
-    return true
-  })
   return {
     source: 'vector',
-    industries: pickIndustryHits(distinct),
+    industries: pickIndustryHits(ranked),
     signature: { ...batch.spec, vector: event! },
   }
 }
@@ -164,6 +159,21 @@ export function factSimilarity(a: Fact, b: Fact, va?: FactVector, vb?: FactVecto
   const common = [...others].filter(name => entities.has(name))
   if (!common.length || (entities.size > common.length && others.size > common.length)) return 0
   if (versions(a.title) !== versions(b.title)) return 0
+  // Similar embeddings from the same publisher are common in a product roundup.
+  // Require a shared detail beyond the organisation and generic launch verbs.
+  const sharedSubject = common.some(name =>
+    normalizeFactText(a.title).includes(name) && normalizeFactText(b.title).includes(name))
+  if (sharedSubject && normalizeFactText(a.title) !== normalizeFactText(b.title)) {
+    const details = (fact: Fact) => {
+      let text = normalizeFactText(fact.title)
+      for (const entity of common) text = text.replaceAll(entity, ' ')
+      text = text.replace(/正式|宣布|发布|推出|上线|启用|完成|公司|集团|系统|平台|产品|技术|服务|今日|最新|全球|首个/g, ' ')
+      return new Set(text.split(/\s+/).flatMap(word => Array.from({ length: word.length - 1 }, (_, i) => word.slice(i, i + 2))))
+    }
+    const left = details(a)
+    const right = details(b)
+    if (left.size && right.size && ![...right].some(token => left.has(token))) return 0
+  }
   if (va && vb && va.model === vb.model && va.version === vb.version && va.vector.length === vb.vector.length) {
     const similarity = cosine(va.vector, vb.vector)
     return similarity >= 0.9 ? similarity : 0

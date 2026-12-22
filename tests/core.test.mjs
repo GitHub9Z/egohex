@@ -346,3 +346,15 @@ test('联合创始人旧预设使用新配色，普通身份与自定义配色�
     assert.equal(badgeAppearance(custom), custom)
   }
 })
+
+test('自动行业标签没有三项上限，保留同父叶子、排除弱匹配，单选名片仍只取一项', async () => {
+  const { pickIndustryHits } = await import('../src/data/industryTaxonomy.ts')
+  const rows = [
+    ['hospital',.61],['hospital',.67],['medical-device',.66],['banking',.65],
+    ['web-frontend',.63],['web-backend',.60],['insurance',.59],['ai-medical',NaN],
+    ['other',.99],['software',.98],
+  ].map(([id,similarity])=>({id,similarity}))
+  assert.deepEqual(pickIndustryHits(rows).map(r=>r.id),['hospital','medical-device','banking','web-frontend','web-backend'])
+  assert.deepEqual(pickIndustryHits(rows,{max:1}),[{id:'hospital',similarity:.67}])
+  assert.deepEqual(pickIndustryHits([{id:'hospital',similarity:.459}]),[])
+})
