@@ -1,0 +1,67 @@
+tests/petShop.test.mjs
+  s_1d3c0a1faccf10::t_aac55eadca6179 49,1922,1926-1930,1933-1934,1936-1937,1940,1944-1945,1949-1956,1960-1961,1963-1966,1968,2004,2012-2017,2194
+  s_1d3c0a1faccf10::t_35b8a109b6fe5b 43-44,1875-1912,2080-2154
+  s_1d3c0a1faccf10::t_1aa271e072b2f6 1923
+  s_1d3c0a1faccf10::t_3c99aa9f91143b 1935,1943
+src/components/star-beast/jetSound.ts
+  s_1d3c0a1faccf10::t_0f5d7f41c1b012 154-157,159
+  s_1d3c0a1faccf10::t_a6ca8359b22eff 158
+src/lib/treasures.ts
+  s_1d3c0a1faccf10::t_3c99aa9f91143b 3-7,10-24
+src/components/star-beast/TreasureVault.tsx
+  s_1d3c0a1faccf10::t_f2715f9f41f533 9,25,30-31,274-281,291,313,315
+src/lib/jetSkills.ts
+  s_1d3c0a1faccf10::t_5c5d874e889e5f 5,28-29
+src/components/star-beast/treasureArt.ts
+  s_1d3c0a1faccf10::t_3c99aa9f91143b 195-244
+src/lib/jetLoot.ts
+  s_1d3c0a1faccf10::t_e4353f867bebc7 6-9,14-18,66,68,86-88,97,131,134,165-166,177
+  s_1d3c0a1faccf10::t_0f5d7f41c1b012 27-30,50-53,67,69,85,89-96,98-104,110-111,119-121,125-128,140-141,145,156,167-169,172-176
+  s_1d3c0a1faccf10::t_3c99aa9f91143b 72-73,75-84
+src/components/star-beast/lootArt.ts
+  s_1d3c0a1faccf10::t_da8f15f1c2952f 1,157,179-184,217,219-220,222
+  s_1d3c0a1faccf10::t_0f5d7f41c1b012 9,17-56,61-62,114-134,137-147,150-153,161-163,168,177-178,185,193-198,200-205,207-214,218
+  s_1d3c0a1faccf10::t_d024cf8c897777 15-16,57-58
+  s_1d3c0a1faccf10::t_f097966c747b99 79-82
+  s_1d3c0a1faccf10::t_f2715f9f41f533 10-11,13-14,67-78,83-85,88-97,186-190
+src/components/star-beast/JetRun.css
+  s_1d3c0a1faccf10::t_f2715f9f41f533 1270
+  s_1d3c0a1faccf10::t_a6ca8359b22eff 1283
+src/components/star-beast/runArt.ts
+  s_1d3c0a1faccf10::t_da8f15f1c2952f 476,515,568
+src/components/star-beast/JetRun.tsx
+  s_1d3c0a1faccf10::t_f8c82b6720af6e 38,350,420-422,608,632,634-636,647-648,715,830,1094,1257,1263
+  s_1d3c0a1faccf10::t_5c5d874e889e5f 35-36,163,197,340,355,368-370,377,402,406-407,616-619,716,773,775,778,1008-1014
+  s_1d3c0a1faccf10::t_f2715f9f41f533 128,696,698-699,811,992,1228,1238-1240
+  s_1d3c0a1faccf10::t_0f5d7f41c1b012 131-132,192,346-349,414-419,609,629-631,633,649-651,695,697,700-701,714,808-810,1096-1099,1242-1244,1296-1301,1303
+src/lib/jetRun.ts
+  s_1d3c0a1faccf10::t_5c5d874e889e5f 1,834
+  s_1d3c0a1faccf10::t_0f5d7f41c1b012 2-11,389
+  s_1d3c0a1faccf10::t_e4353f867bebc7 193
+src/lib/jetInput.ts
+  s_1d3c0a1faccf10::t_9fe3577a7be32d 1-34,39-55
+  s_1d3c0a1faccf10::t_35b8a109b6fe5b 35-38
+src/components/star-beast/TreasureVault.css
+  s_1d3c0a1faccf10::t_f2715f9f41f533 165-169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "5b184400cedcfe43e9c90e2f6c31a940fafc7437",
+  "prompts": {},
+  "humans": {
+    "h_816226be5ffaef": {
+      "author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  },
+  "sessions": {
+    "s_1d3c0a1faccf10": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28a60-dcbe-7fb3-811b-055ef51f6b1d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
