@@ -1,5 +1,5 @@
 import { resolveLlmConfig } from './config'
-import { recordLlmCall } from './logger'
+import { callProvider, type Completion } from './provider'
 import { searchIndustryNews, type NewsItem } from '@server/news/search'
 
 type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } }
@@ -69,19 +69,6 @@ export async function runNewsAgent(opts: {
   meta?: Record<string, string | number | boolean | null>
 }): Promise<{ text: string; items: NewsItem[] } | null> {
   const { apiKey, base, model } = resolveLlmConfig()
-  if (!apiKey) {
-    recordLlmCall({
-      purpose: 'news_agent',
-      model,
-      status: 'skipped',
-      durationMs: 0,
-      systemPrompt: opts.system,
-      userPrompt: opts.user,
-      error: 'missing api key',
-      meta: opts.meta,
-    })
-    return null
-  }
   let maxSearches = opts.maxSearches ?? 2
   const items: NewsItem[] = []
   const seen = new Set<string>()
@@ -92,111 +79,47 @@ export async function runNewsAgent(opts: {
 
   for (let turn = 0; turn < 5; turn++) {
     const snap = promptSnapshot(messages)
-    const started = Date.now()
-    const res = await fetch(`${base}/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
+    const msg = await callProvider<Completion<AssistantMessage>, AssistantMessage>(
+      {
+        url: base + '/chat/completions',
+        apiKey,
         model,
-        messages,
-        tools: [NEWS_TOOL],
-        tool_choice: 'auto',
-        thinking: { type: 'enabled' },
-        reasoning_effort: process.env.LLM_REASONING_EFFORT || 'low',
-        max_tokens: opts.maxTokens ?? 1800,
-      }),
-    })
-    const rawBody = await res.text().catch(() => '')
-    if (!res.ok) {
-      recordLlmCall({
+        timeoutMs: 60_000,
         purpose: 'news_agent',
-        model,
-        status: 'error',
-        durationMs: Date.now() - started,
         systemPrompt: snap.system,
         userPrompt: snap.user,
-        responseText: rawBody,
-        httpStatus: res.status,
-        error: `http ${res.status}`,
         meta: { ...opts.meta, turn },
-      })
-      console.warn('[news-agent] chat failed', res.status, rawBody.slice(0, 200))
-      return null
-    }
-    let data: {
-      choices?: {
-        message?: {
-          content?: string | null
-          reasoning_content?: string | null
-          tool_calls?: ToolCall[]
+        body: {
+          model,
+          messages,
+          tools: [NEWS_TOOL],
+          tool_choice: 'auto',
+          thinking: { type: 'enabled' },
+          reasoning_effort: process.env.LLM_REASONING_EFFORT || 'low',
+          max_tokens: opts.maxTokens ?? 1800,
+        },
+      },
+      (data, meta) => {
+        const message = data?.choices?.[0]?.message
+        if (!message?.tool_calls?.length) {
+          meta.final = true
+          return { value: message?.content?.trim() ? message : null, text: message?.content ?? '' }
         }
-      }[]
-    }
-    try {
-      data = JSON.parse(rawBody) as typeof data
-    } catch {
-      recordLlmCall({
-        purpose: 'news_agent',
-        model,
-        status: 'error',
-        durationMs: Date.now() - started,
-        systemPrompt: snap.system,
-        userPrompt: snap.user,
-        responseText: rawBody,
-        httpStatus: res.status,
-        error: 'invalid json envelope',
-        meta: { ...opts.meta, turn },
-      })
-      return null
-    }
-    const msg = data.choices?.[0]?.message
-    if (!msg) {
-      recordLlmCall({
-        purpose: 'news_agent',
-        model,
-        status: 'empty',
-        durationMs: Date.now() - started,
-        systemPrompt: snap.system,
-        userPrompt: snap.user,
-        responseText: rawBody,
-        httpStatus: res.status,
-        meta: { ...opts.meta, turn },
-      })
-      return null
-    }
-    if (!msg.tool_calls?.length) {
-      const text = (msg.content ?? '').trim()
-      recordLlmCall({
-        purpose: 'news_agent',
-        model,
-        status: text ? 'ok' : 'empty',
-        durationMs: Date.now() - started,
-        systemPrompt: snap.system,
-        userPrompt: snap.user,
-        responseText: msg.content ?? '',
-        httpStatus: res.status,
-        meta: { ...opts.meta, turn, final: true },
-      })
-      return text ? { text, items } : null
-    }
-
-    recordLlmCall({
-      purpose: 'news_agent',
-      model,
-      status: 'ok',
-      durationMs: Date.now() - started,
-      systemPrompt: snap.system,
-      userPrompt: snap.user,
-      responseText: JSON.stringify({
-        content: msg.content,
-        tool_calls: msg.tool_calls.map((c) => ({
-          name: c.function.name,
-          arguments: c.function.arguments,
-        })),
-      }),
-      httpStatus: res.status,
-      meta: { ...opts.meta, turn, toolCalls: msg.tool_calls.length },
-    })
+        meta.toolCalls = message.tool_calls.length
+        return {
+          value: message,
+          text: JSON.stringify({
+            content: message.content,
+            tool_calls: message.tool_calls.map((c) => ({
+              name: c.function.name,
+              arguments: c.function.arguments,
+            })),
+          }),
+        }
+      },
+    )
+    if (!msg) return null
+    if (!msg.tool_calls?.length) return { text: msg.content!.trim(), items }
 
     messages.push({
       role: 'assistant',
@@ -222,6 +145,7 @@ export async function runNewsAgent(opts: {
             maxSearches -= 1
             const found =
               (await searchIndustryNews(query, {
+                meta: { ...opts.meta, turn },
                 days: Math.min(7, Math.max(1, Number(args.days) || 3)),
                 limit: Math.min(8, Math.max(1, Number(args.limit) || 5)),
               })) ?? []

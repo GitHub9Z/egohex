@@ -1,23 +1,23 @@
 import type { AdminEventRow, AdminLog, AdminOverview, AdminUsersPage, PetMetrics, AdminAction } from '@/types/admin'
 
-export type LogSummary = Pick<AdminLog, 'id' | 'purpose' | 'model' | 'createdAt' | 'durationMs' | 'status'> & { summary: string }
+export type LogSummary = Pick<AdminLog, 'id' | 'purpose' | 'model' | 'createdAt' | 'durationMs' | 'status'> & { summary: string; totalTokens?: number; httpStatus?: number }
 export type Results = {
   overview: AdminOverview
   users: AdminUsersPage
   pets: PetMetrics
   events: { events: AdminEventRow[] }
-  llm: { logs: LogSummary[] }
+  llm: { logs: LogSummary[]; usage: { count: number; withUsage: number; tokens: number; insufficient: number } }
 }
 export type Tab = keyof Results
 export type Filters = {
   q?: string; userId?: string; type?: string; purpose?: string; status?: string
-  sort?: string; page?: string; period?: string; badge?: string; pet?: string
+  from?: string; until?: string; sort?: string; page?: string; period?: string; badge?: string; pet?: string
 }
 export type UserPanel = 'overview' | 'activity' | 'badges' | 'pet'
 export type Selection = { kind: 'user'; id: string; panel?: UserPanel } | { kind: 'llm'; id: string } | { kind: 'event'; event: AdminEventRow }
 export type RequestAdmin = <T>(path: string, options?: RequestInit) => Promise<T>
 
-const endpoints = { overview: 'overview', users: 'users?limit=12', pets: 'pets', events: 'events?limit=150', llm: 'llm-logs?summary=1&limit=100' }
+const endpoints = { overview: 'overview', users: 'users?limit=12', pets: 'pets', events: 'events?limit=150', llm: 'llm-logs?summary=1&limit=10' }
 export function listPath(tab: Tab, filters: Filters) {
   const query = new URLSearchParams()
   if (tab === 'users') query.set('sort', filters.sort || 'active')

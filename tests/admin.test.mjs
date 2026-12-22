@@ -17,7 +17,10 @@ const { petMetrics } = await import('../server/admin/pets.ts')
 const { recentActive } = await import('../server/admin/activity.ts')
 const { listAdminUsers, getAdminUserDetail, adminUsersPage } = await import('../server/admin/inspect.ts')
 const { setUserBadges } = await import('../server/admin/badges.ts')
-const { listLlmCallLogs } = await import('../server/llm/logger.ts')
+const { chatJsonCompletion } = await import('../server/llm/chatJson.ts')
+const { chatText } = await import('../server/llm/chatText.ts')
+const { runNewsAgent } = await import('../server/llm/newsAgent.ts')
+const { listLlmCallLogs, llmUsageSummary, logTime } = await import('../server/llm/logger.ts')
 hooks.deregister()
 
 test('运营趋势以北京时间零点分日，活跃去重，空日补零，排除已删内容与非私信', () =>
@@ -74,6 +77,69 @@ test('模型日志可按状态与包含特殊字符的字面关键词筛选', ()
     ])
     const rows = await listLlmCallLogs({ q: '[AI', status: 'ok' })
     assert.deepEqual(rows.map(r => r.id), ['one'])
+  }))
+
+test('按北京时间对账，结束时间排除，分页能穿过最近 100 条且汇总不受分页影响', () =>
+  withDatabase(async db => {
+    useDb(db)
+    const query = { from:logTime('2026-12-22T14:00'),until:logTime('2026-12-22T15:00'),limit:10,page:11 }
+    assert.equal(query.from,'2026-12-22T06:00:00.000Z')
+    assert.equal(logTime('2026-02-30T14:00'), undefined)
+    const rows = Array.from({length:105},(_,i)=>({
+      id:String(i), createdAt:query.from, model:'deepseek-flash',
+      ...(i<101 ? {meta:{totalTokens:100}} : {httpStatus:402}),
+    }))
+    await db.collection('llm_call_logs').insertMany([...rows,{id:'outside',createdAt:query.until}])
+    assert.deepEqual((await listLlmCallLogs(query)).map(r=>r.id),['4','3','2','1','0'])
+    assert.deepEqual(await llmUsageSummary(query),{count:105,withUsage:101,tokens:10100,insufficient:4})
+  }))
+
+test('模型审计按每次请求记录重试、用量、搜索、402 和网络异常，隐藏密钥与事件正文', ctx =>
+  withDatabase(async db => {
+    useDb(db)
+    const prior = {...process.env}
+    ctx.after(()=>{
+      for (const key of ['DM_LLM_API_KEY','DM_LLM_BASE_URL','DM_LLM_MODEL','NEWS_PROVIDER']) {
+        if (prior[key]===undefined) delete process.env[key]
+        else process.env[key]=prior[key]
+      }
+    })
+    Object.assign(process.env,{DM_LLM_API_KEY:'test-only-secret',DM_LLM_BASE_URL:'https://api.deepseek.com/v1',DM_LLM_MODEL:'deepseek-flash',NEWS_PROVIDER:'deepseek'})
+    const msg = content => ({choices:[{message:{content}}]})
+    const responses = [
+      {...msg('bad'),id:'out0',usage:{prompt_tokens:20,completion_tokens:3,prompt_cache_hit_tokens:10}},
+      {...msg('{"ok":true}'),id:'out1',model:'resolved-model',usage:{total_tokens:17}},
+      null, new Error('network failure'),
+      {choices:[{message:{tool_calls:[{id:'call',type:'function',function:{name:'search_news',arguments:'{"query":"新能源"}'}}]}}]},
+      {results:[{title:'测试',url:'https://example.org/a',rerank_score:3}]}, msg('正文'),
+    ]
+    let i = 0
+    ctx.mock.method(globalThis,'fetch',async () => {
+      const value = responses[i++]
+      if (value instanceof Error) throw value
+      return Response.json(value,{status:value===null ? 402 : 200, headers:{'x-request-id':'req-'+i}})
+    })
+    assert.deepEqual(await chatJsonCompletion('extract','private-blog',{purpose:'event_extract'}),{ok:true})
+    assert.equal(await chatText('system','user'),null)
+    assert.equal(await runNewsAgent({system:'s',user:'u'}),null)
+    const article = await runNewsAgent({system:'s',user:'u',meta:{taskId:'task-abc'}})
+    assert.equal(article.text,'正文')
+    assert.equal(article.items.length,1)
+    assert.equal(i,7)
+    const rows=await listLlmCallLogs()
+    assert.equal(rows.length,7)
+    assert.doesNotMatch(JSON.stringify(rows),/test-only-secret|private-blog/)
+    assert.deepEqual(await llmUsageSummary({}),{count:7,withUsage:2,tokens:40,insufficient:1})
+    const [attempt] = await listLlmCallLogs({q:'req-1'})
+    assert.equal(attempt.status,'error')
+    assert.equal(attempt.meta.cachedTokens,10)
+    assert.equal(attempt.meta.attempt,0)
+    const [retry] = await listLlmCallLogs({q:'out1'})
+    assert.equal(retry.meta.attempt,1)
+    assert.equal(retry.model,'resolved-model')
+    assert.equal(retry.meta.requestedModel,'deepseek-flash')
+    assert.equal((await listLlmCallLogs({q:'task-abc'})).length,3)
+    assert.equal((await listLlmCallLogs({purpose:'news_search'}))[0].model,'tool-search')
   }))
 
 test('全站活跃排序后再分页，今日与概览去重一致，排除游客、后台和无效账号', () =>
