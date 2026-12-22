@@ -17,6 +17,7 @@ export async function GET(req: Request) {
     const read = (key: string) => params.get(key)?.trim() || undefined
     const result = await gameLogs({
       q: read('q'),
+      source: read('source'),
       userId: read('userId'),
       track: read('track'),
       status: read('status'),

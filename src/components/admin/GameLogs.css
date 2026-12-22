@@ -91,3 +91,12 @@
   .ops-flight__row time, .ops-flight__state, .ops-flight__stat { font-size: 11px; }
   .ops-games .ops-directory header span { font-size: 10px; }
 }
+
+.ops-games .ops-directory header { flex-wrap: wrap; }
+.ops-flight__wx { display: inline-block; margin-right: 5px; color: #08774c; background: #e0f6eb; font-size: 11px; font-style: normal; font-weight: 550; padding: 1px 4px; border-radius: 4px; }
+.ops-flight__pilot { min-width: 0; }
+@media (max-width: 650px) {
+  .ops-games .ops-directory header .ops-period { order: 3; flex-basis: 100%; }
+  .ops-games .ops-directory header .ops-period button { flex: 1; }
+  .ops-games .ops-flight__pilot b { font-size: 12px; }
+}

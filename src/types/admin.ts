@@ -74,7 +74,22 @@ export type AdminUserSummary = {
   hasBeast: boolean
 }
 
-export type AdminUsersPage = { users: AdminUserSummary[]; page: number; total: number; limit: number; generatedAt: string }
+export type AdminWechatPlayer = {
+  pilot: string
+  flights: number
+  sparks: number
+  best: number[]
+  lastActiveAt: string | null
+  createdAt: string | null
+}
+export type AdminUsersPage = {
+  users: AdminUserSummary[]
+  wechat?: AdminWechatPlayer[]
+  page: number
+  total: number
+  limit: number
+  generatedAt: string
+}
 
 export type AdminUserDetail = AdminUserSummary & {
   purchases: ({ createdAt: string; price: number } & ({ card: CardId } | { label: string }))[]
@@ -142,6 +157,9 @@ export type AdminLog = {
 }
 
 export type AdminFlight = {
+  source: 'web' | 'wechat'
+  pilot?: string
+  partial?: boolean
   id: string
   userId: string
   name: string

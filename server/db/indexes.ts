@@ -1,3 +1,4 @@
+import { backfillWechatLogs } from '../minigame/runLog'
 import { TRACKS } from '@/lib/jetRun'
 import { ensureInfluenceLedger } from '../influence/ledger'
 import { ensureMessageStore } from './messageStore'
@@ -66,6 +67,7 @@ await db.collection('users').createIndex({ phone: 1 })
   await db.collection('users').createIndex({ id: 1 })
   await db.collection('minigame_sessions').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
   await db.collection('minigame_players').createIndex({ pilot: 1 }, { unique: true })
+  await db.collection('minigame_players').createIndex({ activeAt: -1, pilot: 1 })
   for (const i of TRACKS.keys()) {
     const key = 'scores.t' + i
     await db.collection('minigame_players').createIndex(
@@ -183,6 +185,8 @@ await db.collection('users').createIndex({ phone: 1 })
   await db.collection('game_run_logs').createIndex({ startedAt: -1, _id: -1 })
   await db.collection('game_run_logs').createIndex({ userId: 1, startedAt: -1, _id: -1 })
   await db.collection('game_run_logs').createIndex({ startedAt: 1 }, { expireAfterSeconds: 90 * 86400 })
+  await db.collection('game_run_logs').createIndex({ source: 1, startedAt: -1, _id: -1 })
+  await backfillWechatLogs(db).catch(() => console.warn('[run-log] WeChat backfill pending'))
   await db.collection('game_entries').createIndex({ contestId: 1, userId: 1 }, { unique: true })
   await db.collection('game_entries').createIndex({ contestId: 1, attempts: 1, solvedAt: 1 })
   await db.collection('post_embeddings').createIndex({ postId: 1 }, { unique: true })

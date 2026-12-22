@@ -3,7 +3,17 @@ import test from 'node:test'
 import { loadServerModules } from '../scripts/load-server-modules.mjs'
 import { withDatabase } from './helpers/mongo.mjs'
 
-const hooks = loadServerModules()
+const mongo = 'data:text/javascript,' + encodeURIComponent(`
+  let db
+  export const useDb = value => { db = value }
+  export const getDb = async () => db
+  export const mongoEnabled = () => true
+`)
+const hooks = loadServerModules(new Map([['@server/db/mongo', mongo]]))
+const { useDb } = await import(mongo)
+const { wechatPlayers } = await import('../server/admin/wechatPlayers.ts')
+const { gameLogs } = await import('../server/admin/gameLogs.ts')
+const { writeWechatLog, backfillWechatLogs } = await import('../server/minigame/runLog.ts')
 const { authorize, login } = await import('../server/minigame/login.ts')
 const { openGame, play } = await import('../server/minigame/store.ts')
 const { advance, newRun, startPower } = await import('../src/lib/jetRun.ts')
@@ -50,7 +60,11 @@ test('WeChat identity and sessions remain separate from public data', () => with
 }))
 
 test('Server rejects invalid flights and settles concurrent exit requests only once', () => withDatabase(async db => {
+  useDb(db)
   const id = await launch(db, 'one')
+  const started = (await gameLogs({source:'wechat',status:'pending'},new Date(100))).rows[0]
+  assert.equal(started.id,id)
+  assert.equal(started.state,'launched')
   const segment = { id, from: 0, ticks: 1120, edges, actions: [], mode: 'extract' }
   const submit = (overrides = {}, now = 20000) => play(db, 'one', {
     op: 'segment', segment: { ...segment, ...overrides }, units: 9999999, meters: 1000000,
@@ -68,6 +82,20 @@ test('Server rejects invalid flights and settles concurrent exit requests only o
   assert.deepEqual(a.profile.vault.stock, { compass: 3, bell: 1, cog: 1 })
   assert.deepEqual(a.receipt, { units: 8904, bonus: 0, record: true, extracted: true })
   await assert.rejects(submit({ mode: 'crash' }), { status: 409 })
+  const logs = await gameLogs({source:'wechat', q:'#'+a.pilot.toLowerCase()},new Date(20000))
+  assert.deepEqual([logs.total,logs.players,logs.best,logs.paid],[1,1,294,0.8904])
+  const finished=logs.rows[0]
+  assert.equal(finished.userId,'wx:'+a.pilot)
+  assert.equal(finished.source,'wechat')
+  assert.equal(finished.name,'#'+a.pilot)
+  assert.equal(finished.ticks,1120)
+  assert.equal(finished.coins,273)
+  assert.equal(finished.state,'exit')
+  assert.equal(finished.cargo.extracted,true)
+  assert.equal(finished.cargo.items.length,5)
+  assert.equal(finished.share,undefined)
+  assert.doesNotMatch(JSON.stringify(logs),/digest|snapshot|seed|token|edges|account/)
+  assert.equal((await gameLogs({source:'web'},new Date(20000))).total,0)
   const other = await openGame(db, 'two')
   const board = await play(db, 'two', { op: 'leaderboard', track: 0 })
   assert.deepEqual(board.leaders, [{ pilot: a.pilot, meters: 294 }])
@@ -94,6 +122,7 @@ test('Server rejects invalid flights and settles concurrent exit requests only o
 }))
 
 test('Checkpoint replay resumes across Mongo roundtrip and pays only on a real crash', () => withDatabase(async db => {
+  useDb(db)
   const id = await launch(db, 'long')
   const s = newRun(2)
   startPower(s, 'rush')
@@ -111,12 +140,79 @@ test('Checkpoint replay resumes across Mongo roundtrip and pays only on a real c
   await assert.rejects(send(0, s.tick, 'crash'), { status: 400 })
   const saved = await send(0, SEGMENT_TICKS, 'save')
   assert.equal(saved.profile.units, 0)
+  const pending=await gameLogs({source:'wechat',status:'pending'},new Date(50000))
+  assert.equal(pending.total,1)
+  assert.equal(pending.paid,0)
+  assert.equal(pending.rows[0].state,'checkpoint')
+  const older=await db.collection('minigame_players').findOne({_id:'long'})
   assert.equal((await send(0, SEGMENT_TICKS, 'save')).version, saved.version)
   const done = await send(SEGMENT_TICKS, s.tick, 'crash')
   assert.equal(done.profile.best[0], s.meters)
   assert.equal(done.receipt.extracted, false)
   assert.deepEqual(done.profile.vault.stock, {})
   assert.equal(done.profile.flights, 1)
+  await writeWechatLog(db,older)
+  const audit=await gameLogs({source:'wechat'},new Date(100000))
+  assert.equal(audit.total,1)
+  assert.equal(audit.rows[0].state,'crash')
+  assert.equal(audit.rows[0].meters,s.meters)
+  assert.equal(audit.paid,done.profile.units/10000)
   await play(db, 'long', { ...start, version: done.version })
   await assert.rejects(send(SEGMENT_TICKS, s.tick, 'crash'), { status: 409 })
+}))
+
+test('微信旧档只补真实最近一局，限定时间，保留主站数据，编号和账户隔离', () => withDatabase(async db => {
+  useDb(db)
+  const now = new Date()
+  const old = +now - 1000
+  const players = db.collection('minigame_players')
+  const legacy = { _id:'private-identity', version:2, pilot:'76B7ABCDEF',
+    profile: {best:[37,0,0,0],flights:1,units:368},
+    flight:{id:'legacy',began:old-5000,touched:old,seed:111,track:0,
+      receipt:{units:368,bonus:0,record:true,extracted:false}} }
+  await players.insertMany([
+    legacy,
+    {...legacy,_id:'another',pilot:'AB12345678',profile:{best:[124,0,0,0],flights:5,units:20368},
+      flight:{...legacy.flight,id:'older',receipt:{units:368,bonus:2,record:false,extracted:true}}},
+    {...legacy,_id:'long-ago',pilot:'DEF0123456',flight:{...legacy.flight,id:'expired',began:old-91*86400000,touched:old-91*86400000}},
+  ])
+  await db.collection('game_run_logs').insertOne({_id:'main-run',userId:'main',startedAt:now,track:1,result:{state:'exit',sparks:1.2,meters:381}})
+  await backfillWechatLogs(db,now)
+  await backfillWechatLogs(db,now)
+  const all=await gameLogs({},now)
+  assert.deepEqual([all.total,all.players,all.paid,all.best],[3,3,3.2736,381])
+  const site=await gameLogs({source:'web'},now)
+  assert.equal(site.total,1)
+  assert.equal(site.rows[0].source,'web')
+  const wx=await gameLogs({source:'wechat',q:'wx:76b7abcdef'},now)
+  assert.equal(wx.total,1)
+  assert.equal(wx.paid,0.0368)
+  assert.equal(wx.rows[0].meters,37)
+  assert.equal(wx.rows[0].partial,true)
+  assert.equal(wx.rows[0].coins,undefined)
+  assert.equal(wx.rows[0].ticks,undefined)
+  assert.equal((await gameLogs({source:'wechat',status:'miss'},now)).total,0)
+  const win = await gameLogs({source:'wechat',status:'won',userId:'wx:AB12345678'},now)
+  assert.equal(win.total,1)
+  assert.equal(win.paid,2.0368)
+  assert.equal(win.rows[0].meters,undefined)
+  assert.equal(await db.collection('game_run_logs').countDocuments({}),3)
+  const page = await wechatPlayers({period:'24h',limit:1,sort:'flights'},now)
+  assert.equal(page.total,2)
+  assert.equal(page.wechat[0].flights,5)
+  assert.equal(page.wechat[0].sparks,2.0368)
+  const second = await wechatPlayers({period:'24h',limit:1,page:2,sort:'flights'},now)
+  assert.equal(second.wechat[0].pilot,'76B7ABCDEF')
+  assert.equal(second.wechat[0].createdAt,null)
+  assert.equal(second.wechat[0].lastActiveAt,new Date(old).toISOString())
+  assert.equal((await wechatPlayers({q:'#76b7'},now)).total,1)
+  assert.equal((await wechatPlayers({q:'.*'},now)).total,0)
+  assert.doesNotMatch(JSON.stringify([all,page,second]),/private-identity|seed|digest|token|session|_id/)
+  const fresh=await openGame(db,'login-only',+now)
+  const latest=await wechatPlayers({sort:'active'},now)
+  assert.equal(latest.wechat[0].pilot,fresh.pilot)
+  assert.equal(latest.wechat[0].createdAt,now.toISOString())
+  assert.equal(latest.wechat[0].flights,0)
+  assert.equal((await gameLogs({},now)).total,3)
+  assert.equal(await db.collection('users').countDocuments({}),0)
 }))

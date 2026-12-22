@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto'
 import type { Db } from 'mongodb'
 import { fail } from '@server/errors'
+import { writeWechatLog, type FlightStats } from './runLog'
 import {
   HZ, LOT_SIZE, START_POWER, flightUnits, newRun, replaySegment, runOdds, runPrize, validTrack,
   type Run, type Starter,
@@ -22,10 +23,13 @@ type Flight = {
   snapshot?: Run
   digest?: string
   receipt?: Result
+  stats?: FlightStats
 }
 type Player = {
   _id: string
   pilot: string
+  createdAt?: number
+  activeAt?: number
   version: number
   profile: Profile
   scores: Record<string, number>
@@ -41,7 +45,10 @@ const reply = (p: Player, now: number): GameReply => ({
 export async function openGame(db: Db, account: string, now = Date.now()) {
   const row = await players(db).findOneAndUpdate(
     { _id: account },
-    { $setOnInsert: { profile: fresh(), scores: {}, version: 0, pilot: randomBytes(5).toString('hex').toUpperCase() } },
+    {
+      $setOnInsert: { profile: fresh(), scores: {}, version: 0, createdAt: now, pilot: randomBytes(5).toString('hex').toUpperCase() },
+      $max: { activeAt: now },
+    },
     { upsert: true, returnDocument: 'after', projection: { flight: 0 } },
   )
   return reply(row!, now)
@@ -85,8 +92,14 @@ function validateSegment(row: Player, s: Segment, now: number) {
   p.flights++
   if (record) row.scores['t' + track] = p.best[track] = meters
   flight.receipt = { units, bonus, record, extracted }
+  flight.stats = { tick: run.tick, meters, coins, rides: run.rides, chest: run.slotAt > 0, ...(cargo ? { cargo } : {}) }
   delete flight.snapshot
   return true
+}
+
+async function logAccepted(db: Db, row: Player) {
+  // Logging is independent of the wallet. A network retry can repair a missed write.
+  await writeWechatLog(db, row).catch(() => console.warn('[run-log] WeChat log unavailable', row.flight?.id))
 }
 
 export async function play(db: Db, account: string, body: Exclude<RequestBody, { op: 'login' }>, now = Date.now()): Promise<GameReply> {
@@ -121,7 +134,10 @@ export async function play(db: Db, account: string, body: Exclude<RequestBody, {
       break
     }
     case 'segment':
-      if (!validateSegment(row, body.segment, now)) return { ...reply(row, now), receipt: row.flight?.receipt }
+      if (!validateSegment(row, body.segment, now)) {
+        await logAccepted(db, row)
+        return { ...reply(row, now), receipt: row.flight?.receipt }
+      }
       break
     default:
       fail(400, '无效操作')
@@ -129,7 +145,7 @@ export async function play(db: Db, account: string, body: Exclude<RequestBody, {
   // One document update covers the flight, loot, record, store and balance.
   const updated = await col.updateOne(
     { _id: account, version: row.version },
-    { $set: { profile: row.profile, scores: row.scores, ...(row.flight ? { flight: row.flight } : {}) }, $inc: { version: 1 } },
+    { $set: { profile: row.profile, scores: row.scores, ...(row.flight ? { flight: row.flight } : {}) }, $inc: { version: 1 }, $max: { activeAt: now } },
   )
   if (!updated.matchedCount) {
     if (body.op === 'segment') {
@@ -140,6 +156,7 @@ export async function play(db: Db, account: string, body: Exclude<RequestBody, {
     return conflict()
   }
   row.version++
+  if (body.op === 'start' || body.op === 'segment') await logAccepted(db, row)
   const data = reply(row, now)
   if (body.op === 'start' && row.flight) data.ticket = { id: row.flight.id, seed: row.flight.seed }
   if (body.op === 'segment') data.receipt = row.flight?.receipt

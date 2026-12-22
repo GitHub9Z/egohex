@@ -11,6 +11,7 @@ export type Results = {
 }
 export type Tab = keyof Results
 export type Filters = {
+  source?: string
   track?: string; q?: string; userId?: string; type?: string; purpose?: string; status?: string
   from?: string; until?: string; sort?: string; page?: string; period?: string; badge?: string; pet?: string
 }

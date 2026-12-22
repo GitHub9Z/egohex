@@ -6,6 +6,7 @@ import { getDb, mongoEnabled } from '@server/db/mongo'
 import { DAY } from './activity'
 
 type GameQuery = {
+  source?: string
   q?: string
   userId?: string
   status?: string
@@ -45,6 +46,8 @@ export async function gameLogs(query: GameQuery = {}, now = new Date()): Promise
   const db = await getDb()
   const days = periods.get(query.period ?? '') ?? 7
   const match: Document = { startedAt: { $gte: new Date(+now - days * DAY), $lte: now } }
+  if (query.source === 'wechat') match.source = 'wechat'
+  if (query.source === 'web') match.source = { $ne: 'wechat' }
   const id = query.userId?.trim().slice(0, 128)
   if (id) match.userId = id
   if (query.track?.trim() && validTrack(Number(query.track))) match.track = Number(query.track)
@@ -67,10 +70,15 @@ export async function gameLogs(query: GameQuery = {}, now = new Date()): Promise
   if (q) {
     const displayName = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
     const [accounts, cards] = await Promise.all([
-      db.collection('users').distinct('id', { displayName }),
-      db.collection('user_cards').distinct('userId', { displayName }),
+      query.source === 'wechat' ? [] : db.collection('users').distinct('id', { displayName }),
+      query.source === 'wechat' ? [] : db.collection('user_cards').distinct('userId', { displayName }),
     ])
-    match.$or = [{ _id: q }, { userId: { $in: [...new Set([q, ...accounts, ...cards])] } }]
+    const pilot = q.replace(/^(?:wx:|#)/i, '').toUpperCase()
+    match.$or = [
+      { _id: q },
+      { userId: { $in: [...new Set([q, ...accounts, ...cards])] } },
+      ...(/^[A-F0-9]{1,10}$/.test(pilot) ? [{ pilot: new RegExp('^' + pilot) }] : []),
+    ]
   }
 
   const [report] = await db
@@ -111,6 +119,9 @@ export async function gameLogs(query: GameQuery = {}, now = new Date()): Promise
                   _id: 0,
                   id: '$_id',
                   userId: 1,
+                  source: { $ifNull: ['$source', 'web'] },
+                  pilot: 1,
+                  partial: 1,
                   track: 1,
                   name: {
                     $let: {
@@ -118,7 +129,10 @@ export async function gameLogs(query: GameQuery = {}, now = new Date()): Promise
                         card: { $first: '$user_cards.displayName' },
                         account: { $first: '$users.displayName' },
                       },
-                      in: { $cond: [{ $gt: ['$$card', ''] }, '$$card', { $ifNull: ['$$account', ''] }] },
+                      in: { $cond: [
+                        { $eq: ['$source', 'wechat'] }, { $concat: ['#', '$pilot'] },
+                        { $cond: [{ $gt: ['$$card', ''] }, '$$card', { $ifNull: ['$$account', ''] }] },
+                      ] },
                     },
                   },
                   startedAt: { $toString: '$startedAt' },

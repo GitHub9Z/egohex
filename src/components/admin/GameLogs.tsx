@@ -16,7 +16,7 @@ const rangeOptions = [
 const resultOptions = [
   ['', '全部结果'],
   ['crash', '碰撞结束'],
-  ['exit', '主动退出'],
+  ['exit', '退出 / 撤离'],
   ['pending', '未结算'],
   ['won', '已中奖'],
   ['miss', '未中奖'],
@@ -25,7 +25,7 @@ const amounts = (n?: number) => (n == null ? '—' : n.toLocaleString('zh-CN', {
 const precision = (n?: number) => (n == null ? '—' : n.toFixed(4))
 const drawResult = (row: AdminFlight) => {
   if (row.award != null) return row.award ? '+' + row.award + ' 火花' : '未中奖'
-  if (row.state === 'checkpoint' || row.state === 'launched') return '—'
+  if (row.partial || row.state === 'checkpoint' || row.state === 'launched') return '—'
   if (row.draw === 'available') return '未抽取'
   return row.draw === 'used' ? '次数已用' : '未拾取'
 }
@@ -39,13 +39,16 @@ function duration(ticks?: number) {
 function FlightRow({
   row,
   inspectUser,
+  inspectPilot,
   index,
 }: {
   row: AdminFlight
   inspectUser: (id: string) => void
+  inspectPilot: (pilot: string) => void
   index: number
 }) {
   const [open, setOpen] = useState(false)
+  const wechat = row.source === 'wechat'
   const name = row.name || row.userId
   const pending = row.state === 'launched' || row.state === 'checkpoint'
   const paid =
@@ -56,20 +59,21 @@ function FlightRow({
         <button
           type="button"
           className="ops-member__name"
-          onClick={() => inspectUser(row.userId)}
+          onClick={() => (row.pilot ? inspectPilot(row.pilot) : inspectUser(row.userId))}
           aria-label={'查看用户 ' + name}
         >
-          <span className="ops-initial" data-color={index % 4}>
-            {Array.from(name)[0]}
-          </span>
-          <span>
-            <b title={name}>{name}</b>
+          {!wechat && <span className="ops-initial" data-color={index % 4}>{Array.from(name)[0]}</span>}
+          <span className={wechat ? 'ops-flight__pilot' : undefined}>
+            <b title={name}>
+              {wechat && <em className="ops-flight__wx">微信</em>}
+              {name}
+            </b>
             <time dateTime={row.startedAt}>{fmt(row.startedAt)}</time>
           </span>
         </button>
         <span className="ops-flight__track">{TRACKS[row.track]?.name ?? '未知赛道'}</span>
         <span className="ops-flight__state" data-state={row.state}>
-          {row.cargo?.extracted ? '已撤离' : states[row.state]}
+          {row.cargo?.extracted || (wechat && row.state === 'exit') ? '已撤离' : states[row.state]}
         </span>
         <span className="ops-flight__stat">
           <small>时长</small>
@@ -84,7 +88,7 @@ function FlightRow({
           {amounts(row.coins)}
         </span>
         <span className="ops-flight__stat" data-won={!!row.award}>
-          <small>抽奖</small>
+          <small>{wechat ? '宝箱' : '抽奖'}</small>
           {drawResult(row)}
         </span>
         <span className="ops-flight__stat ops-flight__paid">
@@ -108,14 +112,29 @@ function FlightRow({
               <dt>骑乘次数</dt>
               <dd>{amounts(row.rides)}</dd>
             </div>
-            <div>
-              <dt>扣减前火花</dt>
-              <dd>{precision(row.gross)}</dd>
-            </div>
-            <div>
-              <dt>扣减火花（5%）</dt>
-              <dd>{precision(row.share)}</dd>
-            </div>
+            {wechat ? (
+              <>
+                <div>
+                  <dt>来源</dt>
+                  <dd>微信小游戏</dd>
+                </div>
+                <div>
+                  <dt>宝箱奖励</dt>
+                  <dd>{drawResult(row)}</dd>
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <dt>扣减前火花</dt>
+                  <dd>{precision(row.gross)}</dd>
+                </div>
+                <div>
+                  <dt>扣减火花（5%）</dt>
+                  <dd>{precision(row.share)}</dd>
+                </div>
+              </>
+            )}
             <div>
               <dt>跑酷到账</dt>
               <dd>{amounts(row.sparks)}</dd>
@@ -125,7 +144,7 @@ function FlightRow({
               <dd>{fmt(row.savedAt)}</dd>
             </div>
             <div>
-              <dt>抽奖时间</dt>
+              <dt>{wechat ? '开箱时间' : '抽奖时间'}</dt>
               <dd>{fmt(row.drawnAt)}</dd>
             </div>
           </dl>
@@ -140,12 +159,14 @@ function FlightRow({
               ? row.state === 'launched'
                 ? '仅收到起飞记录，暂无已验证成绩。'
                 : '本局未结算，数据截至最后一次存档。'
-              : '跑酷扣减 5% 后直接到账，保留四位小数。'}{' '}
-            到账火花含跑酷和本局抽奖。
+              : wechat
+                ? '到账火花为飞行收益和宝箱奖励之和。'
+                : '跑酷扣减 5% 后直接到账，保留四位小数。到账火花含跑酷和本局抽奖。'}
+            {row.partial && ' 旧存档补录，未保存的明细显示为「—」。'}
           </p>
           <div className="ops-flight__ids">
             <span>对局 ID　{row.id}</span>
-            <span>用户 ID　{row.userId}</span>
+            <span>{row.pilot ? '飞行员编号　#' + row.pilot : '用户 ID　' + row.userId}</span>
           </div>
         </div>
       )}
@@ -159,23 +180,25 @@ export function GameLogs({
   filters,
   apply,
   inspectUser,
+  inspectPilot,
 }: {
   data?: AdminGamePage
   pending: boolean
   filters: Filters
   apply: (f: Filters) => void
   inspectUser: (id: string) => void
+  inspectPilot: (pilot: string) => void
 }) {
   const page = data?.page ?? 1
   const pages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1
   const update = (form: HTMLFormElement) =>
-    apply({ userId: filters.userId, ...Object.fromEntries(new FormData(form)) })
+    apply({ userId: filters.userId, source: filters.source, ...Object.fromEntries(new FormData(form)) })
   const reset = () => apply({})
   const metrics = [
     ['开局数', data?.total, '按实际起飞统计'],
     ['玩家人数', data?.players, '同一玩家只算一次'],
     ['最远距离', data?.best, '米 · 已验证成绩'],
-    ['到账火花', data?.paid, '跑酷与抽奖合计'],
+    ['到账火花', data?.paid, '飞行与奖励合计'],
   ] as const
   return (
     <div className="ops-pets ops-games" aria-busy={pending}>
@@ -201,6 +224,22 @@ export function GameLogs({
               <Gamepad2 size={18} />
               小喷友跑酷
             </h2>
+            <div className="ops-period" role="group" aria-label="对局来源">
+              {[
+                ['', '全部'],
+                ['web', '主站'],
+                ['wechat', '微信小游戏'],
+              ].map(([source, label]) => (
+                <button
+                  key={source}
+                  type="button"
+                  aria-pressed={(filters.source || '') === source}
+                  onClick={() => apply({ ...filters, source, userId: undefined, page: undefined })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <span>北京时间 · 保留 90 天</span>
           </header>
           {filters.userId && (
@@ -210,7 +249,7 @@ export function GameLogs({
               onClick={() => apply({ ...filters, userId: undefined, page: undefined })}
               aria-label="取消指定用户筛选"
             >
-              <span>仅看此用户　{data?.rows[0]?.name || filters.userId}</span>
+              <span>仅看此用户　{data?.rows[0]?.name || filters.userId.replace(/^wx:/, '#')}</span>
               <X size={14} />
             </button>
           )}
@@ -222,7 +261,9 @@ export function GameLogs({
                 name="q"
                 maxLength={80}
                 aria-label="查找对局"
-                placeholder="昵称、完整用户 ID 或对局 ID"
+                placeholder={
+                  filters.source === 'wechat' ? '飞行员编号、对局 ID' : '昵称、飞行员编号、用户或对局 ID'
+                }
                 defaultValue={filters.q}
               />
             </div>
@@ -282,12 +323,18 @@ export function GameLogs({
           </div>
         </form>
         <div className="ops-flight__row ops-directory__head">
-          {['玩家 / 开局时间', '赛道', '状态', '时长', '距离', '金币', '抽奖', '到账火花'].map((label) => (
+          {['玩家 / 开局时间', '赛道', '状态', '时长', '距离', '金币', '奖励', '到账火花'].map((label) => (
             <span key={label}>{label}</span>
           ))}
         </div>
         {data?.rows.map((row, index) => (
-          <FlightRow key={row.id} row={row} index={index} inspectUser={inspectUser} />
+          <FlightRow
+            key={row.id}
+            row={row}
+            index={index}
+            inspectUser={inspectUser}
+            inspectPilot={inspectPilot}
+          />
         ))}
         {!data?.rows.length && (data || pending) && (
           <div className="ops-empty" role="status">
@@ -297,7 +344,7 @@ export function GameLogs({
               <>
                 <SearchX size={22} />
                 暂无符合条件的对局
-                <small>日志启用后开始记录登录玩家的正式跑酷。</small>
+                <small>仅统计主站及微信登录后的对局，本机试玩不记录。</small>
                 <button type="button" className="ops-link" onClick={reset}>
                   重置筛选
                 </button>

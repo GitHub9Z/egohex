@@ -7,6 +7,7 @@ import { EgohexLogo } from '@/components/EgohexLogo'
 import type { AdminOverview, AdminUserDetail } from '@/types/admin'
 import { OverviewPanel } from './OverviewPanel'
 import { Audience } from './Audience'
+import { WechatAudience } from './WechatAudience'
 import { CodePanel } from './CodePanel'
 import { GameLogs } from './GameLogs'
 import { PetPanel } from './PetPanel'
@@ -161,7 +162,9 @@ function Workspace({ session, signOut }: { session: Session; signOut: (message?:
 
   const inspectUser = (id: string) => setSelection({ kind: 'user', id })
   const showUsers = (f: Filters) => void show('users', f)
-  const userGames = (userId: string) => void show('games', { userId, period: '90d' })
+  const userGames = (userId: string) => void show('games', { userId, period: '90d', source: 'web' })
+  const pilotGames = (pilot: string) => void show('games', { userId: 'wx:' + pilot, period: '90d', source: 'wechat' })
+  const inspectPilot = (pilot: string) => showUsers({ source: 'wechat', q: '#' + pilot })
   const userEvents = (userId: string) => void show('events', { userId })
   const onSaved = (user: AdminUserDetail) => {
     changedBadge.current = true
@@ -208,11 +211,22 @@ function Workspace({ session, signOut }: { session: Session; signOut: (message?:
           {tab === 'overview' ? (
             <OverviewPanel data={data.overview!} inspectUser={inspectUser} users={showUsers} />
           ) : tab === 'users' ? (
-            <Audience key={listPath(tab, filters.users ?? {})} data={data.users} pending={loading}
-              filters={filters.users ?? {}} apply={showUsers} inspect={setSelection} />
+            <>
+              <div className="ops-period ops-user-source" role="group" aria-label="用户来源">
+                <button type="button" aria-pressed={filters.users?.source !== 'wechat'} onClick={() => showUsers({})}>主站用户</button>
+                <button type="button" aria-pressed={filters.users?.source === 'wechat'} onClick={() => showUsers({source: 'wechat'})}>微信玩家</button>
+              </div>
+              {filters.users?.source === 'wechat' ? (
+                <WechatAudience key={listPath(tab, filters.users)} data={data.users} pending={loading}
+                  filters={filters.users} apply={showUsers} games={pilotGames} />
+              ) : (
+                <Audience key={listPath(tab, filters.users ?? {})} data={data.users} pending={loading}
+                  filters={filters.users ?? {}} apply={showUsers} inspect={setSelection} />
+              )}
+            </>
           ) : tab === 'games' ? (
             <GameLogs key={listPath(tab, filters.games ?? {})} data={data.games} pending={loading}
-              filters={filters.games ?? {}} apply={f => void show('games', f)} inspectUser={inspectUser} />
+              filters={filters.games ?? {}} apply={f => void show('games', f)} inspectUser={inspectUser} inspectPilot={inspectPilot} />
           ) : tab === 'pets' ? (
             <><CodePanel request={request} /><PetPanel data={data.pets} pending={loading} users={showUsers} inspect={setSelection} games={() => void show('games', {})} /></>
           ) : (
