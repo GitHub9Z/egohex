@@ -1,3 +1,4 @@
+import { browserCanvas, type CanvasFactory } from './canvas'
 import { RANKS } from './rarityArt'
 import { setLook, type JetSet } from '@/lib/jetSets'
 import { EXHIBIT, printBeast } from './pixelArt'
@@ -19,11 +20,14 @@ const black = '#171522',
   yellow = '#ffdc08'
 const inks = { N: '#c9c9c9', R: '#59d4ff', SR: '#c890ff', SSR: '#ffce40' }
 
-function surface(h: number) {
-  const canvas = document.createElement('canvas')
-  canvas.width = 768
-  canvas.height = h
-  return canvas.getContext('2d')!
+function surface(h: number, create: CanvasFactory = browserCanvas) {
+  const canvas = create()
+  const scale = create === browserCanvas ? 1 : 0.5
+  canvas.width = 768 * scale
+  canvas.height = h * scale
+  const c = canvas.getContext('2d')!
+  c.scale(scale, scale)
+  return { ctx: c, canvas }
 }
 function block(ctx: Paint, x: number, y: number, w: number, h: number, color: string) {
   ctx.fillStyle = color
@@ -49,7 +53,8 @@ function checks(ctx: Paint, y: number, size: number, color: string) {
   for (let x = 0; x < 768; x += size) block(ctx, x, y + ((x / size) % 2) * size, size, size, color)
 }
 function star(ctx: Paint, x: number, y: number, s: number, color: string) {
-  for (const [i, w] of [1, 1, 3, 7, 3, 1, 1].entries()) block(ctx, x - (s * w) / 2, y + (i - 3) * s, s * w, s, color)
+  for (const [i, w] of [1, 1, 3, 7, 3, 1, 1].entries())
+    block(ctx, x - (s * w) / 2, y + (i - 3) * s, s * w, s, color)
 }
 function burst(ctx: Paint, x: number, y: number, color: string) {
   ctx.save()
@@ -65,8 +70,8 @@ function burst(ctx: Paint, x: number, y: number, color: string) {
   }
   ctx.restore()
 }
-function wrapper() {
-  const ctx = surface(1200)
+export function wrapper(create: CanvasFactory = browserCanvas) {
+  const { ctx, canvas } = surface(1200, create)
   block(ctx, 0, 0, 768, 1200, yellow)
   burst(ctx, 384, 698, '#ffea54')
   for (const x of [0, 722]) {
@@ -89,8 +94,10 @@ function wrapper() {
   block(ctx, 0, 117, 768, 82, black)
   for (let x = 12; x < 768; x += 38) block(ctx, x, 171, 22, 4, yellow)
   label(ctx, '◂  ◂   T E A R     H E R E   ▸  ▸', 384, 146, 29, yellow)
-  label(ctx, 'EGOHEX', 384, 359, 153, '#fffef2', '400')
-  label(ctx, 'EGOHEX', 382, 348, 153, black, '400')
+  const native = create !== browserCanvas
+  const title = native ? '小喷友' : 'EGOHEX'
+  label(ctx, title, 384, 359, 153, '#fffef2', native ? '900' : '400')
+  label(ctx, title, 382, 348, 153, black, native ? '900' : '400')
   block(ctx, 190, 428, 388, 45, black)
   label(ctx, 'J E T   P A L', 384, 452, 25, yellow)
   for (const [x, y, size] of [
@@ -108,24 +115,25 @@ function wrapper() {
   ])
     star(ctx, x, y, 7, '#fff')
   printBeast(ctx, EXHIBIT[0], 406, 705, 436)
-  label(ctx, '小喷友神秘包', 384, 953, 63, black, '400', 'EgoPixel, monospace')
-  return ctx.canvas
+  label(ctx, native ? '飞 行 纪 念 包' : '小喷友神秘包', 384, 953, 63, black, '400', 'EgoPixel, monospace')
+  return canvas
 }
-function cardBack() {
-  const c = surface(1060)
+export function cardBack(create: CanvasFactory = browserCanvas) {
+  const { ctx: c, canvas } = surface(1060, create)
   block(c, 0, 0, 768, 1060, black)
   block(c, 20, 20, 728, 1020, yellow)
   block(c, 30, 30, 708, 1000, black)
   checks(c, 74, 24, yellow)
   checks(c, 935, 24, yellow)
-  for (let i = 0; i < 100; i++) star(c, 56 + ((i * 137) % 648), 157 + ((i * i * 17) % 742), (i % 4) + 1, '#494454')
+  for (let i = 0; i < 100; i++)
+    star(c, 56 + ((i * 137) % 648), 157 + ((i * i * 17) % 742), (i % 4) + 1, '#494454')
   star(c, 384, 515, 60, yellow)
   star(c, 384, 515, 31, '#fff0a9')
-  label(c, 'EGOHEX', 384, 817, 96, yellow, '400')
-  return c.canvas
+  label(c, create === browserCanvas ? 'EGOHEX' : '小喷友', 384, 817, 96, yellow, '400')
+  return canvas
 }
-function face(card: JetSet) {
-  const c = surface(1060)
+export function face(card: JetSet, create: CanvasFactory = browserCanvas) {
+  const { ctx: c, canvas } = surface(1060, create)
   const tint = inks[card.tier]
   block(c, 0, 0, 768, 1060, black)
   block(c, 14, 14, 740, 1032, tint)
@@ -138,7 +146,7 @@ function face(card: JetSet) {
   burst(c, 384, 450, '#ffffff39')
   checks(c, 142, 16, black)
   for (const { x, y, w, color } of RANKS[card.tier].runs) block(c, 51 + x * 9, 42 + y * 9, w * 9, 9, color)
-  label(c, 'EGOHEX', 575, 97, 48, black, '400')
+  label(c, create === browserCanvas ? 'EGOHEX' : '小喷友', 575, 97, 48, black, '400')
   for (const [x, y, z] of [
     [130, 275, 9],
     [604, 351, 12],
@@ -153,7 +161,7 @@ function face(card: JetSet) {
   for (const x of [94, 674]) star(c, x, 839, 6, tint)
   label(c, 'J E T   P A L', 384, 980, 36, black)
   c.restore()
-  return c.canvas
+  return canvas
 }
 export function packPrints(card: JetSet) {
   return { gold: card.tier === 'SSR', bag: wrapper(), front: face(card), back: cardBack() }

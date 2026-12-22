@@ -1,13 +1,14 @@
+import { pixelPath, svgPath } from './canvas'
 import { fabrics, isMotif, portrait, jacket, shell } from './expedition'
 import { themedHead, themedPack, themedSuit, uniforms } from './themeArt'
 import { CATALOG, THEMES, type BeastLook, type Slot } from '@/lib/starBeast'
-import { JETS, jetPaths, type Jet } from './jets'
+import { JETS, jetRects, type Jet } from './jets'
 import { INLAYS } from './inlays'
 
 // One integer grid for DOM, WebGL prints and the tiny post actor.
 const ink = '#0e0b12',
   white = '#fffefa'
-type Run = { color: string; d: string }
+type Run = { color: string; rects: number[]; readonly d: string }
 
 function grid() {
   const rows = Array.from({ length: 46 }, () => Array<string>(44).fill(''))
@@ -35,7 +36,7 @@ function grid() {
       rect(Math.round(x + ((xx - x) * i) / steps), Math.round(y + ((yy - y) * i) / steps), n, n, c)
   }
   function render() {
-    const paths = new Map<string, string>()
+    const paths = new Map<string, number[]>()
     let left = 44,
       top = 46,
       right = 0,
@@ -46,7 +47,8 @@ function grid() {
         let end = x + 1
         while (row[end] === c) end++
         if (c) {
-          paths.set(c, (paths.get(c) ?? '') + 'M' + x + ' ' + y + 'h' + (end - x) + 'v1H' + x + 'Z')
+          if (!paths.has(c)) paths.set(c, [])
+          paths.get(c)!.push(x, y, end - x, 1)
           left = Math.min(left, x)
           top = Math.min(top, y)
           right = Math.max(right, end)
@@ -56,7 +58,16 @@ function grid() {
       }
     })
     return {
-      runs: Array.from(paths, ([color, d]) => ({ color, d })),
+      runs: Array.from(paths, ([color, rects]) => {
+        let d: string | undefined
+        return {
+          color,
+          rects,
+          get d() {
+            return (d ??= svgPath(rects))
+          },
+        }
+      }),
       bounds: [left - 1, top - 1, right - left + 2, bottom - top + 2],
     }
   }
@@ -712,15 +723,15 @@ export function printBeast(
   ctx.scale(scale, scale)
   ctx.translate(-left - width / 2, -top - height / 2)
   if (!part || part === 'back') {
-    jetPaths(look.back, 1, 0.46).forEach((d, i) => {
+    jetRects(look.back, 1, 0.46).forEach((rects, i) => {
       ctx.fillStyle = JETS[look.back].colors[i]
-      ctx.fill(new Path2D(d))
+      pixelPath(rects)(ctx)
     })
   }
   for (const { runs } of layers(look, part))
     for (const run of runs) {
       ctx.fillStyle = run.color
-      ctx.fill(new Path2D(run.d))
+      pixelPath(run.rects)(ctx)
     }
   ctx.restore()
 }

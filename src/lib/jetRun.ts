@@ -9,6 +9,7 @@ import {
   type Cache,
   type Hunt,
 } from './jetLoot'
+import type { Perks } from './miniPerks'
 import type { Chassis } from './jetMounts'
 // Fixed 60 Hz simulation. Viewport, costume, frame rate and visual effects never
 // change the course or the collision boxes. The server replays input edges and discrete actions.
@@ -59,8 +60,9 @@ export function isRunCheckpoint(tick: number, track: number) {
 }
 
 // Integer ten-thousandths. No tier or daily cap on distance or pickups.
-export function flightUnits(meters: number, coins: number, track = 0) {
-  return Math.floor((meters * 8 + coins * 24) * TRACKS[track].rate)
+export function flightUnits(meters: number, coins: number, track = 0, perks?: Perks) {
+  const score = meters * 8 * (100 + (perks?.miles ?? 0)) + coins * 24 * (100 + (perks?.coin ?? 0))
+  return Math.floor((score * TRACKS[track].rate) / 100)
 }
 
 export const dayUnits = (day: RunDay) => day.dailyUnits + Math.round(day.dailyBonus * 10000)
@@ -133,6 +135,13 @@ export function runPrize(odds: number[], roll: number) {
 export const HEIGHT = 240
 export const PILOT_X = 86
 export const FLOOR = 213
+// Native builds omit the web-only card modes entirely. The server still
+// replays previous tickets using the version established at launch.
+declare const RUNES_ONLY: boolean
+export const RUNE_RUSH = [12, 16, 19, 22, 36, 50, 82] as const
+export const runeMeters = (s: Run, aim: number) =>
+  Math.round((RUNE_RUSH[aim] * (100 + (s.perks?.rush ?? 0))) / 100)
+export const runePrecision = (delta: number) => (Math.abs(delta) <= 9 ? 2 : Math.abs(delta) <= 19 ? 1 : 0)
 // One physical card per rank/suit pair. Rank 0 is ace, suit 0 is spades.
 // Only the 0..2 held cards constrain the next draw. Passing a gate doesn't
 // advance a hidden deck or change the obstacle generator.
@@ -191,7 +200,7 @@ export function gateCard(g: Gate, held: readonly number[]) {
 
 export const MOUNT_GUARD = HZ * 1.5
 export { METRE }
-export const guarding = (s: Run) => s.mounted && s.tick - s.boarded < MOUNT_GUARD
+export const guarding = (s: Run) => s.mounted && s.tick - s.boarded < MOUNT_GUARD + (s.perks?.guard ?? 0)
 export const canMount = (s: Run, worldX: number) => !s.mounted && worldX >= s.nextMount
 export const rushing = (s: Run) => s.scroll < s.rushEnd
 
@@ -251,7 +260,7 @@ export function startPower(s: Run, key: Starter) {
   if (s.tick !== 0) return
   s.starter = key
   s.power = key
-  s.powerUntil = START_POWER[key] * HZ
+  s.powerUntil = START_POWER[key] * HZ + (s.perks?.launch ?? 0)
   s.powered = 0
 }
 type Pickup = { power?: Power; x: number; y: number; taken: number; mount: boolean }
@@ -399,7 +408,14 @@ export const DRAGONS = [
   'blink',
   'drake',
 ] as const satisfies readonly Chassis[]
-export function newRun(seed: number, model: Chassis = 'bike', level = 0, rewardsEnabled = true) {
+export function newRun(
+  seed: number,
+  model: Chassis = 'bike',
+  level = 0,
+  rewardsEnabled = true,
+  precision = false,
+  perks?: Perks,
+) {
   const track: Course = {
     track: level,
     seed,
@@ -414,6 +430,8 @@ export function newRun(seed: number, model: Chassis = 'bike', level = 0, rewards
   extend(track, 2600)
   return {
     model,
+    precision,
+    perks,
     dragonSeed: (seed ^ 0xa511e9b3) >>> 0,
     ...track,
     energy: 0,
@@ -614,6 +632,14 @@ export function bikeBurst(s: Run) {
 
 // Compensate for the time each chassis spends away from the central pickup rows.
 const mountRange: Record<Chassis, number> = { bike: 63, mech: 55, blink: 51, gravity: 20, drake: 31, ray: 42 }
+function triggerRush(s: Run, rank: number, meters: number) {
+  s.lastHand = s.hand
+  s.hand = []
+  s.handRank = rank
+  s.dealt = s.tick
+  s.rushEnd = Math.max(s.scroll, s.rushEnd) + meters * METRE
+}
+
 export function advance(s: Run, thrust: boolean) {
   if (s.ended) return
   if (s.x - s.scroll < 1600) {
@@ -642,15 +668,17 @@ export function advance(s: Run, thrust: boolean) {
     s.coins += 3
     s.coinAt = s.tick
   }
+  const attraction = s.perks?.magnet ?? 0
+  const range = (vortex ? 138 : 89) + attraction
   for (let i = s.first; i < s.pickups.length; i++) {
     const p = s.pickups[i],
       dx = p.x - s.scroll - PILOT_X
-    if (dx > (vortex ? 138 : 89)) break
-    if (dx < (vortex ? -138 : -89)) {
+    if (dx > range) break
+    if (dx < -range) {
       s.first++
       continue
     }
-    const radius = vortex
+    const baseRadius = vortex
       ? 138
       : p.mount && canMount(s, p.x)
         ? 42
@@ -663,12 +691,15 @@ export function advance(s: Run, thrust: boolean) {
             : s.mounted
               ? mountRange[s.model] + 5
               : 22
+    const radius =
+      baseRadius +
+      (p.power || (p.mount && canMount(s, p.x)) ? (vortex ? 0 : (s.perks?.pickup ?? 0)) : attraction)
     if (!p.taken && dx * dx + (p.y - s.y) ** 2 <= radius * radius) {
       p.taken = s.tick
       if (p.mount && canMount(s, p.x)) {
         s.dragonSeed = (Math.imul(s.dragonSeed, 1664525) + 1013904223) >>> 0
         s.model = DRAGONS[Math.floor((s.dragonSeed / 2 ** 32) * DRAGONS.length)]
-        s.energy = 0
+        s.energy = Math.round((CHARGE * (s.perks?.charge ?? 0)) / 100)
         s.rides++
         s.mounted = true
         s.flipped = false
@@ -693,7 +724,7 @@ export function advance(s: Run, thrust: boolean) {
       } else if (p.power) {
         s.power = p.power
         s.powered = s.tick
-        s.powerUntil = s.tick + dropTicks[p.power]
+        s.powerUntil = s.tick + dropTicks[p.power] + (s.perks?.duration ?? 0)
         if (p.power === 'stream') s.streamY = Math.min(170, Math.max(66, Math.round(s.y)))
       } else {
         s.coins += s.power === 'double' || skill === 'blink' ? 2 : 1
@@ -727,14 +758,19 @@ export function advance(s: Run, thrust: boolean) {
       (skill === 'gravity' || Math.abs(s.y - g.y) <= (s.mounted ? 33 : 26))
     ) {
       g.picked = true
-      s.hand.push(gateCard(g, s.hand))
       s.pickup = s.tick
-      if (s.hand.length === 3) {
-        s.lastHand = s.hand
-        s.hand = []
-        s.handRank = handRank(s.lastHand)
-        s.dealt = s.tick
-        s.rushEnd = Math.max(s.scroll, s.rushEnd) + HANDS[s.handRank].meters * METRE
+      if ((typeof RUNES_ONLY !== 'undefined' && RUNES_ONLY) || s.precision) {
+        s.hand.push(runePrecision(Math.max(0, Math.abs(s.y - g.y) - (s.perks?.aim ?? 0))))
+        if (s.hand.length === 3) {
+          const aim = s.hand[0] + s.hand[1] + s.hand[2]
+          triggerRush(s, aim, runeMeters(s, aim))
+        }
+      } else {
+        s.hand.push(gateCard(g, s.hand))
+        if (s.hand.length === 3) {
+          const rank = handRank(s.hand)
+          triggerRush(s, rank, HANDS[rank].meters)
+        }
       }
     }
     if (!g.broken) {

@@ -35,7 +35,7 @@ export const fabrics = {
 }
 export type Motif = keyof typeof fabrics
 export const motifs = Object.keys(fabrics) as Motif[]
-export const isMotif = (id: string): id is Motif => Object.hasOwn(fabrics, id)
+export const isMotif = (id: string): id is Motif => Object.prototype.hasOwnProperty.call(fabrics, id)
 const ink = '#18132c',
   white = '#fffae6'
 export function portrait(key: Motif, g: Grid) {

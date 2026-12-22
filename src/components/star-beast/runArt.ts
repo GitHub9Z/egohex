@@ -1,3 +1,4 @@
+import { browserCanvas } from './canvas'
 import {
   SUITS,
   RANKS,
@@ -29,6 +30,7 @@ import { pilotArt } from './pilotArt'
 import { skyway } from './skyway'
 import { RIDES, type Ride } from '@/lib/jetMounts'
 
+declare const RUNES_ONLY: boolean
 const ink = '#1b193b'
 const white = '#fffde1'
 const cyan = '#41fffc'
@@ -36,20 +38,30 @@ const amber = '#ffcf43'
 
 // World units use the same grid as the simulation. Two device pixels per
 // unit preserve small details like the helmet shine when the pilot banks.
-export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
+export function runArt(
+  canvas: HTMLCanvasElement,
+  look: BeastLook,
+  options: {
+    createCanvas?: typeof browserCanvas
+    sky?: ReturnType<typeof skyway>
+    card?: (x: number, y: number, id: number | null, t: number) => void
+    bonus?: (x: number, y: number, t: number) => void
+  } = {},
+) {
+  const { createCanvas = browserCanvas } = options
   const ctx = canvas.getContext('2d')!
-  const brushes = pilotArt(ctx, look)
+  const brushes = pilotArt(ctx, look, createCanvas)
   const { pilot, rect, glint, ring, burst } = brushes
+  const defaults = typeof RUNES_ONLY !== 'undefined' && RUNES_ONLY ? undefined : webPickups(ctx, brushes)
+  const card = options.card ?? defaults!.playingCard
+  const bonus = options.bonus ?? defaults!.slotMachine
   const special = runEffects(ctx, brushes)
-  const loot = lootArt(ctx)
-  const sky = skyway(look.scene)
+  const loot = lootArt(ctx, createCanvas)
+  const sky = options.sky ?? skyway(look.scene, createCanvas)
   let width = 0
-  function resize() {
-    width = Math.round((HEIGHT * canvas.clientWidth) / Math.max(1, canvas.clientHeight))
-    const dpr = Math.min(
-      4,
-      Math.max(2, Math.round((canvas.clientHeight * (window.devicePixelRatio || 1)) / HEIGHT)),
-    )
+  function resize(w = canvas.clientWidth, h = canvas.clientHeight, ratio = window.devicePixelRatio || 1) {
+    width = Math.round((HEIGHT * w) / Math.max(1, h))
+    const dpr = Math.min(4, Math.max(2, Math.round((h * ratio) / HEIGHT)))
     canvas.width = width * dpr
     canvas.height = HEIGHT * dpr
     ctx.scale(dpr, dpr)
@@ -271,33 +283,6 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
         rect(PILOT_X + dir * w, y + sign * w - (sign > 0 ? 6 : 0), 2, 8, col)
       }
   }
-  function playingCard(x: number, y: number, id: number | null, t: number) {
-    ctx.save()
-    ctx.translate(Math.round(x), Math.round(y + Math.sin(t * 0.09)))
-    ctx.rotate(0.08 * Math.sin(t * 0.06))
-    rect(-9, -12, 18, 25, ink)
-    rect(-10, -10, 20, 21, ink)
-    rect(-8, -10, 16, 21, '#cca497')
-    rect(-8, -10, 16, 19, '#fff9e8')
-    if (id === null) {
-      rect(-7, -9, 14, 17, '#6453cd')
-      for (let j = -6; j <= 6; j += 4) {
-        for (let k = -4; k <= 4; k += 4) rect(k - 1, j - 1, 2, 2, '#c4c6ff')
-      }
-      ctx.restore()
-      return
-    }
-    const suit = Math.floor(id / 13)
-    ctx.fillStyle = suit % 2 ? '#df1742' : ink
-    ctx.textAlign = 'center'
-    ctx.font = 'bold 10px sans-serif'
-    ctx.fillText(RANKS[id % 13], 0, -1)
-    ctx.font = 'bold 11px sans-serif'
-    ctx.fillText(SUITS[suit], 0, 8)
-    if (t % 36 < 6) glint(7, -9, amber, 2)
-    ctx.restore()
-  }
-
   function shieldIcon(x: number, y: number, t: number) {
     ctx.save()
     ctx.translate(x, y + Math.sin(t * 0.12) * 2)
@@ -320,39 +305,6 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
     slow: '#d6a4ff',
     stream: '#ff97cb',
     slot: amber,
-  }
-  function slotMachine(x: number, y: number, t: number) {
-    ctx.save()
-    ctx.translate(Math.round(x), Math.round(y + Math.sin(t * 0.1) * 2))
-    const flash = Math.floor(t / 7)
-    rect(-13, -11, 26, 24, ink)
-    rect(-10, -14, 20, 4, ink)
-    rect(-8, -12, 16, 4, '#ed3759')
-    rect(-11, -9, 22, 20, '#9f214d')
-    rect(-11, -9, 22, 15, amber)
-    rect(-10, -7, 20, 12, ink)
-    // Three ivory reels, individually lit red sevens and a chrome lever.
-    for (let i = 0; i < 3; i++) {
-      const left = -9 + i * 6
-      rect(left, -6, 5, 10, white)
-      rect(left, 2, 5, 2, '#f1c8ad')
-      const red = flash % 3 === i ? '#ff6028' : '#cf1643'
-      rect(left + 1, -4, 3, 1, red)
-      rect(left + 3, -3, 1, 2, red)
-      rect(left + 2, -1, 1, 2, red)
-      rect(left + 1, 1, 1, 1, red)
-    }
-    rect(-7, 7, 14, 2, ink)
-    rect(-5, 7, 10, 1, amber)
-    rect(13, -4, 4, 11, ink)
-    rect(14, -3, 1, 8, '#adbdff')
-    rect(12, -8, 7, 6, ink)
-    rect(13, -7, 5, 4, '#ff325c')
-    rect(14, -7, 2, 1, white)
-    for (let i = 0; i < 5; i++) rect(-7 + 3 * i, -12, 2, 2, (flash + i) % 2 ? amber : white)
-    glint(-12, -10, white, 2 + (flash % 3))
-    glint(10, 10, amber, 3)
-    ctx.restore()
   }
   function token(x: number, y: number, power: Power, t: number) {
     ctx.save()
@@ -507,7 +459,7 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
         } else if (p.power === 'shield') {
           if (s.shield) glint(px, p.y, amber, 6)
           else shieldIcon(px, p.y, t)
-        } else if (p.power === 'slot') slotMachine(px, p.y, t)
+        } else if (p.power === 'slot') bonus(px, p.y, t)
         else if (p.power) token(px, p.y, p.power, t)
         else if (p.mount && canMount(s, p.x)) die(px, p.y, t)
         else coin(px, p.y, Math.floor(t) + Math.floor(p.x / 18) * 4)
@@ -532,13 +484,16 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
           } else if (g.kind === 'laser') laser(g, g.x - s.scroll - PILOT_X, t)
           else arc(g, gx, t)
         }
-        // Future draws depend on which cards the pilot collects. Reveal only
-        // once the preceding gate can no longer change the current hand.
         if (!g.picked) {
-          const prev = s.gates[i - 1]
-          const faceUp =
-            i <= s.next || (i === s.next + 1 && (prev.picked || prev.x - s.scroll - PILOT_X < -19))
-          playingCard(gx, g.y, faceUp ? gateCard(g, s.hand) : null, t)
+          if ((typeof RUNES_ONLY !== 'undefined' && RUNES_ONLY) || s.precision) {
+            card(gx, g.y, null, t)
+          } else {
+            // The previous pickup can still change the next web card.
+            const prev = s.gates[i - 1]
+            const faceUp =
+              i <= s.next || (i === s.next + 1 && (prev.picked || prev.x - s.scroll - PILOT_X < -19))
+            card(gx, g.y, faceUp ? gateCard(g, s.hand) : null, t)
+          }
         }
       }
     }
@@ -622,4 +577,68 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
     if (s.crashed) burst(x, y, aftermath, '#ff7734')
   }
   return { draw, resize }
+}
+
+function webPickups(ctx: CanvasRenderingContext2D, { rect, glint }: ReturnType<typeof pilotArt>) {
+  function playingCard(x: number, y: number, id: number | null, t: number) {
+    ctx.save()
+    ctx.translate(Math.round(x), Math.round(y + Math.sin(t * 0.09)))
+    ctx.rotate(0.08 * Math.sin(t * 0.06))
+    rect(-9, -12, 18, 25, ink)
+    rect(-10, -10, 20, 21, ink)
+    rect(-8, -10, 16, 21, '#cca497')
+    rect(-8, -10, 16, 19, '#fff9e8')
+    if (id === null) {
+      rect(-7, -9, 14, 17, '#6453cd')
+      for (let j = -6; j <= 6; j += 4) {
+        for (let k = -4; k <= 4; k += 4) rect(k - 1, j - 1, 2, 2, '#c4c6ff')
+      }
+      ctx.restore()
+      return
+    }
+    const suit = Math.floor(id / 13)
+    ctx.fillStyle = suit % 2 ? '#df1742' : ink
+    ctx.textAlign = 'center'
+    ctx.font = 'bold 10px sans-serif'
+    ctx.fillText(RANKS[id % 13], 0, -1)
+    ctx.font = 'bold 11px sans-serif'
+    ctx.fillText(SUITS[suit], 0, 8)
+    if (t % 36 < 6) glint(7, -9, amber, 2)
+    ctx.restore()
+  }
+
+  function slotMachine(x: number, y: number, t: number) {
+    ctx.save()
+    ctx.translate(Math.round(x), Math.round(y + Math.sin(t * 0.1) * 2))
+    const flash = Math.floor(t / 7)
+    rect(-13, -11, 26, 24, ink)
+    rect(-10, -14, 20, 4, ink)
+    rect(-8, -12, 16, 4, '#ed3759')
+    rect(-11, -9, 22, 20, '#9f214d')
+    rect(-11, -9, 22, 15, amber)
+    rect(-10, -7, 20, 12, ink)
+    // Three ivory reels, individually lit red sevens and a chrome lever.
+    for (let i = 0; i < 3; i++) {
+      const left = -9 + i * 6
+      rect(left, -6, 5, 10, white)
+      rect(left, 2, 5, 2, '#f1c8ad')
+      const red = flash % 3 === i ? '#ff6028' : '#cf1643'
+      rect(left + 1, -4, 3, 1, red)
+      rect(left + 3, -3, 1, 2, red)
+      rect(left + 2, -1, 1, 2, red)
+      rect(left + 1, 1, 1, 1, red)
+    }
+    rect(-7, 7, 14, 2, ink)
+    rect(-5, 7, 10, 1, amber)
+    rect(13, -4, 4, 11, ink)
+    rect(14, -3, 1, 8, '#adbdff')
+    rect(12, -8, 7, 6, ink)
+    rect(13, -7, 5, 4, '#ff325c')
+    rect(14, -7, 2, 1, white)
+    for (let i = 0; i < 5; i++) rect(-7 + 3 * i, -12, 2, 2, (flash + i) % 2 ? amber : white)
+    glint(-12, -10, white, 2 + (flash % 3))
+    glint(10, 10, amber, 3)
+    ctx.restore()
+  }
+  return { playingCard, slotMachine }
 }

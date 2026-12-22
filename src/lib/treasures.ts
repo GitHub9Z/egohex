@@ -65,7 +65,7 @@ export function updateVault(vault: Vault, command: VaultAction, now: number) {
     return { vault: next, units, title: '展示柜利息' }
   }
   const id = command.id
-  if (typeof id !== 'string' || !Object.hasOwn(TREASURES, id) || !vault.stock[id])
+  if (typeof id !== 'string' || !Object.prototype.hasOwnProperty.call(TREASURES, id) || !vault.stock[id])
     return { error: '未拥有这件宝物' } as const
   const displayed = vault.shelf.includes(id)
   switch (command.action) {

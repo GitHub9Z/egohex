@@ -1,13 +1,14 @@
+import { browserCanvas } from './canvas'
 import { isMotif, motifs } from './expedition'
 import type { BeastLook } from '@/lib/starBeast'
 
 type Skin = BeastLook['scene']
 // One native pixel surface per location, shared by the stage, thumbnails and printed cards.
 const cache = new Map<Skin, HTMLCanvasElement>()
-export function landscape(skin: Skin) {
+export function landscape(skin: Skin, createCanvas = browserCanvas) {
   const previous = cache.get(skin)
   if (previous) return previous
-  const canvas = document.createElement('canvas')
+  const canvas = createCanvas()
   const w = (canvas.width = 192),
     h = (canvas.height = 108)
   const ctx = canvas.getContext('2d')!

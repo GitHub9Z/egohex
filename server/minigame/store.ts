@@ -3,18 +3,44 @@ import type { Db } from 'mongodb'
 import { fail } from '@server/errors'
 import { writeWechatLog, type FlightStats } from './runLog'
 import {
-  HZ, LOT_SIZE, START_POWER, flightUnits, newRun, replaySegment, runOdds, runPrize, validTrack,
-  type Run, type Starter,
+  HZ,
+  LOT_SIZE,
+  START_POWER,
+  flightUnits,
+  newRun,
+  replaySegment,
+  runOdds,
+  runPrize,
+  validTrack,
+  type Run,
+  type Starter,
 } from '@/lib/jetRun'
+import { buildings, portView, recordPasses, ensureLandIndex, type Passes } from './ports'
+import { pending, trackOf, transactLand, validPlot } from '@/lib/miniPort'
+import { shopPage } from '@/lib/miniAlbum'
 import { canExtract, cargoFor } from '@/lib/jetLoot'
 import { deposit } from '@/lib/treasures'
 import {
-  changeInventory, fresh, SEGMENT_TICKS, UNIT,
-  type GameReply, type Profile, type RequestBody, type Result, type Segment,
+  changeInventory,
+  chestBonus,
+  fresh,
+  SEGMENT_TICKS,
+  UNIT,
+  creditProgress,
+  flightLoadout,
+  normalizeProfile,
+  type Loadout,
+  type GameReply,
+  type Profile,
+  type RequestBody,
+  type Result,
+  type Segment,
 } from '@/lib/miniGame'
 
 type Flight = {
   id: string
+  loadout?: Loadout
+  precision?: boolean
   seed: number
   track: number
   starter: Starter
@@ -32,6 +58,9 @@ type Player = {
   activeAt?: number
   version: number
   profile: Profile
+  // Append-only catalog contributions, separate from the user's current inventory.
+  passes?: Passes
+  retired?: string[]
   scores: Record<string, number>
   flight?: Flight
 }
@@ -39,14 +68,23 @@ const players = (db: Db) => db.collection<Player>('minigame_players')
 const conflict = () => fail(409, '存档已更新，请同步')
 const invalid = () => fail(400, '飞行记录校验失败')
 const reply = (p: Player, now: number): GameReply => ({
-  pilot: p.pilot, version: p.version, profile: p.profile, now,
+  pilot: p.pilot,
+  version: p.version,
+  profile: normalizeProfile(p.profile),
+  now,
 })
 
 export async function openGame(db: Db, account: string, now = Date.now()) {
   const row = await players(db).findOneAndUpdate(
     { _id: account },
     {
-      $setOnInsert: { profile: fresh(), scores: {}, version: 0, createdAt: now, pilot: randomBytes(5).toString('hex').toUpperCase() },
+      $setOnInsert: {
+        profile: fresh(),
+        scores: {},
+        version: 0,
+        createdAt: now,
+        pilot: randomBytes(5).toString('hex').toUpperCase(),
+      },
       $max: { activeAt: now },
     },
     { upsert: true, returnDocument: 'after', projection: { flight: 0 } },
@@ -57,20 +95,37 @@ export async function openGame(db: Db, account: string, now = Date.now()) {
 function validateSegment(row: Player, s: Segment, now: number) {
   const flight = row.flight
   if (!flight || flight.id !== s?.id) return fail(409, '本局已被新一局替换')
-  if (!['save', 'extract', 'crash'].includes(s.mode) ||
-    !Number.isSafeInteger(s.from) || !Number.isSafeInteger(s.ticks) ||
-    !Array.isArray(s.edges) || !Array.isArray(s.actions) ||
-    s.ticks <= s.from || s.ticks - s.from > SEGMENT_TICKS) return invalid()
-  const digest = createHash('sha256').update(JSON.stringify([s.from, s.ticks, s.mode, s.edges, s.actions])).digest('hex')
+  if (
+    !['save', 'extract', 'crash'].includes(s.mode) ||
+    !Number.isSafeInteger(s.from) ||
+    !Number.isSafeInteger(s.ticks) ||
+    !Array.isArray(s.edges) ||
+    !Array.isArray(s.actions) ||
+    s.ticks <= s.from ||
+    s.ticks - s.from > SEGMENT_TICKS
+  )
+    return invalid()
+  const digest = createHash('sha256')
+    .update(JSON.stringify([s.from, s.ticks, s.mode, s.edges, s.actions]))
+    .digest('hex')
   // A lost response may be retried, never a different ending for the same ticket.
   if (flight.digest === digest) return false
   if (flight.receipt || (flight.snapshot?.tick ?? 0) !== s.from) return conflict()
   if (now - flight.touched > 30 * 60 * 1000) fail(410, '本局已过期')
   if ((now - flight.began + 250) * HZ < s.ticks * 1000) return invalid()
-  const run = replaySegment(flight.snapshot ?? newRun(flight.seed, undefined, flight.track), {
-    id: flight.id, starter: flight.starter, track: flight.track,
-    from: s.from, ticks: s.ticks, edges: s.edges, actions: s.actions,
-  })
+  const run = replaySegment(
+    flight.snapshot ??
+      newRun(flight.seed, undefined, flight.track, true, flight.precision, flight.loadout?.perks),
+    {
+      id: flight.id,
+      starter: flight.starter,
+      track: flight.track,
+      from: s.from,
+      ticks: s.ticks,
+      edges: s.edges,
+      actions: s.actions,
+    },
+  )
   if (!run) return invalid()
   flight.touched = now
   flight.digest = digest
@@ -80,11 +135,20 @@ function validateSegment(row: Player, s: Segment, now: number) {
     return true
   }
   const extracted = s.mode === 'extract'
-  if (extracted ? run.ended || run.hunt?.entered !== run.tick || !canExtract(run) : !run.ended) return invalid()
+  if (extracted ? run.ended || run.hunt?.entered !== run.tick || !canExtract(run) : !run.ended)
+    return invalid()
   const p = row.profile
   const { track, meters, coins } = run
-  const units = flightUnits(meters, coins, track)
-  const bonus = run.slotAt > 0 ? runPrize(runOdds(meters), randomInt(LOT_SIZE)) : 0
+  creditProgress(p, meters, flight.loadout)
+  if (flight.loadout?.buildings)
+    recordPasses((row.passes ??= {}), row.pilot, track, flight.loadout.buildings, meters, now)
+  const units = flightUnits(meters, coins, track, flight.loadout?.perks)
+  const bonus =
+    run.slotAt <= 0
+      ? 0
+      : flight.precision
+        ? chestBonus(meters)
+        : runPrize(runOdds(meters), randomInt(LOT_SIZE))
   const record = meters > p.best[track]
   const cargo = cargoFor(run, extracted)
   if (cargo?.extracted) p.vault = deposit(p.vault, cargo.items)
@@ -92,7 +156,14 @@ function validateSegment(row: Player, s: Segment, now: number) {
   p.flights++
   if (record) row.scores['t' + track] = p.best[track] = meters
   flight.receipt = { units, bonus, record, extracted }
-  flight.stats = { tick: run.tick, meters, coins, rides: run.rides, chest: run.slotAt > 0, ...(cargo ? { cargo } : {}) }
+  flight.stats = {
+    tick: run.tick,
+    meters,
+    coins,
+    rides: run.rides,
+    chest: run.slotAt > 0,
+    ...(cargo ? { cargo } : {}),
+  }
   delete flight.snapshot
   return true
 }
@@ -102,35 +173,98 @@ async function logAccepted(db: Db, row: Player) {
   await writeWechatLog(db, row).catch(() => console.warn('[run-log] WeChat log unavailable', row.flight?.id))
 }
 
-export async function play(db: Db, account: string, body: Exclude<RequestBody, { op: 'login' }>, now = Date.now()): Promise<GameReply> {
+export async function play(
+  db: Db,
+  account: string,
+  body: Exclude<RequestBody, { op: 'login' }>,
+  now = Date.now(),
+): Promise<GameReply> {
   const col = players(db)
   const row = await col.findOne({ _id: account })
   if (!row) fail(401, '请重新登录')
+  normalizeProfile(row.profile)
+  const catalog = async () =>
+    (await col.distinct('retired', { retired: { $exists: true } })).filter(
+      (key): key is string => typeof key === 'string',
+    )
   switch (body.op) {
+    case 'port': {
+      if (!validTrack(body.track)) fail(400, '无效航线')
+      return { ...reply(row, now), port: await portView(db, body.track, now) }
+    }
+    case 'shop': {
+      if (!Number.isSafeInteger(body.page) || body.page < 0 || body.page > 25000) fail(400, '无效页码')
+      return { ...reply(row, now), shop: shopPage(await catalog(), body.page, body.part) }
+    }
     case 'profile':
       return reply(row, now)
     case 'leaderboard': {
       if (!validTrack(body.track)) fail(400, '无效航线')
       const key = 't' + body.track
       const field = 'scores.' + key
-      const leaders = await col.find({ [field]: { $gt: 0 } }, { projection: { pilot: 1, scores: 1, _id: 0 } })
-        .sort({ [field]: -1, pilot: 1 }).limit(5).toArray()
-      return { ...reply(row, now), leaders: leaders.map(r => ({ pilot: r.pilot, meters: r.scores[key] })) }
+      const leaders = await col
+        .find({ [field]: { $gt: 0 } }, { projection: { pilot: 1, scores: 1, _id: 0 } })
+        .sort({ [field]: -1, pilot: 1 })
+        .limit(5)
+        .toArray()
+      return { ...reply(row, now), leaders: leaders.map((r) => ({ pilot: r.pilot, meters: r.scores[key] })) }
     }
     case 'start': {
       if (body.version !== row.version) return conflict()
-      if (!validTrack(body.track) || typeof body.starter !== 'string' || !Object.hasOwn(START_POWER, body.starter))
+      if (
+        !validTrack(body.track) ||
+        typeof body.starter !== 'string' ||
+        !Object.hasOwn(START_POWER, body.starter)
+      )
         fail(400, '无效航线或道具')
       row.flight = {
-        id: randomUUID(), seed: randomInt(1, 0x7fffffff), starter: body.starter,
-        track: body.track, began: now, touched: now,
+        precision: body.rules === 'precision' || body.rules === 'gear',
+        ...(body.rules === 'gear'
+          ? { loadout: flightLoadout(row.profile, await buildings(db, body.track)) }
+          : {}),
+        id: randomUUID(),
+        seed: randomInt(1, 0x7fffffff),
+        starter: body.starter,
+        track: body.track,
+        began: now,
+        touched: now,
       }
       break
     }
     case 'change': {
       if (body.version !== row.version) return conflict()
-      const error = changeInventory(row.profile, body.change, now)
+      const c = body.change
+      if (c?.kind === 'collect') {
+        if (!validTrack(c.track)) fail(400, '无效航线')
+        const { stats } = await portView(db, c.track, now)
+        const amount = pending(row.profile.lots, stats)
+        if (!amount) fail(400, '暂无可领火花')
+        row.profile.units += amount
+        for (const lot of row.profile.lots) lot.claimed = Math.max(lot.claimed, stats[lot.id]?.units ?? 0)
+        break
+      }
+      if (c?.kind === 'build' || c?.kind === 'sellLand') {
+        if (!validPlot(c.id)) fail(400, '无效地块')
+        const view = await portView(db, trackOf(c.id), now)
+        const occupied = view.buildings.find((b) => b.id === c.id)
+        if (occupied && occupied.owner !== row.pilot) fail(400, '地块已有业主，请刷新')
+        const error = transactLand(row.profile, c, view.stats[c.id], randomUUID())
+        if (error) fail(400, error)
+        if (c.kind === 'build' && c.level === 0) await ensureLandIndex(db)
+        break
+      }
+      let stock: string[] = []
+      if (c?.kind === 'open') stock = await catalog()
+      if (
+        c?.kind === 'buy' &&
+        typeof c.key === 'string' &&
+        (await col.findOne({ retired: c.key }, { projection: { _id: 1 } }))
+      )
+        stock = [c.key]
+      const error = changeInventory(row.profile, c, now, (limit) => randomInt(limit), stock)
       if (error) fail(400, error)
+      // One CAS makes both the new design and seller's reward visible together.
+      if (c.kind === 'sell' && !row.retired?.includes(c.key)) (row.retired ??= []).push(c.key)
       break
     }
     case 'segment':
@@ -143,10 +277,26 @@ export async function play(db: Db, account: string, body: Exclude<RequestBody, {
       fail(400, '无效操作')
   }
   // One document update covers the flight, loot, record, store and balance.
-  const updated = await col.updateOne(
-    { _id: account, version: row.version },
-    { $set: { profile: row.profile, scores: row.scores, ...(row.flight ? { flight: row.flight } : {}) }, $inc: { version: 1 }, $max: { activeAt: now } },
-  )
+  const updated = await col
+    .updateOne(
+      { _id: account, version: row.version },
+      {
+        $set: {
+          profile: row.profile,
+          scores: row.scores,
+          ...(row.passes ? { passes: row.passes } : {}),
+          ...(row.retired ? { retired: row.retired } : {}),
+          ...(row.flight ? { flight: row.flight } : {}),
+        },
+        $inc: { version: 1 },
+        $max: { activeAt: now },
+      },
+    )
+    .catch((error) => {
+      if (body.op === 'change' && body.change?.kind === 'build' && error?.code === 11000)
+        return fail(400, '该地块已被抢先建造，请刷新')
+      throw error
+    })
   if (!updated.matchedCount) {
     if (body.op === 'segment') {
       const prior = await col.findOne({ _id: account })
@@ -158,7 +308,20 @@ export async function play(db: Db, account: string, body: Exclude<RequestBody, {
   row.version++
   if (body.op === 'start' || body.op === 'segment') await logAccepted(db, row)
   const data = reply(row, now)
-  if (body.op === 'start' && row.flight) data.ticket = { id: row.flight.id, seed: row.flight.seed }
+  if (body.op === 'start' && row.flight)
+    data.ticket = {
+      id: row.flight.id,
+      seed: row.flight.seed,
+      precision: row.flight.precision,
+      loadout: row.flight.loadout,
+    }
+  if (
+    body.op === 'change' &&
+    (body.change.kind === 'build' || body.change.kind === 'sellLand' || body.change.kind === 'collect')
+  ) {
+    const track = body.change.kind === 'collect' ? body.change.track : trackOf(body.change.id)
+    data.port = await portView(db, track, now)
+  }
   if (body.op === 'segment') data.receipt = row.flight?.receipt
   return data
 }

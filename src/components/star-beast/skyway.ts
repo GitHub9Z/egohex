@@ -1,8 +1,9 @@
+import { browserCanvas } from './canvas'
 import type { BeastLook } from '@/lib/starBeast'
 import { landscape } from './landscapes'
 
 // Pixel tiles are painted at two samples per world cell, then only blitted during flight.
-export function skyway(scene: BeastLook['scene']) {
+export function skyway(scene: BeastLook['scene'], createCanvas = browserCanvas) {
   const day = scene === 'polar'
   let seed = 750731
   const rand = (n: number) => {
@@ -10,7 +11,7 @@ export function skyway(scene: BeastLook['scene']) {
     return Math.floor((seed / 2 ** 32) * n)
   }
   function tile(width: number, draw: (c: CanvasRenderingContext2D) => void) {
-    const el = document.createElement('canvas')
+    const el = createCanvas()
     el.width = width * 2
     el.height = 480
     const c = el.getContext('2d')!
@@ -25,7 +26,7 @@ export function skyway(scene: BeastLook['scene']) {
   }
   const sky = tile(512, (c) => {
     if (!day) {
-      c.drawImage(landscape(scene), 0, 0, 512, 240)
+      c.drawImage(landscape(scene,createCanvas), 0, 0, 512, 240)
       return
     }
     const gradient = c.createLinearGradient(0, 0, 0, 205)

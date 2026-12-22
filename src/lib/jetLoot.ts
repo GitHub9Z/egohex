@@ -190,12 +190,13 @@ export function advanceHunt(s: Run, pilotX: number, charging: boolean, skill: Ch
       h.kills++
     }
     // A defeated guard unlocks the bubble. Even a vacuum must bring it to the rider first.
-    const radius = s.mounted ? 56 : 39
+    const radius = (s.mounted ? 56 : 39) + (s.perks?.loot ?? 0)
     const distance = dx * dx + dy * dy
     if (distance <= radius * radius) {
       collect(h, cache, s.tick)
     } else {
-      const reach = skill === 'ray' ? 138 : s.power === 'magnet' ? 65 : 0
+      const reach =
+        skill === 'ray' ? 138 + (s.perks?.loot ?? 0) : s.power === 'magnet' ? 65 + (s.perks?.loot ?? 0) : 0
       if (cache.pulled || distance <= reach * reach) {
         cache.pulled = true
         cache.x -= dx * 0.3

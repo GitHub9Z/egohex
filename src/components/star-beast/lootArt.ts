@@ -1,3 +1,4 @@
+import { browserCanvas } from './canvas'
 import { EXIT_SPAN, EXIT_HALF_HEIGHT, exitCenter, exitDirection, exitOpen, type Cache } from '@/lib/jetLoot'
 import { METRE, PILOT_X, type Run } from '@/lib/jetRun'
 import { treasure, type TreasureId } from '@/lib/treasures'
@@ -13,8 +14,8 @@ const spray = Array.from({ length: 16 }, (_, k) => {
   return { dx: Math.cos(angle), dy: Math.sin(angle), speed: 0.72 + ((k * 7) % 5) * 0.12 }
 })
 // A single cached soap-film sprite for every prize. Neither hue nor motion encodes rarity.
-function soapFilm() {
-  const c = document.createElement('canvas')
+function soapFilm(createCanvas: typeof browserCanvas) {
+  const c = createCanvas()
   c.width = c.height = 38
   const brush = c.getContext('2d')!
   for (let i = -18; i <= 18; i++) {
@@ -56,9 +57,9 @@ function soapFilm() {
   return c
 }
 
-export function lootArt(ctx: CanvasRenderingContext2D) {
+export function lootArt(ctx: CanvasRenderingContext2D, createCanvas = browserCanvas) {
   const icons = new Map<TreasureId, HTMLCanvasElement>()
-  const film = soapFilm()
+  const film = soapFilm(createCanvas)
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
   function rect(x: number, y: number, w: number, h: number, c: string) {
     ctx.fillStyle = c
@@ -98,7 +99,7 @@ export function lootArt(ctx: CanvasRenderingContext2D) {
   function gem(id: TreasureId, x: number, y: number, size: number) {
     let icon = icons.get(id)
     if (!icon) {
-      icon = document.createElement('canvas')
+      icon = createCanvas()
       icon.width = icon.height = 18
       const brush = icon.getContext('2d')!
       for (const [at, color] of pixels(id)) {

@@ -1,7 +1,8 @@
+import { browserCanvas, pixelPath } from './canvas'
 import { FLOOR, rushing, type Run } from '@/lib/jetRun'
 import type { BeastLook } from '@/lib/starBeast'
 import type { Ride } from '@/lib/jetMounts'
-import { JETS, jetPaths } from './jets'
+import { JETS, jetRects } from './jets'
 import { wake } from './jetEngines'
 import { layers } from './pixelArt'
 import { mountFrame, NOSE, SADDLE_Y } from './mountArt'
@@ -9,11 +10,11 @@ import { mountFrame, NOSE, SADDLE_Y } from './mountArt'
 const white = '#fffde1'
 
 // One clock and one renderer for the runner in the feed and on the course.
-export function pilotArt(ctx: CanvasRenderingContext2D, look: BeastLook) {
+export function pilotArt(ctx: CanvasRenderingContext2D, look: BeastLook, createCanvas = browserCanvas) {
   const jet = JETS[look.back]
   const parts = layers(look).map(({ layer, runs }) => ({
     layer,
-    paths: runs.map((r) => ({ color: r.color, path: new Path2D(r.d) })),
+    paths: runs.map((r) => ({ color: r.color, paint: pixelPath(r.rects) })),
   }))
   function rect(x: number, y: number, w: number, h: number, c: string) {
     ctx.fillStyle = c
@@ -61,7 +62,7 @@ export function pilotArt(ctx: CanvasRenderingContext2D, look: BeastLook) {
     }
   }
   let lastFlame = ''
-  let plume: Path2D[] = []
+  let plume: ReturnType<typeof pixelPath>[] = []
   // Motion is visual only. The fixed-step replay never depends on a render frame.
   let pitch = 0,
     lean = 0,
@@ -160,7 +161,7 @@ export function pilotArt(ctx: CanvasRenderingContext2D, look: BeastLook) {
         }
         const grounded = ground && (ride.model === 'bike' || ride.model === 'mech')
         const pose = grounded ? offset * 0.34 : t + 7 * kick + 3 * liftOff
-        const mount = mountFrame(ride, pose, grounded, diving && thrust && !idle)
+        const mount = mountFrame(ride, pose, grounded, diving && thrust && !idle, createCanvas)
         ctx.drawImage(mount, NOSE - mount.width, -SADDLE_Y)
         ctx.restore()
         ctx.translate(-size * 2, -size * 27 - Math.sin(Math.PI * spawn) * 6 + 2 * impulse)
@@ -176,7 +177,7 @@ export function pilotArt(ctx: CanvasRenderingContext2D, look: BeastLook) {
       })
       const key = Math.floor(t / 2) + '-' + power
       if (lastFlame !== key) {
-        plume = jetPaths(look.back, Math.floor(t / 2), power, 0.06, 2.6).map((d) => new Path2D(d))
+        plume = jetRects(look.back, Math.floor(t / 2), power, 0.06, 2.6).map(pixelPath)
         lastFlame = key
       }
       // Widen around the plume axis, keeping the same ports and angle.
@@ -187,7 +188,7 @@ export function pilotArt(ctx: CanvasRenderingContext2D, look: BeastLook) {
       ctx.translate(-origin, -35)
       plume.forEach((path, i) => {
         ctx.fillStyle = jet.colors[i]
-        ctx.fill(path)
+        path(ctx)
       })
       ctx.restore()
     }
@@ -208,7 +209,7 @@ export function pilotArt(ctx: CanvasRenderingContext2D, look: BeastLook) {
       }
       for (const path of paths) {
         ctx.fillStyle = path.color
-        ctx.fill(path.path)
+        path.paint(ctx)
       }
       ctx.restore()
     }

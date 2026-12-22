@@ -8,7 +8,7 @@ export const SKILLS = {
   ray: { name: '风卷万物', hint: '远距吸取宝物和道具', color: '#75ffcd', duration: 228 },
   drake: { name: '焚天龙息', hint: '烧毁前方障碍和守卫', color: '#ff8646', duration: 150 },
   mech: { name: '山岳壁垒', hint: '铁壁无敌，附赠护盾', color: '#ffbd80', duration: 144 },
-  gravity: { name: '引力奇点', hint: '减速并牵引手牌', color: '#c59aff', duration: 216 },
+  gravity: { name: '引力奇点', hint: '减速并牵引收集物', color: '#c59aff', duration: 216 },
   blink: { name: '幻月穿梭', hint: '穿透障碍，双倍金币', color: '#64eaff', duration: 156 },
 } as const satisfies Record<Chassis, { name: string; hint: string; color: string; duration: number }>
 
@@ -33,7 +33,7 @@ export function applyAction(s: Run, action: Action) {
       if (action.length !== 2 || !s.mounted || activeSkill(s) || s.energy !== CHARGE) return false
       s.energy = 0
       s.cast = s.tick
-      s.skillUntil = s.tick + SKILLS[s.model].duration + 1
+      s.skillUntil = s.tick + SKILLS[s.model].duration + 1 + (s.perks?.skill ?? 0)
       if (s.model === 'mech') s.shield = true
       break
     case 'card':

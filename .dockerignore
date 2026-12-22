@@ -15,5 +15,6 @@ server/data
 .tmp-tour-shots
 android
 ios
+minigame
 *.log
 *.tsbuildinfo

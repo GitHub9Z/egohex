@@ -1,3 +1,4 @@
+import { browserCanvas } from './canvas'
 import { RIDES, type Ride } from '@/lib/jetMounts'
 
 const ink = '#140f2e',
@@ -11,12 +12,18 @@ export const dragonWidth = (ride: Ride) => MW + (ride.model === 'drake' ? 34 : 0
 // Articulated in integer saddle coordinates. The flight and ground cycles
 // share the same attachment point, even on the long, serpentine dragon.
 const frames = new Map<string, HTMLCanvasElement>()
-export function mountFrame(ride: Ride, tick: number, running = false, breathing = false) {
+export function mountFrame(
+  ride: Ride,
+  tick: number,
+  running = false,
+  breathing = false,
+  createCanvas = browserCanvas,
+) {
   const frame = ((Math.floor(tick) % 36) + 36) % 36
   const key = [ride.id, frame, +running, +breathing].join('/')
   const cached = frames.get(key)
   if (cached) return cached
-  const canvas = document.createElement('canvas')
+  const canvas = createCanvas()
   canvas.width = dragonWidth(ride)
   canvas.height = MH
   const c = canvas.getContext('2d')!

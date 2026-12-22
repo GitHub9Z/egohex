@@ -1,3 +1,4 @@
+import { svgPath } from './canvas'
 import { isMotif, motifs } from './expedition'
 import type { BeastLook } from '@/lib/starBeast'
 export type Jet = BeastLook['back']
@@ -77,8 +78,11 @@ export const JETS = {
 // Shape the exhaust in local coordinates. The plume bends away from travel,
 // lengthens on acceleration, then breaks into a different particle pattern for each engine.
 export function jetPaths(skin: Jet, frame: number, thrust = 0.5, wind = 0, stretch = 1) {
+  return jetRects(skin, frame, thrust, wind, stretch).map(svgPath)
+}
+export function jetRects(skin: Jet, frame: number, thrust = 0.5, wind = 0, stretch = 1) {
   const { ports } = JETS[skin]
-  const paths = ['', '', '', '']
+  const paths: number[][] = [[], [], [], []]
   const tick = Math.floor(frame) % 120
   const pulse = Math.sin(tick * 1.61)
   const height = (0.55 + thrust * 0.72) * stretch
@@ -86,7 +90,7 @@ export function jetPaths(skin: Jet, frame: number, thrust = 0.5, wind = 0, stret
     const v = Math.round(y * height)
     const u = Math.round(x + v * (0.32 + wind))
     const hh = Math.max(1, Math.ceil(h * height))
-    paths[color] += 'M' + u + ' ' + (35 + v) + 'h' + w + 'v' + hh + 'h-' + w + 'Z'
+    paths[color].push(u, 35 + v, w, hh)
   }
   function spark(x: number, y: number, c: number, s = 1) {
     dot(x - s, y, c, 2 * s + 1)

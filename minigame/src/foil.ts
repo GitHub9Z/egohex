@@ -1,0 +1,184 @@
+import type { CanvasFactory } from '@/components/star-beast/canvas'
+import { wrapper, cardBack, face } from '@/components/star-beast/packArt'
+import { RANKS } from '@/components/star-beast/rarityArt'
+import { printBeast } from '@/components/star-beast/pixelArt'
+import type { BeastLook, Rarity } from '@/lib/starBeast'
+import type { JetSet } from '@/lib/jetSets'
+import { type Paint, gold, paper, ink } from './paint'
+
+export const tint = { N: '#b5c1ed', R: '#63dfff', SR: '#d591ff', SSR: gold }
+const clamp = (x: number) => Math.max(0, Math.min(1, x))
+const ease = (x: number) => 1 - (1 - clamp(x)) ** 3
+
+export function rank(p: Paint, tier: Rarity, x: number, y: number, scale: number) {
+  const lettering = RANKS[tier]
+  const left = Math.round(x - (lettering.width * scale) / 2)
+  for (const r of lettering.runs) p.fill(left + r.x * scale, y + r.y * scale, r.w * scale, scale, r.color)
+}
+
+export function dust(p: Paint, clock: number, x: number, y: number, color: string, force = 0) {
+  const c = p.ctx
+  c.save()
+  c.translate(x, y)
+  c.rotate(clock * 0.00012)
+  for (let j = 0; j < 16; j++) {
+    c.rotate(Math.PI / 8)
+    c.fillStyle = color + (j % 2 ? '10' : '21')
+    c.beginPath()
+    c.moveTo(0, 0)
+    c.lineTo(610, 29)
+    c.lineTo(610, -29)
+    c.fill()
+  }
+  c.restore()
+  for (let j = 0; j < 22 + Math.floor(force * 32); j++) {
+    const t = (j * 0.618 + clock * 0.00038) % 1
+    const a = j * 2.4 + 0.0002 * clock
+    const radius = 55 + t * (98 + force * 136)
+    c.globalAlpha = 4 * t * (1 - t)
+    p.star(x + Math.cos(a) * radius, y + Math.sin(a) * radius * 0.87, 1 + (j % 4), j % 3 ? color : paper)
+  }
+  c.globalAlpha = 1
+}
+
+// Project the wrapper around its vertical axis. Each strip gets its own depth,
+// highlight and height. This works in the native 2D canvas with no WebGL context.
+function foil(p: Paint, img: HTMLCanvasElement, tilt: number, pull: number, open: number, phase: number) {
+  const c = p.ctx
+  function layer(start: number, end: number) {
+    const cuts = 30
+    const project = (u: number) => {
+      const z = Math.sin(tilt) * u * 75 + Math.cos(3 * u) * 5 + Math.cos(u * 30)
+      const k = 490 / (490 - z)
+      return { x: u * 75 * Math.cos(tilt) * k, k }
+    }
+    let a = project(-1)
+    for (let i = 0; i < cuts; i++) {
+      const u = ((i + 1) * 2) / cuts - 1,
+        b = project(u)
+      const sy = img.height * start,
+        sh = img.height * (end - start)
+      const y = (start - 0.5) * 234 * a.k,
+        h = (end - start) * 234 * a.k
+      c.drawImage(img, (img.width * i) / cuts, sy, img.width / cuts, sh, a.x, y, b.x - a.x + 0.65, h + 0.25)
+      const gloss = Math.max(0, 1 - Math.abs(u - phase) * 4)
+      c.fillStyle = 'rgba(255,255,255,' + (gloss * 0.46 + (i % 7 === 0 ? 0.07 : 0)) + ')'
+      c.fillRect(a.x, y, b.x - a.x + 0.5, h)
+      a = b
+    }
+  }
+  c.save()
+  c.translate(0, open * 285)
+  c.rotate(open * 0.23)
+  layer(0.15, 1)
+  c.restore()
+  if (open < 1) {
+    c.save()
+    c.translate(195 * open + pull * 7, -95 - open * 150 - 12 * Math.abs(pull))
+    c.rotate(0.19 * pull + 0.64 * open)
+    c.translate(0, 95)
+    layer(0, 0.15)
+    c.restore()
+  }
+}
+
+export class AlbumArt {
+  private bag?: HTMLCanvasElement
+  private reverse?: HTMLCanvasElement
+  private face?: { item: JetSet; canvas: HTMLCanvasElement }
+  private portraits = new Map<string, HTMLCanvasElement>()
+  constructor(readonly create: CanvasFactory) {}
+  portrait(p: Paint, look: BeastLook, x: number, y: number, size: number, part?: 'head' | 'body' | 'back') {
+    const key = part ? part + '-' + look[part] : look.head + '/' + look.body + '/' + look.back
+    let img = this.portraits.get(key)
+    if (!img) {
+      img = this.create()
+      img.width = img.height = 144
+      printBeast(img.getContext('2d')!, look, 72, 69, 124, part)
+      if (this.portraits.size >= 32) this.portraits.delete(this.portraits.keys().next().value!)
+      this.portraits.set(key, img)
+    }
+    p.ctx.drawImage(img, x - size / 2, y - size / 2, size, size)
+  }
+  draw(p: Paint, x: number, y: number, t: number, pull: number, progress = 0, item?: JetSet) {
+    const c = p.ctx,
+      color = item ? tint[item.tier] : gold
+    const peel = ease(progress / 0.4)
+    const flip = clamp((progress - 0.43) / 0.48)
+    const flare = Math.sin(Math.PI * clamp((progress - 0.57) / 0.43))
+    const isGold = item?.tier === 'SSR'
+    dust(p, t, x, y, progress > 0.61 ? color : gold, flare * (isGold ? 1 : 0.5))
+    if (flare > 0) {
+      c.save()
+      c.globalAlpha = flare * 0.45
+      p.fill(0, 0, p.port.width, 360, isGold ? '#ffd439' : color)
+      c.translate(x, y)
+      for (let i = 0; i < 24; i++) {
+        c.rotate(Math.PI / 12)
+        p.fill(80 + 30 * flare, -1, 80 + (i % 4) * 17, 2, paper)
+      }
+      c.restore()
+    }
+    c.save()
+    c.imageSmoothingEnabled = true
+    c.translate(x, y + Math.sin(t * 0.003) * 4)
+    if (item) {
+      this.reverse ??= cardBack(this.create)
+      if (this.face?.item !== item) this.face = { item, canvas: face(item, this.create) }
+      const turn = Math.cos(Math.PI * flip)
+      const w = 148 + flip * 16 + flare * (isGold ? 32 : 12)
+      const depth = Math.abs(Math.sin(Math.PI * flip))
+      c.save()
+      c.translate(0, -25 * Math.sin(Math.PI * peel))
+      c.rotate((1 - peel) * -0.07)
+      p.box((-w * Math.abs(turn)) / 2 - 2, -w * 0.69, w * Math.abs(turn) + 4, w * 1.38, color, 1)
+      c.scale(Math.max(0.02, Math.abs(turn)), 1)
+      const img = turn < 0 ? this.face.canvas : this.reverse
+      for (let i = 0; i < 18; i++) {
+        const u = i / 18
+        const height = w * 1.38 * (1 + (u - 0.5) * depth * 0.38 * (turn < 0 ? -1 : 1))
+        c.drawImage(
+          img,
+          u * img.width,
+          0,
+          img.width / 18,
+          img.height,
+          (u - 0.5) * w,
+          -height / 2,
+          w / 18 + 0.6,
+          height,
+        )
+      }
+      c.restore()
+    }
+    if (peel < 1) {
+      this.bag ??= wrapper(this.create)
+      c.rotate(-0.06 + Math.sin(t * 0.002) * 0.047)
+      foil(p, this.bag, Math.sin(t * 0.0025) * 0.34 + pull * 0.29, pull, peel, ((t % 2500) / 2500) * 3 - 1.5)
+    }
+    c.restore()
+    if (progress === 1 && isGold) {
+      for (let i = 0; i < 7; i++) {
+        const u = (t * 0.00067 + i / 7) % 1
+        p.star(
+          x + (i % 2 ? 1 : -1) * (81 + 4 * Math.sin(i)),
+          y + 113 - u * 226,
+          2 + 5 * Math.sin(u * Math.PI),
+          gold,
+        )
+      }
+    }
+  }
+}
+export function nightSky(p: Paint, t: number) {
+  const { ctx: c, width: w } = p.port
+  p.fill(0, 0, w, 360, '#080c2ac7')
+  for (let i = 0; i < 65; i++) {
+    const x = (w * 4 + i * 79 - ((t * 0.017) % w)) % w,
+      y = (37 * i) % 360
+    if (i % 8 === 0) p.star(x, y, 1.8 + Math.sin(i + t * 0.002), '#a8caff')
+    else p.fill(x, y, 1 + (i % 3), 1, i % 2 ? '#ffffff90' : '#4e78e6')
+  }
+  c.globalAlpha = 1
+  p.fill(0, 0, w, 51, ink + 'c0')
+}
