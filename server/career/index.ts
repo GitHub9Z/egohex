@@ -21,6 +21,7 @@ import { bioFirstLine } from '@/lib/bioDisplay'
 import { industryEventShift, industryEventShifts, starDividendsFor } from '@server/industry/events'
 import { postEarningsBreakdown } from '@server/influence/ledger'
 import type { CareerActivity, CareerView, IndustryOverview, IndustryOverviewUser, InfluenceBreakdown } from '@/types/career'
+import { redeemedGifts } from '@server/pet/cdk'
 import { taskPointsFor } from './tasks'
 import { AUTHORITY_VERSION, readAuthorityRank, type CareerScoreDoc } from './ranking'
 
@@ -228,13 +229,14 @@ export function estimateCareerMonths(card: UserCardDoc): number {
 
 const EMPTY_POST_ACTIONS = { publish: 0, read: 0, like: 0, share: 0, comment: 0 }
 
-/** 行业影响力 = 博客收益 + Star 分红 + 任务积分；三项都是只增不减的累计值，资料和标签不计入 */
+/** 行业影响力 = 博客收益 + 首发分红 + 任务积分 + 兑换奖励 */
 async function influenceFor(userId: string): Promise<InfluenceBreakdown> {
   if (!mongoEnabled()) return { posts: 0, postActions: { ...EMPTY_POST_ACTIONS }, stars: 0, tasks: 0 }
-  const [earnings, stars, tasks] = await Promise.all([
+  const [earnings, stars, tasks, gifts] = await Promise.all([
     getDb().then((db) => postEarningsBreakdown(db, userId)),
     starDividendsFor(userId),
     taskPointsFor(userId),
+    getDb().then((db) => redeemedGifts(db, userId)),
   ])
   // 背书是旧标签认证流程遗留分，仍计入博客收益合计，但不单独展示
   const postActions = {
@@ -244,13 +246,14 @@ async function influenceFor(userId: string): Promise<InfluenceBreakdown> {
     share: earnings.share,
     comment: earnings.comment,
   }
-  return { posts: earnings.total, postActions, stars, tasks }
+  const codes = gifts.reduce((n, g) => n + g.influence, 0)
+  return { posts: earnings.total, postActions, stars, tasks, ...(codes ? { codes } : {}) }
 }
 
 /** 个人主页等公开展示用的影响力明细 */
 export async function publicInfluenceFor(userId: string): Promise<InfluenceBreakdown & { authority: number }> {
   const influence = await influenceFor(userId)
-  return { ...influence, authority: influence.posts + influence.stars + influence.tasks }
+  return { ...influence, authority: influence.posts + influence.stars + influence.tasks + (influence.codes ?? 0) }
 }
 
 /** 续航分：行业基准 + 原创与同行认可 + 资料完整度，参与行为只做少量修正 */
@@ -287,7 +290,7 @@ async function computeSnapshot(card: UserCardDoc, industryId: string): Promise<C
     influence,
     replacementPct,
     score,
-    authority: influence.posts + influence.stars + influence.tasks,
+    authority: influence.posts + influence.stars + influence.tasks + (influence.codes ?? 0),
     months: clamp(monthsFromScore(score) + industryAdoptionLagMonths(industryId) + eventShift, 1, 120),
   }
 }

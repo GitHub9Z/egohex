@@ -1,7 +1,14 @@
 'use client'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { createInviteLink } from '@/api/invite'
+import { copyText } from '@/lib/clipboard'
 import {
+  ACHIEVEMENTS,
+  achievementTask,
+  DAY_MS,
+  INTEREST_CAP,
+  type Interest,
   CHESTS,
   DAILY,
   EVENT_SPARKS,
@@ -21,11 +28,73 @@ type Props = {
   atlas: () => void
   welcome: boolean
   busy: boolean
-  claim: (r: TaskReward) => void
+  claim: (r?: TaskReward) => void
 }
-const tabs = ['每日任务', '周任务', '主线任务']
+const tabs = ['每日', '每周', '主线', '成就']
 function group(r: TaskReward) {
-  return r.kind === 'week' ? 1 : r.date ? 0 : 2
+  return r.kind === 'achievement' ? 3 : r.kind === 'week' ? 1 : r.date ? 0 : 2
+}
+
+function InterestCard({ snapshot, busy, claim }: { snapshot: Interest; busy: boolean; claim: () => void }) {
+  const [amount, setAmount] = useState(snapshot.amount)
+  useEffect(() => {
+    const start = performance.now()
+    if (snapshot.amount >= INTEREST_CAP) return
+    const id = setInterval(() => {
+      const next = snapshot.amount + ((performance.now() - start) * snapshot.perDay) / DAY_MS
+      setAmount(Math.min(INTEREST_CAP, Math.floor(next * 10000) / 10000))
+      if (next >= INTEREST_CAP) clearInterval(id)
+    }, 1000)
+    return () => clearInterval(id)
+  }, [snapshot])
+  return (
+    <article className="sp-line sp-interest">
+      <div>
+        <strong>影响力利息</strong>
+        <b>
+          <PixelIcon name="star" />
+          {amount.toFixed(4)} / {INTEREST_CAP} 火花
+        </b>
+        <progress max={INTEREST_CAP} value={amount} aria-label="利息积攒进度" />
+        <small>
+          影响力 {snapshot.influence} · 每天 {snapshot.perDay} 火花
+        </small>
+        <small>{amount >= INTEREST_CAP ? '已攒满，领取后继续积攒' : '离线也积攒，随时可领'}</small>
+      </div>
+      <button className="sp-take" disabled={busy || !amount} onClick={claim}>
+        领取
+      </button>
+    </article>
+  )
+}
+
+function Invite() {
+  const [status, setStatus] = useState('')
+  const [pending, setPending] = useState(false)
+  async function invite() {
+    setPending(true)
+    try {
+      const { url } = await createInviteLink()
+      try {
+        await copyText(url)
+        setStatus('链接已复制，发给好友即可')
+      } catch {
+        setStatus(url)
+      }
+    } catch (e) {
+      setStatus(e instanceof Error ? e.message : '创建失败，请重试')
+    } finally {
+      setPending(false)
+    }
+  }
+  return (
+    <div className="sp-invite">
+      <button className="sp-atlas" disabled={pending} onClick={invite}>
+        {pending ? '正在生成…' : '复制好友邀请链接'} <PixelIcon name="arrow" />
+      </button>
+      {status && <small role="status">{status}</small>}
+    </div>
+  )
 }
 
 function Chest({ opened }: { opened: boolean }) {
@@ -50,6 +119,8 @@ function Chest({ opened }: { opened: boolean }) {
 export function StarTasks({ progress: p, preview, welcome, play, atlas, busy, claim }: Props) {
   const [tab, setTab] = useState(welcome ? 2 : p.pending.length ? Math.min(...p.pending.map(group)) : 0)
   const ready = (t: TaskReward) => p.pending.some((r) => r.key === t.key)
+  const stats = p.achievements ?? { best: 0, posts: 0, comments: 0, invites: 0 }
+  const unlocked = ACHIEVEMENTS.filter((a) => stats[a.metric] >= a.goal).length
   const daily = Object.keys(p.grants).length
   const past = p.pending.filter((r) => group(r) === tab && r.date && r.date !== (tab === 1 ? p.week : p.date))
   function mission(t: TaskReward, done: boolean, desc: string, go?: string | (() => void)) {
@@ -80,8 +151,10 @@ export function StarTasks({ progress: p, preview, welcome, play, atlas, busy, cl
           ) : (
             <Link href={go}>{label}</Link>
           )
-        ) : (
+        ) : go ? (
           <button onClick={go}>{label}</button>
+        ) : (
+          <span>进行中</span>
         )}
       </article>
     )
@@ -104,7 +177,8 @@ export function StarTasks({ progress: p, preview, welcome, play, atlas, busy, cl
         >
           <i style={{ width: 100 * pct + '%' }} />
         </div>
-        {list.map(({ task, goal }) => {
+        {list.map(({ task: current, goal }) => {
+          const task = p.pending.find((r) => r.key === current.key) ?? current
           const can = ready(task)
           const opened = !can && goal <= value
           return (
@@ -136,7 +210,7 @@ export function StarTasks({ progress: p, preview, welcome, play, atlas, busy, cl
   }
   return (
     <>
-      <div className="sp-tabs">
+      <div className="sp-tabs sp-tasks-tabs">
         {tabs.map((name, i) => (
           <button key={i} aria-pressed={i === tab} onClick={() => setTab(i)}>
             {name}
@@ -147,6 +221,16 @@ export function StarTasks({ progress: p, preview, welcome, play, atlas, busy, cl
       <div className="spark-scroll" key={tab}>
         {tab === 0 ? (
           <>
+            {p.interest ? (
+              <InterestCard
+                key={p.interest.version + '-' + p.interest.amount}
+                snapshot={p.interest}
+                busy={busy}
+                claim={() => claim()}
+              />
+            ) : (
+              preview && <p>登录后，影响力利息最多可攒 2 火花。</p>
+            )}
             <h3>
               每日宝箱 <small>已完成 {daily} / 3</small>
             </h3>
@@ -186,10 +270,38 @@ export function StarTasks({ progress: p, preview, welcome, play, atlas, busy, cl
               '本周完成一次发文或评论任务',
               '/feed',
             )}
-            <p>
-              影响力 {p.weekly.influence} · 连续活跃{p.weekly.earned ? '' : '后'} {p.weekly.streak} 周
-            </p>
-            <p>影响力和连续活跃周数越高，奖励越多。每周最多 5 火花。</p>
+          </>
+        ) : tab === 3 ? (
+          <>
+            <h3>
+              成就{' '}
+              <small>
+                已解锁 {unlocked} / {ACHIEVEMENTS.length}
+              </small>
+            </h3>
+            <p>每项可领一次。好友通过链接首次成为直接好友，计入邀请进度。</p>
+            {!preview && <Invite />}
+            {[...ACHIEVEMENTS]
+              .sort((a, b) => {
+                const rank = (r: typeof a) =>
+                  ready(achievementTask(r)) ? 0 : stats[r.metric] >= r.goal ? 2 : 1
+                return rank(a) - rank(b)
+              })
+              .map((a) => {
+                const value = stats[a.metric]
+                return mission(
+                  achievementTask(a),
+                  value >= a.goal,
+                  a.label + ' · ' + Math.min(a.goal, value) + '/' + a.goal,
+                  a.metric === 'best'
+                    ? play
+                    : a.metric === 'posts'
+                      ? '/feed?compose=note'
+                      : a.metric === 'comments'
+                        ? '/feed'
+                        : undefined,
+                )
+              })}
           </>
         ) : (
           <>
@@ -218,7 +330,8 @@ export function StarTasks({ progress: p, preview, welcome, play, atlas, busy, cl
             <button className="sp-atlas" onClick={atlas}>
               职业图鉴与限定部件 <PixelIcon name="arrow" />
             </button>
-            <p>结识直接好友，每点亮一个新职业可领 1 火花。</p>
+            <p>每点亮一个新职业可领 1 火花。邀请不同职业的好友，还能解锁宝箱和邀请成就。</p>
+            {!preview && <Invite />}
             {p.pending.filter((r) => r.kind === 'career').map((t) => mission(t, true, '首次点亮'))}
           </>
         )}

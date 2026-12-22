@@ -1,4 +1,5 @@
 'use client'
+import { showSparkReward } from './rewardEvent'
 import Link from 'next/link'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api } from '@/api/http'
@@ -38,7 +39,6 @@ export function SparkPanel({
   const [tab, setTab] = useState(initial)
   const [remote, setRemote] = useState<MyStars>()
   const [busy, setBusy] = useState(false)
-  const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [refresh, setRefresh] = useState(0)
   const data = userId ? remote : sample
@@ -77,34 +77,34 @@ export function SparkPanel({
       document.removeEventListener('visibilitychange', visible)
     }
   }, [userId, refresh])
-  useEffect(() => {
-    if (status) {
-      const id = setTimeout(() => setStatus(''), 2200)
-      return () => clearTimeout(id)
-    }
-  }, [status])
-  async function claim(task: TaskReward) {
-    if (busy) return
+  const claiming = useRef(false)
+  async function claim(task?: TaskReward) {
+    if (claiming.current || busy || (!task && !data?.progress?.interest)) return
+    claiming.current = true
     window.dispatchEvent(new Event('egohex:task-claimed'))
     setBusy(true)
     setError('')
-    setStatus('')
     ++key.current
     try {
       if (userId) {
-        const item = await api<SparkEntry>('/api/pet/tasks', { body: { userId, action: 'claim', key: task.key } })
-        setStatus('已领取 ' + item.amount + ' 火花')
+        const item = await api<SparkEntry>('/api/pet/tasks', {
+          body: task
+            ? { userId, action: 'claim', key: task.key }
+            : { userId, action: 'interest', version: data?.progress?.interest?.version },
+        })
+        showSparkReward(item.amount, item.title || task?.title || '影响力利息')
         const next = await fetchMyStars()
         setRemote(next)
         update(next)
-      } else {
+      } else if (task) {
         claimDemo(task)
-        setStatus('已领取 ' + task.amount + ' 试玩火花')
+        showSparkReward(task.amount, '试玩 · ' + task.title)
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : '领取失败，点此重试')
       load()
     } finally {
+      claiming.current = false
       setBusy(false)
     }
   }
@@ -141,10 +141,6 @@ export function SparkPanel({
         <button role="alert" className="sp-message" onClick={load}>
           {error}
         </button>
-      ) : status ? (
-        <div className="sp-message" role="status">
-          {status}
-        </div>
       ) : null}
       {!data?.progress ? (
         <p role="status">正在同步…</p>

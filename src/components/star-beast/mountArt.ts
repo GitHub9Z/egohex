@@ -13,11 +13,14 @@ export function mountFrame(ride: Ride, t: number) {
   const key = ride.id + frame
   const old = frames.get(key)
   if (old) return old
+  // Keep the saddle at a fixed simulation position. The extra strip is decorative.
+  const extension = ride.model === 'drake' ? 52 : 0
+  const MW=144+extension
   const canvas = document.createElement('canvas')
   canvas.width = MW
   canvas.height = MH
   const c = canvas.getContext('2d', { willReadFrequently: true })!
-  c.translate(MW / 2, MH / 2)
+  c.translate(MW-72, MH / 2)
   const [dark, base, light, glow] = ride.paint
   const phase = (frame * Math.PI) / 6
   const wave = Math.sin(phase)
@@ -326,6 +329,16 @@ export function mountFrame(ride: Ride, t: number) {
       red = ride.id === 'race',
       stripe = gold ? light : glow
     const body = gold ? light : base
+    // Split turbine fins, light bars and a vented engine guard.
+    for(const y of [-12,-4]){
+      p(ink,-62,y-9,-20,y-2,-14,y+10,-46,y+5)
+      p(body,-57,y-6,-22,y,-18,y+7,-44,y+2)
+      l(-52,y-4,-26,y+1,stripe,2)
+    }
+    for(let i=0;i<4;i++)r(-7+i*5,15,3,7-i,i===frame%4?white:stripe)
+    p(ink,31,-2,53,-9,61,-6,51,4,37,6)
+    l(47,-3,56,-5,glow,3)
+    l(50,-3,54,-4,white,2)
     // Tyres with independent spoke positions, disc brakes and suspension.
     for (const x of [-34, 36]) {
       const y = 12
@@ -607,13 +620,17 @@ export function mountFrame(ride: Ride, t: number) {
   } else {
     const jade = ride.id === 'jade',
       frost = ride.id === 'frost'
+    const spine=(i:number)=>{
+      const u=(i+26)/72
+      return Math.round(5+Math.sin(phase-i*.15)*(1-u)*17-12*(1-u)**5-16*u**7)
+    }
     // Tail curls up behind the wings. Dorsal scales and the white belly
     // follow the same articulated chain all the way into the neck.
     for (let pass = 0; pass < 3; pass++) {
-      for (let i = 0; i <= 46; i++) {
-        const u = i / 46,
+      for (let i = -26; i <= 46; i++) {
+        const u = (i+26) / 72,
           x = -62 + i * 2,
-          y = Math.round(5 + Math.sin(phase - i * 0.22) * (1 - u) * 10 - 17 * (1 - u) ** 5 - 16 * u ** 7)
+          y = spine(i)
         const size = Math.round(2 + Math.sin(u * 2.25) * 10)
         if (!pass) {
           d(x, y, size + 2, ink)
@@ -625,8 +642,8 @@ export function mountFrame(ride: Ride, t: number) {
           d(x, y, size, dark)
           d(x, y - 3, Math.max(1, size - 3), base)
         } else {
-          if (i > 3) l(x, y + size - 4, x, y + size - 2, i % 4 ? light : glow, 2)
-          if (i % 4 === 0 && i > 1) {
+          if (i > -24) l(x, y + size - 4, x, y + size - 2, i % 4 ? light : glow, 2)
+          if (i % 4 === 0 && i > -24) {
             r(x - 1, y - size + 1, 4, 2, light)
             if (i > 8) {
               l(x - 3, y - 3, x - 1, y - 1, dark)
@@ -637,9 +654,15 @@ export function mountFrame(ride: Ride, t: number) {
         }
       }
     }
-    const ty = -12 + wave * 10
-    p(ink, -70, ty - 4, -64, ty - 16, -60, ty - 6, -61, ty + 4, -67, ty + 1)
-    p(glow, -68, ty - 4, -64, ty - 10, -62, ty - 4, -63, ty + 1)
+    const ty = spine(-26)
+    p(ink,-123,ty-12,-112,ty-3,-108,ty+2,-121,ty+8,-118,ty)
+    p(glow,-121,ty-8,-111,ty,-119,ty+5,-116,ty)
+    for(let k=-22;k<0;k+=6){
+      const x=-62+k*2, y=spine(k)
+      l(x-4,y-3,x,y+1,light,2)
+      l(x,y+1,x+4,y-3,glow,2)
+      star(x+1,y-11+Math.sin(phase+k)*4,glow)
+    }
     // A jointed swept wing, with three translucent-looking membrane panels.
     const h = -24 + Math.round(wave * 13)
     p(
@@ -902,7 +925,7 @@ export function mountFrame(ride: Ride, t: number) {
     if (ride.id === 'frost') {
       for (let j = 0; j < 6; j++) {
         const x = -55 + j * 7,
-          y = Math.round(5 + Math.sin(phase - (j * 3.5 + 4) * 0.22) * (1 - j * 0.12) * 8 - 5 - j)
+          y = Math.round(5 + Math.sin(phase - (j * 3.5 + 4) * 0.15) * (1 - (30+j*3.5)/72) * 17 - 5 - j)
         p(ink, x - 6, y - 14, x + 3, y - 8, x + 5, y + 5, x - 1, y + 6)
         p(light, x - 4, y - 11, x + 2, y - 7, x + 3, y + 4, x, y + 3)
         l(x - 2, y - 8, x + 2, y + 2, base, 2)

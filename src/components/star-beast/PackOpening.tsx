@@ -50,6 +50,9 @@ export function PackOpening({
   busy,
   error,
   equip,
+  again,
+  price,
+  available,
   close,
   demo = false,
 }: {
@@ -58,6 +61,9 @@ export function PackOpening({
   bonus?: RideId[]
   busy: boolean
   error: string
+  again: () => void
+  price: number
+  available: number
   equip: (choice: JetSet) => void
   close: () => void
   demo?: boolean
@@ -231,6 +237,12 @@ export function PackOpening({
     aim.current = { x: 0, y: 0 }
   }
   const result = phase === 'result'
+  const repeat = !demo && (
+    <button type="button" className="sb-draw-again" disabled={busy || available < price} onClick={again}>
+      再来一抽
+      <small>{available < price ? '火花不足' : price + ' 火花'}</small>
+    </button>
+  )
   return (
     <dialog
       className={'sb-reveal sb-' + card.tier + (quick ? ' sb-quick' : '')}
@@ -283,6 +295,7 @@ export function PackOpening({
             <button type="button" disabled={busy} onClick={() => equip(cards[pick])}>
               {busy ? '保存中…' : '装备选中套装'}
             </button>
+            {repeat}
           </div>
         </div>
       ) : (
@@ -352,6 +365,7 @@ export function PackOpening({
                   <button type="button" disabled={busy} onClick={() => equip(card)}>
                     {busy ? '保存中…' : demo ? '试穿套装' : '立即装备'}
                   </button>
+                  {repeat}
                 </>
               )}
             </div>

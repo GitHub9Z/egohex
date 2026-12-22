@@ -514,3 +514,12 @@
   margin-top: 3px;
   white-space: normal;
 }
+
+.sb-lab .sb-reveal-actions:has(.sb-draw-again) { gap: 6px; }
+.sb-lab .sb-reveal .sb-reveal-actions:has(.sb-draw-again) button {
+  font-size: clamp(13px, 4vw, 16px);
+  min-width: 0;
+  line-height: 1.15;
+}
+.sb-lab .sb-reveal-actions .sb-draw-again small { display: block; font-size: 12px; }
+.sb-lab .sb-reveal .sb-draw-again:disabled { opacity: .65; cursor: default; }

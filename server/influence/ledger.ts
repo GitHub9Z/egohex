@@ -210,7 +210,7 @@ export async function authoritiesByUser(db: Db, userIds: string[]): Promise<Map<
   const totals = new Map(ids.map(id => [id, 0]))
   if (!ids.length) return totals
   type Total = { _id: string; points: number }
-  const [posts, tasks, events] = await Promise.all([
+  const [posts, tasks, gifts, events] = await Promise.all([
     db.collection(INFLUENCE_LEDGER).aggregate<Total>([
       { $match: { authorId: { $in: ids }, action: { $in: Object.keys(INFLUENCE_POINTS) } } },
       { $group: { _id: '$authorId', points: { $sum: '$points' } } },
@@ -219,11 +219,15 @@ export async function authoritiesByUser(db: Db, userIds: string[]): Promise<Map<
       { $match: { userId: { $in: ids } } },
       { $group: { _id: '$userId', points: { $sum: '$reward' } } },
     ]).toArray(),
+    db.collection('reward_codes').aggregate<Total>([
+      { $match: { redeemedBy: { $in: ids } } },
+      { $group: { _id: '$redeemedBy', points: { $sum: '$influence' } } },
+    ]).toArray(),
     db.collection<{ id: string; starOwnerId: string }>('industry_events')
       .find({ starOwnerId: { $in: ids }, deletedAt: { $exists: false } }, { projection: { id: 1, starOwnerId: 1 } })
       .toArray(),
   ])
-  for (const { _id, points } of [...posts, ...tasks]) totals.set(_id, (totals.get(_id) ?? 0) + points)
+  for (const { _id, points } of [...posts, ...tasks, ...gifts]) totals.set(_id, (totals.get(_id) ?? 0) + points)
   const topics = await topicInfluenceOf(db, events.map(event => event.id))
   for (const { id, starOwnerId } of events) {
     const dividend = starDividendOf(topics.get(id) ?? 0)

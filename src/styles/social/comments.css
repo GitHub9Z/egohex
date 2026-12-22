@@ -108,7 +108,9 @@
   border: none;
   outline: none;
   background: transparent;
-  font-size: var(--eh-text-sm);
+  min-width: 0;
+  /* iOS Safari zooms the viewport on focus below 16 CSS pixels. */
+  font-size: max(16px, var(--eh-text-sm));
   line-height: 1.5;
 }
 

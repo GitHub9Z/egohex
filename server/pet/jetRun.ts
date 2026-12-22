@@ -15,6 +15,7 @@ import {
   replaySegment,
   newRun,
   flightCredit,
+  settleFlight,
   GOAL,
   FLIGHT_TICK,
   isRunCheckpoint,
@@ -23,6 +24,7 @@ import {
   type Trace,
   type Receipt,
 } from '@/lib/jetRun'
+import { trackRecords, type MapBest, type RecordShare } from './mapRecords'
 import { today } from './rewards'
 
 type Ledger = {
@@ -31,6 +33,7 @@ type Ledger = {
     id: string
     seed: number
     ride: RideId
+    holders: (string | null)[]
     started: number
     touched?: number
     snapshot?: Run
@@ -39,6 +42,8 @@ type Ledger = {
   }
   missions?: Record<string, { flight?: number }>
   runDays?: Record<string, number>
+  mapBests?: Record<string, MapBest>
+  recordShares?: RecordShare[]
   runBest?: number
   flightDays?: Record<string, number>
   recordDays?: Record<string, number>
@@ -63,11 +68,14 @@ export async function startRun(userId: string, now = new Date()): Promise<Ticket
   const id = randomUUID()
   const seed = randomInt(2 ** 32)
   // Never trust a client-supplied vehicle or a mid-run equipment change.
-  const equipment = await (await collection()).findOne({ userId }, { projection: { ride: 1 } })
+  const [equipment, { holders, records }] = await Promise.all([
+    collection().then((c) => c.findOne({ userId }, { projection: { ride: 1 } })),
+    trackRecords(userId),
+  ])
   const ride = rideById(equipment?.ride)?.id ?? 'pulse'
   const row = await col.findOneAndUpdate(
     { _id: userId },
-    { $set: { run: { id, seed, ride, started: +now } } },
+    { $set: { run: { id, seed, ride, holders, started: +now } } },
     {
       upsert: true,
       returnDocument: 'after',
@@ -79,6 +87,7 @@ export async function startRun(userId: string, now = new Date()): Promise<Ticket
     id,
     seed,
     ride,
+    records,
     ...runDay(row, date),
     best: row?.runBest ?? 0,
     claimed: row?.runDays?.[date] != null,
@@ -98,7 +107,16 @@ export async function finishRun(
   const col = await ledger()
   const filter = { _id: userId, 'run.id': trace.id }
   const row = await col.findOne(filter, {
-    projection: { run: 1, runBest: 1, runDays: 1, flightDays: 1, recordDays: 1, missions: 1 },
+    projection: {
+      mapBests: 1,
+      recordShares: 1,
+      run: 1,
+      runBest: 1,
+      runDays: 1,
+      flightDays: 1,
+      recordDays: 1,
+      missions: 1,
+    },
   })
   if (!row?.run) fail(409, '本局已被新一局替换')
   const run = row.run
@@ -108,7 +126,7 @@ export async function finishRun(
   const from = run.snapshot?.tick ?? 0
   const track = run.snapshot?.track ?? (trace.track === undefined ? 0 : trace.track)
   if (!validTrack(track) || (trace.track !== undefined && trace.track !== track)) fail(400, '无效赛道')
-  if (run.snapshot && run.snapshot.track === undefined) fail(409, '赛道已更新，请重新开始')
+  if (!run.holders || (run.snapshot && run.snapshot.track === undefined)) fail(409, '赛道已更新，请重新开始')
   if (!Number.isInteger(trace.ticks) || +now - run.started < (trace.ticks * 1000) / HZ - 100)
     fail(400, '飞行记录校验失败')
   if (checkpoint && !isRunCheckpoint(trace.ticks, track)) fail(400, '无效存档点')
@@ -126,7 +144,22 @@ export async function finishRun(
     fail(400, '飞行记录校验失败')
   const { meters, coins, rides } = checked
   const date = today(now).date
-  const { delta, ...credit } = flightCredit(meters, coins, track, runDay(row, date), run.checkpoint)
+  const {
+    paidDelta,
+    shareDelta,
+    receipt: credit,
+  } = settleFlight(flightCredit(meters, coins, track, runDay(row, date), run.checkpoint), run.checkpoint)
+  const holder = run.holders[track]
+  const shares = row.recordShares ?? []
+  const transfer = holder && holder !== userId && shareDelta > 0
+  if (transfer) {
+    const entry = shares.find((e) => e.holder === holder && e.track === track)
+    if (entry) {
+      entry.units += shareDelta
+      entry.at = now.toISOString()
+    } else shares.push({ holder, track, units: shareDelta, at: now.toISOString() })
+  }
+  const key = 't' + track
   const { dailyUnits, dailyBonus, sparks, bonus } = credit
   const flight = meters >= GOAL && from < FLIGHT_TICK && !row.missions?.[date]?.flight
   const receipt: Receipt = {
@@ -145,14 +178,16 @@ export async function finishRun(
     ...(checkpoint
       ? { 'run.snapshot': { $literal: checked }, 'run.checkpoint': { $literal: receipt } }
       : { 'run.receipt': receipt }),
+    ...(transfer ? { recordShares: { $literal: shares } } : {}),
+    ...(meters > (row.mapBests?.[key]?.meters ?? 0) ? { ['mapBests.' + key]: { meters, at: now } } : {}),
     runBest: receipt.best,
-    runUnits: { $add: [{ $ifNull: ['$runUnits', 0] }, delta] },
+    runUnits: { $add: [{ $ifNull: ['$runUnits', 0] }, paidDelta * 10000] },
     ['flightDays.' + date]: dailyUnits,
     ['recordDays.' + date]: dailyBonus,
     ...(sparks > 0
       ? {
           ['flights.' + run.id]: {
-            title: TRACKS[track].name + ' · ' + meters + ' 米' + (bonus ? ' · 含纪录奖 ' + bonus : ''),
+            title: TRACKS[track].name + ' · ' + meters + ' 米' + (bonus ? ' · 含里程奖 ' + bonus : ''),
             at: now.toISOString(),
             amount: sparks,
           },

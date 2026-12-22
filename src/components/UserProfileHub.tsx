@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronRight, Search } from 'lucide-react'
+import { NetworkGathering } from './NetworkGathering'
 import { AppHeader } from '@/components/AppHeader'
 import { BackButton } from '@/components/BackButton'
 import { H5StackBack } from '@/components/H5StackBack'
@@ -718,15 +719,20 @@ export function UserProfileHub({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                   >
-                    <label className="profile-hub__network-search">
-                      <Search size={16} aria-hidden />
-                      <input
-                        value={networkQuery}
-                        onChange={(e) => setNetworkQuery(e.target.value)}
-                        placeholder={m.profile.networkSearch}
-                        aria-label={m.profile.networkSearch}
-                      />
-                    </label>
+                    <div className="gather-bar">
+                      <label className="profile-hub__network-search">
+                        <Search size={16} aria-hidden />
+                        <input
+                          value={networkQuery}
+                          onChange={(e) => setNetworkQuery(e.target.value)}
+                          placeholder={m.profile.networkSearch}
+                          aria-label={m.profile.networkSearch}
+                        />
+                      </label>
+                      {user && (
+                        <NetworkGathering key={user.id} userId={user.id} select={onSelectPerson} invite={handleInvite} />
+                      )}
+                    </div>
                     {networkBootstrapping ? (
                       <NetworkListSkeleton />
                     ) : filteredNetwork.length === 0 ? (

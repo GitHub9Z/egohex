@@ -1,3 +1,4 @@
+import { TRACKS } from '@/lib/jetRun'
 import { ensureInfluenceLedger } from '../influence/ledger'
 import { ensureMessageStore } from './messageStore'
 import type { Db } from 'mongodb'
@@ -63,6 +64,14 @@ export async function ensureDbIndexes(db: Db) {
 await db.collection('users').dropIndex('phone_1').catch(() => {})
 await db.collection('users').createIndex({ phone: 1 })
   await db.collection('users').createIndex({ id: 1 })
+  await db.collection('star_progress').createIndex({ 'recordShares.holder': 1 }, { sparse: true })
+  for (const i of TRACKS.keys()) {
+    const key = 'mapBests.t' + i
+    await db.collection('star_progress').createIndex(
+      { [key + '.meters']: -1, [key + '.at']: 1, _id: 1 },
+      { partialFilterExpression: { [key + '.meters']: { $gt: 0 } } },
+    )
+  }
   await db.collection('users').createIndex({ createdAt: -1, id: 1 })
   await db.collection('users').createIndex({ email: 1 }, { unique: true, sparse: true })
   await db.collection('sessions').createIndex({ token: 1 }, { unique: true })
@@ -171,6 +180,8 @@ await db.collection('users').createIndex({ phone: 1 })
   await db.collection('career_scores').createIndex({ industryId: 1, score: -1 })
   await db.collection('career_scores').createIndex({ industryId: 1, authority: -1 })
   await db.collection('industry_embeddings').createIndex({ industryId: 1 }, { unique: true })
+  await db.collection('reward_codes').createIndex({ redeemedBy: 1, redeemedAt: -1 }, { sparse: true })
+  await db.collection('reward_codes').createIndex({ createdAt: -1 })
   await db.collection('career_task_claims').createIndex({ userId: 1, dateKey: 1, taskId: 1 }, { unique: true })
   await db.collection('career_task_claims').createIndex({ userId: 1, createdAt: -1 })
   await db.collection('posts').createIndex({ kind: 1, visibility: 1, createdAt: -1 })

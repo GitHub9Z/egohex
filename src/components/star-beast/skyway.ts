@@ -108,8 +108,9 @@ export function skyway(scene: BeastLook['scene']) {
     ]) {
       for (let j = -w; j < w; j++) {
         const h =
-          Math.round(Math.sqrt(1 - (j / w) ** 2) * (w * 0.72 + Math.sin(j * 0.32) * 5 + Math.cos(j * 0.61) * 4)) +
-          rand(5)
+          Math.round(
+            Math.sqrt(1 - (j / w) ** 2) * (w * 0.72 + Math.sin(j * 0.32) * 5 + Math.cos(j * 0.61) * 4),
+          ) + rand(5)
         const top = y + Math.round(2 * (j / w) ** 2) + rand(2)
         fill(c, cx + j, top, 1, h, '#353d7e')
         fill(c, cx + j, top, 1, Math.floor(h * (0.4 + 0.22 * Math.sin(j * 0.38))), '#5562a0')
@@ -142,7 +143,39 @@ export function skyway(scene: BeastLook['scene']) {
       fill(c, cx + 12, y - 41, 8, 4, '#ff6542')
     }
   })
-  function strip(c: CanvasRenderingContext2D, img: HTMLCanvasElement, offset: number, width: number, mirror = false) {
+  // Near silhouettes move independently of the distant scene and the track.
+  const foreground = day
+    ? null
+    : tile(512, (c) => {
+        const port = scene === 'prism',
+          ice = scene === 'tide'
+        const dark = port ? '#22174ec9' : ice ? '#20488899' : '#401334a8'
+        const edge = port ? '#ef7dff' : ice ? '#a5ffff' : '#ff8949'
+        for (let x = 0; x < 512; x += 8) {
+          const h = Math.round(19 + Math.sin(x / 28) * 9 + rand(12))
+          if (port) {
+            fill(c, x, 230 - h, 8, h, dark)
+            for (let y = 233 - h; y < 228; y += 4) if (rand(3)) fill(c, x + 2, y, rand(4) + 1, 1, edge)
+            if (!rand(4)) {
+              fill(c, x + 2, 218 - h, 1, 12, dark)
+              fill(c, x + 2, 218 - h, 1, 2, edge)
+            }
+          } else {
+            for (let j = 0; j < 8; j++) {
+              const top = 230 - h + j * 2
+              fill(c, x + j, top, 1, 230 - top, dark)
+              fill(c, x + j, top, 1, 2, edge)
+            }
+          }
+        }
+      })
+  function strip(
+    c: CanvasRenderingContext2D,
+    img: HTMLCanvasElement,
+    offset: number,
+    width: number,
+    mirror = false,
+  ) {
     const w = img.width / 2
     for (let i = Math.floor(offset / w); i * w - offset < width; i++) {
       c.save()
@@ -155,6 +188,15 @@ export function skyway(scene: BeastLook['scene']) {
   }
   return (c: CanvasRenderingContext2D, width: number, offset: number) => {
     strip(c, sky, offset * 0.036, width, true)
+    if (foreground) {
+      strip(c, foreground, offset * 0.3, width)
+      for (let i = 0; i < 28; i++) {
+        const span = width + 18
+        const x = (((i * 79 - offset * (0.16 + (i % 3) * 0.1)) % span) + span) % span
+        const y = (i * 37 + (scene === 'rift' ? -1 : 1) * offset * 0.05) % 220
+        fill(c, x, (y + 220) % 220, 1, scene === 'prism' ? 5 : 1.5, scene === 'rift' ? '#ffb06a' : '#f4ffff8c')
+      }
+    }
     if (day) {
       c.drawImage(sun, Math.round(width * 0.68) - 44, -14, 88, 240)
       c.globalAlpha = 0.87

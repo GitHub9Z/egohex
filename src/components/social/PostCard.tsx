@@ -205,25 +205,33 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
         <Link href={authorHref}>
           <AvatarImage src={post.author.image} alt="" className="post-card__avatar" />
         </Link>
-        <Link href={authorHref} className="post-card__who">
+        <div className="post-card__who">
           <span className="post-card__name-row">
-            <span className="post-card__name-cluster">
+            <Link href={authorHref} className="post-card__name-cluster">
               <span className="post-card__name">{post.author.name}</span>
               <UserBadgePills badges={post.author.badges} compact />
-            </span>
+            </Link>
+            {post.authorPet && (
+              <PostPet
+                key={post.id}
+                pet={post.authorPet}
+                href={user ? '/me/pet?play=run' : '/pet-preview?play=run'}
+                onOpen={rememberFeed}
+              />
+            )}
             <span className="post-card__meta">
               {formatRelative(post.createdAt, locale, m)}
               {post.visibility === 'friends' ? ` · ${s.visibility.friends}` : ''}
             </span>
           </span>
           {post.author.bio || post.author.industryName ? (
-            <span className="post-card__author-bio">
+            <Link href={authorHref} className="post-card__author-bio">
               {post.author.industryName ? <span className="post-card__author-industry">{post.author.industryName}</span> : null}
               {post.author.bio && post.author.industryName ? ' | ' : null}
               {post.author.bio ? bioFirstLine(post.author.bio) : null}
-            </span>
+            </Link>
           ) : null}
-        </Link>
+        </div>
         {post.kind === 'game' ? (
           <span className="post-card__type post-card__type--game">小游戏</span>
         ) : post.kind === 'find_people' ? (
@@ -529,7 +537,6 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           }}
         />
       ) : null}
-      {post.authorPet && <PostPet key={post.id} pet={post.authorPet} href={user ? "/me/pet?play=run" : "/pet-preview?play=run"} onOpen={rememberFeed} />}
       {confirmDialog}
     </article>
   )

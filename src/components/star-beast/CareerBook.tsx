@@ -109,7 +109,7 @@ export function CareerBook({ lit, close, unlockDemo, draw }: Props) {
         </p>
         <nav>
           {[
-            '稀有度排名  ' + eligible + '/' + CAREER_DROPS.length,
+            '职业限定  ' + eligible + '/' + CAREER_DROPS.length,
             '全部职业  ' + have.size + '/' + atlasIndustries.length,
           ].map((s, i) => (
             <button

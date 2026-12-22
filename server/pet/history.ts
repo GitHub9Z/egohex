@@ -1,3 +1,4 @@
+import { redeemedGifts } from './cdk'
 import { getDb } from '@server/db/mongo'
 import { readRecord } from './records'
 import { cardById } from '@/lib/starBeast'
@@ -7,15 +8,26 @@ import type { MyStarItem } from '@/types/events'
 import type { TaskLedger } from './tasks'
 
 export async function sparkHistory(userId: string, progress: StarProgress, events: MyStarItem[]) {
-  const [pet, log] = await Promise.all([
+  const [gifts, pet, log] = await Promise.all([
+    getDb().then((db) => redeemedGifts(db, userId)),
     readRecord(userId),
     (await getDb())
       .collection<
         TaskLedger & { runDays?: Record<string, number>; drawTimes?: Record<string, string> }
       >('star_progress')
-      .findOne({ _id: userId }, { projection: { collected: 1, flights: 1, runDays: 1, drawTimes: 1 } }),
+      .findOne(
+        { _id: userId },
+        { projection: { interestEntries: 1, collected: 1, flights: 1, runDays: 1, drawTimes: 1 } },
+      ),
   ])
-  const rows: SparkEntry[] = [...Object.values(log?.collected ?? {}), ...Object.values(log?.flights ?? {})]
+  const rows: SparkEntry[] = [
+    ...(progress.mapIncome ?? []),
+    ...(log?.interestEntries ?? []),
+    ...Object.values(log?.collected ?? {}),
+    ...Object.values(log?.flights ?? {}),
+  ]
+  for (const g of gifts)
+    if (g.sparks) rows.push({ title: 'CDK 兑换', at: g.redeemedAt!.toISOString(), amount: g.sparks })
   for (const [at, amount] of Object.entries(log?.runDays ?? {}))
     if (amount) rows.push({ title: '跑酷抽奖', at: log?.drawTimes?.[at] ?? at, amount })
   const prior = roundSparks(bonusStars(progress) - rows.reduce((s, r) => s + r.amount, 0))
@@ -35,6 +47,7 @@ export async function sparkHistory(userId: string, progress: StarProgress, event
   for (const p of pet?.packs ?? []) debit(p, p.items.length === 10 ? '十连开包' : '单次开包')
   for (const p of pet?.sparkRides ?? []) debit(p, '坐骑 · ' + rideById(p.ride)?.name)
   for (const p of pet?.scenes ?? []) debit(p, '背景 · ' + cardById(p.card)?.name)
-  for (const p of [...(pet?.draws ?? []), ...(pet?.adoptions ?? []), ...(pet?.wardrobe ?? [])]) debit(p, '装扮消费')
+  for (const p of [...(pet?.draws ?? []), ...(pet?.adoptions ?? []), ...(pet?.wardrobe ?? [])])
+    debit(p, '装扮消费')
   return rows.sort((a, b) => b.at.localeCompare(a.at))
 }

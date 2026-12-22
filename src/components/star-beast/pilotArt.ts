@@ -2,6 +2,7 @@ import { FLOOR, type Run } from '@/lib/jetRun'
 import type { BeastLook } from '@/lib/starBeast'
 import type { Ride } from '@/lib/jetMounts'
 import { JETS, jetPaths } from './jets'
+import { wake } from './jetEngines'
 import { layers } from './pixelArt'
 import { mountFrame } from './mountArt'
 
@@ -134,7 +135,8 @@ export function pilotArt(ctx: CanvasRenderingContext2D, look: BeastLook) {
       }
       // The flap is time-locked to each tap. Wheel rotation follows travel.
       const pose = bike ? offset * 0.34 + idle : ray && s.tick - s.stroke < 24 ? (s.tick - s.stroke) * 1.5 : t
-      ctx.drawImage(mountFrame(ride, pose), -72, -44)
+      const mount = mountFrame(ride, pose)
+      ctx.drawImage(mount, 72 - mount.width, -44)
       ctx.restore()
       if (mech) ctx.translate(-2, -12 - size * 12)
       else ctx.translate(-size * 5, -size * (bike ? 26 : 23))
@@ -143,16 +145,13 @@ export function pilotArt(ctx: CanvasRenderingContext2D, look: BeastLook) {
     ctx.scale(-scale, scale)
     ctx.translate(-18, -22)
     if (!riding && (idle || thrust || s.y < FLOOR)) {
-      for (const port of jet.ports) {
-        ctx.save()
-        ctx.translate(port, 35)
-        ctx.scale(-1, 1)
-        trail(0, 0, t, power, jet.colors, thrust ? 0.38 : 0.21)
-        ctx.restore()
-      }
+      const origin = (jet.ports[0] + jet.ports[jet.ports.length - 1]) / 2
+      wake(look.back, t, power, (dx, dy, w, h, c) => {
+        rect(origin + dx, 35 + dy, w, h, jet.colors[c])
+      })
       const key = Math.floor(t / 3) + '-' + power
       if (lastFlame !== key) {
-        plume = jetPaths(look.back, Math.floor(t / 3), power, 1.35, 1.7).map((d) => new Path2D(d))
+        plume = jetPaths(look.back, Math.floor(t / 3), power, 1.65, 1.38).map((d) => new Path2D(d))
         lastFlame = key
       }
       plume.forEach((path, i) => {

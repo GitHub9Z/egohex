@@ -29,7 +29,7 @@ export class SessionExpired extends Error {}
 export async function readAdmin<T>(token: string, path: string, options?: RequestInit): Promise<T> {
   const result = await fetch('/api/admin/' + path, {
     ...options, cache: 'no-store',
-    headers: { Authorization: 'Bearer ' + token, ...(options?.body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: { ...Object.fromEntries(new Headers(options?.headers)), Authorization: 'Bearer ' + token, ...(options?.body ? { 'Content-Type': 'application/json' } : {}) },
   })
   if (result.status === 401) throw new SessionExpired('运维令牌无效，请重新输入')
   const data = await result.json().catch(() => null)

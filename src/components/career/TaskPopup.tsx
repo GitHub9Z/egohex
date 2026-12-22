@@ -18,10 +18,12 @@ export function TaskPopup() {
   const popup = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let live = true
+    let init = true
     const check = () => {
       if (!userId || document.hidden || document.querySelector('.jr[open]')) return
-      void api<TaskReward[]>('/api/pet/tasks', { body: { action: 'notices', userId } })
+      void api<TaskReward[]>('/api/pet/tasks', { body: { action: 'notices', userId, init } })
         .then((items) => {
+          init = false
           if (live && items.length) {
             setNotice({ id: userId, items })
             window.dispatchEvent(new Event('egohex:tasks-updated'))
@@ -67,7 +69,7 @@ export function TaskPopup() {
       if (node.isConnected && node.matches(':popover-open')) node.hidePopover()
     }
   }, [notice, host, path])
-  if (!host || !notice || notice.id !== userId) return null
+  if (!host || !notice || notice.id !== userId || host.matches('.jr, .part-ranks')) return null
   const items = notice.items
   const title = items.length > 1 ? items[0].title + ' 等 ' + items.length + ' 项' : items[0].title
   const inGame = host instanceof HTMLDialogElement || path === '/pet-preview' || path === '/me/pet'

@@ -1,8 +1,11 @@
+import { ENGINES } from './jetEngines'
+import type { Jet } from './jets'
 import { LASER_WARN, LASER_ON, PILOT_X, type Run } from '@/lib/jetRun'
 
 // Short voices die on their own. The continuous engine and wind share a
 // single gain envelope and are silenced on blur, pause, retry and settlement.
-export function createJetSound() {
+export function createJetSound(skin: Jet) {
+  const engine = ENGINES[skin]
   const a = new AudioContext()
   const master = a.createGain()
   master.gain.value = 0.42
@@ -62,17 +65,33 @@ export function createJetSound() {
   }
   let lastWarn = -1,
     lastCharge = -1
+  let firing = false,
+    onset = 0
   const bass = [49, 55, 61.74, 41.2]
   function step(s: Run) {
     if (a.state !== 'running') return
     const t = s.tick
     const m = s.mounted ? s.model : null
-    if (t % 3 === 0) {
-      const freq = !m ? 81 : { bike: 56, mech: 39, gravity: 100, ray: 138, drake: 47, blink: 161 }[m]
+    const active = !m && (s.pressed || s.power === 'rush')
+    if (active && !firing) onset = t
+    if (active && (t - onset) % engine.beat === 0) {
+      const i = (t - onset) / engine.beat
+      const f = engine.hz * 2 ** (engine.notes[i % engine.notes.length] / 12)
+      const length = engine.beat / 66
+      note(f, length, engine.wave === 'sine' ? 0.12 : 0.055, engine.wave, f * (1 + 0.055 * engine.cycles))
+      if (!i) hiss(260 + engine.hz * 6, 0.045 + engine.width * 0.004, length * 0.65)
+    }
+    const changed = active !== firing
+    firing = active
+    if (t % 3 === 0 || changed) {
+      const freq = !m
+        ? 40 + engine.hz * 0.32
+        : { bike: 56, mech: 39, gravity: 100, ray: 138, drake: 47, blink: 161 }[m]
       const power = s.pressed || s.power === 'rush'
+      motor.type = m ? 'triangle' : engine.wave
       motor.frequency.setTargetAtTime(freq + (power ? 48 : 0) + Math.abs(s.vy) * 0.18, a.currentTime, 0.045)
       drive.gain.setTargetAtTime(power ? 0.098 : 0.027, a.currentTime, 0.035)
-      lp.frequency.setTargetAtTime(power ? 1800 : 720, a.currentTime, 0.06)
+      lp.frequency.setTargetAtTime(power ? (m ? 1800 : 500 + engine.cycles * 240) : 720, a.currentTime, 0.06)
     }
     // A four-bar chip sequence, synced to game time rather than a wall-clock timer.
     if (t % 8 === 0) {
@@ -112,8 +131,12 @@ export function createJetSound() {
       hiss(4150, 0.29, 0.27)
       note(309, 0.27, 0.18, 'sine', 1130)
     }
-    if (t === s.powered) tone(659, 988, 1318)
-    if (t === s.mission || t === s.revived) tone(523, 659, 784, 1047, 1568)
+    if (t === s.powered) {
+      if (s.power === 'slow') tone(880, 554, 330)
+      else if (s.power === 'stream') tone(780, 1046, 1568)
+      else tone(659, 988, 1318)
+    }
+    if (t === s.mission || t === s.nearBonus) tone(523, 659, 784, 1047, 1568)
     if (t === s.coinAt) note([1046, 1174, 1318, 1568, 1760, 2093][s.coins % 6], 0.14, 0.16, 'sine')
     const g = s.gates[s.next]
     if (
@@ -132,7 +155,10 @@ export function createJetSound() {
       note(445, 0.38, 0.12, 'sawtooth', 1650)
     }
   }
-  const quiet = () => drive.gain.setTargetAtTime(0, a.currentTime, 0.021)
+  const quiet = () => {
+    firing = false
+    drive.gain.setTargetAtTime(0, a.currentTime, 0.021)
+  }
   return {
     tone,
     step,

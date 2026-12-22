@@ -1,0 +1,35 @@
+.ops-codes {
+  margin-bottom: 16px;
+}
+.ops-codes form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.ops-codes :is(form, details),
+.ops-codes > div,
+.ops-codes > p {
+  margin: 14px 18px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.ops-codes input,
+.ops-codes textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.ops-codes textarea {
+  font: 14px/1.6 monospace;
+  padding: 8px;
+  margin-block: 8px;
+  resize: vertical;
+}
+.ops-codes summary {
+  cursor: pointer;
+}
+.ops-codes .ops-link {
+  white-space: nowrap;
+  margin-right: 10px;
+}

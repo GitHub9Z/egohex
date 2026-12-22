@@ -1,3 +1,6 @@
+import { mapIncome } from './mapRecords'
+import { redeemedGifts } from './cdk'
+import { interestView } from './interest'
 import { reserve, complete, chestStage, type TaskLedger } from './tasks'
 import { atlasIndustries } from '@/lib/industryAtlas'
 import { profileReady, introGrant } from './intro'
@@ -16,7 +19,9 @@ import {
   DAILY_COMMENT,
   DAILY_POST,
   STAR_STAGES,
-  weeklyGrant,
+  WEEKLY_REWARD,
+  ACHIEVEMENTS,
+  achievementTask,
   type WeeklyGrant,
   type StarProgress,
 } from '@/lib/starRewards'
@@ -34,7 +39,15 @@ type ProgressDoc = TaskLedger & {
   days?: Record<string, 'post' | 'comment'>
 }
 
-const projection = { flights: 0, collected: 0, run: 0, notices: 0 }
+const projection = {
+  mapBests: 0,
+  recordShares: 0,
+  interestEntries: 0,
+  flights: 0,
+  collected: 0,
+  run: 0,
+  notices: 0,
+}
 async function records() {
   return (await getDb()).collection<ProgressDoc>('star_progress')
 }
@@ -100,7 +113,9 @@ export async function rewardedAtlas(userId: string, summary = false) {
 export async function awardConnection(a: string, b: string) {
   // A transient accounting failure must not roll back an accepted friendship.
   // The next atlas or wallet read reconciles any missing awards.
-  await Promise.all([a, b].map((id) => rewardedAtlas(id, true))).catch((e) => console.error('[star] connection', e))
+  await Promise.all([a, b].map((id) => rewardedAtlas(id, true))).catch((e) =>
+    console.error('[star] connection', e),
+  )
 }
 
 function words(text: string, minimum: number) {
@@ -134,7 +149,12 @@ async function dailyEvidence(userId: string, range: ReturnType<typeof today>['ra
   if (!valid.length) return { post, comments: 0 }
   const targets = await posts
     .find(
-      { ...blog, authorId: { $ne: userId }, deletedAt: { $exists: false }, id: { $in: valid.map((r) => r.id) } },
+      {
+        ...blog,
+        authorId: { $ne: userId },
+        deletedAt: { $exists: false },
+        id: { $in: valid.map((r) => r.id) },
+      },
       { projection: { id: 1, authorId: 1 } },
     )
     .toArray()
@@ -154,7 +174,10 @@ async function syncIntro(userId: string, prior: ProgressDoc | null) {
       ? null
       : db
           .collection<UserCardDoc>('user_cards')
-          .findOne({ userId }, { projection: { displayName: 1, bio: 1, country: 1, province: 1, location: 1 } }),
+          .findOne(
+            { userId },
+            { projection: { displayName: 1, bio: 1, country: 1, province: 1, location: 1 } },
+          ),
     prior?.intro?.automation ? false : hasUserTask(userId),
   ])
   const fields = {
@@ -199,7 +222,10 @@ async function syncDaily(userId: string, now: Date, prior?: ProgressDoc | null) 
     row?.missions?.[date] &&
     Object.keys(row.missions[date]).length > Object.keys(row.chests?.[date] ?? {}).length
   ) {
-    row = await col.findOneAndUpdate({ _id: userId }, [chestStage(date)], { projection, returnDocument: 'after' })
+    row = await col.findOneAndUpdate({ _id: userId }, [chestStage(date)], {
+      projection,
+      returnDocument: 'after',
+    })
   }
   const grants = row?.missions?.[date] ?? {}
   // days used to pay one coin. Count it only when the same task hasn't
@@ -216,26 +242,20 @@ async function syncDaily(userId: string, now: Date, prior?: ProgressDoc | null) 
   }
 }
 
-// Keys are Mondays in the same Beijing calendar as the content task.
-// Freeze both the streak and the award on the first qualifying day. Keeping
-// weekly rewards out of the influence ledger avoids a self-funding feedback loop.
-async function weekly(userId: string, date: string, row: ProgressDoc | null, knownInfluence?: number) {
+// Historical weekly grants retain their original amounts. From now on the
+// weekly activity task is fixed and independent of the passive balance.
+async function weekly(userId: string, date: string, row: ProgressDoc | null) {
   const week = weekOf(date)
-  const monday = Date.parse(week + 'T00:00:00Z')
-  const previous = new Date(monday - 7 * 86400000).toISOString().slice(0, 10)
   let weeks = row?.weeks ?? {}
-  const streak = (weeks[previous]?.streak ?? 0) + 1
-  const influence =
-    knownInfluence ?? weeks[week]?.influence ?? (await authoritiesByUser(await getDb(), [userId])).get(userId) ?? 0
-  const quote = weeklyGrant(influence, streak)
   if (!weeks[week] && Object.keys(row?.days ?? {}).some((key) => key >= week && key <= date)) {
     const field = 'weeks.' + week
     const saved = await (
       await records()
-    ).findOneAndUpdate({ _id: userId }, [{ $set: complete(field, reward('week', quote.amount, week), quote) }], {
-      returnDocument: 'after',
-      projection: { weeks: 1, ['pending.week_' + week]: 1 },
-    })
+    ).findOneAndUpdate(
+      { _id: userId },
+      [{ $set: complete(field, reward('week', WEEKLY_REWARD, week), { amount: WEEKLY_REWARD }) }],
+      { returnDocument: 'after', projection: { weeks: 1, ['pending.week_' + week]: 1 } },
+    )
     weeks = saved?.weeks ?? weeks
     if (row && saved?.pending?.['week_' + week]) {
       row.pending ??= {}
@@ -243,16 +263,49 @@ async function weekly(userId: string, date: string, row: ProgressDoc | null, kno
     }
   }
   return {
-    ...(weeks[week] ?? quote),
+    amount: weeks[week]?.amount ?? WEEKLY_REWARD,
     earned: !!weeks[week],
-    total: Object.values(weeks).reduce((sum, item) => sum + item.amount, 0),
+    total: Object.values(weeks).reduce((sum, r) => sum + r.amount, 0),
   }
+}
+
+// The server records a successful invite, not a click or a copied link.
+// Removing and inviting the same peer again cannot advance the counter.
+export async function awardInvite(userId: string, peerId: string) {
+  if (!peerId || userId === peerId) return
+  const col = await records()
+  await col.updateOne({ _id: userId }, { $addToSet: { invitedPeers: peerId } }, { upsert: true })
+  await syncAchievements(userId, await col.findOne({ _id: userId }, { projection }))
+}
+
+async function syncAchievements(userId: string, row: ProgressDoc | null) {
+  const days = Object.values(row?.missions ?? {})
+  const stats = {
+    best: row?.runBest ?? 0,
+    posts: days.filter((day) => day.post).length,
+    comments: days.filter((day) => day.comment).length,
+    invites: row?.invitedPeers?.length ?? 0,
+  }
+  const fields: Record<string, unknown> = {}
+  for (const item of ACHIEVEMENTS) {
+    if (stats[item.metric] >= item.goal && !row?.achievements?.[item.id])
+      Object.assign(fields, complete('achievements.' + item.id, achievementTask(item)))
+  }
+  if (Object.keys(fields).length) {
+    row = await (
+      await records()
+    ).findOneAndUpdate({ _id: userId }, [{ $set: fields }], { projection, returnDocument: 'after' })
+  }
+  return { row, stats }
 }
 
 export async function awardDaily(userId: string, now = new Date()) {
   try {
     const task = await syncDaily(userId, now)
-    if (task.today) await weekly(userId, task.date, task.row)
+    if (task.today) {
+      await weekly(userId, task.date, task.row)
+      await syncAchievements(userId, task.row)
+    }
   } catch (e) {
     console.error('[star] daily', e)
   }
@@ -263,24 +316,40 @@ export async function starProgress(
   now = new Date(),
   influence?: number,
 ): Promise<StarProgress & { careers: string[] }> {
-  const atlas = await loadIndustryAtlas(userId, true)
+  const [atlas, income, gifts] = await Promise.all([
+    loadIndustryAtlas(userId, true),
+    mapIncome(userId),
+    getDb().then((db) => redeemedGifts(db, userId)),
+  ])
   const prior = await syncIndustries(userId, atlas.unlocked)
-  const { row, ...daily } = await syncDaily(userId, now, await syncIntro(userId, prior))
+  const { row: synced, ...daily } = await syncDaily(userId, now, await syncIntro(userId, prior))
   const week = weekOf(daily.date)
-  const summary = await weekly(userId, daily.date, row, influence)
+  const summary = await weekly(userId, daily.date, synced)
+  const { row, stats } = await syncAchievements(userId, synced)
+  const authority = influence ?? (await authoritiesByUser(await getDb(), [userId])).get(userId) ?? 0
+  const interest = await interestView(userId, authority, now, row?.interest)
   // Add whole-spark slot prizes to flight earnings before converting ledger units.
   const prizes = Object.values(row?.runDays ?? {}).reduce((sum, amount) => sum + amount, 0)
   return {
     week,
     pending: Object.values(row?.pending ?? {}),
     chests: Object.keys(row?.chests?.[daily.date] ?? {}).map(Number),
-    chestTotal: Object.values(row?.chests ?? {}).reduce((n, d) => n + Object.values(d).reduce((s, v) => s + v, 0), 0),
+    chestTotal: Object.values(row?.chests ?? {}).reduce(
+      (n, d) => n + Object.values(d).reduce((s, v) => s + v, 0),
+      0,
+    ),
     industries: row?.industries?.length ?? 0,
     careers: row?.industries ?? [],
     milestones: Object.values(row?.stages ?? {}).reduce((sum, amount) => sum + amount, 0),
+    mapIncome: income,
     runTotal: ((row?.runUnits ?? 0) + prizes * 10000) / 10000,
     runToday: row?.runDays?.[daily.date] ?? null,
     weekly: summary,
+    interest,
+    codeTotal: gifts.reduce((n, g) => n + g.sparks, 0),
+    interestTotal: (row?.interestUnits ?? 0) / 10000,
+    achievements: stats,
+    achievementTotal: Object.values(row?.achievements ?? {}).reduce((sum, n) => sum + n, 0),
     ...daily,
   }
 }

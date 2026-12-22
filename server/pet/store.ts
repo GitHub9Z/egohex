@@ -90,6 +90,7 @@ async function petStats(userId: string) {
     influence,
     earned: earned + bonusStars(progress),
     coins: run?.runCoins ?? 0,
+    mapIncome: progress.mapIncome?.reduce((n, entry) => n + entry.amount, 0) ?? 0,
     careers: progress.careers,
     unclaimed: progress.pending.length,
   }
@@ -314,7 +315,10 @@ function beastView(
 
 export async function getBeast(userId: string) {
   const [row, stats] = await Promise.all([readRecord(userId), petStats(userId)])
-  return beastView(userId, row, stats.earned, stats.influence, stats.coins, stats.careers, stats.unclaimed)
+  return {
+    ...beastView(userId, row, stats.earned, stats.influence, stats.coins, stats.careers, stats.unclaimed),
+    mapIncome: stats.mapIncome,
+  }
 }
 
 export type BeastCommand = {

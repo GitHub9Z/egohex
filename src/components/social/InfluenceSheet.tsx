@@ -120,6 +120,7 @@ export function InfluenceSheet({ open, influence, isSelf, onClose, showCareerLin
               <dt>{d.tasks}</dt>
               <dd>{formatCount(influence.tasks, locale)}</dd>
             </div>
+            {!!influence.codes && <div><dt>CDK 兑换</dt><dd>{formatCount(influence.codes, locale)}</dd></div>}
           </dl>
 
           <p className="influence-sheet__hint">{d.hint}</p>

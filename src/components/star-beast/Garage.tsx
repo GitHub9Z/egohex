@@ -11,7 +11,7 @@ function RideArt({ ride, animate = false }: { ride: Ride; animate?: boolean }) {
   useLayoutEffect(() => {
     const c = canvas.current!.getContext('2d')!
     const paint = () => {
-      c.clearRect(0, 0, MW, MH)
+      c.clearRect(0, 0, c.canvas.width, MH)
       c.drawImage(mountFrame(ride, animate ? performance.now() * 0.06 : 0), 0, 0)
     }
     paint()
@@ -20,7 +20,7 @@ function RideArt({ ride, animate = false }: { ride: Ride; animate?: boolean }) {
       return () => window.clearInterval(timer)
     }
   }, [ride, animate])
-  return <canvas width={MW} height={MH} ref={canvas} aria-hidden="true" />
+  return <canvas width={ride.model==='drake'?MW+52:MW} height={MH} ref={canvas} aria-hidden="true" />
 }
 
 export type GarageProps = {

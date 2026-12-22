@@ -7,6 +7,7 @@ import { EgohexLogo } from '@/components/EgohexLogo'
 import type { AdminOverview, AdminUserDetail } from '@/types/admin'
 import { OverviewPanel } from './OverviewPanel'
 import { Audience } from './Audience'
+import { CodePanel } from './CodePanel'
 import { PetPanel } from './PetPanel'
 import { Records } from './Records'
 import { Inspector } from './Inspector'
@@ -207,7 +208,7 @@ function Workspace({ session, signOut }: { session: Session; signOut: (message?:
             <Audience key={listPath(tab, filters.users ?? {})} data={data.users} pending={loading}
               filters={filters.users ?? {}} apply={showUsers} inspect={setSelection} />
           ) : tab === 'pets' ? (
-            <PetPanel data={data.pets} pending={loading} users={showUsers} inspect={setSelection} />
+            <><CodePanel request={request} /><PetPanel data={data.pets} pending={loading} users={showUsers} inspect={setSelection} /></>
           ) : (
             <Records key={listPath(tab, filters[tab] ?? {})} tab={tab} data={data} pending={loading}
               filters={filters[tab] ?? {}} apply={f => void show(tab, f)} inspect={setSelection} userEvents={userEvents} />

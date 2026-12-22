@@ -38,6 +38,7 @@ export type InfluenceBreakdown = {
   stars: number
   /** 任务积分 */
   tasks: number
+  codes?: number
 }
 
 export type CareerView = {

@@ -244,7 +244,7 @@
   -webkit-user-drag: none;
 }
 @media (orientation: portrait) {
-  .sb-lab dialog.jr {
+  .sb-lab dialog.jr:not([data-garage='true']) {
     position: fixed;
     inset: 50% auto auto 50%;
     transform: translate(-50%, -50%) rotate(90deg);
@@ -1083,4 +1083,147 @@
 }
 .jr .jr-progress + span {
   margin-left: 1em;
+}
+
+.jr-charge progress {
+  width: 48px;
+  height: 9px;
+  accent-color: #64ffec;
+}
+.jr .jr-tracks {
+  width: min(94%, 1100px);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  font-size: clamp(14px, min(2.7cqw, 4.5cqh), 26px);
+}
+.sb-lab .jr-tracks button {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.jr-leader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  min-width: 0;
+  font-size: max(11px, 0.7em);
+  margin-top: 0.25em;
+  border-top: 1px dashed #fff4;
+  padding-top: 0.23em;
+  color: #aefbed;
+  font-variant-numeric: tabular-nums;
+}
+.jr-leader svg,
+.jr-leader b {
+  flex: none;
+}
+.jr-leader span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jr-tracks button[aria-pressed='true'] .jr-leader {
+  color: #552a24;
+  border-color: #51292657;
+}
+.jr .jr-statement {
+  display: grid;
+  text-align: left;
+  line-height: 1.28;
+  font-size: clamp(12px, 1.8cqw, 18px);
+  font-variant-numeric: tabular-nums;
+}
+.jr .jr-statement small {
+  color: #cabff2;
+  font-size: max(11px, 0.82em);
+}
+.jr .jr-statement + strong {
+  margin-left: 1em;
+}
+.sb-lab dialog.jr[data-garage='true'] > :is(header, footer, .jr-hud, .jr-screen) {
+  visibility: hidden;
+}
+@media (orientation: portrait) {
+  .sb-lab dialog.jr[data-garage='true'] {
+    width: 100dvw;
+    height: 100dvh;
+    margin: auto;
+    transform: none;
+    padding: 0;
+    touch-action: pan-y;
+  }
+  .sb-lab .jr .jr-garage,
+  .sb-lab .jr .jr-garage * {
+    touch-action: pan-y;
+  }
+  .sb-lab .jr .jr-garage {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: max(6px, env(safe-area-inset-top)) 3.5cqw max(14px, env(safe-area-inset-bottom));
+    grid-template-rows: 48px 100px minmax(520px, 1fr) 28px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .jr .jr-garage header {
+    gap: 7px;
+    font-size: 16px;
+  }
+  .jr .jr-garage header small {
+    font-size: 11px;
+  }
+  .jr .jr-garage header b {
+    font-size: 13px;
+  }
+  .jr .jr-garage header button {
+    width: 32px;
+    height: 32px;
+  }
+  .jr .jr-garage nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  .jr .jr-garage nav button {
+    gap: 4px;
+    font-size: 13px;
+    padding: 0;
+  }
+  .jr .jr-garage nav canvas {
+    width: 46%;
+  }
+  .jr .jr-shop {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(255px, 1fr) minmax(250px, 0.95fr);
+    gap: 14px;
+    padding: 0;
+  }
+  .jr .jr-show {
+    grid-template-rows: minmax(105px, 1fr) 32px 46px 48px;
+  }
+  .jr .jr-show strong {
+    font-size: 22px;
+  }
+  .jr .jr-show p {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .sb-lab .jr .jr-actions button {
+    font-size: 16px;
+  }
+  .sb-lab .jr .jr-rides {
+    gap: 7px;
+  }
+  .jr .jr-rides button {
+    font-size: 14px;
+    grid-template-rows: 58% 20% 22%;
+    padding: 6px 2px;
+  }
+  .jr .jr-rides em {
+    font-size: 10px;
+  }
+  .jr .jr-rides small {
+    font-size: 12px;
+  }
+  .sb-lab .jr .jr-garage > p {
+    font-size: 12px;
+    text-align: center;
+  }
 }

@@ -317,9 +317,9 @@ export const FAMILIES: Record<Chassis, string> = {
 }
 export const handling = {
   mech: { action: '点按重跳', hold: '长按悬停', hint: '点按重跳，长按悬停。落地震碎近处电网。' },
-  gravity: { action: '反转重力', hold: '再点翻转', hint: '点按反转重力，在地面和天顶之间穿梭。' },
-  blink: { action: '点按瞬移', hold: '瞄准光环', hint: '点按瞬移到光环高度，穿越时短暂无敌。' },
-  bike: { action: '点按跳跃', hold: '空中再点二段跳', hint: '长按跳得更高，空中再点可二段跳。' },
+  gravity: { action: '反转重力', hold: '再点翻转', hint: '点按反转重力，翻转后约 0.2 秒可再次操作。' },
+  blink: { action: '点按瞬移', hold: '瞄准光环', hint: '瞄准安全落点，冷却 0.85 秒。落点碰撞会受伤。' },
+  bike: { action: '点按跳跃', hold: '二段跳撞碎电网', hint: '长按跳得更高，空中再点可冲破前方电网。' },
   ray: { action: '点按拍翼', hold: '按住滑翔', hint: '点按拍翼升高，按住滑翔，松开快落。' },
   drake: { action: '按住俯冲', hold: '松开爬升', hint: '松开爬升，按住俯冲喷火，可击落导弹。' },
 } as const

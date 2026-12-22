@@ -1,6 +1,9 @@
 'use client'
 
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { SparkReward } from './SparkReward'
+import { showSparkReward } from './rewardEvent'
+import { Redeem } from './Redeem'
 import { Rank } from './Rank'
 import { PixelIcon } from './PixelIcon'
 import Link from 'next/link'
@@ -10,7 +13,7 @@ import { api } from '@/api/http'
 import { EmptyState } from '../EmptyState'
 import { PageShell } from '../social/PageShell'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
-import { DAILY } from '@/lib/starRewards'
+import { DAILY, ACHIEVEMENTS, achievementTask } from '@/lib/starRewards'
 import { RIDE_CHANCE, RIDES } from '@/lib/jetMounts'
 import {
   reward,
@@ -23,6 +26,7 @@ import {
 } from '@/lib/starRewards'
 import {
   THEMES,
+  wear,
   themeLooks,
   themeName,
   DRAW_PRICE,
@@ -37,8 +41,10 @@ import { SparkPanel } from './SparkPanel'
 import { BeastArt, Scenery } from './BeastArt'
 import { Flight } from './Flight'
 import { EXHIBIT } from './pixelArt'
+import { PartRanks } from './PartRanks'
 import { CareerBook } from './CareerBook'
 import { CAREER_DROPS, careerPool } from '@/lib/careerDrops'
+import { TRACKS, type RunStats } from '@/lib/jetRun'
 import { JetRun } from './JetRun'
 import { PackOpening } from './PackOpening'
 import './StarlingLab.css'
@@ -122,6 +128,7 @@ function Habitat({ look }: { look: BeastLook }) {
 }
 
 function GameSettings({
+  userId,
   visible,
   demo,
   busy,
@@ -129,6 +136,7 @@ function GameSettings({
   change,
   close,
 }: {
+  userId: string
   visible: boolean
   demo: boolean
   busy: boolean
@@ -190,6 +198,7 @@ function GameSettings({
         跑酷音效
         <i />
       </button>
+      {userId ? <Redeem userId={userId} /> : <small>登录后可兑换 CDK</small>}
       {demo && <small>试玩设置不会更改账号展示。</small>}
       {error && (
         <p className="sb-error" role="alert">
@@ -322,6 +331,7 @@ export function StarlingLab({
   const [themes, setThemes] = useState(true)
   const [gallery, setGallery] = useState(false)
   const [garageOnEntry, setGarageOnEntry] = useState(openGarage)
+  const [ranks, setRanks] = useState(false)
   const [showAtlas, setShowAtlas] = useState(false)
   const closeAtlas = () => {
     setShowAtlas(false)
@@ -329,7 +339,7 @@ export function StarlingLab({
   }
   const [running, setRunning] = useState(openRun)
   const [date] = useState(() => new Date(Date.now() + 28800000).toISOString().slice(0, 10))
-  const [demoRun, setDemoRun] = useState({
+  const [demoRun, setDemoRun] = useState<RunStats>({
     best: 0,
     claimed: false,
     dailyUnits: 0,
@@ -381,6 +391,18 @@ export function StarlingLab({
     }
   }, [userId, attempt])
 
+  // Only signal newly received passive income, never a player's starting balance.
+  const income = state?.mapIncome
+  useEffect(() => {
+    if (!userId || income == null || running) return
+    try {
+      const key = 'egohex.record-income.' + userId
+      const prev = localStorage.getItem(key)
+      if (prev !== null && income > Number(prev))
+        showSparkReward(roundSparks(income - Number(prev)), '赛道纪录分成')
+      localStorage.setItem(key, String(income))
+    } catch {}
+  }, [userId, income, running])
   if (!state)
     return error ? (
       <button
@@ -478,6 +500,7 @@ export function StarlingLab({
 
   return (
     <div className={'sb-lab' + (gallery ? ' sb-showroom' : '')}>
+      <SparkReward />
       <div className="sb-status">
         {userId ? (
           <button type="button" aria-haspopup="dialog" onClick={() => setTasks('wallet')}>
@@ -524,6 +547,7 @@ export function StarlingLab({
       </div>
       {settings && (
         <GameSettings
+          userId={userId}
           visible={account.active}
           demo={!userId}
           busy={busy}
@@ -581,10 +605,18 @@ export function StarlingLab({
               )}
             </span>
           )}
-          <button type="button" aria-pressed={gallery} onClick={() => setGallery(!gallery)}>
-            {gallery ? <PixelIcon name="close" /> : <PixelIcon name="grid" />}
-            {gallery ? '返回' : '搭配图鉴'}
-          </button>
+          <div className="sb-catalog">
+            {!gallery && (
+              <button type="button" aria-haspopup="dialog" onClick={() => setRanks(true)}>
+                <PixelIcon name="head" />
+                部位排行
+              </button>
+            )}
+            <button type="button" aria-pressed={gallery} onClick={() => setGallery(!gallery)}>
+              {gallery ? <PixelIcon name="close" /> : <PixelIcon name="grid" />}
+              {gallery ? '返回' : '搭配图鉴'}
+            </button>
+          </div>
         </div>
         {!gallery && (
           <>
@@ -669,16 +701,30 @@ export function StarlingLab({
           busy={busy}
           equipRide={(ride, expectedPrice) => submit({ ride, expectedPrice })}
           onResult={(r) => {
+            showSparkReward(
+              r.award ?? r.sparks,
+              (userId ? '' : '试玩 · ') + (r.award != null ? '跑酷开奖' : '跑酷结算'),
+            )
             if (userId) {
               setAttempt((n) => n + 1)
             } else {
               setDemoRun({
+                records: TRACKS.map((_, i) => {
+                  const best = demoRun.records?.[i]
+                  return i === r.track && r.meters > (best?.meters ?? 0)
+                    ? { name: '我', mine: true, meters: r.meters }
+                    : (best ?? null)
+                }),
                 best: r.best,
                 claimed: r.claimed,
                 dailyUnits: r.dailyUnits,
                 dailyBonus: r.dailyBonus,
                 runDate: r.runDate,
               })
+              const earned = ACHIEVEMENTS.filter(
+                (a) => a.metric === 'best' && demoRun.best < a.goal && r.best >= a.goal,
+              ).map(achievementTask)
+              if (earned.length) setDemoPending((prev) => [...prev, ...earned])
               if (r.dailyFlight && r.award == null)
                 setDemoPending((prev) => [
                   ...prev,
@@ -691,7 +737,7 @@ export function StarlingLab({
                   {
                     title: r.award
                       ? '跑酷抽奖'
-                      : '无尽跑酷 · ' + r.meters + ' 米' + (r.bonus ? ' · 含纪录奖 ' + r.bonus : ''),
+                      : '无尽跑酷 · ' + r.meters + ' 米' + (r.bonus ? ' · 含里程奖 ' + r.bonus : ''),
                     amount,
                     at: new Date().toISOString(),
                   },
@@ -710,6 +756,20 @@ export function StarlingLab({
             setRunning(false)
             setGarageOnEntry(false)
             if (userId) setAttempt((n) => n + 1)
+          }}
+        />
+      )}
+      {ranks && (
+        <PartRanks
+          account={account}
+          close={() => setRanks(false)}
+          tryOn={(card) => {
+            setTrial(wear(look, card))
+            setRanks(false)
+          }}
+          atlas={() => {
+            setRanks(false)
+            setShowAtlas(true)
           }}
         />
       )}
@@ -767,7 +827,8 @@ export function StarlingLab({
               daily: 0,
               grants: demoRun.best >= 100 ? { flight: DAILY.flight } : {},
               intro: {},
-              weekly: { influence: 160, streak: 1, amount: 3, earned: false, total: 0 },
+              weekly: { amount: 1, earned: false, total: 0 },
+              achievements: { best: demoRun.best, posts: 0, comments: 0, invites: 0 },
               runTotal: 0,
               runToday: null,
               today: null,
@@ -825,6 +886,10 @@ export function StarlingLab({
       )}
       {prize && (
         <PackOpening
+          key={prize.id}
+          price={price}
+          available={account.available}
+          again={() => void submit({ count: 1 })}
           card={prize}
           cards={batch}
           bonus={demo ? undefined : account.bonus}

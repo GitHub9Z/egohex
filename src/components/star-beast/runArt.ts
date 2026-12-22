@@ -4,8 +4,11 @@ import {
   PILOT_X,
   arcVector,
   blinkTarget,
+  BLINK_COOLDOWN,
   type Power,
-  speed,
+  worldSpeed,
+  streamHeight,
+  bikeBurst,
   missileOffset,
   MISSILE_LOCK,
   LASER_WARN,
@@ -220,10 +223,18 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
     glint(x + 3, y - 5, white, Math.round(2 + Math.sin(t * 0.14)))
     glint(x - 6, y + 6, cyan, 1)
   }
+  const effects: Record<Power, string> = {
+    magnet: cyan,
+    rush: '#ff905b',
+    double: amber,
+    shield: '#54ffc2',
+    slow: '#d6a4ff',
+    stream: '#ff97cb',
+  }
   function token(x: number, y: number, power: Power, t: number) {
     ctx.save()
     ctx.translate(x, y + Math.sin(t * 0.09))
-    const shade = power === 'magnet' ? '#44f4ff' : power === 'rush' ? '#ff905b' : '#ffe146'
+    const shade = effects[power]
     for (let j = -12; j <= 12; j++) {
       const w = Math.min(12, 17 - Math.abs(j))
       rect(-w, j, 2 * w + 1, 1, ink)
@@ -231,11 +242,17 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
       if (Math.abs(j) <= 8) rect(4 - w, j, 2 * w - 7, 1, '#2a2157')
     }
     const sprite =
-      power === 'magnet'
-        ? ['1100011', '1100011', '1100011', '1100011', '1100011', '0111110', '0011100']
-        : power === 'double'
-          ? ['0111100', '1100110', '0000110', '0001100', '0011000', '0110000', '1111110']
-          : ['1101100', '0110110', '0011011', '0110110', '1101100']
+      power === 'shield'
+        ? ['0011100', '1111111', '1100011', '1100011', '0100010', '0010100', '0001000']
+        : power === 'slow'
+          ? ['1111111', '0100010', '0010100', '0001000', '0011100', '0111110', '1111111']
+          : power === 'stream'
+            ? ['0001000', '0011100', '0011100', '1111111', '0011100', '0011100', '0001000']
+            : power === 'magnet'
+              ? ['1100011', '1100011', '1100011', '1100011', '1100011', '0111110', '0011100']
+              : power === 'double'
+                ? ['0111100', '1100110', '0000110', '0001100', '0011000', '0110000', '1111110']
+                : ['1101100', '0110110', '0011011', '0110110', '1101100']
     sprite.forEach((row, v) => {
       for (let i = 0; i < row.length; i++)
         if (row[i] === '1') rect(i * 2 - 6, 2 * v - sprite.length, 2, 2, v < 2 ? white : shade)
@@ -249,12 +266,28 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
     const t = s.tick + idle + aftermath - f
     const x = idle ? width * 0.24 : PILOT_X
     const y = idle ? 137 + 4 * Math.sin(t * 0.065) : s.y - (s.vy * f) / 60
-    const offset = idle ? 0 : s.scroll - (speed(s.tick, s.track) * f) / 60
+    const offset = idle ? 0 : s.scroll - (worldSpeed(s) * f) / 60
     const riding = s.mounted
     scenery(offset, t)
     const color = ride.paint[3]
     if (!idle && s.power) {
-      const tint = s.power === 'magnet' ? cyan : s.power === 'rush' ? '#ff7854' : amber
+      const tint = effects[s.power]
+      if (s.power === 'stream') {
+        const age = t - s.powered
+        for (let at = 12 * Math.ceil(age / 12); at < Math.min(204, age + 120); at += 12) {
+          const px = x + ((at - age) * worldSpeed(s)) / 60
+          const py = streamHeight(s, at)
+          glint(px, py, ink, 6)
+          glint(px, py, tint, 5)
+          glint(px, py, white, 2)
+        }
+      } else if (s.power === 'slow') {
+        rect(0, 0, width, 229, '#6729c429')
+        for (let i = 0; i < 12; i++) {
+          const a = (i * Math.PI) / 6
+          rect(x + 37 * Math.cos(a), y + 37 * Math.sin(a), 2, 2, white)
+        }
+      }
       for (let j = 0; j < 17; j++) {
         const px = width - ((t * 6.4 + j * 51) % width),
           py = (j * 47) % 229
@@ -263,12 +296,22 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
       }
       ring(x, y, 30 + Math.round(Math.sin(t * 0.15) * 3), tint)
     }
+    if (!idle && bikeBurst(s)) {
+      for (let j = 0; j < 12; j++) {
+        const a = (j - 5.5) * 0.21
+        rect(x + 35 * Math.cos(a), y + 29 * Math.sin(a), 6, 4, j % 2 ? amber : white)
+        rect(x - 45 - ((j * 19 + t * 7) % 70), y + 3 * j - 20, 28, 2, j % 2 ? color : white)
+      }
+    }
     if (!idle && riding && s.model === 'blink') {
       const goal = blinkTarget(s.tick)
       for (let j = 0; j < 12; j++) rect(x + 42, y + ((goal - y) * j) / 12, 1, 2, color)
-      ring(x + 42, goal, 9, s.tick - s.stroke < 19 ? '#5d597a' : color)
-      glint(x + 42, goal, white, 3)
       const age = s.tick - s.stroke
+      ring(x + 42, goal, 9, age < BLINK_COOLDOWN ? '#5d597a' : color)
+      if (age < BLINK_COOLDOWN) {
+        rect(x + 32, goal + 13, 20, 3, ink)
+        rect(x + 32, goal + 13, Math.round((20 * age) / BLINK_COOLDOWN), 2, color)
+      } else glint(x + 42, goal, white, 3)
       if (age < 15) {
         for (let j = 0; j < 40; j++)
           rect(
@@ -308,7 +351,8 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
             const u = age / 7
             ember(px + (x - px) * u, p.y + (y - p.y) * u, Math.floor(t) + i * 4)
           } else if (age < 14) glint(x + 8, y - 12 - age, white, 3 - Math.floor(age / 5))
-        } else if (p.power) token(px, p.y, p.power, t)
+        } else if (p.power === 'shield' && (s.shieldUsed || s.charge === CHARGE)) glint(px, p.y, amber, 6)
+        else if (p.power) token(px, p.y, p.power, t)
         else if (p.mount && !riding) capsule(px, p.y, t, ride)
         else ember(px, p.y, Math.floor(t) + Math.floor(p.x / 18) * 4)
       }
@@ -329,25 +373,40 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
           }
         } else if (g.kind === 'laser') laser(g, g.x - s.scroll - PILOT_X, t)
         else arc(g, gx, t)
-        if (!g.picked && s.charge < CHARGE) gem(gx, g.y, t)
+        if (!g.picked && !s.shieldUsed && s.charge < CHARGE) gem(gx, g.y, t)
       }
     }
     const sinceBail = s.tick - s.bailed
-    if (s.charge === CHARGE || sinceBail < 48)
-      ring(x, y, (riding ? 32 : 23) + Math.round(Math.sin(t * 0.12)), sinceBail < 48 ? white : cyan)
+    if (s.charge === CHARGE || sinceBail < 36)
+      ring(x, y, (riding ? 32 : 23) + Math.round(Math.sin(t * 0.12)), sinceBail < 36 ? white : cyan)
     if (!idle && y > 157) {
       const w = (y - 152) * 0.25 * (riding ? 2.3 : 1)
       rect(x - w, 227, w * 2, 2, '#1a235b88')
     }
     pilot(s, ride, x, y, t, offset, thrust, idle, aftermath)
     burst(x, y, s.tick - s.powered, white)
-    burst(x, y, s.tick - s.revived, '#a9ff83')
+    burst(x, y, s.tick - s.nearBonus, '#a9ff83')
     if (s.tick - s.stroke < 18 && riding && ride.model === 'gravity') burst(x, y, s.tick - s.stroke, color)
     if (s.tick - s.coinAt < 9) glint(x + 15, y - 14, amber, 3)
     burst(x, y, s.tick - s.pickup + aftermath, cyan)
     burst(x, y, s.tick - s.hit + aftermath, sinceBail < 30 ? amber : '#a391ff')
     burst(x, y, s.tick - s.boarded + aftermath, ride.paint[2])
-    burst(x + 69, s.blastY, s.tick - s.blast + aftermath, amber)
+    const elapsed = s.tick - s.blast + aftermath
+    if (elapsed < 21) {
+      const bx = s.blastX - elapsed * 1.1
+      burst(bx, s.blastY, elapsed, amber)
+      ring(bx, s.blastY, 6 + elapsed * 1.45, elapsed < 6 ? white : amber)
+      for (let j = 0; j < 10; j++) {
+        const angle = (j * Math.PI) / 5
+        rect(
+          bx + Math.cos(angle) * elapsed * 1.7,
+          s.blastY + Math.sin(angle) * elapsed * 2 + elapsed * 0.4,
+          5,
+          3,
+          j % 2 ? white : '#ff755e',
+        )
+      }
+    }
     if (sinceBail < 24) {
       for (let j = 0; j < 12; j++) {
         const d = sinceBail * 2.4

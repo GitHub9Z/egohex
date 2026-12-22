@@ -1,4 +1,4 @@
-import { awardConnection } from '@server/pet/rewards'
+import { awardConnection, awardInvite } from '@server/pet/rewards'
 import { NextResponse } from 'next/server'
 import { getInvite } from '@server/invite/repository'
 import { areDirectFriends } from '@server/messages/requests'
@@ -30,6 +30,7 @@ export async function POST(req: Request, { params }: Params) {
     await awardConnection(invite.inviterUserId, user.id)
 
     if (!alreadyFriends) {
+      await awardInvite(invite.inviterUserId, user.id).catch(e => console.error('[star] invite', e))
       // 与好友申请通过一致：直接好友 + 双向关注
       await Promise.all([
         followUser(invite.inviterUserId, user.id, { silent: true }).catch(() => {}),

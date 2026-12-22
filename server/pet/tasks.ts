@@ -7,6 +7,12 @@ export type TaskLedger = {
   notices?: Record<string, TaskReward>
   chests?: Record<string, Record<string, number>>
   collected?: Record<string, SparkEntry>
+  runBest?: number
+  achievements?: Record<string, number>
+  invitedPeers?: string[]
+  interest?: { at: number; daily: number; accrued: number; version: number }
+  interestUnits?: number
+  interestEntries?: SparkEntry[]
   runUnits?: number
   flights?: Record<string, SparkEntry>
 }
@@ -32,7 +38,9 @@ export function chestStage(date: string) {
   CHESTS.forEach((amount, i) => {
     const path = 'chests.' + date + '.' + (i + 1)
     const reached = { $gte: [count, i + 1] }
-    fields[path] = { $cond: [reached, { $ifNull: ['$' + path, amount] }, { $ifNull: ['$' + path, '$$REMOVE'] }] }
+    fields[path] = {
+      $cond: [reached, { $ifNull: ['$' + path, amount] }, { $ifNull: ['$' + path, '$$REMOVE'] }],
+    }
     Object.assign(
       fields,
       reserve(

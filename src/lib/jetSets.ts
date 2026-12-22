@@ -48,6 +48,7 @@ export type BeastState = {
   available: number
   influence: number
   revision: number
+  mapIncome?: number
   unclaimed?: number
   ride: RideId
   careers: string[]
@@ -58,7 +59,8 @@ export type BeastState = {
   equipped: string | null
   batch?: JetSet[]
 }
-export const drawPrice = (first: boolean, count: DrawCount = 1) => count * DRAW_PRICE - (first ? DRAW_PRICE - 1 : 0)
+export const drawPrice = (first: boolean, count: DrawCount = 1) =>
+  count * DRAW_PRICE - (first ? DRAW_PRICE - 1 : 0)
 export const setLook = (item: JetSet, scene = STARTER.scene): BeastLook => ({ ...item.parts, scene })
 export const compareSets = (a: JetSet, b: JetSet) =>
   RARITIES.indexOf(b.tier) - RARITIES.indexOf(a.tier) || b.id.localeCompare(a.id)
@@ -144,4 +146,20 @@ export function initialPartOdds(id: CardId) {
     hits = match
   }
   return odds
+}
+
+// Rank only wearable parts. The eligibility pool changes with each mint,
+// so use the same all-unlocked, unissued baseline as the career book.
+export function rankedParts() {
+  const rows = CARDS.filter((c) => c.slot !== 'scene').map((card) => ({
+    card,
+    chance: initialPartOdds(card.id),
+  }))
+  const weight = (tier: string) => RARITIES.findIndex((t) => t === tier)
+  rows.sort((a, b) => weight(b.card.tier) - weight(a.card.tier) || a.chance - b.chance)
+  let rank = 0
+  return rows.map(({ card, chance }, i) => {
+    if (!i || rows[i - 1].card.tier !== card.tier || rows[i - 1].chance !== chance) rank = i + 1
+    return { card, chance, rank }
+  })
 }

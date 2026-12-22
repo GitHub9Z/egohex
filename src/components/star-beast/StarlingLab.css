@@ -969,3 +969,20 @@
     width: 24px;
   }
 }
+
+/* Keep keyboard focus visible without the browser's blue close-button box. */
+.sb-lab :is(button[aria-label^="关闭"]:has(.icon-close), button[aria-label="退出跑酷"], .page-shell__back) {
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+.sb-lab button:has(.icon-close):focus-visible,
+.page-shell:has(.sb-lab) .page-shell__back:focus-visible {
+  outline: none;
+  filter: drop-shadow(0 0 3px #ffb52e);
+}
+
+.sb-redeem { margin-top:16px; text-align:left; }
+.sb-redeem > div { display:flex; gap:8px; margin-top:6px; }
+.sb-redeem input { min-width:0; flex:1; padding:8px; background:#fff7db; color:var(--ink); border:2px solid var(--ink); font-size:16px; user-select:text; }
+.sb-lab .sb-redeem button { padding:6px 12px; background:var(--sun); border:2px solid var(--ink); color:var(--ink); }
+.sb-redeem small { display:block; margin-top:8px; }
