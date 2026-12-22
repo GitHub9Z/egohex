@@ -1,0 +1,34 @@
+src/components/star-beast/lootArt.ts
+  s_1d3c0a1faccf10::t_c9e34fe5f25561 1,117,119,129,137-149,154
+src/components/star-beast/JetRun.tsx
+  s_1d3c0a1faccf10::t_bc88e099f2112b 100,131,169,178,400,404,409-414,417-421,426,605,611,626-630,642,646,695-696,698,710,738,744,750-751,763,801-806,811,867-868,888,936,989,993,1095,1099-1100,1205-1215,1217,1219-1235,1273-1274,1293
+src/components/star-beast/JetRun.css
+  s_1d3c0a1faccf10::t_c6f998004e766f 1261,1277-1334,1336-1337
+tests/petShop.test.mjs
+  s_1d3c0a1faccf10::t_c6f998004e766f 49,1952,1968
+  s_1d3c0a1faccf10::t_e337dee0b35e1d 1993-2069
+src/lib/jetLoot.ts
+  s_1d3c0a1faccf10::t_c9e34fe5f25561 7-10,30-31,55-56,107-108,112-116,119-121,129-135,165-167,206-208
+  s_1d3c0a1faccf10::t_c6f998004e766f 109-110,117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "a00c8b820b204abd862ce6141f8434c28cd05a8a",
+  "prompts": {},
+  "humans": {
+    "h_816226be5ffaef": {
+      "author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  },
+  "sessions": {
+    "s_1d3c0a1faccf10": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28a60-dcbe-7fb3-811b-055ef51f6b1d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
