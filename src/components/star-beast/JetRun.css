@@ -1267,6 +1267,7 @@
 .jr-cargo b {color:#ffdc6b}
 .jr-cargo small {display:block;color:#b5f5ed;font-size:.82em}
 .jr-relics {gap:2px;justify-content:center;font-size:clamp(19px,3.8cqw,36px)}
+.jr-relics .tv-icon {box-shadow:0 2px currentColor}
 .jr-card .jr-relics {margin:8px 0;font-size:clamp(27px,5cqw,50px)}
 .jr-exit-alert {
   position:absolute;right:2%;bottom:5%;padding:6px 10px;
@@ -1279,6 +1280,7 @@
   background:#6effce;box-shadow:inset 0 3px #ccfff0,inset 0 -5px #29b19c;color:#132937;
   clip-path:var(--steps);font-size:clamp(14px,2.5cqw,20px);white-space:nowrap;touch-action:manipulation;
 }
+.sb-lab .jr footer .jr-escape[aria-pressed=true]{background:#ffdf79;box-shadow:inset 0 3px #fffad1,inset 0 -5px #cf7734}
 .jr .jr-escape kbd{font:inherit;padding:0 4px;background:#224549;color:#81ffd2}
 .sb-lab .jr[data-phase='running'] footer:has(.jr-escape){grid-template-columns:minmax(0,1fr) auto}
 @media (pointer:coarse){.jr .jr-escape kbd{display:none}}

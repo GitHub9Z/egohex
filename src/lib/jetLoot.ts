@@ -3,13 +3,19 @@ import type { Chassis } from './jetMounts'
 import type { Run } from './jetRun'
 
 export const BAG_SIZE = 6
-export const EXIT_SPAN = 32
-export const EXIT_ALERT = 20
+export const METRE = 10
+export const EXIT_SPAN = 8
+export const EXIT_HALF_HEIGHT = 32
+export const EXIT_ALERT = 28
 export type Cargo = { items: TreasureId[]; extracted: boolean }
 export type Cache = {
   x: number
   y: number
-  id: TreasureId
+  // The course contains only a sealed draw. Name, tier and artwork are resolved on contact.
+  roll: number
+  depth: number
+  id?: TreasureId
+  pulled?: boolean
   guard: boolean
   hp: number
   shot: number
@@ -18,6 +24,10 @@ export type Cache = {
 export type Hunt = {
   seed: number
   exit: number
+  exitY: number
+  missed: number
+  revealed: number
+  skipped: TreasureId | null
   bag: TreasureId[]
   found: number
   latest: TreasureId | null
@@ -37,6 +47,10 @@ export function newHunt(seed: number, level: number): Hunt {
   return {
     seed: roll,
     exit: 108 + (roll % 45),
+    exitY: 0,
+    missed: -100,
+    revealed: -100,
+    skipped: null,
     bag: [],
     found: -100,
     latest: null,
@@ -49,26 +63,52 @@ export function makeCache(seed: number, i: number, level: number, x: number, cen
   const draw = mix(seed ^ Math.imul(i + 1, 0x85ebca6b))
   const guard = i % 6 === 3
   const depth = Math.min(10, Math.floor(x / 1800) + level)
+  const y = center + (i === 0 || center > 140 || (center > 105 && draw & 1024) ? -34 : 34)
+  return { x, y, roll: draw, depth, guard, hp: guard ? 3 : 0, shot: -100, taken: 0 }
+}
+function reveal({ roll: draw, depth, guard }: Cache) {
   const ticket = draw % 1000
   const gold = (guard ? 16 : 3) + depth * (guard ? 6 : 2)
+  // Upgrade the tail of the lowest tier, preserving all previous gold and purple rolls.
+  const red = guard ? 3 + depth : 1 + Math.floor(depth / 5)
   const tier =
-    ticket < gold
-      ? 3
-      : ticket < gold + (guard ? 180 : 44) + depth * 10
-        ? 2
-        : guard || ticket < 335 + depth * 20
-          ? 1
-          : 0
-  const variants = TREASURE_IDS.filter((id) => treasure(id).tier === ['N', 'R', 'SR', 'SSR'][tier])
-  const id = variants[(draw >>> 16) % variants.length]
-  const y = center + (i === 0 || center > 140 || (center > 105 && draw & 1024) ? -34 : 34)
-  return { x, y, id, guard, hp: guard ? 3 : 0, shot: -100, taken: 0 }
+    ticket >= 1000 - red
+      ? '红'
+      : ticket < gold
+        ? '金'
+        : ticket < gold + (guard ? 180 : 44) + depth * 10
+          ? '紫'
+          : guard || ticket < 335 + depth * 20
+            ? '蓝'
+            : '绿'
+  const variants = TREASURE_IDS.filter((id) => treasure(id).tier === tier)
+  return variants[(draw >>> 16) % variants.length]
+}
+
+// Pick one safe lane when the surrounding course is known, never track the pilot.
+export function placeExit(h: Hunt, gates: Run['gates'], pilotX: number) {
+  if (h.exitY) return
+  const x = (h.exit + EXIT_SPAN / 2) * METRE + pilotX
+  if (!gates.length || gates[gates.length - 1].x < x + 110) return
+  let lane = gates[0]
+  for (const g of gates) {
+    if (Math.abs(g.x - x) < Math.abs(lane.x - x)) lane = g
+    if (g.x > x) break
+  }
+  const n = mix(h.seed ^ 0x97d83a2c)
+  const near = Math.abs(lane.x - x) < 106 && lane.kind !== 'rocket'
+  const low = near ? lane.center < 115 : !!(n & 1)
+  h.exitY = low ? 140 + ((n >>> 8) % 39) : 55 + ((n >>> 8) % 39)
+}
+export function exitDirection(h: Hunt, y: number) {
+  return y < h.exitY - EXIT_HALF_HEIGHT ? '↓' : y > h.exitY + EXIT_HALF_HEIGHT ? '↑' : ''
 }
 export function exitOpen(hunt: Hunt, meters: number) {
   return meters >= hunt.exit && meters < hunt.exit + EXIT_SPAN
 }
 export function canExtract(s: Run) {
-  return !!s.hunt?.bag.length && !s.crashed && exitOpen(s.hunt, s.meters)
+  const h = s.hunt
+  return !!h?.bag.length && h.exitY > 0 && !s.crashed && exitOpen(h, s.meters) && !exitDirection(h, s.y)
 }
 export function cargoFor(s: Run, extract: boolean): Cargo | undefined {
   if (!s.hunt?.bag.length) return
@@ -76,24 +116,33 @@ export function cargoFor(s: Run, extract: boolean): Cargo | undefined {
 }
 function collect(h: Hunt, c: Cache, tick: number) {
   c.taken = tick
+  const id = (c.id = reveal(c))
+  h.revealed = tick
+  h.skipped = null
   h.replaced = h.bag.length === BAG_SIZE
   if (h.replaced) {
     const last = h.bag[h.bag.length - 1]
-    if (treasure(last).price >= treasure(c.id).price) return
+    if (treasure(last).price >= treasure(id).price) {
+      h.skipped = id
+      return
+    }
     h.bag.pop()
   }
-  h.bag.push(c.id)
+  h.bag.push(id)
   h.bag.sort((a, b) => treasure(b).price - treasure(a).price)
   h.found = tick
-  h.latest = c.id
+  h.latest = id
 }
 export function advanceHunt(s: Run, pilotX: number, charging: boolean, skill: Chassis | null = null) {
   const h = s.hunt
   if (!h || s.crashed) return
   if (s.meters >= h.exit + EXIT_SPAN) {
+    h.exitY = 0
+    h.missed = s.tick
     h.seed = mix(h.seed + 0x9e3779b1)
     h.exit += 116 + (h.seed % 66)
   }
+  if (!h.exitY) placeExit(h, s.gates, pilotX)
   if (s.meters < h.exit) h.opened = -100
   else if (h.opened < 0) h.opened = s.tick
   for (let i = s.next; i < s.gates.length; i++) {
@@ -104,7 +153,7 @@ export function advanceHunt(s: Run, pilotX: number, charging: boolean, skill: Ch
     if (dx > 232) break
     if (dx < -65) continue
     const dy = Math.abs(cache.y - s.y)
-    if (cache.guard) {
+    if (cache.guard && cache.hp > 0) {
       // Hold altitude to land three shots. A powered collision can also smash the guard.
       if (dx >= 12 && dy <= (s.mounted ? 42 : 31) && s.tick - cache.shot >= 7) {
         cache.shot = s.tick
@@ -113,10 +162,19 @@ export function advanceHunt(s: Run, pilotX: number, charging: boolean, skill: Ch
       if ((skill === 'drake' && dx < 148) || (charging && Math.abs(dx) < 30 && dy < 43)) cache.hp = 0
       if (cache.hp > 0) continue
       h.kills++
+    }
+    // A defeated guard unlocks the bubble. Even a vacuum must bring it to the rider first.
+    const radius = s.mounted ? 56 : 39
+    const distance = dx * dx + dy * dy
+    if (distance <= radius * radius) {
       collect(h, cache, s.tick)
     } else {
-      const radius = skill === 'ray' ? 138 : s.power === 'magnet' ? 65 : s.mounted ? 56 : 39
-      if (dx * dx + dy * dy <= radius * radius) collect(h, cache, s.tick)
+      const reach = skill === 'ray' ? 138 : s.power === 'magnet' ? 65 : 0
+      if (cache.pulled || distance <= reach * reach) {
+        cache.pulled = true
+        cache.x -= dx * 0.3
+        cache.y += (s.y - cache.y) * 0.3
+      }
     }
   }
 }

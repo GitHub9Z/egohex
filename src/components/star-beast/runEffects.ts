@@ -1,6 +1,5 @@
 import type { Run } from '@/lib/jetRun'
 import { SKILLS, activeSkill } from '@/lib/jetSkills'
-import { treasure } from '@/lib/treasures'
 import type { pilotArt } from './pilotArt'
 
 const white = '#fffde1',
@@ -50,8 +49,6 @@ export function runEffects(
           glint(px + 4, py + 7, j === 0 ? '#ff5367' : ink, 3)
         }
       }
-      if (s.hunt?.latest && t - s.hunt.found < 24)
-        flare(x, y, t - s.hunt.found, treasure(s.hunt.latest).color, 16)
       if (s.powered > 0) flare(x, y, t - s.powered, '#41fffc', 12)
       if (s.pickup !== s.dealt) flare(x, y, t - s.pickup, '#ff9dc1', 10)
       if (t - s.discarded < 18) {

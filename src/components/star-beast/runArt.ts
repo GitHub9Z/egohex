@@ -473,6 +473,7 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
           rect(x + dir * span, 226 - (j % 6) * (21 - shock) * 0.21, 6, 3, j % 3 ? color : white)
         }
     }
+    let popped: ReturnType<typeof loot.draw>
     if (idle) {
       const x1 = width * 0.82
       const columns = Math.max(3, Math.floor((x1 - x - 86) / 19))
@@ -511,7 +512,7 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
         else if (p.mount && canMount(s, p.x)) die(px, p.y, t)
         else coin(px, p.y, Math.floor(t) + Math.floor(p.x / 18) * 4)
       }
-      loot.draw(s, t, width, offset, y)
+      popped = loot.draw(s, t, width, offset, y)
       for (let i = Math.max(0, s.next - 1); i < s.gates.length; i++) {
         const g = s.gates[i]
         const gx = g.x - offset
@@ -564,6 +565,7 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
     }
     if (!idle && riding) summon(x, y, t - s.boarded, ride)
     pilot(s, ride, x, y, t, offset, thrust, idle, aftermath)
+    if (popped) loot.droplets(popped, t, offset)
     burst(x, y, s.tick - s.powered + aftermath, white)
     burst(x, y, s.tick - s.nearBonus + aftermath, '#a9ff83')
     if (s.tick - s.stroke < 18 && riding && ride.model === 'gravity') burst(x, y, s.tick - s.stroke, color)

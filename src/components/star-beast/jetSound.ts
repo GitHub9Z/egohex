@@ -151,7 +151,12 @@ export function createJetSound(skin: Jet) {
     }
     if (s.hunt) {
       if (t === s.hunt.opened) tone(392, 523, 784, 1047)
-      if (t === s.hunt.found) tone(988, 1319, 1568)
+      if (t === s.hunt.revealed) {
+        note(405, 0.082, 0.24, 'sine', 1560)
+        hiss(3400, 0.07, 0.08)
+        if (!s.hunt.skipped) tone(988, 1319, 1568)
+      }
+      if (t === s.hunt.missed && s.hunt.bag.length) tone(493, 330)
       if (s.gates.some((g) => g.cache?.shot === t)) note(1100, 0.12, 0.1, 'triangle', 180)
     }
     if (t === s.slotAt) {

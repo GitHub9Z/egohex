@@ -6,6 +6,7 @@ import {
   SHELF_SIZE,
   YIELD_CAP,
   TREASURE_IDS,
+  TREASURE_TIERS,
   treasure,
   vaultYield,
   updateVault,
@@ -21,11 +22,13 @@ import { showSparkReward } from './rewardEvent'
 import './TreasureVault.css'
 
 export function Relic({ id }: { id: TreasureId }) {
+  const item = treasure(id)
   return (
     <svg
       viewBox="0 0 18 18"
       role="img"
-      aria-label={treasure(id).name}
+      aria-label={item.tier + '色 · ' + item.name}
+      style={{ color: item.color }}
       className="tv-icon"
       shapeRendering="crispEdges"
     >
@@ -268,7 +271,14 @@ export function TreasureVault({ userId, preview, influence = 0, close, play, upd
           </div>
           <div className="tv-bag-head">
             <b>带回的宝物</b>
-            <small>同款限展 1 件</small>
+            <small className="tv-rarity">
+              水花等级
+              {Object.entries(TREASURE_TIERS).map(([tier, value]) => (
+                <b key={tier} style={{ color: value.color }}>
+                  {tier}
+                </b>
+              ))}
+            </small>
           </div>
           <div className="tv-grid">
             {[...owned, ...TREASURE_IDS.filter((key) => !vault.stock[key])].map((key) => {
@@ -278,7 +288,7 @@ export function TreasureVault({ userId, preview, influence = 0, close, play, upd
                 <button
                   key={key}
                   disabled={!count || busy}
-                  aria-label={value.name + ' · ' + count + ' 件'}
+                  aria-label={value.tier + '色 · ' + value.name + ' · ' + count + ' 件'}
                   aria-pressed={id === key}
                   data-empty={!count}
                   onClick={() => select(key)}
@@ -300,9 +310,9 @@ export function TreasureVault({ userId, preview, influence = 0, close, play, upd
             <section className="tv-detail">
               <div>
                 <strong style={{ color: item.color }}>
-                  {item.tier}　{item.name}
+                  {item.tier}色 · {item.name}
                 </strong>
-                <small>展示每日 +{item.daily / 10000} 火花</small>
+                <small>每日 +{item.daily / 10000} 火花 · 同款限展 1 件</small>
               </div>
               {selling ? (
                 <div className="tv-actions">

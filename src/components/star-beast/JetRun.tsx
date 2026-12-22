@@ -32,9 +32,10 @@ import {
   type Ticket,
   type Trace,
 } from '@/lib/jetRun'
-import { activeSkill, applyAction, CHARGE, SKILLS, type Action, type Command } from '@/lib/jetSkills'
+import { createJetInput } from '@/lib/jetInput'
+import { activeSkill, CHARGE, SKILLS, type Action, type Command } from '@/lib/jetSkills'
 import { DAILY } from '@/lib/starRewards'
-import { BAG_SIZE, canExtract, cargoFor, EXIT_ALERT, EXIT_SPAN, exitOpen } from '@/lib/jetLoot'
+import { BAG_SIZE, canExtract, cargoFor, EXIT_ALERT, EXIT_SPAN, exitOpen, exitDirection } from '@/lib/jetLoot'
 import { treasure, type TreasureId } from '@/lib/treasures'
 import { Relic } from './TreasureVault'
 import { SparkSlots } from './SparkSlots'
@@ -124,9 +125,11 @@ const initial = {
   slot: false,
   slotFlash: false,
   bag: [] as TreasureId[],
-  find: '',
+  find: null as { label: string; id: TreasureId } | null,
   exitIn: Infinity,
   exitLeft: 0,
+  direction: '',
+  missed: false,
   challenge: false,
 }
 const noop = () => {}
@@ -157,7 +160,7 @@ export function JetRun({
   const canvas = useRef<HTMLCanvasElement>(null)
   const control = useRef<{
     choose: (track: number) => void
-    gas: (value: boolean) => void
+    gas: (value: boolean, source: number | string) => void
     pause: () => void
     retry: () => void
     command: (cmd: Command) => void
@@ -186,11 +189,12 @@ export function JetRun({
   const currentGear = useRef(gear)
   const [phase, setPhase] = useState<Phase>('loading')
   const [stats, setStats] = useState<RunStats>(demo)
+  const [armed, setArmed] = useState(false)
   const [hud, setHud] = useState(initial)
   const [result, setResult] = useState<Receipt>()
   const [error, setError] = useState('')
   const [retryable, setRetryable] = useState(false)
-  const pointerId = useRef<number | null>(null)
+  const tap = useRef({ key: '', at: 0 })
   const [completed, setCompleted] = useState(false)
   const [milestoneDismissed, setMilestoneDismissed] = useState(false)
   const milestone = completed && !milestoneDismissed
@@ -333,21 +337,22 @@ export function JetRun({
       remainder = 0,
       crashAt = 0
     let state: Phase = 'loading'
-    let down = false,
-      held = false
-    // Deliver short taps and quick release/repress pairs in chronological order.
-    const inputs: boolean[] = []
+    const inputs = createJetInput()
     let fallTimer = 0
     let vehicle: Ride = practice ?? RIDES[0]
     let ticket: Ticket
     let receipt: Receipt | undefined
     let extracting = false
+    let armedGate: number | undefined
+    function arm(distance?: number) {
+      armedGate = distance
+      setArmed(distance !== undefined)
+    }
     let run = newRun(0)
     const edges: number[] = []
     const actions: Action[] = []
-    let pending: Command | undefined
     function command(cmd: Command) {
-      if (state === 'running' && !pending) pending = cmd
+      if (state === 'running') inputs.enqueue(cmd, run.tick)
     }
     let art = runArt(canvas.current!, { ...outfit, scene: TRACKS[selectedTrack.current].scene })
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -360,20 +365,16 @@ export function JetRun({
       const idle = state === 'loading' || state === 'ready' || (!run.tick && state === 'error')
       const time = idle ? (reduced ? 1 : Math.floor(now * 0.06) + 1) : 0
       const fade = run.ended ? (reduced ? 78 : Math.min(78, Math.max(0, (now - crashAt) * 0.06))) : 0
-      art.draw(run, held, time, fade, vehicle, state === 'running' ? remainder : 1)
+      // Give immediate flame feedback on high-refresh displays, even between physics steps.
+      const thrust = state === 'running' && (inputs.thrust || run.tapped === run.tick)
+      art.draw(run, thrust, time, fade, vehicle, state === 'running' ? remainder : 1)
     }
     const resize = new ResizeObserver(() => {
       art.resize()
       paint(performance.now())
     })
     resize.observe(canvas.current!)
-    const keys = new Set<string>()
-    let pointer = false
-    function gas(on: boolean, source = 'pointer') {
-      if (source === 'pointer') pointer = on
-      else if (on) keys.add(source)
-      else keys.delete(source)
-      on = pointer || keys.size > 0
+    function gas(on: boolean, source: number | string) {
       if (on) enableAudio()
       if (on && (state === 'ready' || state === 'paused')) {
         if (state === 'ready' && !practice) {
@@ -398,25 +399,27 @@ export function JetRun({
         tone(392, 587)
         schedule()
       }
-      if (state !== 'running') return
-      if (on !== down && inputs.length < 8) inputs.push(on)
-      down = on
+      if (state === 'running') inputs.set(source, on, run)
     }
     function pause() {
       if (state !== 'running') return
-      keys.clear()
-      pointerId.current = null
-      gas(false)
-      pending = undefined
-      inputs.length = 0
-      if (held) inputs.push(false)
+      inputs.clear()
+      tap.current = { key: '', at: 0 }
       change('paused')
     }
     function hide() {
       if (document.hidden) pause()
     }
     function extract() {
-      if (practice || (state !== 'running' && state !== 'paused') || !canExtract(run)) return
+      const gate = run.hunt
+      if (practice || !gate?.bag.length || (state !== 'running' && state !== 'paused')) return
+      if (!canExtract(run)) {
+        if (state === 'running' && gate.exit - run.meters <= EXIT_ALERT) {
+          arm(armedGate === gate.exit ? undefined : gate.exit)
+          tone(armedGate === undefined ? 392 : 784)
+        }
+        return
+      }
       extracting = true
       tone(523, 784, 1047, 1568)
       void settle()
@@ -602,23 +605,18 @@ export function JetRun({
           power = run.power,
           lastPickup = run.pickup,
           lastSlot = run.slotAt,
-          lastFound = run.hunt?.found,
+          lastFound = run.hunt?.revealed,
+          lastDirection = run.hunt && exitDirection(run.hunt, run.y),
           boosted = rushing(run),
           coins = run.coins,
           rides = run.rides,
           lastBlast = run.blast,
           riding = run.mounted
         while (remainder >= 1 && !run.ended) {
-          const input = inputs.shift() ?? down
-          if (held !== input) {
-            held = input
-            edges.push(run.tick)
-          }
-          if (pending) {
-            const action: Action = [run.tick, ...pending]
-            if (applyAction(run, action)) actions.push(action)
-            pending = undefined
-          }
+          const held = inputs.sample(run.pressed)
+          if (held !== run.pressed) edges.push(run.tick)
+          const action = inputs.act(run)
+          if (action) actions.push(action)
           advance(run, held)
           if (run.boarded === run.tick) {
             vehicle = dragonSkin(run.model, skins.current, run.dragonSeed)
@@ -628,6 +626,14 @@ export function JetRun({
             save()
           audio.current?.step(run)
           remainder--
+          if (armedGate !== undefined) {
+            if (!run.hunt?.bag.length || run.hunt.exit !== armedGate || run.ended) arm()
+            else if (canExtract(run)) {
+              // Stop on the precise crossing tick even when rendering several physics steps.
+              extracting = true
+              break
+            }
+          }
         }
         if (
           run.ended ||
@@ -638,7 +644,11 @@ export function JetRun({
           (energy !== CHARGE && run.energy === CHARGE) ||
           lastPickup !== run.pickup ||
           lastSlot !== run.slotAt ||
-          lastFound !== run.hunt?.found ||
+          extracting ||
+          lastFound !== run.hunt?.revealed ||
+          (run.hunt &&
+            run.hunt.exit - run.meters <= EXIT_ALERT &&
+            lastDirection !== exitDirection(run.hunt, run.y)) ||
           boosted !== rushing(run) ||
           coins !== run.coins ||
           lastBlast !== run.blast ||
@@ -682,9 +692,13 @@ export function JetRun({
             slot: run.slotAt > 0,
             bag: run.hunt ? [...run.hunt.bag] : [],
             find:
-              run.hunt?.latest && run.tick - run.hunt.found < 83
-                ? (run.hunt.replaced ? '替换为 ' : '拾取 ') + treasure(run.hunt.latest).name
-                : '',
+              run.hunt?.skipped && run.tick - run.hunt.revealed < 83
+                ? { label: '满包未收', id: run.hunt.skipped }
+                : run.hunt?.latest && run.tick - run.hunt.found < 83
+                  ? { label: run.hunt.replaced ? '替换为' : '拾取', id: run.hunt.latest }
+                  : null,
+            direction: run.hunt ? exitDirection(run.hunt, run.y) : '',
+            missed: !!run.hunt && run.tick - run.hunt.missed < 70,
             exitIn: run.hunt ? run.hunt.exit - run.meters : Infinity,
             exitLeft: run.hunt && exitOpen(run.hunt, run.meters) ? run.hunt.exit + EXIT_SPAN - run.meters : 0,
             slotFlash: run.slotAt > 0 && run.tick - run.slotAt < 88,
@@ -697,10 +711,9 @@ export function JetRun({
           if (run.shield) tone(659, 784, 988)
           else tone(440, 220)
         }
-        if (run.ended) {
-          keys.clear()
-          pointerId.current = null
-          gas(false)
+        if (extracting) extract()
+        else if (run.ended) {
+          inputs.clear()
           crashAt = now
           if (run.crashed) tone(294, 196, 98)
           else tone(523, 784, 1047)
@@ -757,22 +770,12 @@ export function JetRun({
   }, [userId, outfit, round, practice, waitingForGarage, enableAudio])
 
   function fly(e: PointerEvent<HTMLElement>) {
-    if (
-      garage ||
-      (!ready && !playing && !paused) ||
-      !e.isPrimary ||
-      e.button !== 0 ||
-      !isFlightSurface(e.target)
-    )
-      return
-    pointerId.current = e.pointerId
+    if (garage || (!ready && !playing && !paused) || e.button !== 0 || !isFlightSurface(e.target)) return
     e.currentTarget.setPointerCapture(e.pointerId)
-    control.current.gas(true)
+    control.current.gas(true, e.pointerId)
   }
   function release(e: PointerEvent<HTMLElement>) {
-    if (e.pointerId !== pointerId.current) return
-    pointerId.current = null
-    control.current.gas(false)
+    control.current.gas(false, e.pointerId)
   }
   const input = {
     onPointerDown: fly,
@@ -780,7 +783,6 @@ export function JetRun({
     onPointerCancel: release,
     onLostPointerCapture: release,
   }
-  const tap = useRef({ key: '', at: 0 })
   function discard(cmd: Command, label: string) {
     const key = JSON.stringify(cmd)
     return {
@@ -803,7 +805,10 @@ export function JetRun({
   const finished = phase === 'finished'
   const rolling = phase === 'claiming'
   const cargo = result?.cargo
-  const leaving = !!(hud.bag.length && hud.exitLeft && !practice && (playing || paused))
+  const approaching = hud.exitIn <= EXIT_ALERT
+  const inside = !!hud.exitLeft && !hud.direction
+  const leaving = !!(hud.bag.length && !practice && ((playing && approaching) || (paused && inside)))
+  const found = hud.find && treasure(hud.find.id)
   const bagPrice = hud.bag.reduce((sum, id) => sum + treasure(id).price, 0) / 10000
   const canDraw = finished && result?.slot && result.odds.length > 0 && !result.claimed
   const slots = canDraw || rolling || (finished && result?.award != null) ? result : undefined
@@ -822,8 +827,8 @@ export function JetRun({
   }, [completed])
   const restart = () => {
     setHud(initial)
+    setArmed(false)
     tap.current = { key: '', at: 0 }
-    pointerId.current = null
     setCompleted(false)
     setMilestoneDismissed(false)
     setError('')
@@ -984,7 +989,7 @@ export function JetRun({
         <canvas
           ref={canvas}
           tabIndex={-1}
-          aria-label="按住上升，松开下降。避开电网和导弹，收集金币，凑齐三张牌自动无敌冲刺。吃问号骰子随机召唤一条龙。捡到 777 后可在结算时摇老虎机。满能量点大招或按 F，双击手牌或物品丢弃。对齐守卫自动射击。绿色撤离口开放时点击带宝撤离或按 E 键。"
+          aria-label="按住上升，松开下降。避开电网和导弹，收集金币，凑齐三张牌自动无敌冲刺。吃问号骰子随机召唤一条龙。捡到 777 后可在结算时摇老虎机。满能量点大招或按 F，双击手牌或物品丢弃。对齐守卫自动射击，碰破彩泡揭晓宝物，水花等级从低到高为绿、蓝、紫、金、红。提前点准备撤离或按 E，飞进绿门带回宝物。"
         />
         {playing && hud.power && (
           <button className="jr-pow" type="button" {...discard(['power', hud.powerId], hud.power)}>
@@ -1000,7 +1005,13 @@ export function JetRun({
             title={skill.hint}
             aria-label={skill.name + '，' + skill.hint + '，按 F 释放'}
             disabled={hud.energy !== CHARGE}
-            onClick={() => control.current.command(['skill'])}
+            onPointerDown={(e) => {
+              if (e.button === 0) control.current.command(['skill'])
+            }}
+            onClick={(e) => {
+              // Keyboard and assistive technology activation have no pointer down.
+              if (!e.detail) control.current.command(['skill'])
+            }}
           >
             <b>{skill.name}</b>{' '}
             {hud.active
@@ -1080,9 +1091,12 @@ export function JetRun({
             ))}
           </div>
         )}
-        {playing && !practice && hud.exitIn > 0 && hud.exitIn <= EXIT_ALERT && (
+        {playing && !practice && (approaching || hud.missed) && (
           <div className="jr-exit-alert" role="status">
-            前方 {hud.exitIn} 米 · 撤离口
+            {hud.missed
+              ? '错过绿门 · 等下一扇'
+              : (hud.direction ? hud.direction + ' 对准绿门' : '已对准绿门') +
+                (hud.exitIn > 0 ? ' · ' + hud.exitIn + ' 米' : ' · 余 ' + hud.exitLeft + ' 米')}
           </div>
         )}
         {playing && hud.slotFlash && (
@@ -1211,7 +1225,7 @@ export function JetRun({
                     key={i}
                     type="button"
                     className="jr-drop"
-                    {...discard(['item', i, id], treasure(id).name)}
+                    {...discard(['item', i, id], treasure(id).tier + '色 · ' + treasure(id).name)}
                   >
                     <Relic id={id} />
                   </button>
@@ -1221,13 +1235,16 @@ export function JetRun({
                 <b>
                   {hud.bag.length}/{BAG_SIZE} · 估值 {bagPrice} 火花
                 </b>
-                <small>
-                  {hud.find ||
-                    (leaving
-                      ? '继续飞行可等下一扇门'
+                <small style={found ? { color: found.color } : undefined}>
+                  {hud.find && found
+                    ? hud.find.label + ' · ' + found.tier + '色' + found.name
+                    : leaving
+                      ? armed
+                        ? '已准备 · 飞进绿门撤离'
+                        : '飞进绿门才能撤离'
                       : hud.bag.length === BAG_SIZE
                         ? '满包自动保留最贵 6 件'
-                        : '双击丢弃 · 坠毁会遗失')}
+                        : '双击丢弃 · 坠毁会遗失'}
                 </small>
               </div>
             </div>
@@ -1237,13 +1254,13 @@ export function JetRun({
             ) : hud.boost ? (
               '无敌冲刺 · 剩余 ' + hud.boost + ' 米'
             ) : (
-              '拾取宝物 · 对齐守卫自动开火 · 绿门撤离'
+              '对齐守卫开火 · 碰破彩泡揭宝'
             )
           ) : ready ? (
             <>
               <div className="jr-statement">
                 <b>按住上升 · 松开下降 · 拾骰召龙</b>
-                <small>对齐守卫自动开火 · 绿门撤离带回宝物</small>
+                <small>碰破彩泡揭宝 · 按 E 或点准备撤离，再飞进绿门</small>
               </div>
               <strong>集三张牌冲刺 · 双击丢牌或物品</strong>
             </>
@@ -1276,9 +1293,14 @@ export function JetRun({
             放弃并再跑
           </button>
         ) : leaving ? (
-          <button type="button" className="jr-escape" onClick={() => control.current.extract()}>
+          <button
+            type="button"
+            className="jr-escape"
+            aria-pressed={armed}
+            onClick={() => control.current.extract()}
+          >
             <PixelIcon name="arrow" />
-            带宝撤离 <kbd>E</kbd> · {hud.exitLeft} 米
+            {inside ? '带宝撤离' : armed ? '取消撤离' : '准备撤离'} <kbd>E</kbd>
           </button>
         ) : paused && !practice ? (
           <button type="button" className="sb-main" onClick={() => control.current.end()}>

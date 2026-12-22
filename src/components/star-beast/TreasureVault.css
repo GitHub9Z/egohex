@@ -162,6 +162,11 @@
 .tv-bag-head {
   margin: 12px 0 6px;
 }
+.tv-rarity {
+  display: inline-flex;
+  gap: 0.36em;
+  white-space: nowrap;
+}
 .tv-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));

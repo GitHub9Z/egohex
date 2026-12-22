@@ -1,5 +1,14 @@
-import { activeSkill, applyAction, CHARGE, type Action } from './jetSkills'
-import { advanceHunt, makeCache, newHunt, type Cargo, type Cache, type Hunt } from './jetLoot'
+import { ACTION_INTERVAL, activeSkill, applyAction, CHARGE, type Action } from './jetSkills'
+import {
+  advanceHunt,
+  makeCache,
+  newHunt,
+  METRE,
+  placeExit,
+  type Cargo,
+  type Cache,
+  type Hunt,
+} from './jetLoot'
 import type { Chassis } from './jetMounts'
 // Fixed 60 Hz simulation. Viewport, costume, frame rate and visual effects never
 // change the course or the collision boxes. The server replays input edges and discrete actions.
@@ -181,7 +190,7 @@ export function gateCard(g: Gate, held: readonly number[]) {
 }
 
 export const MOUNT_GUARD = HZ * 1.5
-export const METRE = 10
+export { METRE }
 export const guarding = (s: Run) => s.mounted && s.tick - s.boarded < MOUNT_GUARD
 export const canMount = (s: Run, worldX: number) => !s.mounted && worldX >= s.nextMount
 export const rushing = (s: Run) => s.scroll < s.rushEnd
@@ -377,6 +386,7 @@ function extend(track: Course, until: number) {
     }
     stripe(left, x - (kind === 'rotor' || angle !== 0 ? 44 : 32))
   }
+  if (track.hunt) placeExit(track.hunt, gates, PILOT_X)
   Object.assign(track, { seed, x, center, index })
 }
 // Stored model names also identify existing skin purchases. A separate random
@@ -821,7 +831,7 @@ export function replaySegment(s: Run, { ticks, edges, actions = [], starter, tra
     !Array.isArray(edges) ||
     (from > 0 && starter !== undefined && s.starter !== starter) ||
     !Array.isArray(actions) ||
-    actions.length > Math.ceil((ticks - from) / 5) ||
+    actions.length > Math.ceil((ticks - from) / ACTION_INTERVAL) ||
     edges.length > ticks - from ||
     edges.some((t, i) => !Number.isInteger(t) || t < from || t >= ticks || (i && t <= edges[i - 1]))
   )

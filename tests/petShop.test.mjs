@@ -40,12 +40,13 @@ async function startRun(id, now = new Date(), track = 0) {
   assert.ok(await logLaunch(id, ticket.id, track, now))
   return ticket
 }
-const { CHARGE, SKILLS, applyAction, activeSkill } = await import('../src/lib/jetSkills.ts')
+const { createJetInput } = await import('../src/lib/jetInput.ts')
+const { ACTION_INTERVAL, CHARGE, SKILLS, applyAction, activeSkill } = await import('../src/lib/jetSkills.ts')
 const { GOAL, HZ, HANDS, handRank, gateCard, guarding, rushing, canMount, METRE, MOUNT_GUARD, settleFlight, dayUnits, BLINK_COOLDOWN, MAX_SEGMENT, flightCredit, flightUnits, isRunCheckpoint, TRACKS, LASER_WARN, LASER_ON, replaySegment, runOdds, runPrize, LOT_SIZE, newRun, advance, replay, speed, replayRun, PILOT_X, FLOOR, MISSILE_LOCK, blinkTarget, startPower } = await import('../src/lib/jetRun.ts')
 const { dragonSkin, rideById, rollRides, RIDES, MILESTONES, earnedSkins } = await import('../src/lib/jetMounts.ts')
 const { CAREER_DROPS, careerPool } = await import('../src/lib/careerDrops.ts')
 const { atlasIndustries } = await import('../src/lib/industryAtlas.ts')
-const {exitOpen,canExtract,advanceHunt,BAG_SIZE,EXIT_SPAN}=await import('../src/lib/jetLoot.ts')
+const {exitOpen,canExtract,advanceHunt,BAG_SIZE,EXIT_SPAN,EXIT_HALF_HEIGHT,exitDirection,makeCache}=await import('../src/lib/jetLoot.ts')
 const {readVault,changeVault}=await import('../server/pet/treasures.ts')
 const {deposit,emptyVault,updateVault,vaultYield,TREASURE_IDS,treasure}=await import('../src/lib/treasures.ts')
 hooks.deregister()
@@ -1871,6 +1872,44 @@ test('部位榜包含所有头、身体和喷射器，按等级和全解锁初�
   for(const rule of CAREER_DROPS)assert.ok(rows.some(r=>r.card.id===rule.part))
 })
 
+test('五色宝物 · 碰破才揭晓，守卫保底蓝色，满包看新宝物的颜色，红色可以展示与出售',()=>{
+  const r=newRun(1),g=r.gates[0],colors=new Set()
+  const pop=(roll,guard=false,depth=0)=>{
+    r.tick++
+    const c=g.cache={...makeCache(1,guard?3:0,0,PILOT_X,120),y:r.y,hp:0,depth,roll}
+    assert.equal(c.id,undefined)
+    advanceHunt(r,PILOT_X,false)
+    assert.equal(c.taken,r.tick)
+    const value=treasure(c.id)
+    colors.add(value.color)
+    return value.tier
+  }
+  assert.deepEqual([800,100,20,1,999].map(t=>pop(t)),['绿','蓝','紫','金','红'])
+  assert.equal(colors.size,5)
+  assert.equal(pop(800,true),'蓝')
+  for(const depth of [0,5,10]){
+    for(const guard of [false,true]){
+      const counted={}
+      for(let i=0;i<1000;i++){
+        const tier=pop(i,guard,depth)
+        counted[tier]=(counted[tier]??0)+1
+      }
+      assert.equal(counted.红,guard?3+depth:1+Math.floor(depth/5))
+      assert.equal(counted.金,guard?16+6*depth:3+2*depth)
+      assert.equal(counted.紫,guard?180+10*depth:44+10*depth)
+      if(guard)assert.equal(counted.绿,undefined)
+    }
+  }
+  assert.deepEqual(r.hunt.bag,Array(BAG_SIZE).fill('heart'))
+  assert.equal(pop(800),'绿')
+  assert.equal(r.hunt.skipped,'leaf')
+  assert.equal(r.hunt.latest,'heart')
+  const v=deposit(emptyVault(),r.hunt.bag)
+  const next=updateVault(v,{action:'display',id:'heart'},0).vault
+  assert.equal(vaultYield(next,86400000).units,4000)
+  assert.equal(updateVault(next,{action:'sell',id:'heart'},86400000).units,30000)
+})
+
 test('无尽寻宝 · 四图可复现，守卫对齐射击，错过撤离口还会出现，背包保留最高价值',()=>{
   const exits=new Set()
   for(let track=0;track<4;track++){
@@ -1880,27 +1919,53 @@ test('无尽寻宝 · 四图可复现，守卫对齐射击，错过撤离口还�
     const gate=run.gates[0]
     run.tick=1
     const visit=()=>advanceHunt(run,PILOT_X,false)
-    gate.cache={x:PILOT_X+112,y:run.y,id:'egg',guard:true,hp:3,shot:-99,taken:0}
+    assert.ok(run.gates.every(g=>!g.cache||!('id' in g.cache)))
+    gate.cache={...makeCache(5,3,0,PILOT_X+112,120),y:run.y,roll:66060}
     for(const t of [1,8,15]){run.tick=t;visit()}
     assert.equal(run.hunt.kills,1)
+    assert.deepEqual(run.hunt.bag,[],'击破守卫只解锁彩泡')
+    assert.equal(gate.cache.id,undefined)
+    gate.cache.x=PILOT_X+37
+    run.tick++
+    visit()
     assert.deepEqual(run.hunt.bag,['egg'])
     for(const id of TREASURE_IDS){
-      gate.cache={x:PILOT_X,y:run.y,id,taken:0}
+      const sameTier=TREASURE_IDS.filter(k=>treasure(k).tier===treasure(id).tier)
+      const base=sameTier.indexOf(id)*65536
+      const target={红:999,金:1,紫:20,蓝:100,绿:800}[treasure(id).tier]
+      const roll=base+(target+1000-base%1000)%1000
+      gate.cache={...makeCache(1,0,0,PILOT_X,120),y:run.y,roll}
       run.tick++
       visit()
+      assert.equal(gate.cache.id,id)
     }
     assert.equal(run.hunt.bag.length,BAG_SIZE)
-    assert.equal(run.hunt.bag.filter(id=>treasure(id).tier==='SSR').length,3)
-    const first=run.hunt.exit
+    assert.deepEqual(run.hunt.bag.map(id=>treasure(id).tier),['红','红','红','金','金','金'])
+    const first=run.hunt.exit, height=run.hunt.exitY
+    assert.ok(height>=55 && height<=178)
     assert.equal(canExtract(run),false)
     run.meters=first
     visit()
-    assert.ok(canExtract(run))
+    for(const d of [-1,1]){
+      run.y=height+d*(EXIT_HALF_HEIGHT+1)
+      assert.equal(canExtract(run),false)
+      assert.equal(exitDirection(run.hunt,run.y),d===1?'↑':'↓')
+      run.y=height+d*EXIT_HALF_HEIGHT
+      assert.ok(canExtract(run))
+    }
+    const kept=[...run.hunt.bag]
     run.meters=first+EXIT_SPAN
     assert.ok(!exitOpen(run.hunt,run.meters))
     visit()
+    assert.equal(run.hunt.missed,run.tick)
+    assert.deepEqual(run.hunt.bag,kept)
     assert.ok(run.hunt.exit>run.meters)
+    assert.ok(!canExtract(run))
+    // A new gate gets its altitude once enough of its stretch is generated.
+    run.scroll=run.hunt.exit*METRE-500
+    advance(run,false)
     run.meters=run.hunt.exit
+    run.y=run.hunt.exitY
     assert.ok(canExtract(run))
     run.crashed=true
     assert.ok(!canExtract(run))
@@ -1936,7 +2001,7 @@ test('无尽寻宝 · 仅有效撤离入库，伪造宝物、提前撤离、坠�
   }
   const s=newRun(1),edges=[]
   startPower(s,'rush')
-  while(!s.ended&&s.meters<s.hunt.exit+3){
+  while(!s.ended&&s.tick<1200&&!canExtract(s)){
     const down=s.tick===0||steer(s)
     if(down!==s.pressed)edges.push(s.tick)
     advance(s,down)
@@ -1944,6 +2009,12 @@ test('无尽寻宝 · 仅有效撤离入库，伪造宝物、提前撤离、坠�
   assert.ok(canExtract(s) && s.hunt.bag.length)
   const trace={id:await start(),ticks:s.tick,edges,exit:true,extract:true,starter:'rush',cargo:{items:Array(9).fill('planet')}}
   await assert.rejects(finishRun('owner',{...trace,ticks:10,edges:edges.filter(e=>e<10)},later),{status:409})
+  const outside=structuredClone(s)
+  const outsideEdges=[...edges]
+  if(steer(outside)!==outside.pressed)outsideEdges.push(outside.tick)
+  advance(outside,steer(outside))
+  assert.ok(exitOpen(outside.hunt,outside.meters) && !canExtract(outside))
+  await assert.rejects(finishRun('owner',{...trace,ticks:outside.tick,edges:outsideEdges,y:outside.hunt.exitY},later),{status:409})
   const quit=await finishRun('owner',{...trace,extract:false},later)
   assert.equal(quit.cargo.extracted,false)
   assert.equal((await readVault('owner')).vault.version,0)
@@ -2006,6 +2077,81 @@ test('飞行输入 · 物品边缘可拾取，幸运补牌不重复，冲刺随�
     }
   }
 })
+test('飞行输入 · 双指交接、键鼠混用、短按与暂停，掉帧后不积压旧操作',()=>{
+  const input=createJetInput(),r=newRun(7),edges=[]
+  function frame(expected){
+    const down=input.sample(r.pressed)
+    assert.equal(down,expected)
+    if(down!==r.pressed)edges.push(r.tick)
+    advance(r,down)
+  }
+  input.set(1,true,r)
+  assert.ok(input.thrust)
+  frame(true)
+  input.set(2,true,r)
+  input.set(1,false,r)
+  input.set(1,false,r)
+  frame(true)
+  input.set('Space',true,r)
+  input.set(2,false,r)
+  frame(true)
+  input.set('Space',false,r)
+  input.set('ArrowUp',true,r)
+  frame(false)
+  frame(true)
+  input.clear()
+  frame(false)
+  input.set(3,true,r)
+  input.set(3,false,r)
+  frame(true)
+  frame(false)
+  for(let i=0;i<10;i++){input.set(4,true,r);input.set(4,false,r)}
+  frame(true)
+  frame(false)
+  frame(false)
+  input.set(5,true,r)
+  input.clear()
+  frame(false)
+  assert.deepEqual(replaySegment(newRun(7),{edges,ticks:r.tick}),r)
+  Object.assign(r,{mounted:true,model:'ray'})
+  input.set(1,true,r)
+  frame(true)
+  input.set(2,true,r)
+  frame(false)
+  frame(true)
+  assert.equal(r.stroke,r.tick)
+  r.model='drake'
+  input.set(3,true,r)
+  frame(true)
+})
+
+test('飞行输入 · 同时丢弃和放大招在合法帧执行，拒绝重复、过期、换物及暂停遗留指令',()=>{
+  const input=createJetInput(),r=Object.assign(newRun(5,'ray'),{mounted:true,energy:CHARGE,shield:true})
+  const start=structuredClone(r),actions=[]
+  input.enqueue(['shield'],0)
+  input.enqueue(['shield'],0)
+  input.enqueue(['skill'],0)
+  while(r.tick<=ACTION_INTERVAL){
+    const a=input.act(r)
+    if(a)actions.push(a)
+    advance(r,false)
+  }
+  assert.deepEqual(actions,[[0,'shield'],[ACTION_INTERVAL,'skill']])
+  assert.deepEqual(replaySegment(start,{edges:[],ticks:r.tick,actions}),r)
+  r.hunt.bag=['leaf']
+  input.enqueue(['item',0,'leaf'],r.tick)
+  r.hunt.bag[0]='heart'
+  r.tick+=ACTION_INTERVAL
+  assert.equal(input.act(r),undefined)
+  input.enqueue(['item',0,'heart'],r.tick)
+  r.tick+=ACTION_INTERVAL+1
+  assert.equal(input.act(r),undefined)
+  input.enqueue(['item',0,'heart'],r.tick)
+  input.clear()
+  assert.equal(input.act(r),undefined)
+  assert.deepEqual(r.hunt.bag,['heart'])
+})
+
 test('飞行输入 · 六龙满能量才可发动，技能独立生效，丢弃道具前校验原物',()=>{
   for(const model of Object.keys(SKILLS)){
     const r=Object.assign(newRun(17,model),{mounted:true,energy:CHARGE-1})
@@ -2045,7 +2191,7 @@ test('飞行输入 · 双击弃牌、丢宝、放大招跨存档一致，拒绝�
       let a
       if(r.energy===CHARGE){a=[r.tick,'skill'];casts++}
       else if(r.tick===239){a=[239,'card',0,r.hand[0]];drops++}
-      else if(r.tick===811){a=[811,'item',r.hunt.bag.length-1,r.hunt.bag.at(-1)];drops++}
+      else if(r.tick===966){a=[966,'item',r.hunt.bag.length-1,r.hunt.bag.at(-1)];drops++}
       if(a){assert.ok(applyAction(r,a));actions.push(a)}
       advance(r,on)
     }

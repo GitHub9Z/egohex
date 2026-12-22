@@ -1,23 +1,27 @@
 // Prices and daily yield are integer ten-thousandths of a spark.
 export const TREASURE_TIERS = {
-  N: { color: '#79f4cd', price: 800, daily: 200 },
-  R: { color: '#71ccff', price: 1800, daily: 500 },
-  SR: { color: '#e3a0ff', price: 4500, daily: 1200 },
-  SSR: { color: '#ffda55', price: 15000, daily: 2600 },
+  绿: { color: '#44f594', price: 800, daily: 200 },
+  蓝: { color: '#4abaff', price: 1800, daily: 500 },
+  紫: { color: '#cf80ff', price: 4500, daily: 1200 },
+  金: { color: '#ffcf32', price: 15000, daily: 2600 },
+  红: { color: '#ff4759', price: 30000, daily: 4000 },
 } as const
 export const TREASURES = {
-  leaf: { name: '风向羽', tier: 'N' },
-  bottle: { name: '云汽水', tier: 'N' },
-  cog: { name: '黄铜齿轮', tier: 'N' },
-  compass: { name: '逆流罗盘', tier: 'R' },
-  crystal: { name: '极光晶簇', tier: 'R' },
-  bell: { name: '引龙铃', tier: 'R' },
-  hourglass: { name: '星砂漏斗', tier: 'SR' },
-  egg: { name: '月蚀龙蛋', tier: 'SR' },
-  wing: { name: '天使之翼', tier: 'SR' },
-  crown: { name: '太阳王冠', tier: 'SSR' },
-  phoenix: { name: '不死鸟', tier: 'SSR' },
-  planet: { name: '微型星环', tier: 'SSR' },
+  leaf: { name: '风向羽', tier: '绿' },
+  bottle: { name: '云汽水', tier: '绿' },
+  cog: { name: '黄铜齿轮', tier: '绿' },
+  compass: { name: '逆流罗盘', tier: '蓝' },
+  crystal: { name: '极光晶簇', tier: '蓝' },
+  bell: { name: '引龙铃', tier: '蓝' },
+  hourglass: { name: '星砂漏斗', tier: '紫' },
+  egg: { name: '月蚀龙蛋', tier: '紫' },
+  wing: { name: '天使之翼', tier: '紫' },
+  crown: { name: '太阳王冠', tier: '金' },
+  phoenix: { name: '不死鸟', tier: '金' },
+  planet: { name: '微型星环', tier: '金' },
+  heart: { name: '龙心石', tier: '红' },
+  sword: { name: '赤焰圣剑', tier: '红' },
+  eye: { name: '绯月之眼', tier: '红' },
 } as const
 export type TreasureId = keyof typeof TREASURES
 export const TREASURE_IDS = Object.keys(TREASURES) as TreasureId[]

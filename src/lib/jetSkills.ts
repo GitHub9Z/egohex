@@ -2,6 +2,7 @@ import type { Run } from './jetRun'
 import type { Chassis } from './jetMounts'
 
 export const CHARGE = 360
+export const ACTION_INTERVAL = 5
 export const SKILLS = {
   bike: { name: '雷霆突进', hint: '极速破障', color: '#ffe470', duration: 108 },
   ray: { name: '风卷万物', hint: '远距吸取宝物和道具', color: '#75ffcd', duration: 228 },
@@ -24,7 +25,8 @@ export type Action = [number, ...Command]
 
 // Inputs refer to an exact slot AND its previous contents, never to a client-supplied reward.
 export function applyAction(s: Run, action: Action) {
-  if (!Array.isArray(action) || s.ended || action[0] !== s.tick || s.tick - s.acted < 5) return false
+  if (!Array.isArray(action) || s.ended || action[0] !== s.tick || s.tick - s.acted < ACTION_INTERVAL)
+    return false
   const [, type, index, expected] = action
   switch (type) {
     case 'skill':
