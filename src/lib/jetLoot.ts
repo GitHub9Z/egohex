@@ -4,8 +4,10 @@ import type { Run } from './jetRun'
 
 export const BAG_SIZE = 6
 export const METRE = 10
-export const EXIT_SPAN = 8
-export const EXIT_HALF_HEIGHT = 32
+export const EXIT_SPAN = 6
+export const EXIT_HALF_HEIGHT = 24
+const EXIT_SWING = 18
+const EXIT_PERIOD = 144
 export const EXIT_ALERT = 28
 export type Cargo = { items: TreasureId[]; extracted: boolean }
 export type Cache = {
@@ -25,6 +27,8 @@ export type Hunt = {
   seed: number
   exit: number
   exitY: number
+  moving: boolean
+  entered: number
   missed: number
   revealed: number
   skipped: TreasureId | null
@@ -48,6 +52,8 @@ export function newHunt(seed: number, level: number): Hunt {
     seed: roll,
     exit: 108 + (roll % 45),
     exitY: 0,
+    moving: false,
+    entered: 0,
     missed: -100,
     revealed: -100,
     skipped: null,
@@ -98,17 +104,35 @@ export function placeExit(h: Hunt, gates: Run['gates'], pilotX: number) {
   const n = mix(h.seed ^ 0x97d83a2c)
   const near = Math.abs(lane.x - x) < 106 && lane.kind !== 'rocket'
   const low = near ? lane.center < 115 : !!(n & 1)
-  h.exitY = low ? 140 + ((n >>> 8) % 39) : 55 + ((n >>> 8) % 39)
+  // Keep the entire path in the selected lane, including both turning points.
+  const margin = h.moving ? EXIT_SWING : 0
+  const variation = (n >>> 8) % (39 - margin)
+  h.exitY = (low ? 140 + margin : 55) + variation
 }
-export function exitDirection(h: Hunt, y: number) {
-  return y < h.exitY - EXIT_HALF_HEIGHT ? '↓' : y > h.exitY + EXIT_HALF_HEIGHT ? '↑' : ''
+// Use simulation time, never the wall clock. The same position drives the
+// rendered gate, direction hint and server replay, even after a long pause.
+export function exitCenter(h: Hunt, tick: number) {
+  if (!h.exitY || !h.moving) return h.exitY
+  const phase = ((tick + (h.seed % EXIT_PERIOD)) % EXIT_PERIOD) / EXIT_PERIOD
+  return h.exitY + Math.round(Math.sin(phase * 2 * Math.PI) * EXIT_SWING)
+}
+export function exitDirection(h: Hunt, y: number, tick: number) {
+  const center = exitCenter(h, tick)
+  return y < center - EXIT_HALF_HEIGHT ? '↓' : y > center + EXIT_HALF_HEIGHT ? '↑' : ''
 }
 export function exitOpen(hunt: Hunt, meters: number) {
   return meters >= hunt.exit && meters < hunt.exit + EXIT_SPAN
 }
 export function canExtract(s: Run) {
   const h = s.hunt
-  return !!h?.bag.length && h.exitY > 0 && !s.crashed && exitOpen(h, s.meters) && !exitDirection(h, s.y)
+  return (
+    !!h?.bag.length &&
+    h.exitY > 0 &&
+    !s.crashed &&
+    (!h.entered || h.entered === s.tick) &&
+    exitOpen(h, s.meters) &&
+    !exitDirection(h, s.y, s.tick)
+  )
 }
 export function cargoFor(s: Run, extract: boolean): Cargo | undefined {
   if (!s.hunt?.bag.length) return
@@ -138,7 +162,9 @@ export function advanceHunt(s: Run, pilotX: number, charging: boolean, skill: Ch
   if (!h || s.crashed) return
   if (s.meters >= h.exit + EXIT_SPAN) {
     h.exitY = 0
-    h.missed = s.tick
+    if (!h.entered) h.missed = s.tick
+    h.entered = 0
+    h.moving = !h.moving
     h.seed = mix(h.seed + 0x9e3779b1)
     h.exit += 116 + (h.seed % 66)
   }
@@ -177,4 +203,7 @@ export function advanceHunt(s: Run, pilotX: number, charging: boolean, skill: Ch
       }
     }
   }
+  // Continuing past this tick declines this gate. Never offer it twice,
+  // even if it crosses the rider again or a checkpoint was saved inside.
+  if (!h.entered && canExtract(s)) h.entered = s.tick
 }

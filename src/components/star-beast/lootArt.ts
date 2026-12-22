@@ -1,4 +1,4 @@
-import { EXIT_SPAN, EXIT_HALF_HEIGHT, exitDirection, exitOpen, type Cache } from '@/lib/jetLoot'
+import { EXIT_SPAN, EXIT_HALF_HEIGHT, exitCenter, exitDirection, exitOpen, type Cache } from '@/lib/jetLoot'
 import { METRE, PILOT_X, type Run } from '@/lib/jetRun'
 import { treasure, type TreasureId } from '@/lib/treasures'
 import { pixels, ink } from './treasureArt'
@@ -114,9 +114,9 @@ export function lootArt(ctx: CanvasRenderingContext2D) {
     if (!h?.exitY) return
     const w = EXIT_SPAN * METRE
     const x = Math.round(h.exit * METRE + PILOT_X - offset),
-      y = h.exitY
+      y = exitCenter(h, t)
     if (x > width + 12 || x + w < -12) return
-    const aligned = !exitDirection(h, s.y)
+    const aligned = !exitDirection(h, s.y, s.tick)
     const inside = aligned && exitOpen(h, s.meters)
     const light = inside ? white : teal
     const top = y - EXIT_HALF_HEIGHT,
@@ -126,7 +126,7 @@ export function lootArt(ctx: CanvasRenderingContext2D) {
       rect(x - 3, a - 4, w + 6, 9, ink)
       rect(x, a - 2, w, 5, '#148a80')
       rect(x + 4, a - 1, w - 8, 2, light)
-      rect(x + 27, a - 2, w - 54, 3, white)
+      rect(x + w / 2 - 9, a - 2, 18, 3, white)
       const dir = a === top ? 1 : -1
       for (const p of [x, x + w]) {
         rect(p - 5, a - 5 * dir, 11, 18 * dir, ink)
@@ -134,13 +134,24 @@ export function lootArt(ctx: CanvasRenderingContext2D) {
         rect(p - 2, a, 4, 6 * dir, white)
       }
     }
-    for (let j = 0; j < 5; j++) {
-      const py = top + 12 + ((j * 8 + Math.floor(reduced ? 0 : t * 0.64)) % 40)
+    if (h.moving) {
+      // Small chevrons travel with the frame, outside the hit area.
+      for (const dir of [-1, 1]) {
+        const edge = y + dir * (EXIT_HALF_HEIGHT + 12)
+        for (let k = 0; k < 3; k++) {
+          rect(x + w / 2 - 3 - k * 3, edge - dir * k * 3 - 2, 6 + k * 6, 5, ink)
+          rect(x + w / 2 - 2 - k * 3, edge - dir * k * 3 - 1, 4 + k * 6, 3, teal)
+        }
+      }
+    }
+    const gap = EXIT_HALF_HEIGHT * 2 - 24
+    for (let j = 0; j < 3; j++) {
+      const py = top + 11 + ((j * 8 + Math.floor(reduced ? 0 : t * 0.64)) % gap)
       rect(x - 1, py, 3, 4, light)
       rect(x + w - 1, py, 3, 4, light)
     }
     for (let j = 0; j < 3; j++) {
-      const cx = x + 22 + j * 13
+      const cx = x + w / 2 - 6 + (j - 1) * 11
       const col = aligned && j === Math.floor(t / 6) % 3 ? white : teal
       for (let k = 0; k < 5; k++) {
         rect(cx + k * 2, y - 10 + k * 2, 5, 3, col)

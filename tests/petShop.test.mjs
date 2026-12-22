@@ -46,7 +46,7 @@ const { GOAL, HZ, HANDS, handRank, gateCard, guarding, rushing, canMount, METRE,
 const { dragonSkin, rideById, rollRides, RIDES, MILESTONES, earnedSkins } = await import('../src/lib/jetMounts.ts')
 const { CAREER_DROPS, careerPool } = await import('../src/lib/careerDrops.ts')
 const { atlasIndustries } = await import('../src/lib/industryAtlas.ts')
-const {exitOpen,canExtract,advanceHunt,BAG_SIZE,EXIT_SPAN,EXIT_HALF_HEIGHT,exitDirection,makeCache}=await import('../src/lib/jetLoot.ts')
+const {exitOpen,exitCenter,canExtract,advanceHunt,BAG_SIZE,EXIT_SPAN,EXIT_HALF_HEIGHT,exitDirection,makeCache}=await import('../src/lib/jetLoot.ts')
 const {readVault,changeVault}=await import('../server/pet/treasures.ts')
 const {deposit,emptyVault,updateVault,vaultYield,TREASURE_IDS,treasure}=await import('../src/lib/treasures.ts')
 hooks.deregister()
@@ -1949,7 +1949,7 @@ test('无尽寻宝 · 四图可复现，守卫对齐射击，错过撤离口还�
     for(const d of [-1,1]){
       run.y=height+d*(EXIT_HALF_HEIGHT+1)
       assert.equal(canExtract(run),false)
-      assert.equal(exitDirection(run.hunt,run.y),d===1?'↑':'↓')
+      assert.equal(exitDirection(run.hunt,run.y,run.tick),d===1?'↑':'↓')
       run.y=height+d*EXIT_HALF_HEIGHT
       assert.ok(canExtract(run))
     }
@@ -1965,7 +1965,7 @@ test('无尽寻宝 · 四图可复现，守卫对齐射击，错过撤离口还�
     run.scroll=run.hunt.exit*METRE-500
     advance(run,false)
     run.meters=run.hunt.exit
-    run.y=run.hunt.exitY
+    run.y=exitCenter(run.hunt,run.tick)
     assert.ok(canExtract(run))
     run.crashed=true
     assert.ok(!canExtract(run))
@@ -1988,6 +1988,83 @@ test('展示柜 · 只计上架时间，保留更换前利息，满柜和重复�
   assert.equal(claim.units,10000)
   assert.equal(vaultYield(claim.vault,day*20).units,0)
   assert.ok(updateVault(claim.vault,{action:'claim'},day).error)
+})
+
+test('撤离口 · 首门固定，移动门只认实时门框，擦边错过、空包和试飞不触发',()=>{
+  assert.equal(EXIT_SPAN,6)
+  assert.equal(EXIT_HALF_HEIGHT,24)
+  const r=newRun(20), h=r.hunt
+  assert.equal(h.moving,false)
+  assert.equal(exitCenter(h,0),exitCenter(h,53))
+  r.meters=h.exit
+  r.y=h.exitY
+  r.tick=12
+  advanceHunt(r,PILOT_X,false)
+  assert.equal(h.entered,0)
+  assert.ok(!canExtract(r))
+  r.meters=h.exit+EXIT_SPAN
+  r.tick++
+  advanceHunt(r,PILOT_X,false)
+  assert.equal(h.missed,r.tick)
+  assert.equal(h.moving,true)
+  r.scroll=h.exit*METRE-500
+  advance(r,false)
+  assert.ok(h.exitY)
+  const ys=Array.from({length:144},(_,i)=>exitCenter(h,i+30))
+  assert.ok(Math.max(...ys)-Math.min(...ys)>30)
+  assert.ok(Math.min(...ys)-EXIT_HALF_HEIGHT>=0 && Math.max(...ys)+EXIT_HALF_HEIGHT<=240)
+  r.tick=30+ys.indexOf(Math.max(...ys))
+  r.meters=h.exit
+  h.bag=['eye']
+  r.y=h.exitY-EXIT_HALF_HEIGHT
+  assert.equal(exitDirection(h,r.y,r.tick),'↓')
+  assert.ok(!canExtract(r))
+  r.y=exitCenter(h,r.tick)+EXIT_HALF_HEIGHT
+  advanceHunt(r,PILOT_X,false)
+  assert.equal(h.entered,r.tick)
+  assert.ok(canExtract(r))
+  const first=h.entered
+  const missed=h.missed
+  for(let n=0;n<10;n++){
+    r.tick++
+    r.y=exitCenter(h,r.tick)
+    advanceHunt(r,PILOT_X,false)
+    assert.equal(h.entered,first)
+    assert.ok(!canExtract(r))
+  }
+  r.tick++
+  r.meters=h.exit+EXIT_SPAN
+  advanceHunt(r,PILOT_X,false)
+  assert.equal(h.entered,0)
+  assert.equal(h.missed,missed,'主动继续不算错过')
+  assert.equal(h.moving,false)
+  assert.deepEqual(h.bag,['eye'])
+  assert.ok(!canExtract(newRun(4,'ray',0,false)))
+})
+
+test('撤离口 · 略过首门后在移动门冻结，分段回放和客户端同帧判定',()=>{
+  const r=newRun(2),echo=newRun(2),offers=[]
+  startPower(r,'rush')
+  let from=0,edges=[]
+  while(!r.ended && offers.length<2 && r.tick<2400){
+    const down=!r.tick||steer(r)
+    if(down!==r.pressed)edges.push(r.tick)
+    advance(r,down)
+    const offer=r.hunt.entered===r.tick
+    assert.equal(offer,canExtract(r))
+    if(offer)offers.push({gate:r.hunt.exit,moving:r.hunt.moving})
+    if(isRunCheckpoint(r.tick,r.track)||r.tick===r.goalTick||offer){
+      const trace={starter:'rush',from,ticks:r.tick,edges}
+      assert.deepEqual(replaySegment(echo,trace),r)
+      assert.equal(canExtract(echo),offer)
+      edges=[]
+      from=r.tick
+    }
+  }
+  assert.deepEqual(offers.map(g=>g.moving),[false,true])
+  assert.ok(offers[1].gate>offers[0].gate)
+  assert.ok(r.hunt.bag.length>0)
+  assert.ok(canExtract(echo))
 })
 
 test('无尽寻宝 · 仅有效撤离入库，伪造宝物、提前撤离、坠毁、普通退出、重复结算不发放',()=>shop(0,async db=>{
