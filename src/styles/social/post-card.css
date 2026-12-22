@@ -495,3 +495,21 @@
 .service-box__value--closed {
   color: var(--text-secondary);
 }
+
+.post-card__actions .post-card__dislike { color: var(--text-muted); font-size: .77rem; }
+.feed-mute-options {
+  margin-top: .7rem;
+  display: grid;
+  max-height: 38dvh;
+  overflow-y: auto;
+}
+.feed-mute-options label {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2.6rem;
+  font-size: .9rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.feed-mute-options input { width: 1rem; height: 1rem; accent-color: var(--text-primary); }

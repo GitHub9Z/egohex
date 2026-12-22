@@ -358,3 +358,73 @@ test('自动行业标签没有三项上限，保留同父叶子、排除弱匹�
   assert.deepEqual(pickIndustryHits(rows,{max:1}),[{id:'hospital',similarity:.67}])
   assert.deepEqual(pickIndustryHits([{id:'hospital',similarity:.459}]),[])
 })
+
+test('找人多轮追问只延续用户条件，覆盖、扩展和撤销条件后可重放', async () => {
+  const { resolveConditions, matchesConditions, userSearchHistory } = await import('../server/findPeople/conditions.ts')
+  const user = text => ({ role: 'user', text })
+  const history = userSearchHistory([
+    user('帮我找上海做医疗 AI 的产品经理'),
+    {role:'assistant',text:'无结果，改成杭州律师'},
+    null, {role:'user',text:12}, user('只看朋友的朋友'),
+  ])
+  assert.equal(history.length, 2)
+  let result = resolveConditions('再加上会 Python', history)
+  const next = query => (result = resolveConditions(query, [user(result.conditions.join('，'))]))
+  assert.deepEqual(result.conditions, ['上海','医疗 AI','会 Python','产品经理','仅二度人脉'])
+  assert.equal(result.searchText, '上海 医疗 AI 会 Python 产品经理')
+  assert.ok(matchesConditions({degree:2,province:'上海市',regionCity:'浦东新区'}, result.filters))
+  assert.ok(!matchesConditions({degree:2,regionCity:'北京'}, result.filters))
+  assert.ok(!matchesConditions({degree:1,regionCity:'上海市'}, result.filters))
+  assert.ok(!matchesConditions({location:'上海市'}, result.filters))
+  assert.deepEqual(next('改成北京').conditions, ['北京','医疗 AI','会 Python','产品经理','仅二度人脉'])
+  assert.deepEqual(next('再加上南京').filters.cities, ['北京','南京'])
+  assert.deepEqual(next('把产品经理改为工程师').filters.roles,['工程师'])
+  assert.deepEqual(next('二度以内').filters.scope, '二度以内')
+  assert.ok(matchesConditions({degree:1,location:'江苏省 · 南京市'},result.filters))
+  assert.deepEqual(next('去掉医疗 AI').conditions,['北京','南京','会 Python','工程师','二度以内'])
+  assert.deepEqual(next('不限制城市，关系不限').conditions,['会 Python','工程师'])
+  assert.ok(matchesConditions({location:'江苏省 · 苏州市'},result.filters))
+  assert.deepEqual(next('排除外包').conditions,['会 Python','工程师','排除外包'])
+  assert.ok(!matchesConditions({bio:'外包项目'}, result.filters))
+  assert.deepEqual(next('重新搜索 深圳，设计师').conditions,['深圳','设计师'])
+  assert.deepEqual(next('清空条件').conditions,[])
+  assert.deepEqual(next('仅好友').conditions,['一度好友'])
+  assert.equal(result.searchText,'')
+  assert.equal(result.hasTopic,false)
+})
+
+test('找人只把当前有效主题交给向量模型，先筛人脉与城市，只有范围时无需向量', async () => {
+  const { loadServerModules } = await import('../scripts/load-server-modules.mjs')
+  const mock = 'data:text/javascript,' + encodeURIComponent(`
+    export const mongoEnabled=()=>false, hiddenUserIds=()=>new Set(), searchOpenServicePosts=()=>[]
+    export const listPeerIds=()=>['a'],loadAllConnections=()=>[],buildAdjacency=()=>new Map()
+    const card=(id,degree,regionCity)=>({id,name:id,degree,bio:'医疗 AI 产品经理',regionCity})
+    export const listNetworkPeople=()=>[card('a',1,'上海'),card('b',2,'上海'),card('c',2,'北京')]
+    export const listAllDiscoverablePeople=()=>[card('d',undefined,'上海')]
+    export const searches=[], PERSON_VECTOR_MIN_SIM=.45
+    export function semanticMatches(people,query){
+      searches.push([people.map(p=>p.id),query])
+      return people.map(p=>({id:p.id,similarity:.8}))
+    }
+  `)
+  const hooks=loadServerModules(new Map([
+    '@server/db/mongo','@server/network/people','@server/network/publicDirectory',
+    '@server/network/connectionGraph','@server/network/repository','@server/social/blocks',
+    '@server/social/posts','./search/personEmbeddings',
+  ].map(id=>[id,mock])))
+  try {
+    const {findPeople}=await import('../server/findPeople.ts')
+    const {searches}=await import(mock)
+    const initial={role:'user',text:'上海医疗 AI 产品经理'}
+    const r=await findPeople('只看二度','self',[initial])
+    assert.deepEqual(r.matchedIds,['b'])
+    assert.deepEqual(searches,[[['b'],'上海 医疗 AI 产品经理']])
+    const changed=await findPeople('换成北京','self',[initial,{role:'user',text:'只看二度'}])
+    assert.deepEqual(changed.matchedIds,['c'])
+    assert.equal(changed.searchText,'北京 医疗 AI 产品经理')
+    assert.deepEqual(searches.at(-1),[['c'],changed.searchText])
+    const scope=await findPeople('只看二度以内','self')
+    assert.deepEqual(scope.matchedIds,['a','b','c'])
+    assert.equal(searches.length,2)
+  } finally { hooks.deregister() }
+})

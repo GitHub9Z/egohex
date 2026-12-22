@@ -282,3 +282,8 @@ export const setCommentLiked = (postId: string, commentId: string) =>
     `/api/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}/like`,
     { method: 'POST' },
   )
+
+export type FeedPreferences = { industries: string[]; hiddenPosts: string[] }
+export const getFeedPreferences = () => api<FeedPreferences>('/api/feed/preferences')
+export const updateFeedPreferences = (industries: string[], restore: boolean, postId?: string) =>
+  api<FeedPreferences>('/api/feed/preferences', { body: { industries, restore, postId } })

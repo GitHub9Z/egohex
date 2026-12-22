@@ -55,7 +55,7 @@ function HubTabPageInner({ tab, edit = false }: HubTabPageProps) {
   useEffect(() => {
     if (authLoading) return
     if (user || resolvedTab === 'settings') return
-    requestSignIn({ onCancel: () => router.push('/app') })
+    requestSignIn({ deferWelcome: true, onCancel: () => router.push('/app') })
   }, [authLoading, user, resolvedTab, requestSignIn, router])
 
   const networkPeople = useMemo(

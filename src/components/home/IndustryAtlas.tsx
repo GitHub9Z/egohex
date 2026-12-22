@@ -43,7 +43,7 @@ export function IndustryAtlasPage() {
     <PageShell title={m.atlas.title} backFallback="/me">
       {loading || (user && !data && !failed) ? <p className="s-empty" role="status">{m.atlas.loading}</p> : !user ? (
         <EmptyState description={m.atlas.signIn}>
-          <button className="s-btn s-btn--primary" onClick={() => requestSignIn()}>{m.social.common.signIn}</button>
+          <button className="s-btn s-btn--primary" onClick={() => requestSignIn({ deferWelcome: true })}>{m.social.common.signIn}</button>
         </EmptyState>
       ) : failed || !data ? (
         <EmptyState description={m.social.common.loadFailed}>

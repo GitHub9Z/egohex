@@ -25,7 +25,7 @@ const hooks = loadServerModules(new Map([
   ['@server/network/repository', mod("export const listPeerIds = async () => ['a']; export const disconnectUsers = async () => {}")],
   ['@server/network/people', mod("export const resolvePeople = async ids => new Map(ids.map(id=>[id,{name:id,image:''}]))")],
   ['@server/network/connectionGraph', mod('export const loadAllConnections = async () => []; export const buildAdjacency = () => new Map()')],
-  ['@server/career', mod("export const scheduleCareerRefresh = () => {}; export const recordCareerEvent = async () => {}")],
+  ['@server/career', mod("export const careerForCard = async () => null; export const scheduleCareerRefresh = () => {}; export const recordCareerEvent = async () => {}")],
   ['@server/search/postEmbeddings',mod("export const deletePostEmbedding = async () => {}; export const schedulePostEmbedding = () => {}; export const searchPostVectors = async () => { throw Error('unexpected search') }")],
   ['@server/games/generate',mod("export const generateGame = () => null")],
   ['@server/games/contest',mod("export const createGameContest = async () => {}")],
@@ -40,6 +40,8 @@ const { reviewReport } = await import('../server/moderation/store.ts')
 const { hydratePosts } = await import('../server/social/posts/hydrate.ts')
 const { listIndustryEvents } = await import('../server/industry/events.ts')
 const { emptyGuideDraft, isGuideInputComplete } = await import('../src/lib/profileGuideSteps.ts')
+const { listFeed } = await import('../server/social/posts/feed.ts')
+const { changePreferences, readPreferences } = await import('../server/social/posts/preferences.ts')
 hooks.deregister()
 
 const fixture = fn => withDatabase(async db => {
@@ -54,6 +56,38 @@ const fixture = fn => withDatabase(async db => {
   await db.collection('event_evidence').insertOne({ eventId:'event', postId:post.id, quote:post.body, role:'first' })
   await fn(db,post)
 })
+
+test('全部页在分页前按用户过滤行业、下级行业和事件标签，关注和主页独立，允许恢复', () =>
+  fixture(async (db, post) => {
+    const { _id, ...base } = post
+    await db.collection('posts').insertMany([
+      {...base,id:'mixed',industryIds:['software','hospital']},
+      {...base,id:'event',industryIds:[],eventIndustryIds:['hospital']},
+      {...base,id:'child',industryIds:['web-frontend']},
+      {...base,id:'mine',authorId:'b'},
+      {...base,id:'blank',industryIds:[]},
+    ])
+    await db.collection('follows').insertOne({followerId:'b',followeeId:'a'})
+    const page = (viewerId,mode='discover',limit=20) => listFeed({viewerId,mode,limit,authorId:'a'})
+    const ids = async (...args) => (await page(...args)).posts.map(p=>p.id).sort()
+    const block = (postId,...industries) => changePreferences('b',{postId,industries,restore:false})
+    await assert.rejects(block('origin','software'),{status:409})
+    await assert.rejects(block('mine','hospital'),{status:404})
+    await block('event','hospital')
+    await block('origin','hospital')
+    assert.deepEqual((await readPreferences('b')).industries,['hospital'])
+    assert.deepEqual(await ids('b','discover',3),['blank','child','mine'])
+    assert.deepEqual(await ids('b','author'),['blank','child','event','mixed','origin'])
+    assert.equal((await ids('b','following')).length,6)
+    for (const viewer of ['c',null]) assert.equal((await ids(viewer)).length,6)
+    await block('mixed','software')
+    await block('blank')
+    assert.deepEqual(await ids('b'),['mine'])
+    await changePreferences('b',{industries:['software','hospital'],restore:true})
+    assert.equal((await ids('b')).length,5)
+    await changePreferences('b',{industries:[],postId:'blank',restore:true})
+    assert.equal((await ids('b')).length,6)
+  }))
 
 test('邀请流程留空简介，必须由用户填写', () => {
   const draft = { ...emptyGuideDraft(), displayName:'林', province:'浙江省', location:'杭州市' }

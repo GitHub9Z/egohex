@@ -1,5 +1,6 @@
 import 'dotenv/config'
 import { createServer } from 'node:http'
+import { userSearchHistory } from './findPeople/conditions'
 import { findPeople } from './findPeople'
 import {
   handleLogout,
@@ -53,8 +54,9 @@ const server = createServer(async (req, res) => {
       for await (const chunk of req) chunks.push(chunk as Buffer)
       const body = JSON.parse(Buffer.concat(chunks).toString() || '{}') as {
         query?: string
+        history?: unknown
       }
-      const result = await findPeople(body.query ?? '')
+      const result = await findPeople(body.query ?? '', null, userSearchHistory(body.history))
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify(result))
     } catch (err) {

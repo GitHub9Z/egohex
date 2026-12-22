@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Fragment, useRef, useState } from 'react'
 import { useClickOutside } from '@/hooks/useClickOutside'
 import { ArrowUpRight, ChevronRight, Eye, Heart, MessageCircle, MoreHorizontal, Plus, Share2, Users } from 'lucide-react'
-import { deletePost, fetchPost, recordPostShare, setPostLiked, setServiceStatus } from '@/api/social'
+import { deletePost, recordPostShare, setPostLiked, setServiceStatus } from '@/api/social'
 import { PostPet } from '@/components/pixel-pet/PostPet'
 import { AvatarImage } from '@/components/AvatarImage'
 import { EgohexLogo } from '@/components/EgohexLogo'
@@ -20,10 +20,9 @@ import { RichText } from '@/components/RichText'
 import { cardUrlIndex } from '@/lib/linkCardText'
 import { bioFirstLine } from '@/lib/bioDisplay'
 import { WorkBuddyLogo } from '@/components/WorkBuddyLogo'
-import { AutomationTaskDialog } from './AutomationTaskDialog'
-import { AGENT_BRANDS, isAgentSource, type TaskAgent } from '@/lib/agentBrand'
+import { usePostDialogs, type PostDialog } from './usePostDialogs'
+import { AGENT_BRANDS, isAgentSource } from '@/lib/agentBrand'
 import { GamepadIcon } from '@/components/GamepadIcon'
-import { FindPeoplePicker } from './FindPeoplePicker'
 import { PostEventChips } from './PostEventChips'
 import { UserBadgePills } from '@/components/UserBadgePills'
 import { useConfirm } from '@/hooks/useConfirm'
@@ -31,6 +30,8 @@ import { industryNode } from '@/data/industryTaxonomy'
 import './GameCard.css'
 
 type PostCardProps = {
+  onDislike?: (post: ClientPost) => void
+  openDialog?: (action: PostDialog) => void
   post: ClientPost
   onChange?: (post: ClientPost) => void
   onDeleted?: (id: string) => void
@@ -104,24 +105,26 @@ function LinkCardList({ cards }: { cards: NonNullable<ClientPost['linkCards']> }
 }
 
 
-export function PostCard({ post, onChange, onDeleted, full = false, flat = false, onCommentClick }: PostCardProps) {
+export function PostCard({ post, onDislike, openDialog, onChange, onDeleted, full = false, flat = false, onCommentClick }: PostCardProps) {
   const router = useRouter()
   const { user, requestSignIn } = useAuth()
   const { locale, m } = useLocale()
   const s = m.social
   const [menuOpen, setMenuOpen] = useState(false)
-  const [taskAgent, setTaskAgent] = useState<TaskAgent | null>(null)
-  const openTaskDialog = (agent: TaskAgent) => {
-    if (user) setTaskAgent(agent)
-    else requestSignIn({ onSuccess: () => setTaskAgent(agent) })
+  const local = usePostDialogs(onChange)
+  const showDialog = (action: PostDialog) => {
+    const open = openDialog ?? local.open
+    if (user) open(action)
+    else requestSignIn({ onSuccess: () => open(action) })
   }
   const menuRef = useRef<HTMLDivElement>(null)
   useClickOutside(menuRef, () => setMenuOpen(false), menuOpen)
   const [busy, setBusy] = useState(false)
-  const [pickerOpen, setPickerOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { ask, dialog: confirmDialog } = useConfirm()
 
+  const blog = !post.kind || post.kind === 'blog'
+  const canDislike = blog && !post.viewer.isAuthor && user?.id !== post.author.id
   const href = `/p/${post.id}`
   const rememberFeed = () => { if (!full) saveFeedScroll(post.id) }
   const openDetail = (e: React.MouseEvent) => {
@@ -136,14 +139,8 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
   const trailingCards = (post.linkCards ?? []).filter((c) => !showBody || cardUrlIndex(post.body, c.url) < 0)
   const folded = !full && post.body.length > 320
 
-  const requireLogin = () => {
-    if (user) return true
-    requestSignIn()
-    return false
-  }
-
   const toggleLike = async () => {
-    if (!requireLogin()) return
+    if (!user) return requestSignIn({ deferWelcome: true })
     const liked = !post.viewer.liked
     const next = { ...post, likeCount: post.likeCount + (liked ? 1 : -1), viewer: { ...post.viewer, liked } }
     onChange?.(next)
@@ -189,11 +186,12 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
 
 
   const contact = () => {
-    if (!requireLogin()) return
     const title = post.title ?? ''
     const draft =
       post.type === 'service_offer' ? s.post.contactDraftOffer(title) : s.post.contactDraftRequest(title)
-    openDmWith(post.author.id, draft)
+    const open = () => openDmWith(post.author.id, draft)
+    if (user) open()
+    else requestSignIn({ onSuccess: open })
   }
 
   return (
@@ -295,13 +293,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
                 <button
                   type="button"
                   className={`find-match-box__person find-match-box__person--add${full ? ' find-match-box__person--full' : ''}`}
-                  onClick={() => {
-                    if (!user) {
-                      requestSignIn()
-                      return
-                    }
-                    setPickerOpen(true)
-                  }}
+                  onClick={() => showDialog({ signup: post })}
                 >
                   <span className="find-match-box__add-icon"><Plus size={17} strokeWidth={2} aria-hidden /></span>
                   {full ? (
@@ -410,7 +402,7 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
             <button
               type="button"
               className="post-card__automation-cta"
-              onClick={() => openTaskDialog(post.automation?.kind === 'api' && isAgentSource(post.automation.source) ? post.automation.source : 'EGOHEX')}
+              onClick={() => showDialog({ agent: post.automation?.kind === 'api' && isAgentSource(post.automation.source) ? post.automation.source : 'EGOHEX' })}
             >
               {s.automation.cta}
             </button>
@@ -419,7 +411,6 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
       ) : null}
 
       {error ? <p className="s-error" role="alert">{error}</p> : null}
-      {taskAgent ? <AutomationTaskDialog initialAgent={taskAgent} onClose={() => setTaskAgent(null)} /> : null}
 
       {post.industryIds?.length || post.industryMatch === 'author' ? (
         <nav className="post-card__industries" aria-label="相关行业">
@@ -519,23 +510,17 @@ export function PostCard({ post, onChange, onDeleted, full = false, flat = false
           </span>
         ) : null}
         <span className="post-card__actions-spacer" />
+        {onDislike && canDislike && (
+          <button type="button" className="post-card__action post-card__dislike"
+            onClick={() => onDislike(post)}>不感兴趣</button>
+        )}
         {post.viewer.canContact ? (
           <button type="button" className="s-btn s-btn--sm s-btn--primary" onClick={contact}>
             {post.type === 'service_offer' ? s.post.contactOffer : s.post.contactRequest}
           </button>
         ) : null}
       </footer>
-      {!post.viewer.isAuthor ? (
-        <FindPeoplePicker
-          postId={post.id}
-          open={pickerOpen}
-          existingIds={(post.findMatches ?? []).slice(0, post.findSignupCount ?? 0).map((person) => person.id)}
-          onClose={() => setPickerOpen(false)}
-          onAdded={() => {
-            void fetchPost(post.id).then((next) => onChange?.(next)).catch(() => {})
-          }}
-        />
-      ) : null}
+      {local.dialog}
       {confirmDialog}
     </article>
   )

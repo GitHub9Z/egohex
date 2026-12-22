@@ -3,6 +3,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
+import { Pencil, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
@@ -29,6 +30,42 @@ type SearchResultsPageProps = {
   onOpenDm?: (peerId: string) => void
 }
 
+function SearchConditions({ items, busy, submit }: {
+  items: string[]
+  busy: boolean
+  submit: (query: string) => Promise<boolean>
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const replace = (query: string) => submit(query ? '重新搜索 ' + query : '清空条件')
+  if (draft !== null) {
+    return (
+      <form className="search-results__filters" onSubmit={async event => {
+        event.preventDefault()
+        if (!busy && await replace(draft.trim())) setDraft(null)
+      }}>
+        <input autoFocus aria-label="编辑搜索条件" value={draft} disabled={busy}
+          onChange={event => setDraft(event.target.value)} placeholder="城市、领域、职业或人脉范围" />
+        <button type="submit" disabled={busy}>{draft.trim() ? '搜索' : '清空'}</button>
+        <button type="button" disabled={busy} onClick={() => setDraft(null)}>取消</button>
+      </form>
+    )
+  }
+  if (!items.length) return null
+  return (
+    <div className="search-results__filters" role="group" aria-label="当前搜索条件">
+      {items.map((item, i) => (
+        <button type="button" key={i} disabled={busy} aria-label={'移除条件 ' + item}
+          onClick={() => void replace(items.filter((_, index) => index !== i).join('，'))}>
+          <span>{item}</span><X size={13} aria-hidden />
+        </button>
+      ))}
+      <button type="button" disabled={busy} onClick={() => setDraft(items.join('，'))}>
+        <Pencil size={13} aria-hidden />编辑
+      </button>
+    </div>
+  )
+}
+
 export function SearchResultsPage({ session, onRefine, onClose, dmEligibleIds, onOpenDm }: SearchResultsPageProps) {
   const { m } = useLocale()
   const { user } = useAuth()
@@ -36,10 +73,24 @@ export function SearchResultsPage({ session, onRefine, onClose, dmEligibleIds, o
   const { result: liveResult, messages, busy, posts: postHits, saveScroll } = session
   const [position] = useState(session.readScroll)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const lastMessageCount = useRef(messages.length)
   const router = useRouter()
   const h5Stack = useH5Stack()
 
   useBodyScrollLock(true)
+
+  useLayoutEffect(() => {
+    if (lastMessageCount.current === messages.length) return
+    lastMessageCount.current = messages.length
+    const scroll = scrollRef.current
+    const latest = scroll?.querySelectorAll<HTMLElement>('.search-results__bubble--user')
+    const bubble = latest?.item(latest.length - 1)
+    if (scroll && bubble) {
+      scroll.scrollTop += bubble.getBoundingClientRect().top - scroll.getBoundingClientRect().top
+      scroll.querySelector('.search-results__people')?.scrollTo(0, 0)
+      scroll.querySelector('.search-results__post-strip')?.scrollTo(0, 0)
+    }
+  }, [messages.length])
 
   useLayoutEffect(() => {
     const scroll = scrollRef.current
@@ -148,6 +199,7 @@ export function SearchResultsPage({ session, onRefine, onClose, dmEligibleIds, o
             ))}
           </div>
 
+          <SearchConditions items={liveResult.conditions ?? []} busy={busy} submit={onRefine} />
           {matches.length ? (
             <div className="search-results__people" aria-label={m.searchResults.matches(matches.length)}>
               {matches.map((person) => (
@@ -159,7 +211,7 @@ export function SearchResultsPage({ session, onRefine, onClose, dmEligibleIds, o
                 </button>
               ))}
             </div>
-          ) : (
+          ) : liveResult.conditions?.length === 0 ? null : (
             <p className="search-results__empty" role="status">{m.searchResults.empty}</p>
           )}
 
@@ -177,7 +229,7 @@ export function SearchResultsPage({ session, onRefine, onClose, dmEligibleIds, o
               </div>
             </section>
           ) : null}
-          {liveResult.intent ? <p className="search-results__intent-note">理解：{liveResult.intent}</p> : null}
+          {!liveResult.conditions && liveResult.intent ? <p className="search-results__intent-note">{liveResult.intent}</p> : null}
         </div>
 
         <AgentInput

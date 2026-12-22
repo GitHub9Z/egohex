@@ -6,8 +6,10 @@ import type { ClientPost } from '@/types/post'
 import { EmptyState } from '@/components/EmptyState'
 import { FeedListSkeleton, PostListSkeleton } from '@/components/skeletons/PageSkeletons'
 import { PostCard } from './PostCard'
+import { usePostDialogs } from './usePostDialogs'
 
 type PostListProps = {
+  onDislike?: (post: ClientPost) => void
   posts: ClientPost[]
   loading: boolean
   error: string | null
@@ -18,8 +20,9 @@ type PostListProps = {
   onDeleted: (id: string) => void
 }
 
-export function PostList({ posts, loading, error, hasMore, emptyText, onLoadMore, onChange, onDeleted }: PostListProps) {
+export function PostList({ onDislike, posts, loading, error, hasMore, emptyText, onLoadMore, onChange, onDeleted }: PostListProps) {
   const { m } = useLocale()
+  const dialogs = usePostDialogs(onChange)
   const sentinel = useRef<HTMLDivElement>(null)
   const loadingRef = useRef(loading)
   loadingRef.current = loading
@@ -41,7 +44,7 @@ export function PostList({ posts, loading, error, hasMore, emptyText, onLoadMore
       {posts.length ? (
         <div className="post-list">
           {posts.map((p) => (
-            <PostCard key={p.id} post={p} onChange={onChange} onDeleted={onDeleted} />
+            <PostCard key={p.id} post={p} onDislike={onDislike} openDialog={dialogs.open} onChange={onChange} onDeleted={onDeleted} />
           ))}
         </div>
       ) : !loading && !error ? (
@@ -57,6 +60,7 @@ export function PostList({ posts, loading, error, hasMore, emptyText, onLoadMore
       ) : null}
       {loading && !posts.length ? <FeedListSkeleton count={3} /> : null}
       {loading && posts.length > 0 ? <PostListSkeleton count={1} /> : null}
+      {dialogs.dialog}
       {hasMore ? <div ref={sentinel} className="post-list__sentinel" aria-hidden /> : null}
     </>
   )

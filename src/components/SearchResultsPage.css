@@ -178,10 +178,38 @@
 }
 .search-results__filters {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.4rem;
   margin: 0.1rem 0 0.6rem;
-  padding-left: 0.9rem;
-  padding-right: 0.9rem;
+}
+.search-results__filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  min-height: 2rem;
+  padding: 0.3rem 0.65rem;
+  background: var(--surface-hover);
+  border: none;
+  border-radius: var(--eh-radius-pill);
+  color: var(--text-secondary);
+  font-size: var(--eh-text-sm);
+  cursor: pointer;
+}
+.search-results__filters button span { overflow-wrap: anywhere; text-align: left; }
+.search-results__filters button svg { flex-shrink: 0; }
+.search-results__filters button:last-child { color: var(--eh-brand); background: transparent; }
+.search-results__filters button:disabled { opacity: .6; cursor: wait; }
+.search-results__filters input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: var(--eh-radius-md);
+  padding: .5rem;
+  font-size: 16px;
+  background: var(--surface);
+  color: var(--text-primary);
 }
 
 .search-results__chat {
@@ -391,20 +419,7 @@
 .search-results .search-results__bubble--user { background: var(--eh-brand); color: white; }
 .search-results .search-results__bubble { overflow-wrap: anywhere; }
 .search-results .search-results__person { border: 1px solid var(--border); border-radius: var(--eh-radius-md); }
-.search-results .search-results__filters .s-chip { min-height: 2.35rem; }
 .search-results .agent-input { padding: 0.6rem 0.3rem; }
-.search-results .search-results__filters .s-chip {
-  border: 1px solid var(--border);
-  border-radius: var(--eh-radius-pill);
-  padding: 0.3rem 0.9rem;
-  font-size: var(--eh-text-sm);
-  font-weight: 550;
-}
-.search-results .search-results__filters .s-chip[aria-pressed="true"] {
-  background: var(--eh-brand);
-  border-color: var(--eh-brand);
-  color: white;
-}
 .search-results .search-results__person-meta { color: var(--eh-brand); font-size: var(--eh-text-xs); }
 .search-results .search-results__person:hover { background: var(--surface-hover); }
 .search-results .search-results__scroll { padding-inline: 0.35rem; }

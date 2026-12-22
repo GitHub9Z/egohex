@@ -146,7 +146,7 @@ export function PostPage({ postId }: { postId: string }) {
     const body = draft.trim()
     if (!body || sending) return
     if (!user) {
-      requestSignIn()
+      requestSignIn({ onSuccess: focusCommentInput })
       return
     }
     setSending(true)
@@ -166,7 +166,7 @@ export function PostPage({ postId }: { postId: string }) {
 
   const likeComment = async (c: ClientComment) => {
     if (!user) {
-      requestSignIn()
+      requestSignIn({ deferWelcome: true })
       return
     }
     try {

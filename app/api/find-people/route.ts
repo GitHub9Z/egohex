@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { userSearchHistory } from '@server/findPeople/conditions'
 import { findPeople } from '@server/findPeople'
 import { bearerTokenFromRequest } from '@server/auth/request'
 import { getUserByToken } from '@server/auth/store'
@@ -15,17 +16,14 @@ export async function POST(req: Request) {
     }
     const token = bearerTokenFromRequest(req)
     const user = token ? await getUserByToken(token) : null
-    const history = Array.isArray(body.history)
-      ? body.history
-          .filter((t) => t && (t.role === 'user' || t.role === 'assistant') && typeof t.text === 'string')
-          .slice(-8)
-          .map((t) => ({ role: t.role as 'user' | 'assistant', text: t.text!.slice(0, 500) }))
-      : []
-    const result = await findPeople(body.query ?? '', user?.id ?? null, history)
+    const history = userSearchHistory(body.history)
+    const query = typeof body.query === 'string' ? body.query.trim() : ''
+    if (query.length > 2000) return NextResponse.json({ error: '搜索内容过长，请精简条件' }, { status: 400 })
+    const result = await findPeople(query, user?.id ?? null, history)
 
     void saveSearch({
       userId: user?.id ?? null,
-      query: result.query,
+      query: history.length && result.conditions ? result.conditions.join('，') : result.query,
       matchedIds: result.matchedIds,
       intent: result.intent,
       summary: result.summary,

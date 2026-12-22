@@ -6,7 +6,7 @@ import { listPeerIds } from '@server/network/repository'
 import { hiddenUserIds } from '@server/social/blocks'
 import { searchOpenServicePosts } from '@server/social/posts'
 import { parseFindIntentLocal, type FindIntent } from '@/lib/findIntent'
-import { inSearchScope } from '@/lib/searchScope'
+import { matchesConditions, resolveConditions } from './findPeople/conditions'
 import { withPersonValue } from '@/lib/personValue'
 import type { FindPeopleResponse, Person, SearchTurn } from '@/types/person'
 import { PERSON_VECTOR_MIN_SIM, semanticMatches } from './search/personEmbeddings'
@@ -97,12 +97,12 @@ async function boostMatchedServiceAuthors(
 
 /**
  * 在登录用户的人脉 + 公开池中检索。
- * 匹配只走名片向量相似度；范围（几度）仍用本地规则从文案解析。不调大模型。
+ * 先合并多轮条件，按名片城市和关系过滤。职业、技能等描述再走向量检索。
  */
 export async function findPeople(
   query: string,
   userId: string | null = null,
-  _history: SearchTurn[] = [],
+  history: SearchTurn[] = [],
 ): Promise<FindPeopleResponse> {
   const trimmed = query.trim()
   const [network, publicPeople, records] = await Promise.all([
@@ -138,14 +138,17 @@ export async function findPeople(
     }
   }
 
-  const intent = parseFindIntentLocal(trimmed)
-  const candidatesInScope = pool.filter((p) => inSearchScope(p, intent.maxDegree))
-  const semantic = (await semanticMatches(candidatesInScope, trimmed))
-    .filter((h) => h.similarity >= PERSON_VECTOR_MIN_SIM)
-    .slice(0, MATCH_LIMIT)
-
-  const scoreById = new Map(semantic.map((h) => [h.id, similarityToScore(h.similarity)]))
-  const matchedIds = semantic.map((h) => h.id)
+  const { conditions, searchText, filters, hasTopic } = resolveConditions(trimmed, history)
+  const candidatesInScope = pool.filter(p => matchesConditions(p, filters))
+  const semantic = hasTopic
+    ? (await semanticMatches(candidatesInScope, searchText))
+        .filter(h => h.similarity >= PERSON_VECTOR_MIN_SIM)
+        .slice(0, MATCH_LIMIT)
+    : []
+  const scoreById = new Map(semantic.map(h => [h.id, similarityToScore(h.similarity)]))
+  // Only hard filters remain after a removal. Never embed a control like “只看二度”.
+  const matchedIds = hasTopic ? semantic.map(h => h.id)
+    : conditions.length ? candidatesInScope.slice(0, MATCH_LIMIT).map(p => p.id) : []
   const matchedSet = new Set(matchedIds)
 
   const scoredPeople = candidatesInScope
@@ -156,7 +159,7 @@ export async function findPeople(
           ...p,
           source: 'local' as const,
           matchScore: undefined,
-          matchReason: '',
+          matchReason: matchedSet.has(p.id) ? '符合筛选条件。' : '',
         })
       }
       return withPersonValue({
@@ -173,24 +176,23 @@ export async function findPeople(
       return (b.matchScore ?? 0) - (a.matchScore ?? 0)
     })
 
-  let result: FindPeopleResponse = {
+  const result: FindPeopleResponse = {
     people: annotateCanDm(scoredPeople, peerIds),
     matchedIds,
     query: trimmed,
+    conditions,
+    searchText,
     source: 'local',
-    intent: intent.summary,
+    intent: conditions.join(' · '),
     summary: matchedIds.length
-      ? `按语义在人脉 ${intent.maxDegree} 度内及公开账户中找到 ${matchedIds.length} 位匹配。`
+      ? `在${filters.scope ?? '全网'}中找到 ${matchedIds.length} 位匹配。`
       : '没有找到高相关度的人脉，试试换一种描述或放宽条件。',
     message: matchedIds.length
-      ? `语义匹配 · ${matchedIds.length} 位 · ${intent.maxDegree} 度内`
+      ? `${hasTopic ? '语义匹配' : '条件匹配'} · ${matchedIds.length} 位 · ${filters.scope ?? '全网'}`
       : '暂无高相关度结果',
   }
 
-  result = await boostMatchedServiceAuthors(result, trimmed, intent, userId)
-  const people = (await annotateDegrees(result.people, userId, records)).filter((p) =>
-    inSearchScope(p, intent.maxDegree),
-  )
-  const allowed = new Set(people.map((p) => p.id))
-  return { ...result, people, matchedIds: result.matchedIds.filter((id) => allowed.has(id)) }
+  return hasTopic
+    ? boostMatchedServiceAuthors(result, searchText, parseFindIntentLocal(searchText), userId)
+    : result
 }

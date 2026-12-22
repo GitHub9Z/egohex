@@ -90,13 +90,18 @@ function App() {
   }, [refreshHome, owner])
 
   const openSignIn = useCallback(() => {
+    const pending = readDmDeepLink()
+    setStatusMessage(null)
+    if (!pending) {
+      requestSignIn()
+      return
+    }
     requestSignIn({
-      deferWelcome: Boolean(readDmDeepLink()?.peer),
+      onCancel: clearDmDeepLink,
       onSuccess: (result) => {
-        setStatusMessage(null)
-        if (!result.isNewUser) return
-        const pending = readDmDeepLink()
-        if (pending?.peer) queueMessagesAfterSetup(pending.peer)
+        if (!result.isNewUser || !pending.peer) return
+        clearDmDeepLink()
+        queueMessagesAfterSetup(pending.peer)
         if (h5) {
           queueProfileSetup()
           router.push('/me?setup=1')
@@ -219,7 +224,7 @@ function App() {
         overlayOpen={overlayOpen}
         onOpenProfileHub={(tab) => {
           if (tab !== 'settings' && !user) {
-            openSignIn()
+            requestSignIn({ onSuccess: () => setProfileHub({ open: true, tab }) })
             return
           }
           if (h5) {
@@ -317,10 +322,6 @@ function App() {
           <div className="app-bottom">
             <AgentInput
               onSubmit={handleSearch}
-              onRequireAuth={() => {
-                setStatusMessage(m.agentInput.signInToSearch)
-                openSignIn()
-              }}
               statusMessage={statusMessage}
               busy={isSearching}
             />

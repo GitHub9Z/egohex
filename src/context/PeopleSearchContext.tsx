@@ -27,6 +27,19 @@ export function PeopleSearchProvider({ children }: { children: ReactNode }) {
     setSessions(prev => prev.map(item => item.id === id ? { ...item, ...patch } : item))
   }
 
+  function loadRelated(entry: SearchSession) {
+    const { result, messages } = entry
+    const topic = result.searchText ?? result.query
+    if (!topic) return
+    void searchPostsClient(topic).then(posts => {
+      // 人脉先展示。下一轮追问开始后，旧博客响应不覆盖当前对话。
+      const hits = posts.slice(0, 8)
+      setSessions(prev => prev.map(item => item === entry ? {
+        ...item, posts: hits, messages: [...messages.slice(0, -1), answer(result.matchedIds.length, hits.length)],
+      } : item))
+    }).catch(() => {})
+  }
+
   function open(result: FindPeopleResponse) {
     if (!owner) return
     const id = Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(36)).join('-')
@@ -43,13 +56,7 @@ export function PeopleSearchProvider({ children }: { children: ReactNode }) {
     url.searchParams.set('search', id)
     if (url.pathname === '/app') window.history.pushState(null, '', url)
     else router.push('/app?search=' + id)
-    if (!result.query) return
-    void searchPostsClient(result.query).then(posts => {
-      // 追问开始后，即使首轮博客请求晚到也不能覆盖新的对话。
-      setSessions(prev => prev.map(item => item === entry ? {
-        ...item, posts: posts.slice(0, 8), messages: [...messages, answer(result.matchedIds.length, posts.length)],
-      } : item))
-    }).catch(() => {})
+    loadRelated(entry)
   }
 
   async function refine(session: SearchSession, input: string) {
@@ -58,14 +65,17 @@ export function PeopleSearchProvider({ children }: { children: ReactNode }) {
     const messages: SearchTurn[] = [...session.messages, { role: 'user', text: query }]
     update(session.id, { busy: true, messages })
     try {
-      const [result, posts] = await Promise.all([
-        findPeopleClient(query, session.messages),
-        searchPostsClient(query).catch(() => []),
-      ])
-      update(session.id, {
-        result, posts: posts.slice(0, 8), busy: false,
-        messages: [...messages, answer(result.matchedIds.length, posts.length)],
-      })
+      // 只延续成功检索的条件，避免聊天记录截断、助手回复或失败重试污染下一轮。
+      const prior = session.result.conditions?.join('，') ?? session.result.query
+      const result = await findPeopleClient(query, prior ? [{ role: 'user', text: prior }] : [])
+      const response: SearchTurn = result.conditions?.length === 0
+        ? { role: 'assistant', text: '条件已清空，可以开始新的搜索。' }
+        : answer(result.matchedIds.length, 0)
+      const entry: SearchSession = {
+        ...session, result, posts: [], busy: false, messages: [...messages, response],
+      }
+      setSessions(prev => prev.map(item => item.id === entry.id ? entry : item))
+      loadRelated(entry)
       return true
     } catch (e) {
       update(session.id, {

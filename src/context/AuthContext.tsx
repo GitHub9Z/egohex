@@ -19,7 +19,7 @@ import type { PhoneAuthResult, UserProfile } from '@/types/auth'
 type ProfilePatch = { displayName?: string }
 
 type SignInOptions = {
-  /** Invitation and direct-message flows finish their own pending action first. */
+  /** 登录后由当前页面根据用户状态恢复，留在原页。传 onSuccess 时自动优先恢复操作。 */
   deferWelcome?: boolean
   onSuccess?: (result: PhoneAuthResult) => void
   onCancel?: () => void
@@ -115,9 +115,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             login(result)
             track(result.isNewUser ? 'auth.register' : 'auth.login')
             setSignIn(null)
-            if (result.isNewUser && !signIn.deferWelcome) {
+            if (signIn.onSuccess) {
+              signIn.onSuccess(result)
+            } else if (result.isNewUser && !signIn.deferWelcome) {
               router.push('/me/pet?tab=tasks&welcome=1')
-            } else signIn.onSuccess?.(result)
+            }
           }}
         />
       )}

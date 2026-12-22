@@ -20,13 +20,13 @@ import type { SearchContext } from '@/types/person'
 
 type AgentInputProps = {
   onSubmit: (query: string, context: SearchContext) => Promise<boolean>
-  onRequireAuth?: () => void
   statusMessage?: string | null
   busy?: boolean
 }
 
-export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = false }: AgentInputProps) {
-  const { user } = useAuth()
+export function AgentInput({ onSubmit, statusMessage, busy = false }: AgentInputProps) {
+  const { user, requestSignIn } = useAuth()
+  const resume = useRef<{ owner: string; query: string } | null>(null)
   const { m } = useLocale()
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const [value, setValue] = useState('')
@@ -62,11 +62,25 @@ export function AgentInput({ onSubmit, onRequireAuth, statusMessage, busy = fals
     }
   }, [user, busy])
 
+  // 等新的登录身份及该身份的搜索会话都渲染完成。旧的 onSubmit 仍绑定访客。
+  useEffect(() => {
+    const pending = resume.current
+    if (!pending) return
+    resume.current = null
+    if (pending.owner !== user?.id) return
+    void onSubmit(pending.query, {}).then(ok => {
+      if (ok) setValue(prev => prev.trim() === pending.query ? '' : prev)
+    })
+  }, [user?.id, onSubmit])
+
   const submitQuery = async (raw: string) => {
     const q = raw.trim()
     if (!q || thinking || voice !== 'idle') return
     if (!user) {
-      onRequireAuth?.()
+      requestSignIn({
+        onSuccess: result => { resume.current = { owner: result.user.id, query: q } },
+        onCancel: () => textareaRef.current?.focus(),
+      })
       return
     }
     if (!(await onSubmit(q, {}))) return

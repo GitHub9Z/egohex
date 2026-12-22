@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Feather, Loader2 } from 'lucide-react'
-import { industryNode } from '@/data/industryTaxonomy'
-import { fetchFeed } from '@/api/social'
+import { industryNode, industrySubtreeIds } from '@/data/industryTaxonomy'
+import { updateFeedPreferences, fetchFeed } from '@/api/social'
 import { api } from '@/api/http'
 import { IndustryPulseCard } from '@/components/career/IndustryPulseCard'
 import { IndustryTimeline } from '@/components/career/IndustryTimeline'
@@ -12,6 +12,8 @@ import type { IndustryOverview } from '@/types/career'
 import { useAuth } from '@/context/AuthContext'
 import { useLocale } from '@/context/LocaleContext'
 import type { ClientPost, FeedMode } from '@/types/post'
+import { ConfirmPrompt } from '@/components/ConfirmPrompt'
+import { useToast } from '@/components/Toast'
 import { EmptyState } from '@/components/EmptyState'
 import { FeedPageSkeleton } from '@/components/skeletons/PageSkeletons'
 import { AgentTip } from './AgentTip'
@@ -68,8 +70,39 @@ export function FeedPage() {
   const pullRef = useRef<HTMLDivElement>(null)
   const layoutRef = useRef<HTMLDivElement>(null)
   const modeTouched = useRef(Boolean(initialQuery.mode))
+  const firstVisit = useRef(true)
   const pendingRestore = useRef<FeedScrollRestore | null>(null)
   const requestId = useRef(0)
+  const { toast } = useToast()
+  const [dislike, setDislike] = useState<{ id: string; options: string[]; selected: string[] }>()
+  const [saving, setSaving] = useState(false)
+  const openDislike = (post: ClientPost) => {
+    const options = post.industryIds?.filter(id => id !== 'other' && industryNode(id)) ?? []
+    const open = () => setDislike({ id: post.id, options, selected: options.slice(0, 1) })
+    if (user) open()
+    else requestSignIn({ onSuccess: open })
+  }
+  const confirmDislike = async () => {
+    if (!dislike || saving || !user) return
+    setSaving(true)
+    try {
+      const prefs = await updateFeedPreferences(dislike.selected, false, dislike.id)
+      setDislike(undefined)
+      const muted = new Set(prefs.industries.flatMap(industrySubtreeIds))
+      const hidden = new Set(prefs.hiddenPosts)
+      // Cancel an in-flight page that was queried with the previous preferences.
+      requestId.current++
+      setLoading(false)
+      setPosts(list => list.filter(p => p.viewer.isAuthor || p.kind === 'find_people' ||
+        (!p.industryIds?.some(id => muted.has(id)) && !hidden.has(p.id))))
+      toast(dislike.selected.length ? '已屏蔽，可在设置的行业黑名单中恢复' : '已隐藏这篇博客')
+    } catch (e) {
+      toast(e instanceof Error ? e.message : '保存失败，请重试')
+    } finally {
+      setSaving(false)
+    }
+  }
+
 
   const applyFeedScroll = useCallback((restore: FeedScrollRestore) => {
     const scroller = document.querySelector('.page-shell__scroll')
@@ -110,6 +143,12 @@ export function FeedPage() {
   )
 
   useEffect(() => {
+    const refresh = () => { if (mode === 'discover') void load(true, null, true) }
+    window.addEventListener('egohex:restore-feed', refresh)
+    return () => window.removeEventListener('egohex:restore-feed', refresh)
+  }, [mode, load])
+
+  useEffect(() => {
     pendingRestore.current = takeFeedScroll()
   }, [])
 
@@ -121,23 +160,42 @@ export function FeedPage() {
         industryOptions.find((item) => item.isMine)?.industryId ??
         (selectedIndustry ? '' : industryPulse?.industryId ?? '')
       const next = industryId === mine ? '' : industryId
-      modeTouched.current = true
-      pendingRestore.current = null
-      setSelectedIndustry(next)
-      setMode('industry')
-      writeFeedQuery('industry', next)
+      const open = () => {
+        modeTouched.current = true
+        pendingRestore.current = null
+        setSelectedIndustry(next)
+        setMode('industry')
+        writeFeedQuery('industry', next)
+      }
+      if (user) open()
+      else requestSignIn({ onSuccess: open })
     }
     window.addEventListener('egohex:feed-industry', onIndustry)
     return () => window.removeEventListener('egohex:feed-industry', onIndustry)
-  }, [industryOptions, industryPulse?.industryId, selectedIndustry])
+  }, [industryOptions, industryPulse?.industryId, selectedIndustry, user, requestSignIn])
 
   useEffect(() => {
     if (authLoading) return
+    const arriving = firstVisit.current
+    firstVisit.current = false
     if (!user) {
       modeTouched.current = false
       setMode('discover')
       setSelectedIndustry('')
-      writeFeedQuery('discover', '')
+      const { mode: requested } = readFeedQuery()
+      const compose = new URLSearchParams(window.location.search).has('compose')
+      // 保留深链直到登录完成。退出账号或取消时不能再次弹出登录框。
+      if (arriving && (compose || requested === 'industry' || requested === 'following')) {
+        requestSignIn({
+          deferWelcome: true,
+          onCancel: () => {
+            const url = new URL(window.location.href)
+            url.searchParams.delete('compose')
+            window.history.replaceState(null, '', url)
+            writeFeedQuery('discover', '')
+          },
+        })
+      } else writeFeedQuery('discover', '')
       setReady(true)
       return
     }
@@ -151,7 +209,7 @@ export function FeedPage() {
       modeTouched.current = true
     }
     setReady(true)
-  }, [authLoading, user])
+  }, [authLoading, user, requestSignIn])
 
   useEffect(() => {
     if (authLoading || !ready) return
@@ -443,6 +501,26 @@ export function FeedPage() {
         />
       }
     >
+      {dislike && (
+        <ConfirmPrompt open title={dislike.options.length ? '不再推荐哪些行业？' : '隐藏这篇博客？'}
+          description={dislike.options.length ? <>
+            选中的行业将从「全部」中屏蔽，可在设置里恢复。
+            <span className="feed-mute-options">
+              {dislike.options.map(id => (
+                <label key={id}>
+                  <input type="checkbox" checked={dislike.selected.includes(id)} disabled={saving}
+                    onChange={event => setDislike({ ...dislike, selected: event.target.checked
+                      ? [...dislike.selected,id] : dislike.selected.filter(item => item !== id) })} />
+                  {industryNode(id)?.name}
+                </label>
+              ))}
+            </span>
+          </> : '这篇博客尚未标注行业，只会从「全部」中隐藏这一篇。'}
+          actions={[{ label: saving ? '保存中…' : dislike.options.length ? '确认屏蔽' : '确认隐藏',
+            disabled: saving || (!!dislike.options.length && !dislike.selected.length), tone: 'primary',
+            onClick: () => void confirmDislike() }]}
+          onClose={() => { if (!saving) setDislike(undefined) }} />
+      )}
       {authLoading ? (
         <FeedPageSkeleton />
       ) : (
@@ -508,13 +586,14 @@ export function FeedPage() {
               {user && !authLoading && <AgentTip key={user.id} userId={user.id} />}
               {(mode === 'following' || mode === 'industry') && !user && !authLoading ? (
                 <EmptyState inCard description={mode === 'industry' ? s.feed.signInIndustry : s.feed.signInForFollowing}>
-                  <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn()}>
+                  <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn({ deferWelcome: true })}>
                     {s.common.signIn}
                   </button>
                 </EmptyState>
               ) : (
                 <PostList
                   posts={posts}
+                  onDislike={mode === 'discover' ? openDislike : undefined}
                   loading={loading}
                   error={error}
                   hasMore={Boolean(cursor)}

@@ -103,3 +103,27 @@
 .compact-settings__switch.is-on::after {
   transform: translateX(0.9rem);
 }
+
+.compact-settings__blacklist {
+  padding: 0 1rem 1rem;
+  font-size: .84rem;
+  color: var(--text-secondary);
+}
+.compact-settings__blacklist p { margin: 0 0 .65rem; color: var(--text-muted); }
+.compact-settings__blacklist > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .7rem;
+  min-height: 2.75rem;
+}
+.compact-settings__blacklist button {
+  flex: none;
+  padding: .4rem .6rem;
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: .78rem;
+  cursor: pointer;
+}

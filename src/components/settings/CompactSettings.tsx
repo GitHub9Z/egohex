@@ -5,6 +5,7 @@ import { EyeOff, Globe2, KeyRound, RefreshCw, Sparkles, Trash2 } from 'lucide-re
 import { api } from '@/api/http'
 import { copyText } from '@/lib/clipboard'
 import { LOCALE_LABELS, LOCALES } from '@/i18n'
+import { FeedBlacklist } from './FeedBlacklist'
 import { Select } from '@/components/ui/Select'
 import { useLocale } from '@/context/LocaleContext'
 import { useAuth } from '@/context/AuthContext'
@@ -15,7 +16,7 @@ import '@/components/MeAppHome.css'
 import './CompactSettings.css'
 
 export function CompactSettings() {
-  const { logout } = useAuth()
+  const { logout, user } = useAuth()
   const { locale, setLocale } = useLocale()
   const { toast } = useToast()
   const [key, setKey] = useState<{ key: string; prefix: string } | null>(null)
@@ -130,6 +131,7 @@ export function CompactSettings() {
           <span className="me-app-home__row-label">AI 自动回复</span>
           <span className={`compact-settings__switch${aiOn ? ' is-on' : ''}`} aria-hidden />
         </button>
+        {user && <FeedBlacklist key={user.id} />}
       </section>
 
       <section className="me-app-home__group">

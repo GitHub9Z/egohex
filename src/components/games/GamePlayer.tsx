@@ -108,7 +108,7 @@ export function GamePlayer({ postId, game }: Props) {
 
   const join = async () => {
     if (!user) {
-      requestSignIn()
+      requestSignIn({ deferWelcome: true })
       return
     }
     setJoining(true)

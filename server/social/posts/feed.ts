@@ -8,6 +8,7 @@ import { listFolloweeIds } from '../follows'
 import { careerForCard } from '@server/career'
 import { INDUSTRY_MODEL_VERSION, industrySubtreeIds, isIndustryId } from '@/data/industryTaxonomy'
 import { industryPage } from './industryFeed'
+import { discoverFilter } from './preferences'
 import { collections } from './store'
 import { hydratePosts } from './hydrate'
 
@@ -69,6 +70,8 @@ export async function listFeed(opts: {
     })
   } else {
     and.push({ visibility: 'public' })
+    const preferences = viewerId && await discoverFilter(viewerId)
+    if (preferences) and.push(preferences)
   }
 
   if (opts.cursor) {

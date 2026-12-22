@@ -88,7 +88,10 @@ export function MyStarlingPage() {
         </Suspense>
       ) : (
         <EmptyState description="登录后可保存小喷友和套装藏品">
-          <button className="s-btn s-btn--primary" onClick={() => requestSignIn()}>
+          <button className="s-btn s-btn--primary" onClick={() => {
+            const params = new URLSearchParams(window.location.search)
+            requestSignIn({ deferWelcome: params.has('play') || params.has('tab') })
+          }}>
             登录
           </button>
           <Link className="s-btn" href="/pet-preview">

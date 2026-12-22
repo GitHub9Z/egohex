@@ -128,7 +128,7 @@ export function AutomationsPage({ fromGame = false }: { fromGame?: boolean }) {
     return (
       <PageShell title={s.title}>
         <EmptyState inCard description={m.social.common.signInRequired}>
-          <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn()}>
+          <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn({ deferWelcome: true })}>
             {m.social.common.signIn}
           </button>
         </EmptyState>

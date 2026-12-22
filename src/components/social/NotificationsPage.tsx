@@ -45,7 +45,7 @@ function NotificationsList() {
     <PageShell backFallback="/messages" title={s.notifications.title}>
       {!authLoading && !user ? (
         <EmptyState inCard description={s.common.signInRequired}>
-          <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn()}>
+          <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn({ deferWelcome: true })}>
             {s.common.signIn}
           </button>
         </EmptyState>

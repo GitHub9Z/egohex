@@ -47,6 +47,9 @@ export type FindPeopleResponse = {
   people: Person[]
   matchedIds: string[]
   query: string
+  /** 本轮成功后仍生效的筛选条件，及去掉人脉范围后的语义检索词。 */
+  conditions?: string[]
+  searchText?: string
   source: 'web' | 'local' | 'mock' | 'llm'
   message?: string
   intent?: string

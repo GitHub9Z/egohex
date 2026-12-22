@@ -133,7 +133,7 @@ export function ProfilePage({ userId }: { userId: string }) {
     return (
       <PageShell>
         <EmptyState inCard description={m.social.common.signInRequired}>
-          <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn()}>
+          <button type="button" className="s-btn s-btn--primary" onClick={() => requestSignIn({ deferWelcome: true })}>
             {m.social.common.signIn}
           </button>
         </EmptyState>
@@ -186,10 +186,9 @@ export function ProfilePage({ userId }: { userId: string }) {
     }
   }
 
-  const requireLogin = () => {
-    if (user) return true
-    requestSignIn()
-    return false
+  const withLogin = (action: () => void) => {
+    if (user) action()
+    else requestSignIn({ onSuccess: action })
   }
 
   const replaceMedia = async (file: File | undefined, kind: 'avatar' | 'cover') => {
@@ -281,7 +280,7 @@ export function ProfilePage({ userId }: { userId: string }) {
                   <button
                     type="button"
                     className="s-btn s-btn--ghost"
-                    onClick={() => requireLogin() && openDmWith(userId)}
+                    onClick={() => withLogin(() => openDmWith(userId))}
                   >
                     {s.profile.message}
                   </button>
@@ -291,9 +290,7 @@ export function ProfilePage({ userId }: { userId: string }) {
                     type="button"
                     className={`s-btn ${friendRequested ? 's-btn--ghost' : 's-btn--dark'}`}
                     disabled={friendRequested || friendState === 'sending'}
-                    onClick={() => {
-                      if (requireLogin()) setConnectOpen(true)
-                    }}
+                    onClick={() => withLogin(() => setConnectOpen(true))}
                   >
                     {friendRequested ? m.profile.friendPending : m.profile.addFriend}
                   </button>
@@ -303,7 +300,7 @@ export function ProfilePage({ userId }: { userId: string }) {
                   className={`s-btn ${v.following ? 's-btn--ghost' : 's-btn--dark'}`}
                   disabled={busy}
                   onClick={() => {
-                    if (!requireLogin()) return
+                    if (!user) return requestSignIn({ deferWelcome: true })
                     track('follow', { following: !v.following })
                     void run(() => followUser(userId, !v.following))
                   }}
