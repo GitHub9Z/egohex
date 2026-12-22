@@ -2,71 +2,55 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f7f7f3">
-  <meta name="description" content="EgoHex 个人主页">
-  <title>EgoHex · 个人主页</title>
-  <script>
-    const params = new URLSearchParams(location.search)
-    if (params.get('hub') === 'messages') {
-      const peer = params.get('peer')
-      location.replace(peer ? '/messages?peer=' + encodeURIComponent(peer) : '/messages')
-    }
-  </script>
-  <link rel="stylesheet" href="/landing.css">
-  <style>body { margin: 0; }</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#faf9f5">
+  <title>Egohex 的个人博客</title>
+  <meta name="author" content="Egohex">
+  <meta name="description" content="你好，我是 Egohex。这里是我的个人博客，写编程笔记、读书随想，也记录生活里值得留住的片刻。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Egohex 的个人博客">
+  <meta property="og:description" content="写编程笔记、读书随想，也记录生活里值得留住的片刻。">
+  <link rel="icon" href="/ink.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/landing.css?v=2">
+  <script defer src="/landing.js?v=2"></script>
 </head>
 <body>
-    <main class="landing">
-      <header class="landing__top">
-        <a href="/" class="landing__brand" aria-label="EgoHex 首页">
-          <img src="/logo.svg" alt="" width="30" height="30" />
-          <span>EgoHex</span>
-        </a>
-      </header>
-
-      <section class="landing__hero">
-        <div>
-          <p class="landing__eyebrow">AI 时代的高信任职业网络</p>
-          <h1>
-            把专业关系
-            <br />
-            <span>变成长期资产</span>
-          </h1>
-          <p class="landing__lead">
-            在 EgoHex，通过熟人引荐认识同行，分享行业见解，记录自己的职业成长。
-          </p>
-          <div class="landing__actions">
-            <a href="mailto:hello@egohex.com" class="landing__secondary">联系我们</a>
-          </div>
-        </div>
-        <div class="landing__art" aria-hidden="true">
-          <img src="/logo.svg" alt="" width="130" height="130" />
-        </div>
-      </section>
-
-      <section class="landing__principles" aria-label="EgoHex 的三个关键词">
-        <div>
-          <span>01</span>
-          <strong>真实人脉</strong>
-          <p>不靠泛泛点赞，用真实连接和引荐建立信任。</p>
-        </div>
-        <div>
-          <span>02</span>
-          <strong>行业影响力</strong>
-          <p>持续输出行业判断，让专业积累被同行看见。</p>
-        </div>
-        <div>
-          <span>03</span>
-          <strong>职业续航</strong>
-          <p>看清行业变化，提前为下一阶段做准备。</p>
-        </div>
-      </section>
-
-      <footer class="landing__foot">
-        <span>© 2026 EgoHex</span>
-        <span>AI 时代的高信任职业网络</span>
-      </footer>
-    </main>
+  <header>
+    <div class="signature">
+      <img src="/ink.svg" alt="" width="38" height="38">
+      <span lang="en">Egohex</span>
+    </div>
+    <button type="button" id="night" aria-label="夜间模式" aria-pressed="false" hidden>
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20.7 14a9 9 0 0 1-10.6-10.8A9 9 0 1 0 20.7 14Z"/>
+        <path d="M17 3v5m-2.5-2.5h5"/>
+      </svg>
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>
+      </svg>
+    </button>
+  </header>
+  <main>
+    <article>
+      <h1>你好，我是 <span lang="en">Egohex<b>.</b></span></h1>
+      <p>欢迎来到我的个人博客。</p>
+      <p>我在这里写编程笔记、读书随想，也记下生活里那些值得留住的片刻。</p>
+      <a class="letter" href="mailto:hello@egohex.com">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="4.5" width="20" height="15" rx="2"/>
+          <path d="m3 6 8 6a1.7 1.7 0 0 0 2 0l8-6"/>
+        </svg>
+        给我写信
+        <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 19 19 5M6 5h13v13"/>
+        </svg>
+      </a>
+    </article>
+    <canvas width="1520" height="1200" aria-hidden="true"></canvas>
+  </main>
+  <footer>
+    <span>© <span id="year">2026</span> Egohex</span>
+  </footer>
 </body>
 </html>

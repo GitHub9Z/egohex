@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import test from 'node:test'
+import { GET as blogHome } from '../app/route.ts'
 import { normalizeDraft } from '../server/automation/markdown.ts'
 import { normalizePhone, maskPhone } from '../server/auth/phone.ts'
 import { bioFirstLine } from '../src/lib/bioDisplay.ts'
@@ -8,6 +10,27 @@ import { parseFindIntentLocal } from '../src/lib/findIntent.ts'
 import { extractSharedUrl, sharedPlatform } from '../src/lib/sharedLink.ts'
 import { INDUSTRIES, eventImpactForViewer, industriesPeerScope, industriesRelated, industryBaselineMonths, industryNode, industryPath, industryRollupWeight, industrySubtreeIds, replacementForIndustry } from '../src/data/industryTaxonomy.ts'
 import { INDUSTRY_EXPOSURE } from '../src/data/industryExposureSnapshot.js'
+
+test('根路径只返回独立的个人博客简介，与 Nginx 静态页一致', async () => {
+  const response = await blogHome(new Request('https://example.org/'))
+  assert.match(response.headers.get('content-type'), /^text\/html/)
+  const html = await response.text()
+  assert.equal(html, await readFile('public/landing.html', 'utf8'))
+  assert.match(html, /<title>Egohex 的个人博客<\/title>/)
+  assert.match(html, /property="og:title" content="Egohex 的个人博客"/)
+  assert.doesNotMatch(html, /人脉|职业网络|行业影响力|职业续航|熟人引荐|manifest.webmanifest|\/_next\/|\/api\//)
+  const links = [...html.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map(m => m[1])
+  assert.deepEqual(links, ['mailto:hello@egohex.com'])
+})
+
+test('旧私信链接保留对方 ID，普通参数仍显示博客', async () => {
+  const visit = query => blogHome(new Request('https://example.org/?' + query))
+  const redirect = await visit('hub=messages&peer=a%26b')
+  assert.equal(redirect.status, 302)
+  assert.equal(redirect.headers.get('location'), '/messages?peer=a%26b')
+  assert.equal((await visit('hub=messages')).headers.get('location'), '/messages')
+  assert.equal((await visit('ref=reader')).status, 200)
+})
 
 test('手机号归一化与脱敏', () => {
   assert.equal(normalizePhone('+86 135-6666-6981'), '13566666981')

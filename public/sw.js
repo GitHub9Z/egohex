@@ -1,6 +1,9 @@
 /* EgoHex PWA service worker — installability + Web Push */
-const CACHE = 'egohex-shell-v1'
-const SHELL = ['/', '/favicon.svg', '/pwa/icon-192.png', '/apple-touch-icon.png']
+const CACHE = 'egohex-shell-v2'
+const SHELL = [
+  '/', '/landing.css?v=2', '/landing.js?v=2', '/ink.svg',
+  '/favicon.svg', '/pwa/icon-192.png', '/apple-touch-icon.png',
+]
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -12,7 +15,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('egohex-shell-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   )
 })
