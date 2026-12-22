@@ -1,4 +1,4 @@
-import type { Chassis, RideId } from './jetMounts'
+import type { Chassis } from './jetMounts'
 // Fixed 60 Hz simulation. Viewport, costume, frame rate and visual effects never
 // change the course or the collision boxes. The server replays only input edges.
 export const HZ = 60
@@ -9,75 +9,90 @@ export const FLIGHT_TICK = HZ * 10
 export const GOAL = 100
 export const TRACKS = [
   { name: '浮空原野', scene: 'polar', difficulty: '轻松', rate: 1, pace: 100, goals: [400, 800, 1500, 2500] },
-  { name: '极光雪夜', scene: 'tide', difficulty: '进阶', rate: 1.25, pace: 110, goals: [350, 700, 1200, 2000] },
-  { name: '霓虹港口', scene: 'prism', difficulty: '困难', rate: 1.5, pace: 120, goals: [300, 600, 1000, 1600] },
-  { name: '赤月火山', scene: 'rift', difficulty: '极限', rate: 1.75, pace: 130, goals: [250, 500, 800, 1200] },
+  {
+    name: '极光雪夜',
+    scene: 'tide',
+    difficulty: '进阶',
+    rate: 1.25,
+    pace: 110,
+    goals: [350, 700, 1200, 2000],
+  },
+  {
+    name: '霓虹港口',
+    scene: 'prism',
+    difficulty: '困难',
+    rate: 1.5,
+    pace: 120,
+    goals: [300, 600, 1000, 1600],
+  },
+  {
+    name: '赤月火山',
+    scene: 'rift',
+    difficulty: '极限',
+    rate: 1.75,
+    pace: 130,
+    goals: [250, 500, 800, 1200],
+  },
 ] as const
 export const validTrack = (track: number) => Number.isInteger(track) && track >= 0 && track < TRACKS.length
 
-// All tracks, distance, pickups and records share the same daily ceiling.
-export const DAILY_RUN_UNITS = 100000
-export const RECORD_SPARKS = [1, 2, 4, 6] as const
 export type RunDay = { runDate: string; dailyUnits: number; dailyBonus: number }
 
-// Bank each map's reward thresholds as well as the regular 100/400/700… m saves.
+// Keep the existing fixed-time save points independent of score and speed.
 export function isRunCheckpoint(tick: number, track: number) {
   if (tick < FLIGHT_TICK || tick % (HZ / 10) !== 0) return false
   return (
-    (tick - FLIGHT_TICK) % CHECKPOINT === 0 || TRACKS[track].goals.some((meters) => tick === meters * (HZ / 10))
+    (tick - FLIGHT_TICK) % CHECKPOINT === 0 ||
+    TRACKS[track].goals.some((meters) => tick === meters * (HZ / 10))
   )
 }
 
-export function recordBonus(meters: number, track: number) {
-  const tier = TRACKS[track].goals.filter((goal) => meters >= goal).length
-  return tier ? RECORD_SPARKS[tier - 1] : 0
-}
-export function nextRecord(track: number, dailyBonus: number) {
-  const i = RECORD_SPARKS.findIndex((value) => value > dailyBonus)
-  return i < 0 ? null : { meters: TRACKS[track].goals[i], extra: RECORD_SPARKS[i] - dailyBonus }
-}
-
-// Integral of an increasing distance rate. Subtracting checkpoint totals keeps
-// the payout independent of segment size. Preserve the first 100 m payout.
+// Integer ten-thousandths. No tier or daily cap on distance or pickups.
 export function flightUnits(meters: number, coins: number, track = 0) {
-  const long = Math.max(0, meters - GOAL)
-  return Math.floor((meters * 8 + coins * 24 + (long * long) / 125) * TRACKS[track].rate)
+  return Math.floor((meters * 8 + coins * 24) * TRACKS[track].rate)
 }
 
 export const dayUnits = (day: RunDay) => day.dailyUnits + Math.round(day.dailyBonus * 10000)
 
-// Keep old flightDays (distance/pickups) and recordDays (tiers) compatible.
-// Midnight starts both the ladder and the progressive rate from the last save.
+// Preserve historical same-day milestones in the ledger, without awarding new ones.
 export function flightCredit(meters: number, coins: number, track: number, day: RunDay, previous?: Receipt) {
   const dayStartMeters =
     previous && previous.runDate !== day.runDate ? previous.meters : (previous?.dayStartMeters ?? 0)
-  const distance = meters - dayStartMeters
-  const prior = previous ? flightUnits(previous.meters - dayStartMeters, previous.coins, track) : 0
-  const remaining = Math.max(0, DAILY_RUN_UNITS - dayUnits(day))
-  const base = Math.min(remaining, Math.max(0, flightUnits(distance, coins, track) - prior))
-  const record = Math.max(0, recordBonus(distance, track) * 10000 - Math.round(day.dailyBonus * 10000))
-  const extra = Math.min(record, remaining - base)
-  const delta = base + extra
+  const prior = previous ? flightUnits(previous.meters, previous.coins, track) : 0
+  const delta = Math.max(0, flightUnits(meters, coins, track) - prior)
   return {
     sparks: (Math.round((previous?.gross ?? previous?.sparks ?? 0) * 10000) + delta) / 10000,
     runDate: day.runDate,
     dayStartMeters,
-    bonus: (Math.round((previous?.bonus ?? 0) * 10000) + extra) / 10000,
-    dailyUnits: day.dailyUnits + base,
-    dailyBonus: (Math.round(day.dailyBonus * 10000) + extra) / 10000,
+    bonus: previous?.bonus ?? 0,
+    dailyUnits: day.dailyUnits + delta,
+    dailyBonus: day.dailyBonus,
     delta,
   }
 }
 
-// Round down once per run. A checkpoint pays only the increase in the whole
-// amount. Keep the 5% share in wallet units (0.0001) independently of rounding.
+// Compute 95% in millionths from the server's dated, cross-track gross ledger.
+// No extra carry field to reset, round at each save, or trust from the client.
+const netMillionths = (units: number) => units * 95
+const wholeSparks = (units: number) => Math.floor(netMillionths(units) / 1000000)
+export function flightProgress(day: RunDay) {
+  const units = dayUnits(day)
+  return {
+    paid: wholeSparks(units),
+    // Truncate only for display so 0.99997 never looks like an unpaid 1.0000.
+    carry: Math.floor((netMillionths(units) % 1000000) / 100) / 10000,
+  }
+}
+
 export function settleFlight(credit: ReturnType<typeof flightCredit>, previous?: Receipt) {
   const { sparks: gross, runDate, dayStartMeters, bonus, dailyUnits, dailyBonus } = credit
   const units = Math.round(gross * 10000)
   const shareUnits = Math.floor(units / 20)
-  const sparks = Math.floor((units * 95) / 1000000)
+  // The holder is locked per run. Only the player's whole-spark threshold is daily.
   const shareDelta = shareUnits - Math.round((previous?.share ?? 0) * 10000)
-  const paidDelta = sparks - (previous?.sparks ?? 0)
+  const total = dayUnits(credit)
+  const paidDelta = wholeSparks(total) - wholeSparks(total - credit.delta)
+  const sparks = (previous?.sparks ?? 0) + paidDelta
   return {
     paidDelta,
     shareDelta,
@@ -121,10 +136,44 @@ export function runPrize(odds: number[], roll: number) {
 export const HEIGHT = 240
 export const PILOT_X = 86
 export const FLOOR = 213
-export const CHARGE = 5
+// One physical card per rank/suit pair. Rank 0 is ace, suit 0 is spades.
+// Only the 0..2 held cards constrain the next draw. Passing a gate doesn't
+// advance a hidden deck or change the obstacle generator.
+export const SUITS = ['♠', '♥', '♣', '♦'] as const
+export const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'] as const
+export const HANDS = [
+  { name: '散牌', meters: 8 },
+  { name: '对子', meters: 14 },
+  { name: '顺子', meters: 22 },
+  { name: '金花', meters: 30 },
+  { name: '顺金', meters: 44 },
+  { name: '豹子', meters: 68 },
+] as const
+export function handRank(cards: readonly number[]) {
+  const [a, b, c] = cards.map((card) => card % 13).sort((x, y) => x - y)
+  if (a === c) return 5
+  const sameSuit = cards.every((card) => Math.floor(card / 13) === Math.floor(cards[0] / 13))
+  const straight = (a + 1 === b && b + 1 === c) || (a === 0 && b === 11 && c === 12)
+  if (straight) return sameSuit ? 4 : 2
+  if (sameSuit) return 3
+  return a === b || b === c ? 1 : 0
+}
+
+export function gateCard(g: Gate, held: readonly number[]) {
+  let card = Math.floor(g.draw * (52 - held.length))
+  for (const skip of [...held].sort((a, b) => a - b)) if (card >= skip) card++
+  return card
+}
+
+export const MOUNT_GUARD = HZ * 1.5
+export const METRE = 10
+export const guarding = (s: Run) => s.mounted && s.tick - s.boarded < MOUNT_GUARD
+export const canMount = (s: Run, worldX: number) => !s.mounted && worldX >= s.nextMount
+export const rushing = (s: Run) => s.scroll < s.rushEnd
+
 export type TrackRecord = { name: string; meters: number; mine: boolean }
 export type RunStats = RunDay & { best: number; claimed: boolean; records?: (TrackRecord | null)[] }
-export type Ticket = RunStats & { id: string; seed: number; ride: RideId }
+export type Ticket = RunStats & { id: string; seed: number }
 export type Receipt = RunStats & {
   dayStartMeters: number
   bonus: number
@@ -152,7 +201,7 @@ export const POWERS = {
   magnet: '磁力全开',
   rush: '破障冲锋',
   double: '双倍拾取',
-  shield: '棱镜护盾',
+  shield: '护盾',
   slow: '时空缓流',
   stream: '星屑航道',
 } as const
@@ -179,7 +228,8 @@ type Pickup = { power?: Power; x: number; y: number; taken: number; mount: boole
 export type Gate = {
   kind: 'arc' | 'rotor' | 'laser' | 'rocket'
   x: number
-  y: number // Height of the crystal in the open lane.
+  y: number
+  draw: number
   center: number
   half: number
   angle: number
@@ -219,7 +269,9 @@ function extend(track: Course, until: number) {
               ? 'rotor'
               : 'arc'
     const below = i < 2 || (i > 2 && (prev >= 157 || (prev > 88 && rand(2) === 0)))
-    const mount = i % 7 === 1
+    // Keep the introductory die. Later rolls are at least two phrases apart.
+    const mount = i % 14 === 1
+    const density = Math.min(1, Math.max(0, x - 1000) / 6500)
     const spacing =
       i === 0
         ? 170
@@ -229,7 +281,7 @@ function extend(track: Course, until: number) {
             ? 245
             : kind === 'laser'
               ? 330
-              : 155 + rand(46) - level * 4
+              : 155 + rand(46) - level * 4 - Math.round(density * 30)
     x += spacing
     // Each phrase leaves room to switch controls, then introduces a hazard.
     center = i < 2 ? 119 : i === 2 ? 153 : below ? 75 + rand(43) : 137 + rand(40)
@@ -240,6 +292,7 @@ function extend(track: Course, until: number) {
       kind,
       x,
       y: center,
+      draw: (Math.imul(seed ^ (seed >>> 15) ^ i, 0x85ebca6b) >>> 0) / 2 ** 32,
       center: i < 2 ? 190 : obstacle,
       half,
       angle,
@@ -249,14 +302,14 @@ function extend(track: Course, until: number) {
       close: false,
     })
     // A single safe lane per block. Keep the column boundaries clear of
-    // crystals, electrified ends and larger power-ups. Simulation order is x ascending.
+    // cards, electrified ends and larger power-ups. Simulation order is x ascending.
     const rows = [3, 2, 1, 3, 1, 2, 2, 3, 1][i % 9]
     // Derive a separate drop roll without consuming the obstacle generator.
     const roll = Math.imul(seed ^ (seed >>> 16) ^ i, 0x9e3779b1) >>> 0
-    const power = i % 3 === 2 ? drops[(roll >>> 8) % drops.length] : undefined
+    const candidate = drops[(roll >>> 8) % drops.length]
+    // One shield per ~54 obstacles on average, down from one per 18.
+    const power = i % 3 === 2 && !mount && (candidate !== 'shield' || roll % 3 === 0) ? candidate : undefined
     const start = x - spacing
-    // Keep pod and power positions stable across the economy update so an
-    // in-flight run still has the same hazards and control changes on replay.
     const steps = Math.floor(spacing / 20)
     const special = (index: number, pod: boolean) => {
       const u = index / steps
@@ -292,12 +345,33 @@ function extend(track: Course, until: number) {
   }
   Object.assign(track, { seed, x, center, index })
 }
+// Stored model names also identify existing skin purchases. A separate random
+// stream keeps the course invariant when the player skips a die.
+export const DRAGONS = [
+  'bike',
+  'mech',
+  'gravity',
+  'ray',
+  'blink',
+  'drake',
+] as const satisfies readonly Chassis[]
 export function newRun(seed: number, model: Chassis = 'bike', level = 0) {
   const track: Course = { track: level, seed, x: PILOT_X, center: 127, index: 0, gates: [], pickups: [] }
   extend(track, 2600)
   return {
     model,
+    dragonSeed: (seed ^ 0xa511e9b3) >>> 0,
     ...track,
+    tapped: -100,
+    released: -100,
+    streak: 0,
+    blocked: '' as '' | 'shield' | 'rush' | 'fire' | 'mount',
+    hand: [] as number[],
+    lastHand: [] as number[],
+    dealt: -100,
+    handRank: -1,
+    rushEnd: 0,
+    nextMount: 0,
     first: 0,
     coins: 0,
     rides: 0,
@@ -317,8 +391,9 @@ export function newRun(seed: number, model: Chassis = 'bike', level = 0) {
     near: 0,
     nearAt: -100,
     nearBonus: -100,
-    shieldUsed: false,
+    shield: false,
     blastX: 0,
+    goalTick: -1,
     mission: -100,
     flipped: false,
     warpY: 0,
@@ -328,7 +403,6 @@ export function newRun(seed: number, model: Chassis = 'bike', level = 0) {
     meters: 0,
     y: 127,
     vy: 0,
-    charge: 0,
     hit: -100,
     pickup: -100,
     blast: -100,
@@ -341,8 +415,8 @@ export type Run = ReturnType<typeof newRun>
 
 export function speed(tick: number, track = 0) {
   const seconds = tick / HZ
-  // Ease into a longer run. Approach the same top speed without an early jump.
-  return TRACKS[track].pace + (130 * seconds) / (seconds + 215)
+  // Accelerate earlier, preserving the laser warning window at top speed.
+  return TRACKS[track].pace + (130 * seconds) / (seconds + 58)
 }
 // Shared by the renderer and collision checks. Both ends rotate around the hub.
 export function arcVector(g: Gate, tick: number) {
@@ -358,8 +432,25 @@ export const BLINK_COOLDOWN = 51
 export const blinkTarget = (tick: number) => Math.round(119 + 60 * Math.sin(tick * 0.057))
 export const RUN_BONUS = 10
 export const RUN_TARGET = 50
+// Sweep the missile nose/body across the pilot's central silhouette. A rider
+// sits above the saddle (below it in reversed gravity). Wings and tail are safe.
+function missileHit(s: Run, g: Gate, dx: number, step: number, previousY: number, margin: number) {
+  const reach = (s.mounted ? 31 : 24) + margin
+  const end = missileOffset(dx)
+  const travel = missileOffset(step)
+  const enter = Math.max(0, 1 + (end - reach) / travel)
+  const leave = Math.min(1, 1 + (end + reach) / travel)
+  if (enter > leave) return false
+  const dy = s.y - previousY
+  const y1 = previousY + dy * enter
+  const y2 = previousY + dy * leave
+  const reversed = s.mounted && s.model === 'gravity' && s.flipped
+  const above = s.mounted && !reversed ? 35 : 19
+  const below = reversed ? 35 : 18
+  return g.lock >= Math.min(y1, y2) - above - margin && g.lock <= Math.max(y1, y2) + below + margin
+}
+
 function touches(g: Gate, dx: number, y: number, tick: number, margin = 0) {
-  if (g.kind === 'rocket') return Math.abs(missileOffset(dx)) <= 22 && Math.abs(y - g.lock) < 16 + margin
   if (g.kind === 'laser') return dx <= LASER_ON && dx >= LASER_OFF && Math.abs(y - g.center) < 16 + margin
   const v = arcVector(g, tick)
   const dy = g.center - y
@@ -370,9 +461,14 @@ function touches(g: Gate, dx: number, y: number, tick: number, margin = 0) {
 
 export function steer(s: Run, down: boolean) {
   const tap = down && !s.pressed
+  if (tap) s.tapped = s.tick
+  if (!down && s.pressed) s.released = s.tick
   s.pressed = down
   if (!s.mounted) {
     if (down && s.y === FLOOR) s.vy = -67
+    // A short squeeze brakes a fall immediately. It cannot stack upward
+    // velocity by rapid tapping or increase the maximum ascent speed.
+    else if (tap && s.vy > 0) s.vy *= 0.76
     s.vy = Math.max(-164, Math.min(164, s.vy + (down ? -455 : 390) / HZ))
   } else if (s.model === 'mech') {
     if (tap && (s.y === FLOOR || s.jumps === 0)) {
@@ -430,7 +526,13 @@ export function steer(s: Run, down: boolean) {
 }
 
 export function worldSpeed(s: Run) {
-  return speed(s.tick, s.track) * (s.power === 'slow' ? 0.58 : s.power === 'rush' && s.powered > 0 ? 1.19 : 1)
+  const pace = speed(s.tick, s.track)
+  const normal = pace * (s.power === 'slow' ? 0.58 : s.power === 'rush' ? 1.19 : 1)
+  if (!rushing(s)) return normal
+  // Prorate the last boosted tick, even when another timed pickup is active.
+  const boost = pace * 1.65
+  const fraction = Math.min(1, ((s.rushEnd - s.scroll) * HZ) / boost)
+  return boost * fraction + normal * (1 - fraction)
 }
 export function streamHeight(s: Run, age: number) {
   return Math.round(s.streamY + 36 * Math.sin((age * Math.PI) / 84))
@@ -452,9 +554,15 @@ export function advance(s: Run, thrust: boolean) {
     extend(s, s.scroll + 2600)
   }
   s.tick++
-  s.meters = Math.floor(s.tick / (HZ / 10))
   if (s.tick >= s.powerUntil) s.power = null
-  s.scroll += worldSpeed(s) / HZ
+  const previousY = s.y
+  const step = worldSpeed(s) / HZ
+  const lastCoin = s.coinAt
+  const previousCoins = s.coins
+  const inRush = rushing(s)
+  s.scroll += step
+  s.meters = Math.floor(s.scroll / METRE)
+  if (s.goalTick < 0 && s.meters >= GOAL) s.goalTick = s.tick
   steer(s, thrust)
   const age = s.tick - s.powered
   if (s.power === 'stream' && age % 12 === 0 && Math.abs(s.y - streamHeight(s, age)) < 26) {
@@ -470,7 +578,7 @@ export function advance(s: Run, thrust: boolean) {
       continue
     }
     const radius =
-      p.mount && !s.mounted
+      p.mount && canMount(s, p.x)
         ? 35
         : p.power
           ? 29
@@ -481,7 +589,9 @@ export function advance(s: Run, thrust: boolean) {
               : 17
     if (!p.taken && dx * dx + (p.y - s.y) ** 2 <= radius * radius) {
       p.taken = s.tick
-      if (p.mount && !s.mounted) {
+      if (p.mount && canMount(s, p.x)) {
+        s.dragonSeed = (Math.imul(s.dragonSeed, 1664525) + 1013904223) >>> 0
+        s.model = DRAGONS[Math.floor((s.dragonSeed / 2 ** 32) * DRAGONS.length)]
         s.rides++
         s.mounted = true
         s.flipped = false
@@ -490,11 +600,11 @@ export function advance(s: Run, thrust: boolean) {
         s.jumps = 0
         s.vy *= 0.32
       } else if (p.power === 'shield') {
-        if (s.shieldUsed || s.charge === CHARGE) {
+        if (s.shield) {
           s.coins += 3
           s.coinAt = s.tick
         } else {
-          s.charge = CHARGE
+          s.shield = true
           s.pickup = s.tick
         }
       } else if (p.power) {
@@ -508,6 +618,7 @@ export function advance(s: Run, thrust: boolean) {
       }
     }
   }
+  if (s.coinAt === s.tick) s.streak = (s.tick - lastCoin <= 24 ? s.streak : 0) + s.coins - previousCoins
   if (s.mission < 0 && s.coins >= RUN_TARGET && s.meters >= GOAL && s.rides >= 1) {
     s.mission = s.tick
     s.coins += RUN_BONUS
@@ -526,7 +637,25 @@ export function advance(s: Run, thrust: boolean) {
     }
     s.next++
   } else if (!g.broken) {
-    if (g.kind === 'rocket' && dx > MISSILE_LOCK) g.lock = Math.round(s.y)
+    // Resolve a third card before contact so its protection starts immediately.
+    if (!g.picked && Math.abs(dx) <= 12 && Math.abs(s.y - g.y) <= 17) {
+      g.picked = true
+      s.hand.push(gateCard(g, s.hand))
+      s.pickup = s.tick
+      if (s.hand.length === 3) {
+        s.lastHand = s.hand
+        s.hand = []
+        s.handRank = handRank(s.lastHand)
+        s.dealt = s.tick
+        s.rushEnd = Math.max(s.scroll, s.rushEnd) + HANDS[s.handRank].meters * METRE
+      }
+    }
+    const missile = g.kind === 'rocket'
+    if (missile && (dx > MISSILE_LOCK || g.lock < 0)) g.lock = Math.round(s.y)
+    // Teleportation has no path through the space between the two positions.
+    const startY = s.mounted && s.model === 'blink' && s.stroke === s.tick ? s.y : previousY
+    const overlaps = (margin: number) =>
+      missile ? missileHit(s, g, dx, step, startY, margin) : touches(g, dx, s.y, s.tick, margin)
     const stomp =
       s.mounted &&
       s.model === 'mech' &&
@@ -541,7 +670,7 @@ export function advance(s: Run, thrust: boolean) {
       dx >= -12 &&
       dx < 53 &&
       touches(g, dx - 19, s.y, s.tick, 12)
-    const contact = dx <= 60 && touches(g, dx, s.y, s.tick)
+    const contact = dx <= 60 && overlaps(0)
     const intercept =
       g.kind === 'rocket' &&
       s.mounted &&
@@ -550,38 +679,35 @@ export function advance(s: Run, thrust: boolean) {
       dx >= 0 &&
       missileOffset(dx) < 66 &&
       Math.abs(g.lock - s.y) < 17
-    if (stomp || ram || intercept || (s.power === 'rush' && contact)) {
+    const protectedByRush = inRush || rushing(s) || s.power === 'rush'
+    if (stomp || ram || intercept || ((protectedByRush || guarding(s)) && contact)) {
       g.broken = true
-    } else if (contact && s.tick - s.bailed > 36) {
-      if (s.mounted) {
+      s.blocked = missile ? (intercept ? 'fire' : protectedByRush ? 'rush' : 'mount') : ''
+    } else if (contact && (missile || s.tick - s.bailed > 36)) {
+      s.blocked = ''
+      if (s.mounted && !missile) {
         s.mounted = false
         s.bailed = s.tick
+        s.nextMount = s.scroll + PILOT_X + 120 * METRE
         s.vy = -121
-      } else if (!s.shieldUsed && s.charge === CHARGE) {
-        s.charge = 0
-        s.shieldUsed = true
-      } else s.crashed = true
+      } else if (s.shield) {
+        s.shield = false
+        if (missile) s.blocked = 'shield'
+      } else {
+        s.crashed = true
+        if (missile) g.broken = true
+      }
       if (!s.crashed) {
         g.broken = true
         s.hit = s.tick
       }
-    } else if (
-      !g.picked &&
-      Math.abs(dx) <= 12 &&
-      Math.abs(s.y - g.y) <= 17 &&
-      !s.shieldUsed &&
-      s.charge < CHARGE
-    ) {
-      g.picked = true
-      s.charge++
-      s.pickup = s.tick
     }
     if (g.broken) {
       s.blast = s.tick
       s.blastX = PILOT_X + (g.kind === 'rocket' ? missileOffset(dx) : g.kind === 'laser' ? 0 : dx)
       s.blastY = g.kind === 'rocket' ? g.lock : g.center
     }
-    if (!g.close && !g.broken && dx <= 60 && touches(g, dx, s.y, s.tick, 10)) g.close = true
+    if (!g.close && !g.broken && dx <= 60 && overlaps(10)) g.close = true
   }
   s.ended = s.crashed
 }

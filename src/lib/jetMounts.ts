@@ -3,7 +3,7 @@ export const RIDES = [
   {
     id: 'pulse',
     model: 'bike',
-    name: '霹雳重机',
+    name: '霆光迅龙',
     price: 0,
     goal: 0,
     paint: ['#2566cb', '#38e2ff', '#effffd', '#ff713f'],
@@ -11,15 +11,15 @@ export const RIDES = [
   {
     id: 'surf',
     model: 'ray',
-    name: '云海鳐',
+    name: '晴空羽龙',
     price: 0,
     goal: 0,
-    paint: ['#2656ba', '#57baff', '#cdfdff', '#34ffde'],
+    paint: ['#136066', '#39dca2', '#f4ffcc', '#ffce51'],
   },
   {
     id: 'ash',
     model: 'drake',
-    name: '熔岩龙',
+    name: '熔火烛龙',
     price: 0,
     goal: 0,
     paint: ['#8f2951', '#f05029', '#ffad2e', '#fff584'],
@@ -27,7 +27,7 @@ export const RIDES = [
   {
     id: 'race',
     model: 'bike',
-    name: '赤焰拉力',
+    name: '赤焰奔雷',
     price: 36,
     goal: 150,
     paint: ['#9b193c', '#ff3830', '#fff2b0', '#ffb500'],
@@ -35,7 +35,7 @@ export const RIDES = [
   {
     id: 'petal',
     model: 'ray',
-    name: '樱花云鳐',
+    name: '樱花云羽',
     price: 36,
     goal: 450,
     paint: ['#ad3783', '#ff83ae', '#ffefd9', '#fff083'],
@@ -59,7 +59,7 @@ export const RIDES = [
   {
     id: 'nebula',
     model: 'ray',
-    name: '星云幻鳐',
+    name: '星云幻羽',
     price: 90,
     goal: 6800,
     paint: ['#4b259c', '#9556ed', '#ffa3f3', '#55f7ff'],
@@ -75,10 +75,10 @@ export const RIDES = [
   {
     id: 'atlas',
     model: 'mech',
-    name: '钢铁壁垒',
+    name: '岩脊甲龙',
     price: 0,
     goal: 0,
-    paint: ['#37538e', '#81b2de', '#e8ffff', '#34ffe0'],
+    paint: ['#80344a', '#ee7843', '#ffe7a4', '#68fff3'],
   },
   {
     id: 'oni',
@@ -91,7 +91,7 @@ export const RIDES = [
   {
     id: 'seraph',
     model: 'mech',
-    name: '白金炽天使',
+    name: '白金圣铠',
     price: 90,
     goal: 15500,
     paint: ['#4b5096', '#aab8ff', '#fff8d5', '#ffd140'],
@@ -99,7 +99,7 @@ export const RIDES = [
   {
     id: 'gale',
     model: 'gravity',
-    name: '逆轨猎隼',
+    name: '逆星翼龙',
     price: 0,
     goal: 0,
     paint: ['#532ca2', '#935cff', '#ebefff', '#64fff9'],
@@ -107,7 +107,7 @@ export const RIDES = [
   {
     id: 'shark',
     model: 'gravity',
-    name: '深蓝魔鲨',
+    name: '深蓝渊星',
     price: 36,
     goal: 1600,
     paint: ['#203389', '#257ef8', '#bbeeff', '#ff4b68'],
@@ -123,10 +123,10 @@ export const RIDES = [
   {
     id: 'wisp',
     model: 'blink',
-    name: '量子灵狐',
+    name: '月影幻龙',
     price: 0,
     goal: 0,
-    paint: ['#294597', '#4bc5ff', '#f0f9ff', '#3fffd7'],
+    paint: ['#702966', '#e970ba', '#fef4f9', '#98fdff'],
   },
   {
     id: 'sakura',
@@ -139,7 +139,7 @@ export const RIDES = [
   {
     id: 'oracle',
     model: 'blink',
-    name: '九尾天狐',
+    name: '九霄灵梦',
     price: 90,
     goal: 20000,
     paint: ['#482578', '#9550e8', '#ffeab7', '#ffae25'],
@@ -147,7 +147,7 @@ export const RIDES = [
   {
     id: 'tide-bike',
     model: 'bike',
-    name: '冰海巡警',
+    name: '冰海龙骑',
     price: 36,
     goal: 0,
     paint: ['#12336d', '#298ed6', '#98fcff', '#f6fffc'],
@@ -227,7 +227,7 @@ export const RIDES = [
   {
     id: 'thorn-ray',
     model: 'ray',
-    name: '花园幻鳐',
+    name: '花园彩羽',
     price: 60,
     goal: 0,
     paint: ['#472469', '#c74996', '#71ffbf', '#fff490'],
@@ -235,7 +235,7 @@ export const RIDES = [
   {
     id: 'dawn-ray',
     model: 'ray',
-    name: '皓日神鳐',
+    name: '皓日神羽',
     price: 90,
     goal: 0,
     paint: ['#702272', '#f86c84', '#ffdf93', '#fffbe7'],
@@ -243,7 +243,7 @@ export const RIDES = [
   {
     id: 'tide-gravity',
     model: 'gravity',
-    name: '极光猎鲨',
+    name: '极光流星',
     price: 36,
     goal: 0,
     paint: ['#13255a', '#2b7ccb', '#99f1ff', '#07fbba'],
@@ -251,7 +251,7 @@ export const RIDES = [
   {
     id: 'thorn-gravity',
     model: 'gravity',
-    name: '毒藤飞梭',
+    name: '毒藤星芒',
     price: 60,
     goal: 0,
     paint: ['#261746', '#6851ab', '#99fc5b', '#cdfff4'],
@@ -267,7 +267,7 @@ export const RIDES = [
   {
     id: 'tide-blink',
     model: 'blink',
-    name: '极地雪狐',
+    name: '极地雪灵',
     price: 36,
     goal: 0,
     paint: ['#3a4785', '#7dabe7', '#ffffff', '#28ffff'],
@@ -275,7 +275,7 @@ export const RIDES = [
   {
     id: 'thorn-blink',
     model: 'blink',
-    name: '幽林灵狐',
+    name: '幽林魅影',
     price: 60,
     goal: 0,
     paint: ['#281653', '#794aba', '#7cf5d2', '#9bf442'],
@@ -283,7 +283,7 @@ export const RIDES = [
   {
     id: 'dawn-blink',
     model: 'blink',
-    name: '流金天狐',
+    name: '流金天梦',
     price: 90,
     goal: 0,
     paint: ['#912441', '#f89648', '#fff09f', '#fff8dd'],
@@ -308,12 +308,21 @@ export function rollRides(count: number, owned: RideId[], random: (max: number) 
 
 export type Chassis = Ride['model']
 export const FAMILIES: Record<Chassis, string> = {
-  mech: '机甲',
-  bike: '重机',
-  ray: '云鳐',
-  drake: '飞龙',
-  gravity: '反重力',
-  blink: '灵狐',
+  mech: '岩甲龙',
+  bike: '迅雷龙',
+  ray: '云羽龙',
+  drake: '烛火龙',
+  gravity: '逆星龙',
+  blink: '幻月龙',
+}
+// Cosmetics are chosen only after the simulation rolls a species. Prefer
+// collected skins over the starter, with no effect on controls or hit boxes.
+export function dragonSkin(model: Chassis, owned: readonly RideId[], roll: number): Ride {
+  const skins = RIDES.filter((r) => r.model === model && r.price && owned.includes(r.id))
+  return (
+    (skins.length ? skins[roll % skins.length] : undefined) ??
+    RIDES.find((r) => r.model === model && !r.price)!
+  )
 }
 export const handling = {
   mech: { action: '点按重跳', hold: '长按悬停', hint: '点按重跳，长按悬停。落地震碎近处电网。' },

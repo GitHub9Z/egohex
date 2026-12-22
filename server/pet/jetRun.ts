@@ -1,5 +1,3 @@
-import { rideById, type RideId } from '@/lib/jetMounts'
-import { collection } from './records'
 import { chestStage, complete } from './tasks'
 import { DAILY, reward } from '@/lib/starRewards'
 import { randomInt, randomUUID } from 'node:crypto'
@@ -17,7 +15,6 @@ import {
   flightCredit,
   settleFlight,
   GOAL,
-  FLIGHT_TICK,
   isRunCheckpoint,
   type Run,
   type Ticket,
@@ -32,7 +29,6 @@ type Ledger = {
   run?: {
     id: string
     seed: number
-    ride: RideId
     holders: (string | null)[]
     started: number
     touched?: number
@@ -67,15 +63,10 @@ export async function startRun(userId: string, now = new Date()): Promise<Ticket
   const col = await ledger()
   const id = randomUUID()
   const seed = randomInt(2 ** 32)
-  // Never trust a client-supplied vehicle or a mid-run equipment change.
-  const [equipment, { holders, records }] = await Promise.all([
-    collection().then((c) => c.findOne({ userId }, { projection: { ride: 1 } })),
-    trackRecords(userId),
-  ])
-  const ride = rideById(equipment?.ride)?.id ?? 'pulse'
+  const { holders, records } = await trackRecords(userId)
   const row = await col.findOneAndUpdate(
     { _id: userId },
-    { $set: { run: { id, seed, ride, holders, started: +now } } },
+    { $set: { run: { id, seed, holders, started: +now } } },
     {
       upsert: true,
       returnDocument: 'after',
@@ -86,7 +77,6 @@ export async function startRun(userId: string, now = new Date()): Promise<Ticket
   return {
     id,
     seed,
-    ride,
     records,
     ...runDay(row, date),
     best: row?.runBest ?? 0,
@@ -126,10 +116,10 @@ export async function finishRun(
   const from = run.snapshot?.tick ?? 0
   const track = run.snapshot?.track ?? (trace.track === undefined ? 0 : trace.track)
   if (!validTrack(track) || (trace.track !== undefined && trace.track !== track)) fail(400, '无效赛道')
-  if (!run.holders || (run.snapshot && run.snapshot.track === undefined)) fail(409, '赛道已更新，请重新开始')
+  if (!run.holders || (run.snapshot && (run.snapshot.track === undefined || !run.snapshot.hand)))
+    fail(409, '赛道已更新，请重新开始')
   if (!Number.isInteger(trace.ticks) || +now - run.started < (trace.ticks * 1000) / HZ - 100)
     fail(400, '飞行记录校验失败')
-  if (checkpoint && !isRunCheckpoint(trace.ticks, track)) fail(400, '无效存档点')
   const checked =
     trace.exit === true &&
     !checkpoint &&
@@ -139,9 +129,11 @@ export async function finishRun(
     Array.isArray(trace.edges) &&
     !trace.edges.length
       ? run.snapshot
-      : replaySegment(run.snapshot ?? newRun(run.seed, rideById(run.ride)?.model, track), trace)
+      : replaySegment(run.snapshot ?? newRun(run.seed, undefined, track), trace)
   if (!checked || (checkpoint ? checked.ended : !checked.ended && trace.exit !== true))
     fail(400, '飞行记录校验失败')
+  if (checkpoint && checked.goalTick !== trace.ticks && !isRunCheckpoint(trace.ticks, track))
+    fail(400, '无效存档点')
   const { meters, coins, rides } = checked
   const date = today(now).date
   const {
@@ -160,8 +152,8 @@ export async function finishRun(
     } else shares.push({ holder, track, units: shareDelta, at: now.toISOString() })
   }
   const key = 't' + track
-  const { dailyUnits, dailyBonus, sparks, bonus } = credit
-  const flight = meters >= GOAL && from < FLIGHT_TICK && !row.missions?.[date]?.flight
+  const { dailyUnits, sparks, bonus } = credit
+  const flight = meters >= GOAL && (run.checkpoint?.meters ?? 0) < GOAL && !row.missions?.[date]?.flight
   const receipt: Receipt = {
     meters,
     coins,
@@ -183,7 +175,6 @@ export async function finishRun(
     runBest: receipt.best,
     runUnits: { $add: [{ $ifNull: ['$runUnits', 0] }, paidDelta * 10000] },
     ['flightDays.' + date]: dailyUnits,
-    ['recordDays.' + date]: dailyBonus,
     ...(sparks > 0
       ? {
           ['flights.' + run.id]: {

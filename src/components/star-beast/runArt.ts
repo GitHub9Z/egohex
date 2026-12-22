@@ -1,5 +1,10 @@
 import {
-  CHARGE,
+  SUITS,
+  RANKS,
+  canMount,
+  gateCard,
+  guarding,
+  rushing,
   HEIGHT,
   PILOT_X,
   arcVector,
@@ -20,7 +25,6 @@ import {
 import type { BeastLook } from '@/lib/starBeast'
 import { pilotArt } from './pilotArt'
 import { skyway } from './skyway'
-import { mountFrame } from './mountArt'
 import { RIDES, type Ride } from '@/lib/jetMounts'
 
 const ink = '#1b193b'
@@ -46,32 +50,87 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
     ctx.scale(dpr, dpr)
     ctx.imageSmoothingEnabled = false
   }
-  function ember(x: number, y: number, t: number) {
-    const sway = Math.round(Math.sin(t * 0.22))
-    rect(x - 3, y - 4, 7, 10, '#973335')
-    rect(x - 5, y - 2, 11, 6, '#973335')
-    rect(x - 4, y - 4, 2, 4, '#973335')
-    rect(x - 1 + sway, y - 7, 3, 6, '#973335')
-    rect(x - 4, y - 1, 9, 4, '#ff881a')
-    rect(x - 2, y - 3, 6, 8, '#ffb41e')
-    rect(x + sway, y - 6, 1, 4, '#ffe24b')
-    rect(x - 3, y - 3, 1, 4, '#ffe857')
-    rect(x - 1, y - 2, 3, 6, '#fff38c')
-    rect(x - 2, y + 1, 5, 3, '#fff38c')
-    rect(x, y, 1, 4, white)
-    if (t % 47 < 8) glint(x + 3, y - 4, white, 1)
-  }
-  function capsule(x: number, y: number, t: number, ride: Ride) {
-    ctx.save()
-    ctx.translate(x, y + Math.sin(t * 0.13) * 2)
-    ring(0, 0, 18, amber)
-    for (let i = -16; i <= 16; i++) {
-      const half = Math.round(Math.sqrt(272 - i * i))
-      rect(-half, i, 2 * half, 1, i < -10 ? '#643f9f' : '#272455')
+  function coin(x: number, y: number, t: number) {
+    const spin = Math.abs(Math.cos(t * 0.095))
+    const w = Math.round(1 + spin * 4)
+    // Octagonal coin with a slightly offset rim on the turning edge.
+    const top = Math.max(1, w - 2)
+    rect(x - w - 1, y - 2, 2 * w + 3, 6, '#813332')
+    rect(x - w, y - 4, 2 * w + 1, 10, '#813332')
+    rect(x - top, y - 5, top * 2 + 1, 12, '#813332')
+    rect(x - w, y - 2, 2 * w + 1, 5, '#ef7409')
+    rect(x - w + 1, y - 3, 2 * w - 1, 8, '#f9910d')
+    rect(x - top, y - 4, top * 2 + 1, 9, amber)
+    rect(x - top, y - 4, top * 2 + 1, 2, '#fff68d')
+    rect(x - w + 1, y - 2, 1, 4, white)
+    if (w > 2) {
+      rect(x - top + 1, y - 2, top * 2 - 1, 6, '#ea7007')
+      rect(x, y - 2, 1, 5, '#fff799')
+      rect(x - 1, y, 3, 1, white)
     }
-    ctx.drawImage(mountFrame(ride, t), -17, -10, 34, 21)
-    glint(11, -13, white, 3)
-    glint(-14, 8, amber, 2)
+    if (t % 43 < 7) glint(x + w - 1, y - 4, white, 2)
+  }
+  const mark = ['01110', '11011', '00011', '00110', '00100', '00000', '00100']
+  function die(x: number, y: number, t: number) {
+    ctx.save()
+    ctx.translate(x, y + Math.sin(t * 0.13) * 3)
+    ctx.rotate(0.11 * Math.sin(t * 0.115))
+    // Roll a pip-covered side past the front face.
+    const side = Math.round(8 * Math.cos(t * 0.072))
+    ctx.translate(-side / 2, 0)
+    for (let j = 7; j >= 0; j--) {
+      const sx = Math.round((side * j) / 7)
+      rect(-15 + sx, -12 - j, 30, 28, ink)
+      if (j < 6) {
+        rect(-14 + sx, -12 - j, 28, 26, '#aefaff')
+        rect(-14 + sx, -10 - j, 28, 24, '#5a2caa')
+      }
+    }
+    for (const dx of [-6, 5]) rect(dx + side * 0.5, -16, 4, 2, '#432784')
+    if (Math.abs(side) > 5)
+      for (let k = 0; k < 3; k++)
+        rect(Math.sign(side) * (14 + Math.abs(side) * 0.5) - 1, k * 6 - 8, 2, 3, white)
+    rect(-15, -12, 30, 29, ink)
+    rect(-13, -10, 26, 25, '#5a28b6')
+    rect(-12, -10, 24, 22, '#9847ff')
+    rect(-12, -10, 24, 2, white)
+    rect(-12, -8, 2, 17, cyan)
+    rect(10, -8, 2, 17, '#cf83ff')
+    for (const u of [-9, 8]) for (const v of [-7, 9]) rect(u, v, 2, 2, white)
+    mark.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++)
+        if (row[i] === '1') {
+          rect(i * 3 - 7, j * 3 - 7, 3, 4, ink)
+          rect(i * 3 - 7, j * 3 - 8, 3, 3, j < 4 ? white : amber)
+        }
+    })
+    for (let i = 0; i < 4; i++) {
+      const a = t * 0.07 + Math.PI * 0.5 * i
+      glint(Math.cos(a) * 22, Math.sin(a) * 22, i % 2 ? white : cyan, i % 2 ? 2 : 3)
+    }
+    ctx.restore()
+  }
+  function summon(x: number, y: number, age: number, ride: Ride) {
+    if (age < 0 || age > 31) return
+    const u = age / 31
+    ctx.save()
+    ctx.globalAlpha = 1 - u * u
+    for (let i = 0; i < 18; i++) {
+      const a = i * 2.4 + u * 1.6
+      const radius = 16 + Math.sqrt(u) * (30 + 13 * (i % 3))
+      const cx = x + Math.cos(a) * radius
+      const cy = y + Math.sin(a) * radius * 0.82
+      const tone = i % 2 ? ride.paint[2] : ride.paint[3]
+      if (i % 3 === 0) glint(cx, cy, tone, 3)
+      else rect(cx, cy, 3, 6, tone)
+    }
+    ring(x, y, 12 + Math.sqrt(u) * 44, ride.paint[3])
+    if (age < 12) {
+      ctx.translate(x, y)
+      ctx.rotate(u * Math.PI * 2)
+      ctx.scale(1 - age / 12, 1 - age / 12)
+      die(0, 0, age)
+    }
     ctx.restore()
   }
   function rocket(x: number, y: number, t: number) {
@@ -207,21 +266,46 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
         rect(PILOT_X + dir * w, y + sign * w - (sign > 0 ? 6 : 0), 2, 8, col)
       }
   }
-  function gem(x: number, y: number, t: number) {
-    const w = 5 + Math.round(Math.sin(t * 0.12))
-    for (let i = 0; i < 10; i++) {
-      const half = Math.round(((9 - i) * w) / 9)
-      rect(x - half - 1, y - i, half * 2 + 3, 1, ink)
-      rect(x - half - 1, y + i, half * 2 + 3, 1, ink)
-      if (i > 7) continue
-      rect(x - half, y - i, half * 2 + 1, 1, cyan)
-      rect(x - half, y + i, half * 2 + 1, 1, '#0079ed')
-      rect(x - half, y + i, half + 1, 1, '#29c6ff')
-      rect(x, y - i, half + 1, 1, '#16b8ff')
-      if (i < 6) rect(x - half + 1, y - i, 2, 1, white)
+  function playingCard(x: number, y: number, id: number | null, t: number) {
+    ctx.save()
+    ctx.translate(Math.round(x), Math.round(y + Math.sin(t * 0.09)))
+    ctx.rotate(0.08 * Math.sin(t * 0.06))
+    rect(-9, -12, 18, 25, ink)
+    rect(-10, -10, 20, 21, ink)
+    rect(-8, -10, 16, 21, '#cca497')
+    rect(-8, -10, 16, 19, '#fff9e8')
+    if (id === null) {
+      rect(-7, -9, 14, 17, '#6453cd')
+      for (let j = -6; j <= 6; j += 4) {
+        for (let k = -4; k <= 4; k += 4) rect(k - 1, j - 1, 2, 2, '#c4c6ff')
+      }
+      ctx.restore()
+      return
     }
-    glint(x + 3, y - 5, white, Math.round(2 + Math.sin(t * 0.14)))
-    glint(x - 6, y + 6, cyan, 1)
+    const suit = Math.floor(id / 13)
+    ctx.fillStyle = suit % 2 ? '#df1742' : ink
+    ctx.textAlign = 'center'
+    ctx.font = 'bold 10px sans-serif'
+    ctx.fillText(RANKS[id % 13], 0, -1)
+    ctx.font = 'bold 11px sans-serif'
+    ctx.fillText(SUITS[suit], 0, 8)
+    if (t % 36 < 6) glint(7, -9, amber, 2)
+    ctx.restore()
+  }
+
+  function shieldIcon(x: number, y: number, t: number) {
+    ctx.save()
+    ctx.translate(x, y + Math.sin(t * 0.12) * 2)
+    for (let j = -14; j <= 14; j++) {
+      const half = Math.round(j < -10 ? 5 + (j + 14) * 2 : j < 3 ? 13 : (14 - j) * 1.15)
+      rect(-half, j, half * 2 + 1, 1, ink)
+      if (j > -13 && half > 1) rect(2 - half, j, half * 2 - 3, 1, '#64fff0')
+      if (j > -10 && half > 4) rect(4 - half, j, half * 2 - 7, 1, j < 0 ? '#047d9d' : '#115b96')
+    }
+    rect(-2, -8, 4, 13, white)
+    rect(-6, -4, 12, 4, white)
+    glint(10, -10, white, 3)
+    ctx.restore()
   }
   const effects: Record<Power, string> = {
     magnet: cyan,
@@ -242,17 +326,15 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
       if (Math.abs(j) <= 8) rect(4 - w, j, 2 * w - 7, 1, '#2a2157')
     }
     const sprite =
-      power === 'shield'
-        ? ['0011100', '1111111', '1100011', '1100011', '0100010', '0010100', '0001000']
-        : power === 'slow'
-          ? ['1111111', '0100010', '0010100', '0001000', '0011100', '0111110', '1111111']
-          : power === 'stream'
-            ? ['0001000', '0011100', '0011100', '1111111', '0011100', '0011100', '0001000']
-            : power === 'magnet'
-              ? ['1100011', '1100011', '1100011', '1100011', '1100011', '0111110', '0011100']
-              : power === 'double'
-                ? ['0111100', '1100110', '0000110', '0001100', '0011000', '0110000', '1111110']
-                : ['1101100', '0110110', '0011011', '0110110', '1101100']
+      power === 'slow'
+        ? ['1111111', '0100010', '0010100', '0001000', '0011100', '0111110', '1111111']
+        : power === 'stream'
+          ? ['0001000', '0011100', '0011100', '1111111', '0011100', '0011100', '0001000']
+          : power === 'magnet'
+            ? ['1100011', '1100011', '1100011', '1100011', '1100011', '0111110', '0011100']
+            : power === 'double'
+              ? ['0111100', '1100110', '0000110', '0001100', '0011000', '0110000', '1111110']
+              : ['1101100', '0110110', '0011011', '0110110', '1101100']
     sprite.forEach((row, v) => {
       for (let i = 0; i < row.length; i++)
         if (row[i] === '1') rect(i * 2 - 6, 2 * v - sprite.length, 2, 2, v < 2 ? white : shade)
@@ -267,10 +349,28 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
     const x = idle ? width * 0.24 : PILOT_X
     const y = idle ? 137 + 4 * Math.sin(t * 0.065) : s.y - (s.vy * f) / 60
     const offset = idle ? 0 : s.scroll - (worldSpeed(s) * f) / 60
-    const riding = s.mounted
+    const riding = s.mounted && !s.crashed
     scenery(offset, t)
     const color = ride.paint[3]
-    if (!idle && s.power) {
+    if (!idle && !s.crashed && rushing(s)) {
+      for (let i = 0; i < 25; i++) {
+        const u = (t * 9 + i * 89) % (width + 76)
+        rect(width - u, (i * 53) % 226, 17 + i * 2, i % 4 === 0 ? 2 : 1, i % 2 ? '#fff8baac' : '#ff95c3aa')
+      }
+      for (let j = -3; j <= 3; j++) {
+        const d = Math.abs(j)
+        rect(
+          x - 90,
+          y + j * 6 + Math.sin(t * 0.5 + j) * 2,
+          86 - d * 9,
+          4,
+          d === 0 ? white : d === 1 ? amber : '#ff662299',
+        )
+      }
+      ring(x, y, riding ? 42 : 30, amber)
+      ring(x, y, (riding ? 46 : 34) + Math.sin(t * 0.3) * 2, white)
+    }
+    if (!idle && s.power && !s.crashed) {
       const tint = effects[s.power]
       if (s.power === 'stream') {
         const age = t - s.powered
@@ -296,7 +396,7 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
       }
       ring(x, y, 30 + Math.round(Math.sin(t * 0.15) * 3), tint)
     }
-    if (!idle && bikeBurst(s)) {
+    if (!idle && riding && bikeBurst(s)) {
       for (let j = 0; j < 12; j++) {
         const a = (j - 5.5) * 0.21
         rect(x + 35 * Math.cos(a), y + 29 * Math.sin(a), 6, 4, j % 2 ? amber : white)
@@ -324,7 +424,7 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
         burst(x, s.warpY, age, color)
       }
     }
-    const shock = s.tick - s.impact
+    const shock = s.tick - s.impact + aftermath
     if (shock < 21) {
       for (const dir of [-1, 1])
         for (let j = 0; j < 21; j++) {
@@ -336,25 +436,38 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
       const x1 = width * 0.82
       const columns = Math.max(3, Math.floor((x1 - x - 86) / 19))
       for (let j = 0; j < columns; j++) {
-        for (const h of [115, 131, 147]) ember(x + 52 + j * 19, h, Math.floor(t) + j * 4)
+        for (const h of [115, 131, 147]) coin(x + 52 + j * 19, h, Math.floor(t) + j * 4)
       }
-      if (!riding) capsule(x1, 125, t, ride)
-      else ember(x1, 125, t)
+      if (!riding) die(x1, 125, t)
+      else coin(x1, 125, t)
     } else {
       for (let i = s.first; i < s.pickups.length; i++) {
         const p = s.pickups[i]
         const px = p.x - offset
         if (px > width + 20) break
         if (p.taken) {
-          const age = s.tick - p.taken + aftermath
-          if (!p.power && !p.mount && age < 7) {
-            const u = age / 7
-            ember(px + (x - px) * u, p.y + (y - p.y) * u, Math.floor(t) + i * 4)
+          const age = Math.max(0, t - p.taken)
+          if (!p.power && !p.mount && age < 16) {
+            const u = Math.min(1, age / 8)
+            const tx = px + (x - px) * u
+            const ty = p.y + (y - p.y) * u - Math.sin(Math.PI * u) * 8
+            if (u < 1) {
+              rect(tx - 3, ty - 2, 9, 4, amber)
+              glint(tx, ty, white, 4)
+            }
+            for (let j = 0; j < 3; j++) {
+              const a = i * 2.4 + j * 2.1
+              const d = age * 1.75
+              const size = age < 9 ? 3 : 1
+              rect(tx + d * Math.cos(a), ty + d * Math.sin(a), size, size, j % 2 ? amber : white)
+            }
           } else if (age < 14) glint(x + 8, y - 12 - age, white, 3 - Math.floor(age / 5))
-        } else if (p.power === 'shield' && (s.shieldUsed || s.charge === CHARGE)) glint(px, p.y, amber, 6)
-        else if (p.power) token(px, p.y, p.power, t)
-        else if (p.mount && !riding) capsule(px, p.y, t, ride)
-        else ember(px, p.y, Math.floor(t) + Math.floor(p.x / 18) * 4)
+        } else if (p.power === 'shield') {
+          if (s.shield) glint(px, p.y, amber, 6)
+          else shieldIcon(px, p.y, t)
+        } else if (p.power) token(px, p.y, p.power, t)
+        else if (p.mount && canMount(s, p.x)) die(px, p.y, t)
+        else coin(px, p.y, Math.floor(t) + Math.floor(p.x / 18) * 4)
       }
       for (let i = Math.max(0, s.next - 1); i < s.gates.length; i++) {
         const g = s.gates[i]
@@ -373,21 +486,49 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
           }
         } else if (g.kind === 'laser') laser(g, g.x - s.scroll - PILOT_X, t)
         else arc(g, gx, t)
-        if (!g.picked && !s.shieldUsed && s.charge < CHARGE) gem(gx, g.y, t)
+        // Future draws depend on which cards the pilot collects. Reveal only
+        // once the preceding gate can no longer change the current hand.
+        if (!g.picked) {
+          const prev = s.gates[i - 1]
+          const faceUp =
+            i <= s.next ||
+            (i === s.next + 1 && (prev.picked || prev.broken || prev.x - s.scroll - PILOT_X < -12))
+          playingCard(gx, g.y, faceUp ? gateCard(g, s.hand) : null, t)
+        }
       }
     }
-    const sinceBail = s.tick - s.bailed
-    if (s.charge === CHARGE || sinceBail < 36)
+    const sinceBail = s.tick - s.bailed + aftermath
+    if (!s.crashed && guarding(s)) ring(x, y, 41 + Math.sin(t * 0.23) * 3, white)
+    if (!s.crashed && (s.shield || sinceBail < 36))
       ring(x, y, (riding ? 32 : 23) + Math.round(Math.sin(t * 0.12)), sinceBail < 36 ? white : cyan)
     if (!idle && y > 157) {
       const w = (y - 152) * 0.25 * (riding ? 2.3 : 1)
       rect(x - w, 227, w * 2, 2, '#1a235b88')
     }
+    if (!idle && riding) summon(x, y, t - s.boarded, ride)
     pilot(s, ride, x, y, t, offset, thrust, idle, aftermath)
-    burst(x, y, s.tick - s.powered, white)
-    burst(x, y, s.tick - s.nearBonus, '#a9ff83')
+    burst(x, y, s.tick - s.powered + aftermath, white)
+    burst(x, y, s.tick - s.nearBonus + aftermath, '#a9ff83')
     if (s.tick - s.stroke < 18 && riding && ride.model === 'gravity') burst(x, y, s.tick - s.stroke, color)
-    if (s.tick - s.coinAt < 9) glint(x + 15, y - 14, amber, 3)
+    const collected = Math.max(0, t - s.coinAt)
+    if (!s.crashed && collected < 16 && s.streak) {
+      glint(x + 15, y - 14, amber, Math.max(1, 5 - Math.floor(collected * 0.32)))
+      if (s.streak >= 3) {
+        ctx.save()
+        ctx.translate(x - 26, Math.max(14, y - (riding ? 38 : 24) - collected * 0.45))
+        ctx.rotate(-0.14)
+        ctx.scale(1 + Math.exp(-collected * 0.3) * 0.24, 1 + Math.exp(-collected * 0.3) * 0.24)
+        ctx.font = '900 12px monospace'
+        ctx.textAlign = 'center'
+        ctx.strokeStyle = ink
+        ctx.lineWidth = 3
+        const label = '×' + s.streak
+        ctx.strokeText(label, 0, 0)
+        ctx.fillStyle = collected < 3 ? white : amber
+        ctx.fillText(label, 0, 0)
+        ctx.restore()
+      }
+    }
     burst(x, y, s.tick - s.pickup + aftermath, cyan)
     burst(x, y, s.tick - s.hit + aftermath, sinceBail < 30 ? amber : '#a391ff')
     burst(x, y, s.tick - s.boarded + aftermath, ride.paint[2])

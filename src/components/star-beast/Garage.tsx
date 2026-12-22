@@ -3,7 +3,7 @@ import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react'
 import { roundSparks } from '@/lib/starRewards'
 import { RIDES, RIDE_CHANCE, handling, type Ride, type RideId, FAMILIES, type Chassis } from '@/lib/jetMounts'
 import type { BeastState } from '@/lib/jetSets'
-import { mountFrame, MW, MH } from './mountArt'
+import { mountFrame, dragonWidth, MH } from './mountArt'
 import { PixelIcon } from './PixelIcon'
 
 function RideArt({ ride, animate = false }: { ride: Ride; animate?: boolean }) {
@@ -12,15 +12,20 @@ function RideArt({ ride, animate = false }: { ride: Ride; animate?: boolean }) {
     const c = canvas.current!.getContext('2d')!
     const paint = () => {
       c.clearRect(0, 0, c.canvas.width, MH)
-      c.drawImage(mountFrame(ride, animate ? performance.now() * 0.06 : 0), 0, 0)
+      c.drawImage(mountFrame(ride, animate ? performance.now() * 0.052 : 5), 0, 0)
     }
     paint()
     if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const timer = window.setInterval(paint, 50)
-      return () => window.clearInterval(timer)
+      let frame = 0
+      const loop = () => {
+        paint()
+        frame = requestAnimationFrame(loop)
+      }
+      frame = requestAnimationFrame(loop)
+      return () => cancelAnimationFrame(frame)
     }
   }, [ride, animate])
-  return <canvas width={ride.model==='drake'?MW+52:MW} height={MH} ref={canvas} aria-hidden="true" />
+  return <canvas width={dragonWidth(ride)} height={MH} ref={canvas} aria-hidden="true" />
 }
 
 export type GarageProps = {
@@ -36,7 +41,7 @@ export function Garage({
   tryRide,
   initialRide,
 }: { initialRide?: RideId; close: (changed?: boolean) => void; tryRide: (r: Ride) => void } & GarageProps) {
-  const [id, setId] = useState<RideId>(initialRide ?? (account.ride === 'pulse' ? 'atlas' : account.ride))
+  const [id, setId] = useState<RideId>(initialRide ?? account.ride)
   const [error, setError] = useState('')
   const [confirm, setConfirm] = useState(false)
   const chosen = RIDES.find((r) => r.id === id)!
@@ -47,7 +52,7 @@ export function Garage({
     setError('')
     setConfirm(false)
   }
-  async function equip() {
+  async function buy() {
     setConfirm(false)
     try {
       if (await equipRide(id, cost)) close(true)
@@ -59,10 +64,10 @@ export function Garage({
     <section
       className="jr-garage"
       style={{ '--glow': chosen.paint[3], '--core': chosen.paint[1] } as CSSProperties}
-      aria-label="坐骑商店"
+      aria-label="龙骑商店"
     >
       <header>
-        <strong>坐骑商店</strong>
+        <strong>龙骑商店</strong>
         <small>
           已收集 {RIDES.filter(owned).length} / {RIDES.length}
         </small>
@@ -72,10 +77,9 @@ export function Garage({
           <PixelIcon name="close" />
         </button>
       </header>
-      <nav aria-label="坐骑类型">
+      <nav aria-label="龙种图鉴">
         {(Object.keys(FAMILIES) as Chassis[]).map((model) => {
-          const ride =
-            RIDES.find((r) => r.model === model && r.id === account.ride) ?? RIDES.find((r) => r.model === model)!
+          const ride = RIDES.find((r) => r.model === model)!
           return (
             <button
               key={model}
@@ -86,7 +90,6 @@ export function Garage({
             >
               <RideArt ride={ride} />
               {FAMILIES[model]}
-              {account.ride === ride.id && <i />}
             </button>
           )
         })}
@@ -102,27 +105,25 @@ export function Garage({
           <p>{error || handling[chosen.model].hint}</p>
           <div className="jr-actions">
             <button type="button" className="jr-try" disabled={busy} onClick={() => tryRide(chosen)}>
-              试驾
+              试飞
             </button>
             <button
               className="sb-main"
               type="button"
               disabled={busy || cost > account.available}
               onClick={() => {
-                if (id === account.ride) close()
-                else if (cost && !confirm) setConfirm(true)
-                else void equip()
+                if (!cost) close()
+                else if (!confirm) setConfirm(true)
+                else void buy()
               }}
             >
               {busy
                 ? '保存中…'
-                : id === account.ride
-                  ? '已装备 · 返回'
-                  : !cost
-                    ? '装备坐骑'
-                    : cost > account.available
-                      ? '还差 ' + roundSparks(cost - account.available) + ' 火花'
-                      : (confirm ? '确认支付 ' : '购买 · ') + cost + ' 火花'}
+                : !cost
+                  ? '已拥有 · 返回'
+                  : cost > account.available
+                    ? '还差 ' + roundSparks(cost - account.available) + ' 火花'
+                    : (confirm ? '确认支付 ' : '购买 · ') + cost + ' 火花'}
             </button>
           </div>
         </div>
@@ -139,12 +140,12 @@ export function Garage({
               <em>{['基础', '稀有', '典藏', '稀有', '史诗', '典藏'][index]}</em>
               <RideArt ride={r} />
               <span>{r.name}</span>
-              <small>{account.ride === r.id ? '使用中' : owned(r) ? '已拥有' : r.price + ' 火花'}</small>
+              <small>{owned(r) ? '已拥有' : r.price + ' 火花'}</small>
             </button>
           ))}
         </div>
       </div>
-      <p>购买后立即装备 · 抽卡另有 {RIDE_CHANCE}% 概率掉落新皮肤</p>
+      <p>问号骰子随机召唤龙，自动穿戴已收集皮肤 · 抽卡有 {RIDE_CHANCE}% 概率掉落新皮肤</p>
     </section>
   )
 }

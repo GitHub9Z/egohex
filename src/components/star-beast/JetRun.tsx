@@ -6,18 +6,20 @@ import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import type { BeastLook } from '@/lib/starBeast'
 import {
   advance,
-  CHARGE,
+  HANDS,
+  SUITS,
+  RANKS,
+  METRE,
+  guarding,
+  rushing,
   TRACKS,
-  DAILY_RUN_UNITS,
-  dayUnits,
-  nextRecord,
+  flightProgress,
   GOAL,
   POWERS,
   startPower,
   START_POWER,
   type Starter,
   isRunCheckpoint,
-  FLIGHT_TICK,
   flightCredit,
   settleFlight,
   FLOOR,
@@ -35,10 +37,47 @@ import { DAILY } from '@/lib/starRewards'
 import { SparkSlots } from './SparkSlots'
 import { PixelIcon } from './PixelIcon'
 import { Garage, type GarageProps } from './Garage'
-import { rideById, handling, type Ride } from '@/lib/jetMounts'
+import { RIDES, dragonSkin, FAMILIES, handling, type Ride } from '@/lib/jetMounts'
 import { createJetSound } from './jetSound'
 import { runArt } from './runArt'
 import './JetRun.css'
+
+// Heavy 6×9 numerals stay legible when a portrait phone rotates the game.
+const digits = [
+  'M1 0h4v1h1v7H5v1H1V8H0V1h1z M2 2v5h2V2z',
+  'M2 0h2v7h2v2H0V7h2V3H0V1h2z',
+  'M0 0h5v1h1v4H5v1H2v1h4v2H0V5h1V4h3V2H0z',
+  'M0 0h5v1h1v3H5v1h1v3H5v1H0V7h4V5H1V3h3V2H0z',
+  'M0 0h2v4h2V0h2v9H4V6H0z',
+  'M0 0h6v2H2v1h3v1h1v4H5v1H0V7h4V5H0z',
+  'M1 0h5v2H2v1h3v1h1v4H5v1H1V8H0V1h1z M2 5v2h2V5z',
+  'M0 0h6v4H5v2H4v3H2V5h1V3h1V2H0z',
+  'M1 0h4v1h1v3H5v1h1v3H5v1H1V8H0V5h1V4H0V1h1z M2 2v1h2V2z M2 5v2h2V5z',
+  'M1 0h4v1h1v7H5v1H0V7h4V6H1V5H0V1h1z M2 2v2h2V2z',
+]
+function Score({ value }: { value: string }) {
+  const decimal = value.indexOf('.')
+  const width = value.length * 7 - 1 - (decimal >= 0 ? 4 : 0)
+  return (
+    <svg
+      className="jr-number"
+      role="img"
+      aria-label={value}
+      viewBox={'0 0 ' + width + ' 9'}
+      style={{ width: width / 10 + 'em' }}
+      fill="currentColor"
+    >
+      {Array.from(value, (digit, i) => (
+        <path
+          key={i}
+          fillRule="evenodd"
+          transform={'translate(' + (i * 7 - (decimal >= 0 && i > decimal ? 4 : 0)) + ' 0)'}
+          d={digit === '.' ? 'M0 7h2v2H0z' : digits[Number(digit)]}
+        />
+      ))}
+    </svg>
+  )
+}
 
 type Props = GarageProps & {
   userId: string
@@ -49,20 +88,40 @@ type Props = GarageProps & {
   onResult: (result: Receipt) => void
   close: () => void
 }
-type Phase = 'loading' | 'ready' | 'running' | 'paused' | 'settling' | 'claiming' | 'finished' | 'error'
+type Phase =
+  | 'loading'
+  | 'ready'
+  | 'running'
+  | 'paused'
+  | 'falling'
+  | 'settling'
+  | 'claiming'
+  | 'finished'
+  | 'error'
 const endpoint = '/api/pet/run'
 const initial = {
   meters: 0,
-  charge: 0,
+  hand: [] as number[],
+  reveal: [] as number[],
+  rank: -1,
+  boost: 0,
+  guarding: false,
   coins: 0,
   mounted: false,
   notice: '',
+  fatalMissile: false,
   power: '',
   near: 0,
-  shieldUsed: false,
+  shield: false,
   challenge: false,
 }
 const noop = () => {}
+function currentDemoDay<T extends RunStats>(stats: T): T {
+  const date = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)
+  return stats.runDate === date
+    ? stats
+    : { ...stats, runDate: date, dailyUnits: 0, dailyBonus: 0, claimed: false }
+}
 // A modal dialog also receives pointer events on its backdrop (desktop letterboxing).
 const isFlightSurface = (target: EventTarget | null) =>
   target instanceof Element && !target.closest('button, a, .jr-garage, .jr-starter, .jr-tracks')
@@ -114,14 +173,13 @@ export function JetRun({
   const [retryable, setRetryable] = useState(false)
   const pointerId = useRef<number | null>(null)
   const [completed, setCompleted] = useState(false)
-  const [milestone, setMilestone] = useState<'task' | number>()
-  const lastBonus = useRef(0)
+  const [milestoneDismissed, setMilestoneDismissed] = useState(false)
+  const milestone = completed && !milestoneDismissed
   const [waitingForGarage, setWaitingForGarage] = useState(openGarage)
   const [garage, setGarage] = useState(openGarage)
-  const ride = rideById(account.ride)!
+  const skins = useRef(account.skins)
   const [practice, setPractice] = useState<Ride | null>(null)
-  const [machine, setMachine] = useState(ride)
-  const selected = useRef(ride)
+  const [machine, setMachine] = useState<Ride>(RIDES[0])
   const guide = handling[machine.model]
   const inGarage = useRef(false)
   const [sound, setSound] = useState(() => {
@@ -137,13 +195,14 @@ export function JetRun({
   useLayoutEffect(() => {
     callbacks.current = { demo, onResult, close }
     currentGear.current = gear
-    selected.current = ride
+    skins.current = account.skins
     inGarage.current = garage
   })
   useBodyScrollLock(true)
   useLayoutEffect(() => {
     const el = dialog.current!
     el.showModal()
+    if (!inGarage.current) canvas.current?.focus({ preventScroll: true })
     // Restrict Safari's native long-press, double-tap and pinch gestures to the playfield.
     const suppress = (e: Event) => {
       if (e.cancelable) e.preventDefault()
@@ -153,7 +212,14 @@ export function JetRun({
     }
     el.addEventListener('touchstart', blockGameTouch, { passive: false })
     el.addEventListener('touchmove', blockGameTouch, { passive: false })
-    for (const name of ['gesturestart', 'gesturechange', 'dblclick', 'selectstart', 'contextmenu', 'dragstart'])
+    for (const name of [
+      'gesturestart',
+      'gesturechange',
+      'dblclick',
+      'selectstart',
+      'contextmenu',
+      'dragstart',
+    ])
       el.addEventListener(name, suppress)
     const onTurn = () => control.current.pause()
     window.addEventListener('orientationchange', onTurn)
@@ -221,7 +287,7 @@ export function JetRun({
     }
     function save() {
       if (!userId) {
-        if (run.tick === FLIGHT_TICK && ticket.best < GOAL) setCompleted(true)
+        if (run.meters >= GOAL && ticket.best < GOAL) setCompleted(true)
         return
       }
       queue.push({
@@ -246,9 +312,11 @@ export function JetRun({
       crashAt = 0
     let state: Phase = 'loading'
     let down = false,
-      held = false,
-      tap = false
-    let vehicle = practice ?? selected.current
+      held = false
+    // Deliver short taps and quick release/repress pairs in chronological order.
+    const inputs: boolean[] = []
+    let fallTimer = 0
+    let vehicle: Ride = practice ?? RIDES[0]
     let ticket: Ticket
     let receipt: Receipt | undefined
     let run = newRun(0)
@@ -263,8 +331,8 @@ export function JetRun({
     function paint(now: number) {
       const idle = state === 'loading' || state === 'ready' || (!run.tick && state === 'error')
       const time = idle ? (reduced ? 1 : Math.floor(now * 0.06) + 1) : 0
-      const fade = run.ended ? Math.min(30, Math.floor((now - crashAt) * 0.06)) : 0
-      art.draw(run, down, time, fade, vehicle, state === 'running' ? remainder : 1)
+      const fade = run.ended ? (reduced ? 78 : Math.min(78, Math.max(0, (now - crashAt) * 0.06))) : 0
+      art.draw(run, held, time, fade, vehicle, state === 'running' ? remainder : 1)
     }
     const resize = new ResizeObserver(() => {
       art.resize()
@@ -287,7 +355,7 @@ export function JetRun({
         schedule()
       }
       if (state !== 'running') return
-      if (on && !down) tap = true
+      if (on !== down && inputs.length < 8) inputs.push(on)
       down = on
     }
     function pause() {
@@ -295,7 +363,8 @@ export function JetRun({
       keys.clear()
       pointerId.current = null
       gas(false)
-      tap = false
+      inputs.length = 0
+      if (held) inputs.push(false)
       change('paused')
     }
     function hide() {
@@ -321,16 +390,14 @@ export function JetRun({
           userId && !practice
             ? await api<Ticket>(endpoint, { body: { action: 'start', userId } })
             : {
-                ...callbacks.current.demo,
+                ...currentDemoDay(callbacks.current.demo),
                 seed: crypto.getRandomValues(new Uint32Array(1))[0],
                 id: 'demo',
-                ride: vehicle.id,
               }
         if (!live) return
         ticket = t
-        vehicle = rideById(t.ride)!
         setMachine(vehicle)
-        run = newRun(t.seed, vehicle.model, selectedTrack.current)
+        run = newRun(t.seed, practice?.model, selectedTrack.current)
         if (practice) {
           run.rides = 1
           run.mounted = true
@@ -380,7 +447,21 @@ export function JetRun({
     }
     async function settle() {
       if (!live || state === 'settling') return
-      change('settling')
+      // Submit the frozen trace immediately. Let the crash play before any
+      // result card, even when the server responds in a single frame.
+      const falling = run.crashed && !reduced && performance.now() - crashAt < 1300
+      change(falling ? 'falling' : 'settling')
+      const landed = falling
+        ? new Promise<void>((resolve) => {
+            fallTimer = window.setTimeout(
+              () => {
+                if (live) change('settling')
+                resolve()
+              },
+              Math.max(0, 1300 - (performance.now() - crashAt)),
+            )
+          })
+        : undefined
       setError('')
       const trace: Trace = {
         id: ticket.id,
@@ -418,18 +499,20 @@ export function JetRun({
           r = await api<Receipt>(endpoint, { body: { action: 'finish', userId, trace } })
           if (r.dailyFlight) setCompleted(true)
         } else {
+          const day = currentDemoDay(ticket)
           r = {
             meters: run.meters,
             coins: run.coins,
-            ...settleFlight(flightCredit(run.meters, run.coins, run.track, ticket)).receipt,
+            ...settleFlight(flightCredit(run.meters, run.coins, run.track, day)).receipt,
             track: run.track,
             rides: run.rides,
-            claimed: ticket.claimed,
+            claimed: day.claimed,
             odds: runOdds(run.meters),
             ...(run.meters >= GOAL && ticket.best < GOAL ? { dailyFlight: DAILY.flight } : {}),
             best: Math.max(ticket.best, run.meters),
           }
         }
+        await landed
         if (!live) return
         receipt = r
         if (!practice) {
@@ -438,6 +521,7 @@ export function JetRun({
         setResult(r)
         change('finished')
       } catch (err) {
+        await landed
         fail(err, true)
       }
     }
@@ -450,33 +534,47 @@ export function JetRun({
         remainder += (Math.max(0, Math.min(120, now - previous)) * HZ) / 1000
         previous = now
         const before = run.meters,
-          charge = run.charge,
+          shield = run.shield,
+          lastPickup = run.pickup,
+          boosted = rushing(run),
           coins = run.coins,
           rides = run.rides,
           lastBlast = run.blast,
           riding = run.mounted
         while (remainder >= 1 && !run.ended) {
-          const input = tap || down
-          tap = false
+          const input = inputs.shift() ?? down
           if (held !== input) {
             held = input
             edges.push(run.tick)
           }
           advance(run, held)
-          if (!run.ended && !practice && isRunCheckpoint(run.tick, run.track)) save()
+          if (run.boarded === run.tick) {
+            vehicle = dragonSkin(run.model, skins.current, run.dragonSeed)
+            setMachine(vehicle)
+          }
+          if (!run.ended && !practice && (run.tick === run.goalTick || isRunCheckpoint(run.tick, run.track)))
+            save()
           audio.current?.step(run)
           remainder--
         }
         if (
           run.ended ||
           before !== run.meters ||
-          charge !== run.charge ||
+          shield !== run.shield ||
+          lastPickup !== run.pickup ||
+          boosted !== rushing(run) ||
           coins !== run.coins ||
+          lastBlast !== run.blast ||
+          rides !== run.rides ||
           riding !== run.mounted
         )
           setHud({
             meters: run.meters,
-            charge: run.charge,
+            hand: [...run.hand],
+            reveal: run.tick - run.dealt < 65 ? run.lastHand : [],
+            rank: run.handRank,
+            boost: Math.max(0, Math.ceil((run.rushEnd - run.scroll) / METRE)),
+            guarding: guarding(run),
             coins: run.coins,
             mounted: run.mounted,
             power: run.power
@@ -485,25 +583,29 @@ export function JetRun({
                 Math.ceil((run.powerUntil - run.tick) / HZ) +
                 's'
               : '',
+            fatalMissile: run.crashed && run.gates[run.next].kind === 'rocket',
             notice:
-              run.tick - run.nearBonus < 68
-                ? '险避连击 · +6 光点'
-                : run.tick - run.mission < 63
-                  ? '连击奖励！'
-                  : run.tick - run.nearAt < 37
-                    ? '擦身而过 ×' + run.near
-                    : '',
+              run.blocked && run.tick - run.blast < 45
+                ? { fire: '龙息拦截', rush: '冲锋破弹', shield: '护盾抵挡', mount: '召龙保护' }[run.blocked]
+                : run.mounted && run.tick - run.boarded < 100
+                  ? FAMILIES[vehicle.model] + ' · ' + handling[vehicle.model].action
+                  : run.tick - run.nearBonus < 68
+                    ? '险避连击 · +6 金币'
+                    : run.tick - run.mission < 63
+                      ? '连击奖励！'
+                      : run.tick - run.nearAt < 37
+                        ? '擦身而过 ×' + run.near
+                        : '',
             near: run.near,
-            shieldUsed: run.shieldUsed,
+            shield: run.shield,
             challenge: run.mission > 0,
           })
         if (rides !== run.rides) tone(440, 659, 880, 1318)
         else if (riding && !run.mounted) tone(220, 165, 98)
         else if (lastBlast !== run.blast) tone(1175, 659, 392)
-        if (charge !== run.charge) {
-          if (!run.charge) tone(440, 220)
-          else if (run.charge === CHARGE) tone(659, 784, 988)
-          else tone(784, 988)
+        if (shield !== run.shield) {
+          if (run.shield) tone(659, 784, 988)
+          else tone(440, 220)
         }
         if (run.ended) {
           keys.clear()
@@ -518,7 +620,7 @@ export function JetRun({
       paint(now)
       if (
         state === 'running' ||
-        (!reduced && (state === 'ready' || state === 'loading' || (run.ended && now - crashAt < 520)))
+        (!reduced && (state === 'ready' || state === 'loading' || (run.ended && now - crashAt < 1320)))
       )
         schedule()
     }
@@ -527,7 +629,7 @@ export function JetRun({
         if (state !== 'ready' || practice || selectedTrack.current === id) return
         selectedTrack.current = id
         setTrack(id)
-        run = newRun(ticket.seed, vehicle.model, id)
+        run = newRun(ticket.seed, undefined, id)
         art = runArt(canvas.current!, { ...outfit, scene: TRACKS[id].scene })
         art.resize()
         paint(performance.now())
@@ -552,6 +654,7 @@ export function JetRun({
     return () => {
       live = false
       window.clearTimeout(timer)
+      window.clearTimeout(fallTimer)
       cancelAnimationFrame(frame)
       resize.disconnect()
       window.removeEventListener('keydown', key)
@@ -591,7 +694,6 @@ export function JetRun({
   const finished = phase === 'finished'
   const claimed = !!practice || (result?.claimed ?? stats.claimed)
   const target = hud.meters >= GOAL
-  const full = hud.charge === CHARGE
   const rolling = phase === 'claiming'
   const canDraw = finished && result && result.odds.length > 0 && !claimed
   const slots = canDraw || rolling || (finished && result?.award != null) ? result : undefined
@@ -599,29 +701,18 @@ export function JetRun({
   const sparks = result ? String(result.sparks) : earnings.sparks.toFixed(4)
   const leader = stats.records?.[track]
   const shared = leader && !leader.mine
-  const todayUnits = dayUnits(earnings)
-  const baseFull = todayUnits >= DAILY_RUN_UNITS
-  const tier = nextRecord(track, earnings.dailyBonus)
-  const next =
-    !baseFull && tier ? { ...tier, extra: Math.min(tier.extra, (DAILY_RUN_UNITS - todayUnits) / 10000) } : null
-  const distance = hud.meters - earnings.dayStartMeters
-  const bonus = practice ? 0 : earnings.bonus
+  const progress = flightProgress(earnings)
   useEffect(() => {
-    const extra = Math.round((bonus - lastBonus.current) * 10000) / 10000
-    lastBonus.current = bonus
-    if (extra < 0 || (!extra && !completed)) return
-    if (extra > 0) tone(659, 988, 1318, 1568)
-    else tone(523, 784, 1047)
-    setMilestone(extra || 'task')
-    const timer = window.setTimeout(() => setMilestone(undefined), extra ? 2100 : 3200)
+    if (!completed) return
+    tone(523, 784, 1047)
+    const timer = window.setTimeout(() => setMilestoneDismissed(true), 3200)
     return () => window.clearTimeout(timer)
-  }, [bonus, completed])
-  const current = TRACKS[track]
+  }, [completed])
   const restart = () => {
     setHud(initial)
     pointerId.current = null
     setCompleted(false)
-    setMilestone(undefined)
+    setMilestoneDismissed(false)
     setError('')
     setResult(undefined)
     setCheckpoint(undefined)
@@ -638,7 +729,7 @@ export function JetRun({
     }
     setGarage(false)
     setWaitingForGarage(false)
-    if (practice || (ready && (changed || machine.id !== ride.id))) {
+    if (practice || (ready && changed)) {
       setPractice(null)
       restart()
     }
@@ -657,7 +748,7 @@ export function JetRun({
           if (!busy) leaveGarage()
         } else if (playing) control.current.pause()
         else if (paused && !practice) control.current.end()
-        else if (!rolling && phase !== 'settling') close()
+        else if (!rolling && phase !== 'settling' && phase !== 'falling') close()
       }}
     >
       {garage && (
@@ -677,13 +768,24 @@ export function JetRun({
       )}
       <header inert={garage}>
         <strong className="jr-live">
-          <PixelIcon name="star" />
-          {practice ? '试驾' : (result ? '到账 ' : '') + sparks + ' 火花'}
+          <b className="jr-meters">
+            <Score value={String(hud.meters)} />
+            <small>米</small>
+          </b>
+          {practice ? (
+            '试飞'
+          ) : (
+            <b className="jr-sparks" key={hud.coins}>
+              <PixelIcon name="star" />
+              <Score value={sparks} />
+              <small>{result ? '到账' : '火花'}</small>
+            </b>
+          )}
         </strong>
         <span />
         {(ready || (practice && paused) || (finished && !canDraw && !error)) && (
           <button type="button" className="jr-garage-btn" onClick={() => setGarage(true)}>
-            坐骑商店
+            龙骑商店
           </button>
         )}
         <button
@@ -702,7 +804,7 @@ export function JetRun({
         <button
           type="button"
           aria-label="退出跑酷"
-          disabled={rolling || phase === 'settling'}
+          disabled={rolling || phase === 'settling' || phase === 'falling'}
           onClick={() => {
             if (playing) control.current.pause()
             else if (paused && !practice) control.current.end()
@@ -715,30 +817,38 @@ export function JetRun({
       <div className="jr-hud">
         {!practice && (ready || finished || rolling) ? (
           <div className="jr-daily">
-            今日总额{' '}
-            <strong>
-              {todayUnits / 10000}/{DAILY_RUN_UNITS / 10000}
-            </strong>
-            {baseFull ? '已满' : '扣 5% 后取整'}
+            今日到账 <strong>{progress.paid}</strong>零头 {progress.carry.toFixed(4)} · 零点清零
           </div>
         ) : (
           <>
-            {hud.mounted && (
-              <span>
-                {machine.name} · {guide.action}
-              </span>
-            )}
-            <div className="jr-charge">
-              {!hud.shieldUsed && <progress value={hud.charge} max={CHARGE} aria-label="单次护盾充能" />}
-              {hud.shieldUsed ? '护盾已用' : full ? '护盾就绪' : '护盾 ' + hud.charge + '/' + CHARGE}
+            <div className="jr-hand" aria-label="当前手牌">
+              {[0, 1, 2].map((i) => {
+                const card = hud.hand[i]
+                const suit = Math.floor(card / 13)
+                return (
+                  <b key={i} data-red={suit % 2 === 1} data-empty={card === undefined}>
+                    {card === undefined ? '·' : RANKS[card % 13] + SUITS[suit]}
+                  </b>
+                )
+              })}
             </div>
+            {hud.shield && (
+              <div className="jr-guard" aria-label="护盾已就绪">
+                <svg viewBox="0 0 18 20" width="19" height="21" fill="currentColor" aria-hidden>
+                  <path d="M9 0L17 3V10L15 14L9 20L3 14L1 10V3Z" />
+                  <path d="M8 4h2v4h4v2h-4v4H8v-4H4V8h4Z" fill="#124454" />
+                </svg>
+                护盾
+              </div>
+            )}
           </>
         )}
       </div>
       <div className="jr-screen">
         <canvas
           ref={canvas}
-          aria-label="按住上升，松开下降。避开红色电网和追击弹，收集火花和晶体，飞进能量舱骑乘。"
+          tabIndex={-1}
+          aria-label="按住上升，松开下降。避开电网和导弹，收集金币，凑齐三张牌自动无敌冲刺。吃问号骰子随机召唤一条龙。"
         />
         {ready && !practice && (
           <div className="jr-tracks" role="group" aria-label="选择赛道">
@@ -782,7 +892,7 @@ export function JetRun({
         )}
         {ready && practice && (
           <div className="jr-intro">
-            <b>{machine.name} · 试驾</b>
+            <b>{machine.name} · 试飞</b>
             <span>JET PAL　★　SKY RUN</span>
             <small>
               {guide.action} · {guide.hold}
@@ -808,19 +918,36 @@ export function JetRun({
             ))}
           </div>
         )}
-        {milestone === 'task' && playing && (
+        {milestone && playing && !hud.reveal.length && !hud.boost && (
           <div role="status" className="jr-goal">
             <PixelIcon name="check" />
             任务完成 · 飞满 100 米　回任务页领取
           </div>
         )}
-        {playing && typeof milestone === 'number' && (
-          <div role="status" className="jr-goal jr-record">
-            <PixelIcon name="star" />
-            单局里程奖 +{Number(milestone.toFixed(4))} 火花
+        {playing && (hud.boost > 0 || hud.reveal.length > 0) && (
+          <div className="jr-poker-win" role="status">
+            {hud.reveal.length > 0 && (
+              <div className="jr-hand">
+                {hud.reveal.map((card) => {
+                  const suit = Math.floor(card / 13)
+                  return (
+                    <b key={card} data-red={suit % 2 === 1}>
+                      {RANKS[card % 13]}
+                      {SUITS[suit]}
+                    </b>
+                  )
+                })}
+              </div>
+            )}
+            {HANDS[hud.rank]?.name} ·{' '}
+            {hud.reveal.length
+              ? (hud.boost ? '无敌冲刺 ' : '已冲刺 ') + HANDS[hud.rank]?.meters
+              : '剩余 ' + hud.boost}{' '}
+            米
           </div>
         )}
-        {playing && milestone == null && (hud.notice || hud.power) && (
+        {phase === 'falling' && hud.fatalMissile && <div className="jr-buff">导弹命中</div>}
+        {playing && !milestone && !hud.boost && !hud.reveal.length && (hud.notice || hud.power) && (
           <div className="jr-buff">{hud.notice || hud.power}</div>
         )}
         {slots && (
@@ -842,7 +969,7 @@ export function JetRun({
                   : !result
                     ? '结算中…'
                     : practice
-                      ? '试驾结束'
+                      ? '试飞结束'
                       : result.meters > stats.best
                         ? '个人新纪录！'
                         : '本局结算'}
@@ -857,7 +984,7 @@ export function JetRun({
                 (paused
                   ? '按住任意位置或空格继续'
                   : practice
-                    ? '试驾不计收益'
+                    ? '试飞不计收益'
                     : !result
                       ? '核对飞行记录中'
                       : claimed
@@ -872,52 +999,43 @@ export function JetRun({
       <footer inert={garage}>
         <div className="jr-reward">
           {practice ? (
-            '试驾 · 不计收益'
+            '试飞 · 不计收益'
           ) : finished || rolling ? (
             <div className="jr-statement">
               <b>
                 {result!.meters} 米 · 总额 {result!.gross} · 到账 {result!.sparks}
               </b>
               <small>
-                {shared ? '纪录分成' : '系统回收'} 5% · {result!.share} 火花 · 余款取整
+                {shared ? '纪录分成' : '系统回收'} 5% · {result!.share} 火花 · 跨局攒满 1 枚到账
               </small>
             </div>
-          ) : next && (playing || paused) ? (
-            <>
-              <div className="jr-progress">
-                {distance} / {next.meters} 米 <strong>里程奖 +{next.extra} 火花</strong>
-                <i style={{ width: (distance / next.meters) * 100 + '%' }} />
-              </div>
-              {playing && hud.mounted && <span>{guide.hint}</span>}
-            </>
           ) : playing || paused ? (
             hud.mounted ? (
-              guide.hint
-            ) : baseFull ? (
-              '今日跑酷收益已满'
+              (hud.guarding ? '召龙保护中 · ' : '') + guide.hint
+            ) : hud.boost ? (
+              '无敌冲刺 · 剩余 ' + hud.boost + ' 米'
             ) : (
-              current.name + ' · 里程奖已满，基础火花继续累计'
+              '集满三张牌自动冲刺 · 牌型越大冲得越远'
             )
           ) : ready ? (
             <>
               <div className="jr-statement">
-                <b>按住上升 · 松开下降</b>
-                <small>{shared ? '纪录保持者分成 5%' : '系统回收 5%'} · 余款向下取整</small>
+                <b>按住上升 · 松开下降 · 拾骰召龙</b>
+                <small>{shared ? '纪录分成 5%' : '系统回收 5%'} · 跨局攒满 1 枚到账</small>
               </div>
-              <strong>
-                {next
-                  ? '单局 ' + next.meters + ' 米 · 里程奖 +' + next.extra + ' 火花'
-                  : baseFull
-                    ? '今日跑酷收益已满'
-                    : '今日里程奖已满'}
-              </strong>
+              <strong>三张牌触发无敌冲刺</strong>
             </>
           ) : phase === 'settling' ? (
             '结算中…'
           ) : null}
         </div>
         {canDraw || rolling ? (
-          <button type="button" className="sb-main" disabled={rolling} onClick={() => control.current.claim()}>
+          <button
+            type="button"
+            className="sb-main"
+            disabled={rolling}
+            onClick={() => control.current.claim()}
+          >
             <PixelIcon name="star" />
             {rolling ? '开奖中…' : '拉杆开奖'}
           </button>
@@ -948,7 +1066,7 @@ export function JetRun({
             {finished && !practice && (completed || result?.dailyFlight) ? '去领任务奖励' : '返回小喷友'}
           </button>
         ) : (
-          <p>{practice ? guide.hint : '空格上升 · P 暂停'}</p>
+          <p>{practice ? guide.hint : playing && hud.mounted ? '三张牌自动冲刺' : '金币增加火花 · P 暂停'}</p>
         )}
       </footer>
     </dialog>

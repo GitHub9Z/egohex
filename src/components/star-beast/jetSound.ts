@@ -1,6 +1,6 @@
 import { ENGINES } from './jetEngines'
 import type { Jet } from './jets'
-import { LASER_WARN, LASER_ON, PILOT_X, type Run } from '@/lib/jetRun'
+import { rushing, LASER_WARN, LASER_ON, PILOT_X, type Run } from '@/lib/jetRun'
 
 // Short voices die on their own. The continuous engine and wind share a
 // single gain envelope and are silenced on blur, pause, retry and settlement.
@@ -63,6 +63,8 @@ export function createJetSound(skin: Jet) {
       note(f * 2, 0.25, 0.07, 'sine', f * 2, j * 0.071)
     })
   }
+  let lastCoin = -1,
+    coinNote = 0
   let lastWarn = -1,
     lastCharge = -1
   let firing = false,
@@ -72,7 +74,12 @@ export function createJetSound(skin: Jet) {
     if (a.state !== 'running') return
     const t = s.tick
     const m = s.mounted ? s.model : null
-    const active = !m && (s.pressed || s.power === 'rush')
+    const active = !m && (s.pressed || s.power === 'rush' || rushing(s))
+    if (t === s.dealt) {
+      hiss(1800, 0.35, 0.32)
+      note(125, 0.34, 0.26, 'triangle', 920)
+      tone(659, 988, 1319, 1568, 1760 + 120 * s.handRank)
+    } else if (t === s.pickup && s.hand.length) note(540 + s.hand.length * 180, 0.15, 0.21, 'triangle', 1200)
     if (active && !firing) onset = t
     if (active && (t - onset) % engine.beat === 0) {
       const i = (t - onset) / engine.beat
@@ -87,7 +94,7 @@ export function createJetSound(skin: Jet) {
       const freq = !m
         ? 40 + engine.hz * 0.32
         : { bike: 56, mech: 39, gravity: 100, ray: 138, drake: 47, blink: 161 }[m]
-      const power = s.pressed || s.power === 'rush'
+      const power = s.pressed || s.power === 'rush' || rushing(s)
       motor.type = m ? 'triangle' : engine.wave
       motor.frequency.setTargetAtTime(freq + (power ? 48 : 0) + Math.abs(s.vy) * 0.18, a.currentTime, 0.045)
       drive.gain.setTargetAtTime(power ? 0.098 : 0.027, a.currentTime, 0.035)
@@ -137,7 +144,19 @@ export function createJetSound(skin: Jet) {
       else tone(659, 988, 1318)
     }
     if (t === s.mission || t === s.nearBonus) tone(523, 659, 784, 1047, 1568)
-    if (t === s.coinAt) note([1046, 1174, 1318, 1568, 1760, 2093][s.coins % 6], 0.14, 0.16, 'sine')
+    if (t === s.coinAt && (t < lastCoin || t - lastCoin >= 3 || lastCoin < 0)) {
+      coinNote = t < lastCoin || t - lastCoin > 24 || lastCoin < 0 ? 0 : Math.min(7, coinNote + 1)
+      lastCoin = t
+      const f = [784, 880, 988, 1175, 1319, 1568, 1760, 1976][coinNote]
+      note(f * 0.78, 0.072, 0.16, 'triangle', f)
+      note(f, 0.19, 0.22, 'sine', f * 1.004, 0.018)
+      note(f * 2, 0.1, 0.055, 'sine', f * 2, 0.035)
+    }
+    if (s.crashed) {
+      note(380, 0.47, 0.2, 'triangle', 54, 0.08)
+      note(117, 0.23, 0.26, 'sine', 33, 0.58)
+      note(92, 0.17, 0.16, 'sine', 41, 0.81)
+    }
     const g = s.gates[s.next]
     if (
       g &&
