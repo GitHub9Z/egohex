@@ -1,5 +1,5 @@
-import { resolveNewsConfig, resolveLlmConfig } from '@server/llm/config'
-import { recordLlmCall } from '@server/llm/logger'
+import { resolveNewsConfig } from '@server/llm/config'
+import { callProvider } from '@server/llm/provider'
 
 export type NewsItem = {
   title: string
@@ -17,120 +17,52 @@ const SEARCH_TIMEOUT_MS = 12_000
  * 调 DeepSeek 自研搜索：POST /v1/tools/search。
  * 返回结构化结果，正文默认不取（need_content=false），省流量也省 token。
  */
-async function searchDeepSeek(query: string, count: number): Promise<NewsItem[] | null> {
+type SearchMeta = Record<string, string | number | boolean | null>
+type SearchResponse = {
+  results?: Array<{
+    title?: string
+    url?: string
+    snippet?: string
+    summary?: string
+    site_name?: string
+    date?: string | null
+    rerank_score?: number
+  }>
+}
+async function searchDeepSeek(query: string, count: number, meta?: SearchMeta): Promise<NewsItem[] | null> {
   const { apiKey, root } = resolveNewsConfig()
-  const model = resolveLlmConfig().model
-  if (!apiKey) {
-    recordLlmCall({
+  return callProvider<SearchResponse, NewsItem[]>(
+    {
+      url: root + '/v1/tools/search',
+      apiKey,
+      model: 'tool-search',
+      timeoutMs: SEARCH_TIMEOUT_MS,
       purpose: 'news_search',
-      model,
-      status: 'skipped',
-      durationMs: 0,
       systemPrompt: 'DeepSeek /v1/tools/search',
       userPrompt: query,
-      error: 'missing api key',
-      meta: { count },
-    })
-    return null
-  }
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), SEARCH_TIMEOUT_MS)
-  const started = Date.now()
-  try {
-    const res = await fetch(`${root}/v1/tools/search`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({ query, count, need_content: false }),
-      signal: controller.signal,
-    })
-    const rawBody = await res.text().catch(() => '')
-    if (!res.ok) {
-      recordLlmCall({
-        purpose: 'news_search',
-        model,
-        status: 'error',
-        durationMs: Date.now() - started,
-        systemPrompt: 'DeepSeek /v1/tools/search',
-        userPrompt: query,
-        responseText: rawBody,
-        httpStatus: res.status,
-        error: `http ${res.status}`,
-        meta: { count },
-      })
-      console.warn('[news] search failed', res.status)
-      return null
-    }
-    let data: {
-      results?: Array<{
-        title?: string
-        url?: string
-        snippet?: string
-        summary?: string
-        site_name?: string | null
-        date?: string | null
-        rerank_score?: number
-      }>
-    }
-    try {
-      data = JSON.parse(rawBody) as typeof data
-    } catch {
-      recordLlmCall({
-        purpose: 'news_search',
-        model,
-        status: 'error',
-        durationMs: Date.now() - started,
-        systemPrompt: 'DeepSeek /v1/tools/search',
-        userPrompt: query,
-        responseText: rawBody,
-        httpStatus: res.status,
-        error: 'invalid json envelope',
-        meta: { count },
-      })
-      return null
-    }
-    const items: NewsItem[] = []
-    for (const r of data.results ?? []) {
-      const url = (r.url ?? '').trim()
-      const title = (r.title ?? '').trim()
-      if (!url || !title) continue
-      if (!/^https?:\/\//i.test(url)) continue
-      items.push({
-        title,
-        url,
-        snippet: (r.snippet || r.summary || '').trim().slice(0, 240),
-        site: (r.site_name || new URL(url).hostname).trim(),
-        date: r.date ?? null,
-        score: typeof r.rerank_score === 'number' ? r.rerank_score : 0,
-      })
-    }
-    recordLlmCall({
-      purpose: 'news_search',
-      model,
-      status: items.length ? 'ok' : 'empty',
-      durationMs: Date.now() - started,
-      systemPrompt: 'DeepSeek /v1/tools/search',
-      userPrompt: query,
-      responseText: JSON.stringify(compactSearchLog(items)),
-      httpStatus: res.status,
-      meta: { count, results: items.length },
-    })
-    return items
-  } catch (e) {
-    recordLlmCall({
-      purpose: 'news_search',
-      model,
-      status: 'error',
-      durationMs: Date.now() - started,
-      systemPrompt: 'DeepSeek /v1/tools/search',
-      userPrompt: query,
-      error: e instanceof Error ? e.message : 'search failed',
-      meta: { count },
-    })
-    console.warn('[news] search error', e instanceof Error ? e.message : e)
-    return null
-  } finally {
-    clearTimeout(timer)
-  }
+      meta: { ...meta, count },
+      body: { query, count, need_content: false },
+    },
+    (data, info) => {
+      const items: NewsItem[] = []
+      for (const r of data.results ?? []) {
+        const url = (r.url ?? '').trim()
+        const title = (r.title ?? '').trim()
+        if (!url || !title) continue
+        if (!/^https?:\/\//i.test(url)) continue
+        items.push({
+          title,
+          url,
+          snippet: (r.snippet || r.summary || '').trim().slice(0, 240),
+          site: (r.site_name || new URL(url).hostname).trim(),
+          date: r.date ?? null,
+          score: typeof r.rerank_score === 'number' ? r.rerank_score : 0,
+        })
+      }
+      info.results = items.length
+      return { value: items, text: JSON.stringify(compactSearchLog(items)) }
+    },
+  )
 }
 
 function compactSearchLog(items: NewsItem[]) {
@@ -173,7 +105,10 @@ function mockNews(query: string): NewsItem[] {
  * 搜索某行业最近几天的新闻。
  * 用 after: 限定时间范围；结果按 rerank_score 过滤后再按标题去重。
  */
-export async function searchIndustryNews(industry: string, opts: { days?: number; limit?: number } = {}) {
+export async function searchIndustryNews(
+  industry: string,
+  opts: { days?: number; limit?: number; meta?: SearchMeta } = {},
+) {
   const cfg = resolveNewsConfig()
   if (cfg.provider === 'off') return null
   const days = Math.max(1, Math.min(7, opts.days ?? 3))
@@ -181,7 +116,7 @@ export async function searchIndustryNews(industry: string, opts: { days?: number
   const since = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
   const query = `${industry} 行业新闻 after:${since}`
 
-  const raw = cfg.provider === 'mock' ? mockNews(query) : await searchDeepSeek(query, limit)
+  const raw = cfg.provider === 'mock' ? mockNews(query) : await searchDeepSeek(query, limit, opts.meta)
   if (!raw) return null
 
   const seen = new Set<string>()

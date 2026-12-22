@@ -126,7 +126,7 @@ await db.collection('users').createIndex({ phone: 1 })
       await m.mergeDuplicateIndustryEvents(db)
     })
     .catch((e) => console.error('[events] industry repair failed', e))
-  await db.collection('llm_call_logs').createIndex({ createdAt: -1 })
+  await db.collection('llm_call_logs').createIndex({ createdAt: -1, _id: -1 })
   await db.collection('llm_call_logs').createIndex({ purpose: 1, createdAt: -1 })
   await db.collection('llm_call_logs').createIndex({ status: 1, createdAt: -1 })
   // 日志按 expiresAt 保留约 45 天

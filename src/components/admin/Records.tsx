@@ -21,13 +21,15 @@ export function Records({ tab, data, filters, pending, apply, inspect, userEvent
   const panel = useRef<HTMLElement>(null)
   const events = data.events?.events
   const logs = data.llm?.logs
-  const total = ({ events, llm: logs })[tab]?.length ?? 0
+  const usage = tab === 'llm' ? data.llm?.usage : undefined
+  const total = tab === 'llm' ? usage?.count ?? 0 : events?.length ?? 0
   const pages = Math.max(1, Math.ceil(total / pageSize))
-  const current = Math.min(page, pages)
+  const current = tab === 'llm' ? Number(filters.page || 1) : Math.min(page, pages)
   const start = (current - 1) * pageSize
   const end = start + pageSize
   function move(next: number) {
-    setPage(next)
+    if (tab === 'llm') apply({ ...filters, page: String(next) })
+    else setPage(next)
     panel.current?.scrollIntoView({ block: 'start' })
   }
   return (
@@ -45,10 +47,17 @@ export function Records({ tab, data, filters, pending, apply, inspect, userEvent
         </> : (
           <div className="ops-input"><Search size={16} />
             <input type="search" name="q" defaultValue={filters.q} maxLength={200} aria-label="关键词"
-              placeholder="提示词、模型或文章 ID" />
+              placeholder="模型、请求 ID、文章或任务 ID" />
           </div>
         )}
         {tab === 'llm' && <>
+          <div className="ops-log-range">
+            <span>北京时间</span>
+            <input className="ops-field" type="datetime-local" name="from" aria-label="开始时间（含）" defaultValue={filters.from} />
+            <span>至</span>
+            <input className="ops-field" type="datetime-local" name="until" aria-label="结束时间（不含）" defaultValue={filters.until} />
+            <span>不含结束时间</span>
+          </div>
           <input name="purpose" className="ops-field" defaultValue={filters.purpose} placeholder="用途，如 post_ingest" aria-label="用途" />
           <select name="status" className="ops-field" defaultValue={filters.status ?? ''} aria-label="调用状态">
             <option value="">全部状态</option>
@@ -64,6 +73,12 @@ export function Records({ tab, data, filters, pending, apply, inspect, userEvent
           apply({})
         }}>重置</button>
       </form>
+      {usage && <div className="ops-log-summary">
+        <span>共 <b>{usage.count.toLocaleString()}</b> 条日志</span>
+        <span>已记录用量 <b>{usage.withUsage ? usage.tokens.toLocaleString() + ' Tokens' : '—'}</b>（{usage.withUsage} 条）</span>
+        <span>余额不足 HTTP 402 <b>{usage.insufficient}</b> 次</span>
+        <small>保留 45 天 · 仅统计本站有用量回执的请求</small>
+      </div>}
       <table>
         <thead><tr>{headers[tab].map(label => <th key={label} scope="col">{label}</th>)}<th aria-label="详情" /></tr></thead>
         <tbody>
@@ -80,12 +95,12 @@ export function Records({ tab, data, filters, pending, apply, inspect, userEvent
               <td><Open label={e.type + '事件详情'} /></td>
             </tr>
           ))}
-          {tab === 'llm' && logs?.slice(start, end).map(row => (
+          {tab === 'llm' && logs?.map(row => (
             <tr key={row.id} onClick={() => inspect({ kind: 'llm', id: row.id })}>
               <td><time>{fmt(row.createdAt)}</time></td>
               <td><b title={row.purpose}>{row.purpose}</b></td>
-              <td title={row.model}>{row.model}</td>
-              <td><span className="ops-status" data-status={row.status}>{statuses[row.status] || row.status}</span></td>
+              <td title={row.model}>{row.model}{row.totalTokens != null && <small>{row.totalTokens.toLocaleString()} Tokens</small>}</td>
+              <td><span className="ops-status" data-status={row.status}>{row.httpStatus === 402 ? '欠费 402' : statuses[row.status] || row.status}</span></td>
               <td>{row.durationMs} ms</td>
               <td>{row.summary || '—'}</td>
               <td><Open label={row.purpose + '调用详情'} /></td>
@@ -96,7 +111,7 @@ export function Records({ tab, data, filters, pending, apply, inspect, userEvent
       {!total ? <div className="ops-empty" role="status">
         {pending ? '正在加载…' : <><SearchX size={24} />{Object.values(filters).some(Boolean) ? '没有匹配的记录，请调整筛选条件' : '暂无记录'}</>}
       </div> : <footer className="ops-pager">
-        <span>最近 {total} 条记录</span>
+        <span>{tab === 'llm' ? '共' : '最近'} {total} 条记录</span>
         <button type="button" className="ops-btn" disabled={current <= 1} onClick={() => move(current - 1)} aria-label="上一页"><ChevronLeft size={16} /></button>
         <span aria-live="polite">{current} / {pages}</span>
         <button type="button" className="ops-btn" disabled={current >= pages} onClick={() => move(current + 1)} aria-label="下一页"><ChevronRight size={16} /></button>
