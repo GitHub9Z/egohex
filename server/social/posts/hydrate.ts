@@ -150,7 +150,7 @@ export async function hydratePosts(docs: PostDoc[], viewerId: string | null): Pr
     const authorPet = !d.kind || d.kind === 'blog' ? pets?.get(d.authorId) : undefined
     out.push({
       ...rest,
-      ...(isAuthor && industryWork && ['pending','running','retry'].includes(industryWork.status) ? { industryPending: true } : {}),
+      ...(isAuthor && industryWork && ['pending','running'].includes(industryWork.status) ? { industryPending: true } : {}),
       ...(inferred.length ? { industryIds: inferred } : {}),
       ...(game ? { game } : {}),
       ...(tagClaim ? { tagClaim } : {}),

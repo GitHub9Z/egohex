@@ -339,7 +339,7 @@ export function extractionPassages(body: string) {
   return result
 }
 
-/** 分段抽取，逐项校验。任一段请求失败都交给持久任务重试，不能把部分结果标成完整。 */
+/** 分段抽取，逐项校验。任一段请求失败就结束本次任务，不能把部分结果标成完整。 */
 export async function extractAndRecordEvent(post: PostDoc, revision = false): Promise<string | null> {
   if (!mongoEnabled() || post.deletedAt || post.visibility !== 'public' || !post.body ||
       post.repostOf || (post.kind && post.kind !== 'blog') || normalizeText(post.body).length < MIN_EVIDENCE) return null

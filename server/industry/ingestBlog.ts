@@ -9,8 +9,12 @@ import { rankPostIndustries } from './matching'
 type Work = NonNullable<PostDoc['industryWork']>
 
 /** 入库同一笔写入任务和正文，避免重启时只留下文章。 */
-export function industryWork(edited: boolean, classify: boolean): Work {
-  return { id: randomUUID(), edited, classify, attempts: 0, status: 'pending', next: new Date(), ...embeddingSpec() }
+export function industryWork(edited: boolean, classify: boolean | 'unavailable'): Work {
+  return {
+    id: randomUUID(), edited, classify: classify === true, attempts: 0, status: 'pending', next: new Date(),
+    ...(classify === 'unavailable' ? { reason: 'post_vectors_unavailable' } : {}),
+    ...embeddingSpec(),
+  }
 }
 
 export async function ingestBlogIntelligence(post: PostDoc, edited = false) {
@@ -23,10 +27,12 @@ export async function ingestBlogIntelligence(post: PostDoc, edited = false) {
     if (withdrawn) return 'withdrawn'
   }
   if (edited) await withdrawMissingQuotes(db, post)
+  // 在线发文已尝试分类。即使失败仍要先撤回失效引句，但不能再次请求模型。
+  if (post.industryWork?.reason === 'post_vectors_unavailable') throw new Error('post_vectors_unavailable')
   if (post.industryWork?.classify) {
     const hits = await rankPostIndustries({
       body: post.body, title: post.title, tags: post.tags?.map(t => t.tag),
-    }, { purpose: 'post_industry_vector_retry', meta: { postId: post.id } })
+    }, { purpose: 'post_industry_vector_backfill', meta: { postId: post.id } })
     if (!hits) throw new Error('post_vectors_unavailable')
     post.industryIds = hits.map(h => h.id)
     const result = await db.collection<PostDoc>('posts').updateOne(currentPost(post), {
@@ -43,13 +49,15 @@ export async function ingestBlogIntelligence(post: PostDoc, edited = false) {
   return 'no_event'
 }
 
+const unstarted = { 'industryWork.status': 'pending', 'industryWork.attempts': 0 } as const
+
 export async function runIndustryWork(id: string, jobId: string) {
   const posts = (await getDb()).collection<PostDoc>('posts')
   const token = randomUUID()
   const post = await posts.findOneAndUpdate({
-    id, 'industryWork.id': jobId, 'industryWork.next': { $lte: new Date() },
+    ...unstarted, id, 'industryWork.id': jobId, 'industryWork.next': { $lte: new Date() },
   }, {
-    $set: { 'industryWork.token': token, 'industryWork.status': 'running', 'industryWork.next': new Date(Date.now() + 300_000) },
+    $set: { 'industryWork.token': token, 'industryWork.status': 'running', 'industryWork.next': new Date(Date.now() + 30 * 60_000) },
     $inc: { 'industryWork.attempts': 1 },
   }, { returnDocument: 'after' })
   const work = post?.industryWork
@@ -68,15 +76,25 @@ export async function runIndustryWork(id: string, jobId: string) {
     const message = error instanceof Error ? error.message : ''
     const reason = /^(post_vectors_unavailable|event_vectors_unavailable|event_extract_failed|llm_unconfigured)$/.test(message)
       ? message : 'industry_processing_failed'
-    const retry = work.attempts < 8 && reason !== 'llm_unconfigured'
-    const next = new Date(Date.now() + Math.min(3600, 30 * 2 ** (work.attempts - 1)) * 1000)
     await posts.updateOne(filter, {
-      $set: { 'industryWork.status': retry ? 'retry' : 'failed', 'industryWork.reason': reason,
-        ...(retry ? { 'industryWork.next': next } : {}) },
-      $unset: { 'industryWork.token': '', ...(!retry ? { 'industryWork.next': '' as const } : {}) },
+      $set: { 'industryWork.status': 'failed', 'industryWork.reason': reason },
+      $unset: { 'industryWork.next': '', 'industryWork.token': '' },
     })
     console.warn('[industry]', id, reason, work.attempts)
   }
+}
+
+export async function processIndustryQueue() {
+  const posts = (await getDb()).collection<PostDoc>('posts')
+  const due = { 'industryWork.next': { $lte: new Date() } }
+  // 旧版本的重试和超时中断的运行只收尾，不能重新调用模型。
+  await posts.updateMany({ ...due, 'industryWork.status': { $in: ['retry', 'running'] } }, {
+    $set: { 'industryWork.status': 'failed' },
+    $unset: { 'industryWork.next': '', 'industryWork.token': '' },
+  })
+  const jobs = await posts.find({ ...due, ...unstarted }, { projection: { id: 1, 'industryWork.id': 1 } })
+    .sort({ 'industryWork.next': 1 }).limit(12).toArray()
+  for (const job of jobs) if (job.industryWork) await runIndustryWork(job.id, job.industryWork.id)
 }
 
 const runtime = globalThis as { industryTimer?: NodeJS.Timeout; industryBusy?: boolean }
@@ -86,11 +104,8 @@ export function startIndustryWorker() {
     if (runtime.industryBusy) return
     runtime.industryBusy = true
     try {
-      const jobs = await (await getDb()).collection<PostDoc>('posts')
-        .find({ 'industryWork.next': { $lte: new Date() } }, { projection: { id: 1, 'industryWork.id': 1 } })
-        .sort({ 'industryWork.next': 1 }).limit(12).toArray()
-      for (const job of jobs) if (job.industryWork) await runIndustryWork(job.id, job.industryWork.id)
-    } catch (error) { console.error('[industry] retry', error) }
+      await processIndustryQueue()
+    } catch (error) { console.error('[industry] queue', error) }
     finally { runtime.industryBusy = false }
   }
   runtime.industryTimer = setInterval(() => void tick(), 30_000)
