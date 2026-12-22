@@ -201,7 +201,7 @@ export async function createPost(
     ...(industryIds.length && hits ? { industryIds, industryScores: hits } : {}),
     ...(isPublic && kind === 'blog' ? {
       publicRevisionAt: new Date().toISOString(),
-      industryWork: industryWork(false, !hits),
+      industryWork: industryWork(false, hits === null ? 'unavailable' : false),
     } : {}),
     ...(closest && closest.similarity >= 0.84
       ? { similarity: { postId: closest.postId, score: closest.similarity } }
@@ -321,7 +321,7 @@ export async function updatePost(
     $set.industryScores = hits ?? []
     $set.industryIds = hits?.map(h => h.id) ?? []
     $set.eventIndustryIds = []
-    $set.industryWork = industryWork(true, !hits)
+    $set.industryWork = industryWork(true, hits === null ? 'unavailable' : false)
     if (visibility === 'public') $set.publicRevisionAt = new Date().toISOString()
   }
   $set.contentHash = createHash('sha256').update([body, [...images].sort().join(','), doc.video?.url ?? ''].join('|')).digest('hex')

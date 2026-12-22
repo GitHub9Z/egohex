@@ -60,7 +60,7 @@ const { auditIndustryEvents } = await import('../server/industry/audit.ts')
 const { recordExtractedEvent, extractionPassages, listIndustryEvents, getIndustryEventDetail, listMyStars, industryEventShifts, industryTrend } = await import('../server/industry/events.ts')
 const { setFacts } = await import(mockLlm)
 const { topicInfluenceOf } = await import('../server/influence/ledger.ts')
-const { industryWork, runIndustryWork, ingestBlogIntelligence } = await import('../server/industry/ingestBlog.ts')
+const { industryWork, runIndustryWork, processIndustryQueue, ingestBlogIntelligence } = await import('../server/industry/ingestBlog.ts')
 const { attachLinkedEvents } = await import('../server/industry/postLinkedEvents.ts')
 const { backfillIndustryMatches, queueMissingFacts } = await import('../server/industry/backfill.ts')
 const { listFeed } = await import('../server/social/posts/feed.ts')
@@ -311,27 +311,36 @@ test('持久任务区分向量失败、抽取失败与无事件，租约和新�
     await posts.insertOne(p)
     const run = () => runIndustryWork(p.id, p.industryWork.id)
     const work = async () => (await posts.findOne({ id: p.id })).industryWork
-    const due = () => posts.updateOne({ id: p.id }, { $set: { 'industryWork.next': new Date(0) } })
+    const fresh = async () => {
+      p.industryWork = industryWork(false, true)
+      await posts.updateOne({ id: p.id }, { $set: { industryWork: p.industryWork } })
+    }
     availability(false)
     await Promise.all([run(),run()])
     assert.equal((await work()).attempts, 1)
     assert.equal((await work()).reason, 'post_vectors_unavailable')
+    assert.equal((await work()).status, 'failed')
+    assert.equal((await work()).next, undefined)
     availability(true)
-    await due()
+    await posts.updateOne({ id: p.id }, { $set: { 'industryWork.next': new Date(0) } })
+    await run()
+    assert.equal((await work()).attempts, 1)
+    assert.equal((await work()).reason, 'post_vectors_unavailable')
+    await fresh()
     await run()
     assert.equal((await work()).reason, 'event_extract_failed')
-    await due()
+    await fresh()
     setFacts({ events: [{ isEvent: true, title: '缺少引句的损坏响应' }] })
     await run()
     assert.equal((await work()).reason, 'event_extract_failed')
     setFacts({ events: [fact] })
     availability('post-only')
-    await due()
+    await fresh()
     await run()
     assert.equal((await work()).reason, 'event_vectors_unavailable')
     assert.equal(await events.countDocuments(), 0)
     availability(true)
-    await due()
+    await fresh()
     setFacts({ events: [] })
     await run()
     assert.equal((await work()).status, 'no_event')
@@ -340,6 +349,29 @@ test('持久任务区分向量失败、抽取失败与无事件，租约和新�
     await posts.updateOne({ id: p.id }, { $set: { industryWork: newJob } })
     await run()
     assert.equal((await work()).attempts, 0)
+  }))
+
+test('旧重试、超时中断和发文时已失败的分类都不向模型重新发请求', () =>
+  fixture(async ({ posts }) => {
+    const jobs = ['retry', 'running'].map(status => ({
+      ...post(status), industryWork: {
+        ...industryWork(false, true), attempts: 1, status, next: new Date(0), token: 'old',
+      },
+    }))
+    jobs.push({ ...post('vectors'), industryWork: industryWork(false, 'unavailable') })
+    await posts.insertMany(jobs)
+    const n = calls.length
+    await processIndustryQueue()
+    await processIndustryQueue()
+    for (const job of jobs) {
+      await runIndustryWork(job.id, job.industryWork.id)
+      const { industryWork: work } = await posts.findOne({ id: job.id })
+      assert.equal(work.attempts, 1)
+      assert.equal(work.status, 'failed')
+      assert.equal(work.next, undefined)
+      assert.equal(work.token, undefined)
+    }
+    assert.equal(calls.length, n)
   }))
 
 test('同一日报可归档多个事实，重复引句、错误的主体、否定词和数字不入库，分红不翻倍', () =>
@@ -451,8 +483,9 @@ test('重新编辑可抽取新事件，旧事实撤回后不得二次领 Star，
     assert.equal((await listIndustryEvents('hospital')).length,0)
     availability(true)
     setFacts({ events:[{...fact,title:other,summary:other,evidenceQuote:other,entities:['明月医院']}] })
-    await posts.updateOne({id:p.id},{$set:{'industryWork.next':new Date(0)}})
-    await runIndustryWork(p.id,work.id)
+    const edit = industryWork(true, true)
+    await posts.updateOne({id:p.id},{$set:{industryWork:edit}})
+    await runIndustryWork(p.id,edit.id)
     assert.equal(await events.countDocuments(),2)
     assert.equal((await listIndustryEvents('hospital'))[0].title,other)
     assert.equal((await listMyStars(p.authorId)).items.length,1)

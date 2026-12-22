@@ -20,7 +20,7 @@ export async function GET(req: Request) {
       const { posts } = await collections()
       const doc = await posts.findOne({ id: tracking, authorId: viewer.id, deletedAt: { $exists: false } })
       if (!doc) return NextResponse.json({ pending: false })
-      if (doc.industryWork && ['pending', 'running', 'retry'].includes(doc.industryWork.status)) {
+      if (doc.industryWork && ['pending', 'running'].includes(doc.industryWork.status)) {
         return NextResponse.json({ pending: true })
       }
       const [post] = await hydratePosts([doc], viewer.id)

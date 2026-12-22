@@ -1,5 +1,4 @@
 /** OpenAI 兼容接口；密钥仅来自环境变量（见 .env.example） */
-const DEFAULT_LLM_API_KEY = ''
 const DEFAULT_LLM_BASE_URL = 'https://api.deepseek.com/v1'
 /** deepseek-chat / deepseek-reasoner 旧名已于 2026-07 停用，统一用 deepseek-flash */
 const DEFAULT_LLM_MODEL = 'deepseek-flash'
@@ -15,7 +14,7 @@ export function resolveLlmConfig(): LlmConfig {
     process.env.DM_LLM_API_KEY ||
     process.env.PROFILE_LLM_API_KEY ||
     process.env.OPENAI_API_KEY ||
-    DEFAULT_LLM_API_KEY
+    ''
   ).trim()
   const base = (
     process.env.DM_LLM_BASE_URL ||

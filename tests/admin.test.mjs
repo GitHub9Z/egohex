@@ -10,7 +10,11 @@ const mongo = 'data:text/javascript,' + encodeURIComponent(`
   export const mongoEnabled = () => true
   export const pingMongo = async () => true
 `)
-const hooks = loadServerModules(new Map([['@server/db/mongo', mongo]]))
+const hooks = loadServerModules(new Map([
+  ['@server/db/mongo', mongo],
+  ['@server/social/posts', 'data:text/javascript,export const createPost = async () => ({ id: "published" })'],
+  ['@server/news/linkImage', 'data:text/javascript,export const attachLinkImages = async links => links'],
+]))
 const { useDb } = await import(mongo)
 const { adminDaily } = await import('../server/admin/overview.ts')
 const { petMetrics } = await import('../server/admin/pets.ts')
@@ -21,6 +25,9 @@ const { chatJsonCompletion } = await import('../server/llm/chatJson.ts')
 const { chatText } = await import('../server/llm/chatText.ts')
 const { runNewsAgent } = await import('../server/llm/newsAgent.ts')
 const { listLlmCallLogs, llmUsageSummary, logTime } = await import('../server/llm/logger.ts')
+const { runTask } = await import('../server/automation/run.ts')
+const { runAutomationTick } = await import('../server/automation/scheduler.ts')
+const { listTasks, shanghaiDateKey } = await import('../server/automation/tasks.ts')
 hooks.deregister()
 
 test('运营趋势以北京时间零点分日，活跃去重，空日补零，排除已删内容与非私信', () =>
@@ -94,17 +101,25 @@ test('按北京时间对账，结束时间排除，分页能穿过最近 100 条
     assert.deepEqual(await llmUsageSummary(query),{count:105,withUsage:101,tokens:10100,insufficient:4})
   }))
 
-test('模型审计按每次请求记录重试、用量、搜索、402 和网络异常，隐藏密钥与事件正文', ctx =>
+function mockConfig(ctx) {
+  const config = {
+    DM_LLM_API_KEY: 'test-only-secret', DM_LLM_BASE_URL: 'https://api.deepseek.com/v1',
+    DM_LLM_MODEL: 'deepseek-flash', NEWS_PROVIDER: 'deepseek',
+  }
+  const prior = { ...process.env }
+  ctx.after(() => {
+    for (const key of Object.keys(config)) {
+      if (prior[key] === undefined) delete process.env[key]
+      else process.env[key] = prior[key]
+    }
+  })
+  Object.assign(process.env, config)
+}
+
+test('模型审计逐次记录用量，损坏响应、欠费和网络异常立即结束，隐藏密钥与事件正文', ctx =>
   withDatabase(async db => {
     useDb(db)
-    const prior = {...process.env}
-    ctx.after(()=>{
-      for (const key of ['DM_LLM_API_KEY','DM_LLM_BASE_URL','DM_LLM_MODEL','NEWS_PROVIDER']) {
-        if (prior[key]===undefined) delete process.env[key]
-        else process.env[key]=prior[key]
-      }
-    })
-    Object.assign(process.env,{DM_LLM_API_KEY:'test-only-secret',DM_LLM_BASE_URL:'https://api.deepseek.com/v1',DM_LLM_MODEL:'deepseek-flash',NEWS_PROVIDER:'deepseek'})
+    mockConfig(ctx)
     const msg = content => ({choices:[{message:{content}}]})
     const responses = [
       {...msg('bad'),id:'out0',usage:{prompt_tokens:20,completion_tokens:3,prompt_cache_hit_tokens:10}},
@@ -119,7 +134,9 @@ test('模型审计按每次请求记录重试、用量、搜索、402 和网络�
       if (value instanceof Error) throw value
       return Response.json(value,{status:value===null ? 402 : 200, headers:{'x-request-id':'req-'+i}})
     })
-    assert.deepEqual(await chatJsonCompletion('extract','private-blog',{purpose:'event_extract'}),{ok:true})
+    assert.equal(await chatJsonCompletion('extract','private-blog',{purpose:'event_extract'}),null)
+    assert.equal(i,1)
+    assert.deepEqual(await chatJsonCompletion('extract','second-blog',{purpose:'event_extract'}),{ok:true})
     assert.equal(await chatText('system','user'),null)
     assert.equal(await runNewsAgent({system:'s',user:'u'}),null)
     const article = await runNewsAgent({system:'s',user:'u',meta:{taskId:'task-abc'}})
@@ -133,13 +150,83 @@ test('模型审计按每次请求记录重试、用量、搜索、402 和网络�
     const [attempt] = await listLlmCallLogs({q:'req-1'})
     assert.equal(attempt.status,'error')
     assert.equal(attempt.meta.cachedTokens,10)
-    assert.equal(attempt.meta.attempt,0)
-    const [retry] = await listLlmCallLogs({q:'out1'})
-    assert.equal(retry.meta.attempt,1)
-    assert.equal(retry.model,'resolved-model')
-    assert.equal(retry.meta.requestedModel,'deepseek-flash')
+    const [success] = await listLlmCallLogs({q:'out1'})
+    assert.equal(success.model,'resolved-model')
+    assert.equal(success.meta.requestedModel,'deepseek-flash')
     assert.equal((await listLlmCallLogs({q:'task-abc'})).length,3)
     assert.equal((await listLlmCallLogs({purpose:'news_search'}))[0].model,'tool-search')
+  }))
+
+const searchCall = args => ({
+  choices: [{ message: { tool_calls: [{
+    id: 'c1', type: 'function', function: { name: 'search_news', arguments: args },
+  }] } }],
+})
+const requestNews = searchCall('{"query":"医院"}')
+const newsResult = { results: [{ title: '医院', url: 'https://example.org/a', rerank_score: 3 }] }
+
+test('新闻搜索欠费、空结果、无效参数和重复工具调用均停止，不追加模型请求', ctx =>
+  withDatabase(async db => {
+    useDb(db)
+    mockConfig(ctx)
+    let queue, count
+    ctx.mock.method(globalThis, 'fetch', async () => {
+      count++
+      const value = queue.shift()
+      return Response.json(value ?? {}, { status: value == null ? 402 : 200 })
+    })
+    for (const responses of [
+      [requestNews, null], [requestNews, { results: [] }], [searchCall('broken')],
+      [requestNews, newsResult, requestNews],
+    ]) {
+      count = 0
+      queue = [...responses]
+      assert.equal(await runNewsAgent({ system: 's', user: 'u' }), null)
+      assert.equal(count, responses.length)
+    }
+  }))
+
+test('定时任务失败后轮询、强制调度、并发请求不重跑，保留手动执行和下个计划日', ctx =>
+  withDatabase(async db => {
+    useDb(db)
+    mockConfig(ctx)
+    const now = new Date('2026-12-23T15:59:00Z')
+    ctx.mock.timers.enable({ apis: ['Date'], now })
+    const runs = db.collection('automation_runs')
+    await runs.createIndex({ taskId: 1, dateKey: 1 }, { unique: true })
+    const task = {
+      id: 'task', kind: 'user', userId: 'owner', enabled: true, frequency: 'daily', timeMinutes: 0,
+      prompt: '行业新闻', visibility: 'public', createdAt: now.toISOString(), updatedAt: now.toISOString(),
+    }
+    await db.collection('automation_tasks').insertOne(task)
+    let count = 0
+    const queue = []
+    ctx.mock.method(globalThis, 'fetch', async () => {
+      count++
+      const value = queue.shift()
+      return Response.json(value ?? {}, { status: value == null ? 402 : 200 })
+    })
+    assert.equal((await runAutomationTick()).failed, 1)
+    assert.equal((await runs.findOne({ dateKey: shanghaiDateKey() })).state, 'failed')
+    assert.equal((await listTasks('owner'))[0].ranToday, false)
+    assert.equal((await runAutomationTick()).skippedAlready, 1)
+    assert.equal((await runAutomationTick({ force: true })).skippedAlready, 1)
+    assert.equal((await runTask(task, { mode: 'publish' })).already, true)
+    assert.equal(count, 1)
+    ctx.mock.timers.tick(120000)
+    assert.equal((await runAutomationTick()).failed, 1)
+    assert.equal(await runs.countDocuments(), 2)
+    assert.equal(count, 2)
+    queue.push(requestNews, newsResult, { choices: [{ message: { content: '# 标题\n\n正文\nhttps://example.org/a' } }] })
+    const manual = () => runTask(task, { mode: 'publish', manual: true })
+    const results = await Promise.all([manual(), manual()])
+    assert.equal(results.filter(r => r.ok).length, 1)
+    assert.equal((await manual()).already, true)
+    assert.equal((await runs.findOne({ dateKey: shanghaiDateKey() })).state, 'published')
+    const [client] = await listTasks('owner')
+    assert.equal(client.ranToday, true)
+    assert.equal(client.lastError, undefined)
+    assert.equal(count, 5)
   }))
 
 test('全站活跃排序后再分页，今日与概览去重一致，排除游客、后台和无效账号', () =>

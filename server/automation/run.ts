@@ -61,7 +61,7 @@ async function generate(
  */
 export async function runTask(
   task: AutomationTaskDoc,
-  opts: { mode: 'publish' | 'preview' },
+  opts: { mode: 'publish' | 'preview'; manual?: boolean },
 ): Promise<AutomationRunResult> {
   if (task.kind === 'external') return { ok: false, error: '请在外部 Agent 中管理和执行该任务' }
   if (!resolveLlmConfig().apiKey) return { ok: false, error: '服务端未配置 LLM key，自动化任务暂不可用' }
@@ -77,32 +77,31 @@ export async function runTask(
   }
 
   const dateKey = shanghaiDateKey()
+  const key = { taskId: task.id, dateKey }
+  const already = { ok: false, error: '今天已经运行过了', already: true } as const
+  // 旧版本失败后删掉了占位，升级当天也不要自动补跑。
+  if (!opts.manual && task.lastError && task.updatedAt && shanghaiDateKey(new Date(task.updatedAt)) === dateKey) {
+    return already
+  }
   const runs = await runsCol()
-  // 先占位：唯一索引保证同一任务同一天只发一篇
+  const running = { state: 'running', createdAt: new Date().toISOString() } as const
+  // 每日唯一索引拦截并发调度。仅用户明确点击执行时可以重新占用失败记录。
   try {
-    await runs.insertOne({
-      taskId: task.id,
-      dateKey,
-      userId: task.userId,
-      postId: '',
-      createdAt: new Date().toISOString(),
-    })
+    await runs.insertOne({ ...key, ...running, userId: task.userId, postId: '' })
   } catch (e) {
-    if ((e as { code?: number }).code === 11000) return { ok: false, error: '今天已经运行过了', already: true }
-    throw e
+    if ((e as { code?: number }).code !== 11000) throw e
+    if (!opts.manual) return already
+    const claim = await runs.updateOne({ ...key, state: 'failed', postId: '' }, { $set: running })
+    if (!claim.matchedCount) return already
   }
 
+  let postId: string
   try {
     if (!(await rateLimit('automation:global', AUTOMATION_LIMITS.dailyGlobal, DAY))) {
-      await runs.deleteOne({ taskId: task.id, dateKey }).catch(() => {})
-      return { ok: false, error: '今天全站自动化发布额度已用完' }
+      throw new Error('今天全站自动化发布额度已用完')
     }
     const draft = await generate(task)
-    if (!draft) {
-      await runs.deleteOne({ taskId: task.id, dateKey }).catch(() => {})
-      await markRun(task.id, { lastError: '生成失败' })
-      return { ok: false, error: '生成失败，检查提示词或稍后重试' }
-    }
+    if (!draft) throw new Error('生成失败，请检查提示词或手动重新执行')
     const post = await createPost(
       task.userId,
       {
@@ -118,13 +117,15 @@ export async function runTask(
         ...(draft.links?.length ? { linkCards: draft.links } : {}),
       },
     )
-    await runs.updateOne({ taskId: task.id, dateKey }, { $set: { postId: post.id } })
-    await markRun(task.id, { lastRunAt: new Date().toISOString(), lastRunDateKey: dateKey, lastError: null })
-    return { ok: true, postId: post.id }
+    postId = post.id
   } catch (e) {
-    await runs.deleteOne({ taskId: task.id, dateKey }).catch(() => {})
     const msg = e instanceof Error ? e.message : '执行失败'
     await markRun(task.id, { lastError: msg }).catch(() => {})
+    await runs.updateOne({ ...key, state: 'running' }, { $set: { state: 'failed' } })
     return { ok: false, error: msg }
   }
+  // 已发布后即使更新任务摘要失败也不能重新开放该占位。
+  await runs.updateOne(key, { $set: { state: 'published', postId } })
+  await markRun(task.id, { lastRunAt: new Date().toISOString(), lastRunDateKey: dateKey, lastError: null })
+  return { ok: true, postId }
 }

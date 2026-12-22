@@ -9,6 +9,7 @@ import {
   type AutomationDraft,
   type AutomationFrequency,
   type AutomationTaskDoc,
+  type AutomationRunDoc,
   type ClientAutomationTask,
 } from '@/types/automation'
 import type { PostTagRef } from '@/types/post'
@@ -22,9 +23,7 @@ async function tasksCol() {
 
 export async function runsCol() {
   const db = await getDb()
-  return db.collection<{ taskId: string; userId: string; dateKey: string; postId: string; createdAt: string }>(
-    'automation_runs',
-  )
+  return db.collection<AutomationRunDoc>('automation_runs')
 }
 
 export function shanghaiDateKey(now = new Date()): string {
@@ -161,7 +160,7 @@ async function toClient(task: AutomationTaskDoc): Promise<ClientAutomationTask> 
   const { userId: _uid, randomSlot: _rs, ...rest } = task
   if (task.kind === 'external') return { ...rest, ranToday: false, nextRunAt: null }
   const dateKey = shanghaiDateKey()
-  const ranToday = Boolean(await (await runsCol()).findOne({ taskId: task.id, dateKey }))
+  const ranToday = Boolean(await (await runsCol()).findOne({ taskId: task.id, dateKey, state: { $ne: 'failed' } }))
   return { ...rest, ranToday, nextRunAt: task.enabled ? nextRunAt(task).toISOString() : null }
 }
 
@@ -283,9 +282,10 @@ export async function markRun(
   const $set: Record<string, unknown> = { updatedAt: new Date().toISOString() }
   if (patch.lastRunAt) $set.lastRunAt = patch.lastRunAt
   if (patch.lastRunDateKey) $set.lastRunDateKey = patch.lastRunDateKey
-  if (patch.lastError === null) $set.lastError = undefined
-  else if (patch.lastError) $set.lastError = patch.lastError
-  await (await tasksCol()).updateOne({ id }, { $set })
+  if (patch.lastError) $set.lastError = patch.lastError
+  await (await tasksCol()).updateOne({ id }, {
+    $set, ...(patch.lastError === null ? { $unset: { lastError: '' as const } } : {}),
+  })
 }
 
 export async function listEnabledTasks(limit = 300): Promise<AutomationTaskDoc[]> {

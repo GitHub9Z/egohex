@@ -43,6 +43,8 @@ export type AutomationRunDoc = {
   taskId: string
   userId: string
   dateKey: string
+  /** 旧记录无 state，同已占用处理。 */
+  state?: 'running' | 'failed' | 'published'
   postId: string
   createdAt: string
 }

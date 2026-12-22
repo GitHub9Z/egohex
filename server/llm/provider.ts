@@ -47,7 +47,7 @@ function collectUsage(data: Envelope, meta: Meta) {
     meta.totalTokens = meta.promptTokens + meta.completionTokens
 }
 
-// One entry per HTTP attempt, even if parsing, a retry or a later tool call fails.
+// One entry per HTTP attempt, even if parsing or a later tool call fails.
 // Only retain the provider host and allowlisted usage fields, never auth headers.
 export async function callProvider<T, R>(
   { url, apiKey, body, timeoutMs, ...call }: Call,
@@ -65,6 +65,7 @@ export async function callProvider<T, R>(
     meta.provider = new URL(url).hostname
     const res = await fetch(url, {
       method: 'POST',
+      redirect: 'error',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey },
       signal: AbortSignal.timeout(timeoutMs),
       body: JSON.stringify(body),

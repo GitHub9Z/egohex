@@ -11,7 +11,7 @@ export type AutomationTickResult = {
   posted: number
   failed: number
   skipped?: string
-  /** 今天已经发过、本次跳过的任务数 */
+  /** 今天已经尝试、本次跳过的任务数 */
   skippedAlready?: number
   force?: boolean
 }
