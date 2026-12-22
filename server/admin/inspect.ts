@@ -1,7 +1,6 @@
 import { getDb, mongoEnabled } from '@server/db/mongo'
 import { getAdminPet } from '@server/pet/store'
-import { publicPet } from '@/lib/pixelPet'
-import { directory, productPath, type UserQuery } from './activity'
+import { directory, visibleEvent, type UserQuery } from './activity'
 import { cleanUserBadges, type UserBadge } from '@/types/userBadge'
 
 import type { AdminEventRow, AdminUserDetail, AdminUsersPage, AdminUserSummary } from '@/types/admin'
@@ -122,7 +121,7 @@ export async function adminUsersPage(query: UserQuery, now = new Date()): Promis
       following: followingCount.get(id) ?? 0,
       lastActiveAt: u.action?.createdAt ?? null,
       action: u.action ?? null,
-      petBreed: u.petBreed ?? null,
+      hasBeast: !!u.hasBeast,
     }
   })
   return { users: summaries, ...paging, generatedAt }
@@ -135,9 +134,9 @@ export async function listAdminEvents(opts: {
 }): Promise<AdminEventRow[]> {
   if (!mongoEnabled()) return []
   const db = await getDb()
-  const filter: Record<string, unknown> = { path: productPath }
+  const filter: Record<string, unknown> = { ...visibleEvent }
   if (opts.userId) filter.userId = opts.userId
-  if (opts.type) filter.type = opts.type
+  if (opts.type) filter.type = { ...visibleEvent.type, $eq: opts.type }
   const rows = await db
     .collection<{
       id: string
@@ -243,8 +242,8 @@ export async function getAdminUserDetail(id: string): Promise<AdminUserDetail | 
     following: followingRows.length,
     lastActiveAt: events[0]?.createdAt ?? null,
     action: events[0] ? { type: events[0].type, path: events[0].path, createdAt: events[0].createdAt } : null,
-    petBreed: companion.beast ? 'starling' : companion.pet?.breed ?? null,
-    pet: companion.pet ? { ...publicPet(companion.pet, companion.influence), beast: companion.beast } : null,
+    hasBeast: !!companion.beast,
+    beast: companion.beast,
     wallet: companion.wallet,
     purchases: companion.purchases,
     influence: companion.influence,

@@ -17,9 +17,10 @@ const hooks = loadServerModules(new Map([
 ]))
 const { useDb } = await import(mongo)
 const { adminDaily } = await import('../server/admin/overview.ts')
+const { gameLogs } = await import('../server/admin/gameLogs.ts')
 const { petMetrics } = await import('../server/admin/pets.ts')
 const { recentActive } = await import('../server/admin/activity.ts')
-const { listAdminUsers, getAdminUserDetail, adminUsersPage } = await import('../server/admin/inspect.ts')
+const { listAdminUsers, getAdminUserDetail, adminUsersPage, listAdminEvents } = await import('../server/admin/inspect.ts')
 const { setUserBadges } = await import('../server/admin/badges.ts')
 const { chatJsonCompletion } = await import('../server/llm/chatJson.ts')
 const { chatText } = await import('../server/llm/chatText.ts')
@@ -264,7 +265,7 @@ test('全站活跃排序后再分页，今日与概览去重一致，排除游�
     assert.deepEqual(recent.users.map(u => u.displayName), ['更名', '用户2', '用户1'])
   }))
 
-test('宠物运营按实付统计，赠送、早期宠物与已删除用户不产生虚假消费，筛选可定位主人', () =>
+test('小喷友运营、用户筛选及明细忽略旧猫狗，混合账户余额按完整账本计算', () =>
   withDatabase(async db => {
     useDb(db)
     const createdAt = '2026-05-01T00:01:00Z'
@@ -278,20 +279,35 @@ test('宠物运营按实付统计，赠送、早期宠物与已删除用户不�
       { userId: 'b', breed: 'shiba', updatedAt: createdAt, outfit: 'dino' },
       { userId: 'missing', breed: 'shiba', wardrobe: [{ id: 'dino', price: 3 }] },
     ])
-    const report = await petMetrics()
-    assert.deepEqual([report.accounts, report.owners, report.adoptions, report.buyers], [3, 2, 3, 1])
-    assert.deepEqual([report.adoptionSpend, report.wardrobeSpend], [2, 1])
-    assert.deepEqual(report.items, [{ id: 'dino', n: 1, spent: 1 }])
-    assert.equal(report.recent[0].displayName, '小雨')
+    await db.collection('analytics_events').insertOne({userId:'a', type:'pet.customize', createdAt, meta:{breed:'corgi'}})
+    await db.collection('industry_events').insertOne({starOwnerId:'a', firstReportSparks: 20})
     const owners = async query => (await adminUsersPage(query)).users.map(u => u.id)
-    assert.deepEqual(await owners({ pet: 'owned' }), ['a', 'b'])
+    assert.equal((await petMetrics()).owners, 0)
+    assert.deepEqual(await owners({pet:'paid'}), [])
+    const legacy = await getAdminUserDetail('a')
+    assert.equal(legacy.beast, null)
+    assert.deepEqual(legacy.wallet, {available: 17, earned: 20, spent: 0})
+    assert.deepEqual(legacy.purchases, [])
+    assert.deepEqual(legacy.events, [])
+    assert.equal((await adminDaily(db,new Date(createdAt))).at(-1).activeUsers,0)
+    assert.deepEqual(await listAdminEvents({type:'pet.customize'}), [])
+    await db.collection('user_pets').updateOne({userId:'a'}, {$set:{
+      beast:{}, packs:[{items:[],price:4,createdAt}], sparkRides:[{price:1,createdAt,ride:'surf'}],
+    }})
+    await db.collection('user_pets').updateOne({userId:'missing'}, {$set:{beast:{}}})
+    const report = await petMetrics()
+    assert.deepEqual([report.accounts, report.owners, report.buyers], [3, 1, 1])
+    assert.deepEqual([report.drawSpend, report.rideSpend, report.marketSpend], [4, 1, 0])
+    assert.equal(report.recent[0].displayName, '小雨')
+    assert.equal(report.recent[0].spent, 5)
+    assert.deepEqual(await owners({ pet: 'owned' }), ['a'])
     assert.deepEqual(await owners({ pet: 'paid', badge: 'custom' }), ['a'])
-    assert.deepEqual(await owners({ pet: 'shiba' }), ['b'])
-    assert.deepEqual(await owners({ pet: 'none' }), ['c'])
+    assert.deepEqual(await owners({ pet: 'none' }), ['b','c'])
     const detail = await getAdminUserDetail('a')
-    assert.equal(detail.wallet.spent, 3)
-    assert.deepEqual(detail.purchases.map(r => r.price), [2, 1])
-    assert.equal(detail.pet.breed, 'corgi')
+    assert.deepEqual(detail.wallet, {available: 12, earned: 20, spent: 5})
+    assert.deepEqual(detail.purchases.map(r => r.price), [4, 1])
+    assert.ok(detail.beast.head)
+    assert.doesNotMatch(JSON.stringify([report, detail, legacy]), /breed|wardrobe|adoption|corgi|dino|shiba|pet\.customize/i)
     await db.collection('user_pets').insertOne({userId:'c',updatedAt:createdAt,
       purchases:[{setId:'0000001',listingId:'test',price:9,createdAt}]})
     const after = await petMetrics()
@@ -299,4 +315,41 @@ test('宠物运营按实付统计，赠送、早期宠物与已删除用户不�
     assert.equal(after.buyers,2)
     assert.ok((await owners({pet:'paid'})).includes('c'))
     assert.equal((await getAdminUserDetail('c')).purchases[0].label,'市场购入 #0000001')
+  }))
+
+test('跑酷日志只读小喷友，对局稳定分页，筛选与到账统计一致，不下发票据和轨迹', () =>
+  withDatabase(async db => {
+    useDb(db)
+    const now = new Date()
+    const before = days => new Date(+now - days * 86400000)
+    await db.collection('users').insertMany([{id:'a', displayName:'账户名'}, {id:'b', displayName:'小周'}])
+    await db.collection('user_cards').insertOne({userId:'a', displayName:'测试[玩家]', phone:'private'})
+    await db.collection('game_entries').insertOne({userId:'a',joinedAt:now.toISOString()})
+    await db.collection('user_pets').insertOne({userId:'a', breed:'shiba'})
+    assert.equal((await gameLogs({},now)).total,0)
+    const logs = db.collection('game_run_logs')
+    await logs.insertMany([
+      ...Array.from({length:13},(_,i)=>({
+        _id:'r'+String(i).padStart(2,'0'), startedAt:now, userId:'a', track:0,
+        seed:1, edges:[1], result:{state:'exit',meters:i*10,sparks:1,savedAt:now,seed:123},
+      })),
+      {_id:'r-b',startedAt:before(3),userId:'b',track:2,award:5,result:{state:'crash',meters:115,sparks:0}},
+      {_id:'older',startedAt:before(12),userId:'b',track:0},
+      {_id:'expired',startedAt:before(91),userId:'c',track:0},
+    ])
+    const first = await gameLogs({},now)
+    assert.deepEqual([first.total,first.players,first.paid,first.best],[14,2,18,120])
+    assert.equal(first.rows.length,12)
+    assert.equal(first.rows[0].name,'测试[玩家]')
+    assert.equal(first.rows[0].id,'r12')
+    assert.doesNotMatch(JSON.stringify(first), /seed|edges|private|shiba/)
+    const second = await gameLogs({page:2},now)
+    assert.deepEqual(second.rows.map(r=>r.id),['r00','r-b'])
+    assert.equal(second.rows[1].name,'小周')
+    assert.equal(second.paid,18)
+    for(const [filters,total] of [
+      [{q:'[玩家]'},13],[{q:'.*'},0],[{q:'账户名'},13],[{q:'r00'},1],[{q:'b'},1],[{track:'0'},13],
+      [{track:''},14],[{userId:'a',track:'2'},0],[{userId:'a',q:'小周'},0],[{status:'exit'},13],
+      [{period:'24h'},13],[{period:'90d'},15],[{period:'30d',status:'pending'},1],
+    ]) assert.equal((await gameLogs(filters,now)).total,total,JSON.stringify(filters))
   }))

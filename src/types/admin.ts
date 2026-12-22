@@ -1,5 +1,4 @@
-import type { CardId } from '@/lib/starBeast'
-import type { PetBreed, PetItemId, PublicPet, PetWallet } from '@/lib/pixelPet'
+import type { BeastLook, CardId } from '@/lib/starBeast'
 import type { UserBadge } from './userBadge'
 
 export type AdminAction = { type: string; path: string; createdAt: string }
@@ -7,16 +6,11 @@ export type ActivePerson = { id: string; displayName: string; action: AdminActio
 export type PetMetrics = {
   accounts: number
   owners: number
-  adoptions: number
   buyers: number
-  adoptionSpend: number
-  wardrobeSpend: number
   drawSpend: number
   rideSpend: number
   marketSpend: number
-  breeds: { id: PetBreed; n: number }[]
-  items: { id: PetItemId; n: number; spent: number }[]
-  recent: { userId: string; displayName: string; breed: PetBreed; updatedAt: string; spent: number; pet: PublicPet }[]
+  recent: { userId: string; displayName: string; updatedAt: string; spent: number; beast: BeastLook }[]
 }
 
 export type AdminDay = {
@@ -77,16 +71,16 @@ export type AdminUserSummary = {
   following: number
   lastActiveAt: string | null
   action: AdminAction | null
-  petBreed: PetBreed | 'starling' | null
+  hasBeast: boolean
 }
 
 export type AdminUsersPage = { users: AdminUserSummary[]; page: number; total: number; limit: number; generatedAt: string }
 
 export type AdminUserDetail = AdminUserSummary & {
-  purchases: ({ createdAt: string; price: number } & ({ breed: PetBreed } | { id: PetItemId } | { card: CardId } | { label: string }))[]
-  pet: PublicPet | null
+  purchases: ({ createdAt: string; price: number } & ({ card: CardId } | { label: string }))[]
+  beast: BeastLook | null
   influence: number
-  wallet: PetWallet
+  wallet: { available: number; earned: number; spent: number }
   card: {
     role: string
     bio: string
@@ -145,4 +139,34 @@ export type AdminLog = {
   httpStatus?: number
   error?: string
   meta?: Record<string, string | number | boolean | null>
+}
+
+export type AdminFlight = {
+  id: string
+  userId: string
+  name: string
+  startedAt: string
+  track: number
+  state: 'launched' | 'checkpoint' | 'crash' | 'exit'
+  savedAt?: string
+  ticks?: number
+  meters?: number
+  coins?: number
+  rides?: number
+  gross?: number
+  sparks?: number
+  share?: number
+  draw?: 'locked' | 'used' | 'available'
+  award?: number
+  drawnAt?: string
+}
+export type AdminGamePage = {
+  rows: AdminFlight[]
+  page: number
+  limit: number
+  total: number
+  players: number
+  best: number
+  paid: number
+  generatedAt: string
 }

@@ -117,14 +117,12 @@ export async function getPetWallet(userId: string, earned?: number, rewards?: nu
 
 async function readPet(userId: string) {
   const [row, { influence, earned }] = await Promise.all([readRecord(userId), petStats(userId)])
-  const wardrobe = unlocks(row)
-  const claimed = adoptions(row)
   const state = {
     pet: row?.breed || row?.beast ? normalizePixelPet(row) : null,
     influence,
     wallet: balance(row, earned),
   }
-  return { state, wardrobe, claimed, row }
+  return { state, row }
 }
 
 export async function getUserPet(userId: string) {
@@ -134,10 +132,8 @@ export async function getUserPet(userId: string) {
 // Keep the balance, look and recorded debits on the same snapshot. Only the
 // authenticated admin detail API needs individual transactions.
 export async function getAdminPet(userId: string) {
-  const { state, wardrobe, claimed, row } = await readPet(userId)
+  const { state, row } = await readPet(userId)
   const purchases = [
-    ...claimed,
-    ...wardrobe,
     ...[...(row?.draws ?? []), ...(row?.scenes ?? [])].map(({ card, createdAt, price }) => ({
       card,
       price,
@@ -149,7 +145,7 @@ export async function getAdminPet(userId: string) {
       price,
     })),
     ...(row?.sparkRides ?? []).map(({ ride, createdAt, price }) => ({
-      label: '坐骑皮肤 · ' + rideById(ride)?.name,
+      label: '坐骑皮肤 · ' + (rideById(ride)?.name ?? ride),
       createdAt,
       price,
     })),
@@ -161,11 +157,12 @@ export async function getAdminPet(userId: string) {
   ]
     .filter((item) => item.price > 0)
     .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
-  const purchasedOnly = (!!row?.purchases?.length || !!row?.sparkRides?.length) && !row.beast && !row.breed
+  // 余额按完整账本计算，运营明细和消费汇总只列出小喷友交易。
+  const { available, earned } = state.wallet
   return {
-    ...state,
-    pet: purchasedOnly ? normalizePixelPet(row) : state.pet,
-    beast: purchasedOnly ? STARTER : row?.beast && restoreLook(row.beast),
+    influence: state.influence,
+    wallet: { available, earned, spent: purchases.reduce((sum, entry) => sum + entry.price, 0) },
+    beast: row?.beast ? restoreLook(row.beast) : purchases.length ? STARTER : null,
     purchases,
   }
 }

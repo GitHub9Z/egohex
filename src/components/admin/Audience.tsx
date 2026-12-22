@@ -1,6 +1,5 @@
-import { ChevronLeft, ChevronRight, PawPrint, Plus, Search, SearchX } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Rocket, Plus, Search, SearchX } from 'lucide-react'
 import { UserBadgePills } from '@/components/UserBadgePills'
-import { getPetBreed, PET_BREEDS } from '@/lib/pixelPet'
 import type { AdminUsersPage } from '@/types/admin'
 import { USER_BADGE_PRESETS } from '@/types/userBadge'
 import { activityTitle, count, fmt, relativeTime, type Filters, type Selection, type UserPanel } from './consoleData'
@@ -51,12 +50,10 @@ export function Audience({ data, pending, filters, apply, inspect }: {
             {USER_BADGE_PRESETS.map(b => <option key={b.text}>{b.text}</option>)}
             <option value="custom">自定义标签</option><option value="none">无标签</option>
           </select>
-          <select className="ops-field" name="pet" aria-label="宠物筛选" value={filters.pet || ''}
+          <select className="ops-field" name="pet" aria-label="小喷友筛选" value={filters.pet || ''}
             onChange={e => update(e.target.form!)}>
-            <option value="">全部宠物</option><option value="owned">已认领</option><option value="none">未认领</option>
-            <option value="paid">消费过火花</option>
-            <option value="starling">小喷友</option>
-            <optgroup label="历史品种">{PET_BREEDS.map(b => <option key={b.id} value={b.id}>{b.nameZh}</option>)}</optgroup>
+            <option value="">小喷友 · 全部</option><option value="owned">已拥有</option><option value="none">未拥有</option>
+            <option value="paid">有消费</option>
           </select>
           <button type="submit" className="ops-btn ops-btn--primary" disabled={pending}>搜索</button>
           <button className="ops-link" type="button" onClick={e => { e.currentTarget.form?.reset(); apply({}) }}>重置</button>
@@ -64,7 +61,7 @@ export function Audience({ data, pending, filters, apply, inspect }: {
       </form>
 
       <div className="ops-directory__grid ops-directory__head">
-        <span>用户</span><span>身份标签</span><span>最近活跃</span><span>当前宠物</span>
+        <span>用户</span><span>身份标签</span><span>最近活跃</span><span>小喷友</span>
         <span>发布 / 人脉 / 粉丝</span><span>注册时间</span>
       </div>
       {data?.users.map((u, i) => {
@@ -83,7 +80,7 @@ export function Audience({ data, pending, filters, apply, inspect }: {
             {u.action && <small>{activityTitle(u.action)}</small>}
           </button>
           <button className="ops-member__pet" onClick={() => open('pet')}>
-            {u.petBreed ? <><PawPrint size={14} />{u.petBreed === 'starling' ? '小喷友' : getPetBreed(u.petBreed).nameZh}</> : <small>未认领</small>}
+            {u.hasBeast ? <><Rocket size={14} />已拥有</> : <small>未拥有</small>}
           </button>
           <span className="ops-member__stats">
             <span>发布 </span>{u.posts}<i /><span>人脉 </span>{u.connections}<i /><span>粉丝 </span>{u.followers}

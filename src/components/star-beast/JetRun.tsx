@@ -348,7 +348,13 @@ export function JetRun({
       on = pointer || keys.size > 0
       if (on) enableAudio()
       if (on && (state === 'ready' || state === 'paused')) {
-        if (state === 'ready' && !practice) startPower(run, currentGear.current)
+        if (state === 'ready' && !practice) {
+          startPower(run, currentGear.current)
+          if (userId) {
+            void api(endpoint, { body: { action: 'launch', userId, id: ticket.id, track: run.track } })
+              .catch(() => { /* The first verified save can also create the log. */ })
+          }
+        }
         change('running')
         previous = performance.now()
         tone(392, 587)

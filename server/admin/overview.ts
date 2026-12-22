@@ -1,7 +1,7 @@
 import type { Db } from 'mongodb'
 import { getDb, mongoEnabled, pingMongo } from '@server/db/mongo'
 import type { AdminDay, AdminOverview } from '@/types/admin'
-import { DAY, dayAt, midnight, productPath, recentActive, registered, trackedUser } from './activity'
+import { DAY, dayAt, midnight, productPath, recentActive, registered, trackedUser, visibleEvent } from './activity'
 export type { AdminOverview } from '@/types/admin'
 
 /** 北京时间自然日。按天去重活跃用户，空白日补零，今日卡片也读同一组数据。 */
@@ -23,7 +23,7 @@ export async function adminDaily(db: Db, now: Date): Promise<AdminDay[]> {
     return new Map(records.map(r => [r._id, r.n]))
   }
   const [registrations, active, posts, messages] = await Promise.all([
-    counts('users', {}), counts('analytics_events', { userId: trackedUser, path: productPath }, true),
+    counts('users', {}), counts('analytics_events', { userId: trackedUser, ...visibleEvent }, true),
     counts('posts', { deletedAt: { $exists: false } }), counts('dm_messages', { kind: 'direct' }),
   ])
   return dates.map(date => ({
@@ -122,7 +122,7 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
   const [daily, active, eventsToday, pathAgg] = await Promise.all([
     adminDaily(db, now),
     recentActive(db, now),
-    db.collection('analytics_events').countDocuments({ createdAt: todayStart, path: productPath }),
+    db.collection('analytics_events').countDocuments({ createdAt: todayStart, ...visibleEvent }),
     db
       .collection('analytics_events')
       .aggregate<{ _id: string; views: number }>([

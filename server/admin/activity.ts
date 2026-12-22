@@ -1,6 +1,5 @@
 import type { Db, Document } from 'mongodb'
 import type { ActivePerson, AdminAction } from '@/types/admin'
-import type { PetBreed } from '@/lib/pixelPet'
 import { USER_BADGE_PRESETS } from '@/types/userBadge'
 
 export const DAY = 86_400_000
@@ -8,6 +7,7 @@ export const dayAt = (ms: number) => new Date(ms + 8 * 3600_000).toISOString().s
 export const midnight = (date: string) => new Date(date + 'T00:00:00+08:00').toISOString()
 // 工作台自身访问不能计入产品活跃。
 export const productPath = { $not: /^\/admin(?:[/?#]|$)/ }
+export const visibleEvent = { path: productPath, type: { $ne: 'pet.customize' } }
 export const trackedUser = { $type: 'string', $ne: '' }
 export const registered = (field: string) => [
   { $lookup: { from: 'users', localField: field, foreignField: 'id',
@@ -21,7 +21,7 @@ type DirectoryEntry = {
   createdAt?: string
   phoneMasked?: string
   action?: AdminAction
-  petBreed?: PetBreed | 'starling'
+  hasBeast?: boolean
 }
 
 export type UserQuery = {
@@ -44,7 +44,7 @@ function lastAction(now: string) {
     { $lookup: {
       from: 'analytics_events', localField: 'id', foreignField: 'userId', as: 'action',
       pipeline: [
-        { $match: { path: productPath, createdAt: { $lte: now } } },
+        { $match: { ...visibleEvent, createdAt: { $lte: now } } },
         { $sort: { createdAt: -1 } }, { $limit: 1 },
         { $project: { _id: 0, type: 1, path: 1, createdAt: 1 } },
       ],
@@ -53,13 +53,21 @@ function lastAction(now: string) {
   ]
 }
 
+// Only the current game and its paid transactions count, even on mixed legacy accounts.
+const beastCosts = {
+  rideCost: { $sum: '$sparkRides.price' },
+  marketCost: { $sum: '$purchases.price' },
+  drawCost: { $add: [{ $sum: '$draws.price' }, { $sum: '$packs.price' }, { $sum: '$scenes.price' }] },
+}
+export const beastOnly = [
+  { $set: beastCosts },
+  { $set: { spent: { $add: ['$rideCost', '$marketCost', '$drawCost'] } } },
+  { $match: { $or: [{ beast: { $type: 'object' } }, { spent: { $gt: 0 } }] } },
+]
 const petLookup = [
   { $lookup: { from: 'user_pets', localField: 'id', foreignField: 'userId', as: 'pet',
-    pipeline: [{ $project: { _id: 0, breed: { $cond: [{ $or: ['$beast', { $gt: [{ $sum: '$sparkRides.price' }, 0] }, { $gt: [{ $sum: '$purchases.price' }, 0] }] }, 'starling', '$breed'] }, paid: { $or: [
-      { $gt: [{ $sum: '$sparkRides.price' }, 0] }, { $gt: [{ $sum: '$packs.price' }, 0] }, { $gt: [{ $sum: '$scenes.price' }, 0] }, { $gt: [{ $sum: '$purchases.price' }, 0] },
-      { $gt: [{ $sum: '$draws.price' }, 0] }, { $gt: [{ $sum: '$wardrobe.price' }, 0] }, { $gt: [{ $sum: '$adoptions.price' }, 0] },
-    ] } } }] } },
-  { $set: { petBreed: { $first: '$pet.breed' } } },
+    pipeline: [...beastOnly, { $project: { _id: 0, paid: { $gt: ['$spent', 0] } } }] } },
+  { $set: { hasBeast: { $gt: [{ $size: '$pet' }, 0] } } },
 ]
 
 /** 短时间段先扫事件索引，按用户保留最新一条。没有时间限制时，包含从未活跃的账号。 */
@@ -71,10 +79,10 @@ export async function directory(db: Db, query: UserQuery, now: Date) {
   const since = query.period === 'today' ? midnight(dayAt(+now)) : days ? new Date(+now - days * DAY).toISOString() : null
   const byActivity = query.sort === 'active'
   const filterByAction = query.period === 'inactive' || query.period === 'never'
-  const pet = query.pet
+  const pet = query.pet && ['owned', 'none', 'paid'].includes(query.pet) ? query.pet : undefined
   const badge = query.badge
   const pipeline: Document[] = since ? [
-    { $match: { path: productPath, userId: trackedUser, createdAt: { $gte: since, $lte: until } } },
+    { $match: { ...visibleEvent, userId: trackedUser, createdAt: { $gte: since, $lte: until } } },
     { $sort: { createdAt: -1 } },
     { $group: { _id: '$userId', action: { $first: { type: '$type', path: '$path', createdAt: '$createdAt' } } } },
     ...registered('_id'),
@@ -103,8 +111,7 @@ export async function directory(db: Db, query: UserQuery, now: Date) {
   }
   if (pet) {
     pipeline.push(...petLookup, { $match: pet === 'paid' ? { 'pet.paid': true }
-      : pet === 'owned' || pet === 'none' ? { 'pet.0': { $exists: pet === 'owned' } }
-      : { petBreed: pet } })
+      : { hasBeast: pet === 'owned' } })
   }
   const needAction = byActivity || filterByAction
   if (!since && needAction) pipeline.push(...lastAction(until))

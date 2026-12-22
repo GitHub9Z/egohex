@@ -23,6 +23,7 @@ import {
 } from '@/lib/jetRun'
 import { trackRecords, type MapBest, type RecordShare } from './mapRecords'
 import { today } from './rewards'
+import { logDraw, logProgress } from './runLog'
 
 type Ledger = {
   _id: string
@@ -200,7 +201,11 @@ export async function finishRun(
       ...(!checkpoint ? [{ $unset: ['run.snapshot', 'run.checkpoint'] }] : []),
     ],
   )
-  if (saved.matchedCount) return receipt
+  if (saved.matchedCount) {
+    await logProgress(userId, run, receipt, checked.tick, checkpoint ? 'checkpoint' : checked.crashed ? 'crash' : 'exit', now)
+      .catch(() => console.warn('[run-log] progress unavailable', run.id))
+    return receipt
+  }
   const prior = (await col.findOne(filter))?.run
   if (prior?.receipt) return prior.receipt
   if (checkpoint && prior?.snapshot?.tick === trace.ticks && prior.checkpoint) return prior.checkpoint
@@ -239,7 +244,10 @@ export async function claimRun(
       },
     },
   )
-  if (result.matchedCount) return receipt
+  if (result.matchedCount) {
+    await logDraw(userId, row.run, r.track, award, now).catch(() => console.warn('[run-log] draw unavailable', id))
+    return receipt
+  }
   const prior = (await col.findOne(filter))?.run?.receipt
   if (prior?.award == null) fail(409, '本局已放弃或今日机会已使用')
   return prior

@@ -1,23 +1,24 @@
-import type { AdminEventRow, AdminLog, AdminOverview, AdminUsersPage, PetMetrics, AdminAction } from '@/types/admin'
+import type { AdminGamePage, AdminEventRow, AdminLog, AdminOverview, AdminUsersPage, PetMetrics, AdminAction } from '@/types/admin'
 
 export type LogSummary = Pick<AdminLog, 'id' | 'purpose' | 'model' | 'createdAt' | 'durationMs' | 'status'> & { summary: string; totalTokens?: number; httpStatus?: number }
 export type Results = {
   overview: AdminOverview
   users: AdminUsersPage
   pets: PetMetrics
+  games: AdminGamePage
   events: { events: AdminEventRow[] }
   llm: { logs: LogSummary[]; usage: { count: number; withUsage: number; tokens: number; insufficient: number } }
 }
 export type Tab = keyof Results
 export type Filters = {
-  q?: string; userId?: string; type?: string; purpose?: string; status?: string
+  track?: string; q?: string; userId?: string; type?: string; purpose?: string; status?: string
   from?: string; until?: string; sort?: string; page?: string; period?: string; badge?: string; pet?: string
 }
 export type UserPanel = 'overview' | 'activity' | 'badges' | 'pet'
 export type Selection = { kind: 'user'; id: string; panel?: UserPanel } | { kind: 'llm'; id: string } | { kind: 'event'; event: AdminEventRow }
 export type RequestAdmin = <T>(path: string, options?: RequestInit) => Promise<T>
 
-const endpoints = { overview: 'overview', users: 'users?limit=12', pets: 'pets', events: 'events?limit=150', llm: 'llm-logs?summary=1&limit=10' }
+const endpoints = { overview: 'overview', users: 'users?limit=12', pets: 'pets', games: 'game-logs', events: 'events?limit=150', llm: 'llm-logs?summary=1&limit=10' }
 export function listPath(tab: Tab, filters: Filters) {
   const query = new URLSearchParams()
   if (tab === 'users') query.set('sort', filters.sort || 'active')
@@ -50,7 +51,7 @@ export const statuses = { ok: '成功', error: '失败', empty: '空响应', ski
 const actions: Record<string, string> = {
   pageview: '页面访问', 'post.create': '发布博客', 'post.like': '点赞博客', 'post.comment': '评论博客',
   'automation.create': '创建任务', 'automation.update': '更新任务', 'automation.delete': '删除任务',
-  'auth.register': '用户注册', 'dm.message': '发送私信', 'pet.customize': '装扮宠物', follow: '调整关注',
+  'auth.register': '用户注册', 'dm.message': '发送私信', follow: '调整关注',
   'automation.run': '运行任务', 'automation.copy_prompt': '复制任务提示词', 'composer.open_ai_task': '打开 AI 任务',
   'search.submit': '发起搜索', 'profile.view': '查看主页', 'auth.login': '用户登录',
 }

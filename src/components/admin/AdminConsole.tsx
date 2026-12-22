@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Activity, ArrowRight, ArrowUpRight, ChartNoAxesCombined, ChevronRight, Cpu, KeyRound,
-  LoaderCircle, LogOut, PawPrint, RefreshCw, ShieldCheck, UsersRound } from 'lucide-react'
+  Gamepad2, LoaderCircle, LogOut, Rocket, RefreshCw, ShieldCheck, UsersRound } from 'lucide-react'
 import { EgohexLogo } from '@/components/EgohexLogo'
 import type { AdminOverview, AdminUserDetail } from '@/types/admin'
 import { OverviewPanel } from './OverviewPanel'
 import { Audience } from './Audience'
 import { CodePanel } from './CodePanel'
+import { GameLogs } from './GameLogs'
 import { PetPanel } from './PetPanel'
 import { Records } from './Records'
 import { Inspector } from './Inspector'
@@ -19,7 +20,8 @@ type Session = { token: string; overview: AdminOverview }
 const nav = [
   { id: 'overview', label: '数据概览', icon: ChartNoAxesCombined },
   { id: 'users', label: '用户管理', icon: UsersRound },
-  { id: 'pets', label: '宠物运营', icon: PawPrint },
+  { id: 'games', label: '游戏日志', icon: Gamepad2 },
+  { id: 'pets', label: '小喷友', icon: Rocket },
   { id: 'events', label: '行为事件', icon: Activity },
   { id: 'llm', label: '模型日志', icon: Cpu },
 ] as const
@@ -141,7 +143,7 @@ function Workspace({ session, signOut }: { session: Session; signOut: (message?:
     setTab(next)
     setError('')
     setLoading(true)
-    if (next !== tab || next === 'users') scroller.current?.scrollTo({ top: 0 })
+    if (next !== tab || next === 'users' || next === 'games') scroller.current?.scrollTo({ top: 0 })
     const changed = listPath(next, filters[next] ?? {}) !== listPath(next, filter)
     setFilters(prev => ({ ...prev, [next]: filter }))
     if (changed) setData(prev => ({ ...prev, [next]: undefined }))
@@ -159,6 +161,7 @@ function Workspace({ session, signOut }: { session: Session; signOut: (message?:
 
   const inspectUser = (id: string) => setSelection({ kind: 'user', id })
   const showUsers = (f: Filters) => void show('users', f)
+  const userGames = (userId: string) => void show('games', { userId, period: '90d' })
   const userEvents = (userId: string) => void show('events', { userId })
   const onSaved = (user: AdminUserDetail) => {
     changedBadge.current = true
@@ -207,8 +210,11 @@ function Workspace({ session, signOut }: { session: Session; signOut: (message?:
           ) : tab === 'users' ? (
             <Audience key={listPath(tab, filters.users ?? {})} data={data.users} pending={loading}
               filters={filters.users ?? {}} apply={showUsers} inspect={setSelection} />
+          ) : tab === 'games' ? (
+            <GameLogs key={listPath(tab, filters.games ?? {})} data={data.games} pending={loading}
+              filters={filters.games ?? {}} apply={f => void show('games', f)} inspectUser={inspectUser} />
           ) : tab === 'pets' ? (
-            <><CodePanel request={request} /><PetPanel data={data.pets} pending={loading} users={showUsers} inspect={setSelection} /></>
+            <><CodePanel request={request} /><PetPanel data={data.pets} pending={loading} users={showUsers} inspect={setSelection} games={() => void show('games', {})} /></>
           ) : (
             <Records key={listPath(tab, filters[tab] ?? {})} tab={tab} data={data} pending={loading}
               filters={filters[tab] ?? {}} apply={f => void show(tab, f)} inspect={setSelection} userEvents={userEvents} />
@@ -216,7 +222,7 @@ function Workspace({ session, signOut }: { session: Session; signOut: (message?:
         </div>
       </section>
       {selection && <Inspector selection={selection} request={request} onClose={closeInspector}
-        userEvents={userEvents} onSaved={onSaved} />}
+        userEvents={userEvents} userGames={userGames} onSaved={onSaved} />}
     </main>
   )
 }

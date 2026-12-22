@@ -5,27 +5,6 @@
 .ops-pets__numbers > :first-child small { color: #cde6d8; }
 .ops-pets__numbers > * > span { display: flex; align-items: center; justify-content: space-between; gap: 4px; width: 100%; font-size: 13px; }
 .ops-pets__numbers strong { font-size: 30px; letter-spacing: -.035em; line-height: 1.25; }
-.ops-pets .ops-recent { align-items: stretch; }
-.ops-ranking h2 { display: flex; align-items: center; gap: 8px; }
-.ops-ranking svg { color: var(--eh-brand); }
-.ops-ranking > button, .ops-ranking > div:not(.ops-empty) {
-  display: grid;
-  grid-template-columns: 90px minmax(0,1fr) 60px 16px;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 40px;
-  text-align: left;
-  font-size: 13px;
-}
-.ops-ranking > div:not(.ops-empty) { grid-template-columns: 90px minmax(0,1fr) 60px 36px; }
-.ops-ranking > button:hover { color: var(--eh-brand); background: var(--ops-surface); }
-.ops-ranking b, .ops-ranking > div > span:last-child { text-align: right; }
-.ops-ranking > div > span:last-child { color: var(--eh-brand); }
-.ops-ranking > :is(button,div) > i { height: 6px; border-radius: 3px; background: #f0f4f2; }
-.ops-ranking i > i { background: #64a187; display: block; height: 100%; border-radius: inherit; }
-.ops-ranking > div i > i { background: #c49b55; }
-.ops-pets__expand { justify-self: center; }
 .ops-pet-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; margin-top: 20px; }
 .ops-pet-grid > button {
   display: grid;
@@ -51,7 +30,6 @@
 .ops-companion > p { line-height: 1.8; }
 @media (max-width: 1100px) {
   .ops-pet-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .ops-ranking > button, .ops-ranking > div:not(.ops-empty) { gap: 7px; }
 }
 @media (max-width: 680px) {
   .ops-pet-grid { gap: 10px; }
@@ -61,8 +39,6 @@
   .ops-pets__numbers strong { font-size: 24px; }
   .ops-pets__numbers > * > span { font-size: 12px; }
   .ops-pets__numbers small { font-size: 11px; }
-  .ops-ranking > button { grid-template-columns: 75px minmax(0,1fr) 36px 16px; }
-  .ops-ranking > div:not(.ops-empty) { grid-template-columns: 75px minmax(0,1fr) 50px 24px; }
   .ops-companion__hero { padding: 12px; gap: 4px; }
   .ops-companion .ops-stats dd { font-size: 13px; }
 }

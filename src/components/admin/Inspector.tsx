@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Activity, ChevronDown, X } from 'lucide-react'
+import { Activity, ChevronDown, Gamepad2, X } from 'lucide-react'
 import { UserBadgePills } from '@/components/UserBadgePills'
 import { Companion } from './PetPanel'
 import { AvatarImage } from '@/components/AvatarImage'
@@ -12,10 +12,11 @@ type Props = {
   request: RequestAdmin
   onClose: () => void
   userEvents: (id: string) => void
+  userGames: (id: string) => void
   onSaved: (u: AdminUserDetail) => void
 }
 
-export function Inspector({ selection, request, onClose, userEvents, onSaved }: Props) {
+export function Inspector({ selection, request, onClose, userEvents, userGames, onSaved }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [user, setUser] = useState<AdminUserDetail>()
   const [log, setLog] = useState<AdminLog>()
@@ -82,12 +83,14 @@ export function Inspector({ selection, request, onClose, userEvents, onSaved }: 
             </button>
           </div>
           <div className="ops-user-sections" role="group" aria-label="用户资料栏目">
-            {([['overview','概览'], ['activity','动态'], ['badges','身份标签'], ['pet','宠物与火花']] as const).map(([key, text]) =>
+            {([['overview','概览'], ['activity','动态'], ['badges','身份标签'], ['pet','小喷友与火花']] as const).map(([key, text]) =>
               <button type="button" key={key} aria-pressed={panel === key} onClick={() => setPanel(key)}>
                 {text}{key === 'badges' && editing === 'dirty' ? ' *' : ''}
               </button>
             )}
           </div>
+          {(panel === 'overview' || panel === 'pet') && <button type="button" className="ops-link ops-user-games" disabled={editing === 'saving'}
+            onClick={() => { if (canLeave()) userGames(user.id) }}><Gamepad2 size={16} />查看游戏日志</button>}
           {panel === 'overview' && <>
             {user.card?.bio && <p className="ops-bio">{user.card.bio}</p>}
             <p className="ops-id">ID　{user.id}</p>
