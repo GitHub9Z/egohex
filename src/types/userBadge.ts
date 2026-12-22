@@ -26,25 +26,26 @@ export const USER_BADGE_LIMITS = {
 const founder = { text: '联合创始人', color: '#ffe7ad', background: '#163e32', border: '#345d4b' }
 export const USER_BADGE_PRESETS: Omit<UserBadge, 'id'>[] = [
   founder,
-  { text: '官方', color: '#265e9a', background: '#eaf3ff', border: '#d2e4f6' },
-  { text: 'VIP', color: '#825018', background: '#fff3d8', border: '#eedbb0' },
-  { text: '早期用户', color: '#20694e', background: '#e5f4ec', border: '#cde8da' },
-  { text: '顾问', color: '#614d8a', background: '#f1edfa', border: '#e3daf3' },
+  { text: '官方', color: '#e5f6ff', background: '#153d72', border: '#29578c' },
+  { text: 'VIP', color: '#ffe4a6', background: '#422b24', border: '#755239' },
+  { text: '早期用户', color: '#d8ffed', background: '#10564e', border: '#267069' },
+  { text: '顾问', color: '#f2eaff', background: '#413369', border: '#66538b' },
 ]
 
 const oldPresets = new Map([
-  ['联合创始人', ['#5b21b6', '#ede9fe', '#8b5cf6']],
-  ['VIP', ['#92400e', '#fef3c7', '#f59e0b']],
-  ['官方', ['#1d4ed8', '#dbeafe', '#3b82f6']],
-  ['早期用户', ['#065f46', '#d1fae5', '#10b981']],
-  ['顾问', ['#9f1239', '#ffe4e6', '#fb7185']],
+  ['联合创始人', [['#5b21b6', '#ede9fe', '#8b5cf6']]],
+  ['VIP', [['#92400e', '#fef3c7', '#f59e0b'], ['#825018', '#fff3d8', '#eedbb0']]],
+  ['官方', [['#1d4ed8', '#dbeafe', '#3b82f6'], ['#265e9a', '#eaf3ff', '#d2e4f6']]],
+  ['早期用户', [['#065f46', '#d1fae5', '#10b981'], ['#20694e', '#e5f4ec', '#cde8da']]],
+  ['顾问', [['#9f1239', '#ffe4e6', '#fb7185'], ['#614d8a', '#f1edfa', '#e3daf3']]],
 ])
 
 /** 只替换完整匹配的旧预设，手动改过的颜色和标签保持原样。 */
 export function badgeAppearance<T extends UserBadgeInput>(badge: T): T {
   const old = oldPresets.get(badge.text)
-  if (!old || badge.color.toLowerCase() !== old[0] || badge.background.toLowerCase() !== old[1] ||
-      (badge.border && badge.border.toLowerCase() !== old[2])) return badge
+  if (!old?.some(([fg, bg, border]) =>
+    badge.color.toLowerCase() === fg && badge.background.toLowerCase() === bg &&
+    (!badge.border || badge.border.toLowerCase() === border))) return badge
   return { ...badge, ...USER_BADGE_PRESETS.find(preset => preset.text === badge.text) }
 }
 

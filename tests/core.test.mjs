@@ -325,6 +325,8 @@ test('联合创始人旧预设使用新配色，普通身份与自定义配色�
   const purple = { id: 'a', text: '联合创始人', color: '#5B21B6', background: '#ede9fe', border: '#8b5cf6' }
   const founder = USER_BADGE_PRESETS.find(b => b.text === purple.text)
   const legacy = [
+    ['VIP', '#825018', '#fff3d8', '#eedbb0'], ['官方', '#265e9a', '#eaf3ff', '#d2e4f6'],
+    ['早期用户', '#20694e', '#e5f4ec', '#cde8da'], ['顾问', '#614d8a', '#f1edfa', '#e3daf3'],
     ['VIP', '#92400e', '#fef3c7', '#f59e0b'], ['官方', '#1d4ed8', '#dbeafe', '#3b82f6'],
     ['早期用户', '#065f46', '#d1fae5', '#10b981'], ['顾问', '#9f1239', '#ffe4e6', '#fb7185'],
   ]
