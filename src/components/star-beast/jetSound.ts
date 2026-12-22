@@ -138,6 +138,11 @@ export function createJetSound(skin: Jet) {
       hiss(4150, 0.29, 0.27)
       note(309, 0.27, 0.18, 'sine', 1130)
     }
+    if (t === s.slotAt) {
+      tone(784, 988, 1175, 1568)
+      note(1976, 0.38, 0.16, 'sine', 1976, 0.29)
+      note(2349, 0.4, 0.12, 'sine', 2349, 0.36)
+    }
     if (t === s.powered) {
       if (s.power === 'slow') tone(880, 554, 330)
       else if (s.power === 'stream') tone(780, 1046, 1568)

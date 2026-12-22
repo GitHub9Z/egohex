@@ -983,18 +983,25 @@
   }
 }
 
-.jr-daily {
+.jr-slot-guide {
   display: flex;
   align-items: center;
-  gap: 0.45em;
+  gap: .55em;
   white-space: nowrap;
-  font-size: clamp(12px, 2cqw, 17px);
-  font-variant-numeric: tabular-nums;
+  font-size: clamp(12px, 1.8cqw, 17px);
 }
-.jr-daily strong:first-child {
-  margin-right: 0.6em;
+.sb-lab .jr .jr-slot-badge {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 3px 5px;
+  background: #fff5cd;
+  color: #c5204a;
+  font: 950 clamp(12px, 1.7cqw, 18px)/1 monospace;
+  letter-spacing: 1px;
+  box-shadow: 0 0 0 2px #b42155, 0 0 0 4px #ffc748, 0 4px 0 3px #8f381c;
+  border-radius: 2px;
 }
-.jr-daily strong,
 .jr-reward strong,
 .jr .jr-record svg {
   color: var(--sun);
@@ -1190,10 +1197,12 @@
 @container (max-width: 900px) {
   .sb-lab .jr .jr-hud span {display:none}
   .jr header .jr-live .jr-sparks small {display:none}
-  .jr .jr-daily {font-size:clamp(11px,1.65cqw,14px)}
+  .jr .jr-slot-guide {font-size:clamp(11px,1.65cqw,14px)}
 }
 @container (max-width: 740px) {
-  .jr .jr-daily {flex-wrap:wrap; justify-content:center; width: 24cqw; gap: 0 4px;}
+  .sb-lab .jr > .jr-hud {gap: 9px;}
+  .jr .jr-slot-guide {gap: 8px;}
+  .jr .jr-guard {font-size: 0; gap: 0;}
   .sb-lab .jr > .jr-hud {margin-left: 12cqw;}
 }
 @media (prefers-reduced-motion: no-preference) {

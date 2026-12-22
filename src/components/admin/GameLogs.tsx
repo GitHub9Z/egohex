@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight, Gamepad2, Search, SearchX, X } from 'lucide-react'
+import { roundSparks } from '@/lib/starRewards'
 import { HZ, TRACKS } from '@/lib/jetRun'
 import type { AdminFlight, AdminGamePage } from '@/types/admin'
 import { count, fmt, type Filters } from './consoleData'
@@ -19,13 +20,13 @@ const resultOptions = [
   ['won', '已中奖'],
   ['miss', '未中奖'],
 ]
-const amounts = (n?: number) => (n == null ? '—' : count(n))
+const amounts = (n?: number) => (n == null ? '—' : n.toLocaleString('zh-CN', { maximumFractionDigits: 4 }))
 const precision = (n?: number) => (n == null ? '—' : n.toFixed(4))
 const drawResult = (row: AdminFlight) => {
   if (row.award != null) return row.award ? '+' + row.award + ' 火花' : '未中奖'
   if (row.state === 'checkpoint' || row.state === 'launched') return '—'
   if (row.draw === 'available') return '未抽取'
-  return row.draw === 'used' ? '次数已用' : '未达标'
+  return row.draw === 'used' ? '次数已用' : '未拾取'
 }
 
 function duration(ticks?: number) {
@@ -46,7 +47,8 @@ function FlightRow({
   const [open, setOpen] = useState(false)
   const name = row.name || row.userId
   const pending = row.state === 'launched' || row.state === 'checkpoint'
-  const paid = row.sparks == null && row.award == null ? undefined : (row.sparks ?? 0) + (row.award ?? 0)
+  const paid =
+    row.sparks == null && row.award == null ? undefined : roundSparks((row.sparks ?? 0) + (row.award ?? 0))
   return (
     <article className="ops-flight">
       <div className="ops-flight__row">
@@ -131,7 +133,7 @@ function FlightRow({
               ? row.state === 'launched'
                 ? '仅收到起飞记录，暂无已验证成绩。'
                 : '本局未结算，数据截至最后一次存档。'
-              : '跑酷收益扣减 5% 后按日累计，满整枚到账。'}{' '}
+              : '跑酷扣减 5% 后直接到账，保留四位小数。'}{' '}
             到账火花含跑酷和本局抽奖。
           </p>
           <div className="ops-flight__ids">

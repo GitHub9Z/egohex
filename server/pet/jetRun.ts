@@ -39,6 +39,7 @@ type Ledger = {
   }
   missions?: Record<string, { flight?: number }>
   runDays?: Record<string, number>
+  slotEntries?: { title: string; amount: number; at: string }[]
   mapBests?: Record<string, MapBest>
   recordShares?: RecordShare[]
   runBest?: number
@@ -71,7 +72,7 @@ export async function startRun(userId: string, now = new Date()): Promise<Ticket
     {
       upsert: true,
       returnDocument: 'after',
-      projection: { runDays: 1, runBest: 1, flightDays: 1, recordDays: 1 },
+      projection: { runBest: 1, flightDays: 1, recordDays: 1 },
     },
   )
   const date = today(now).date
@@ -81,7 +82,7 @@ export async function startRun(userId: string, now = new Date()): Promise<Ticket
     records,
     ...runDay(row, date),
     best: row?.runBest ?? 0,
-    claimed: row?.runDays?.[date] != null,
+    claimed: false,
   }
 }
 
@@ -103,7 +104,6 @@ export async function finishRun(
       recordShares: 1,
       run: 1,
       runBest: 1,
-      runDays: 1,
       flightDays: 1,
       recordDays: 1,
       missions: 1,
@@ -138,7 +138,7 @@ export async function finishRun(
   const { meters, coins, rides } = checked
   const date = today(now).date
   const {
-    paidDelta,
+    paidUnits,
     shareDelta,
     receipt: credit,
   } = settleFlight(flightCredit(meters, coins, track, runDay(row, date), run.checkpoint), run.checkpoint)
@@ -162,8 +162,9 @@ export async function finishRun(
     track,
     ...credit,
     best: Math.max(row.runBest ?? 0, meters),
-    claimed: row.runDays?.[date] != null,
-    odds: runOdds(meters),
+    claimed: false,
+    slot: checked.slotAt > 0,
+    odds: checked.slotAt > 0 ? runOdds(meters) : [],
     ...(flight ? { dailyFlight: DAILY.flight } : {}),
   }
   const fields: Record<string, unknown> = {
@@ -174,7 +175,7 @@ export async function finishRun(
     ...(transfer ? { recordShares: { $literal: shares } } : {}),
     ...(meters > (row.mapBests?.[key]?.meters ?? 0) ? { ['mapBests.' + key]: { meters, at: now } } : {}),
     runBest: receipt.best,
-    runUnits: { $add: [{ $ifNull: ['$runUnits', 0] }, paidDelta * 10000] },
+    runUnits: { $add: [{ $ifNull: ['$runUnits', 0] }, paidUnits] },
     ['flightDays.' + date]: dailyUnits,
     ...(sparks > 0
       ? {
@@ -194,7 +195,7 @@ export async function finishRun(
     [
       { $set: fields },
       // Retain recent itemized runs without growing the account document on every retry.
-      ...(!checkpoint && sparks > 0
+      ...(sparks > 0
         ? [{ $set: { flights: { $arrayToObject: { $slice: [{ $objectToArray: '$flights' }, -500] } } } }]
         : []),
       ...(flight ? [chestStage(date)] : []),
@@ -202,8 +203,14 @@ export async function finishRun(
     ],
   )
   if (saved.matchedCount) {
-    await logProgress(userId, run, receipt, checked.tick, checkpoint ? 'checkpoint' : checked.crashed ? 'crash' : 'exit', now)
-      .catch(() => console.warn('[run-log] progress unavailable', run.id))
+    await logProgress(
+      userId,
+      run,
+      receipt,
+      checked.tick,
+      checkpoint ? 'checkpoint' : checked.crashed ? 'crash' : 'exit',
+      now,
+    ).catch(() => console.warn('[run-log] progress unavailable', run.id))
     return receipt
   }
   const prior = (await col.findOne(filter))?.run
@@ -212,8 +219,7 @@ export async function finishRun(
   fail(409, '本局存档已更新')
 }
 
-// The ledger records zero for a miss. Never use truthiness to check a daily
-// claim. The highest score, card purchases and daily social grants are independent.
+// A verified pickup grants one spin on this ticket. A miss (0) also consumes it.
 export async function claimRun(
   userId: string,
   id: string,
@@ -223,32 +229,39 @@ export async function claimRun(
   if (typeof id !== 'string' || id.length !== 36) fail(400, '无效的飞行记录')
   const col = await ledger()
   const filter = { _id: userId, 'run.id': id }
-  const row = await col.findOne(filter, { projection: { run: 1, runDays: 1 } })
+  const row = await col.findOne(filter, { projection: { run: 1 } })
   const r = row?.run?.receipt
   if (!r || !row?.run) fail(409, '本局未结算或已放弃')
   if (r.award != null) return r
-  if (!r.odds?.length) fail(409, '本局未达到抽取里程')
+  if (!r.slot || !r.odds?.length) fail(409, '本局未拾取老虎机')
   if (+now - (row.run.touched ?? row.run.started) > 600000) fail(410, '本局已过期，请重新开始')
   const date = today(now).date
-  if (r.claimed || row.runDays?.[date] != null) fail(409, '今日机会已使用')
   const award = runPrize(r.odds, roll())
   const receipt = { ...r, claimed: true, award }
-  const key = 'runDays.' + date
   const result = await col.updateOne(
-    { ...filter, 'run.receipt.award': { $exists: false }, [key]: { $exists: false } },
+    { ...filter, 'run.receipt.slot': true, 'run.receipt.award': { $exists: false } },
     {
-      $set: {
-        'run.receipt': receipt,
-        [key]: award,
-        ...(award ? { ['drawTimes.' + date]: now.toISOString() } : {}),
-      },
+      $set: { 'run.receipt': receipt },
+      $inc: { ['runDays.' + date]: award },
+      ...(award
+        ? {
+            $push: {
+              slotEntries: {
+                $each: [{ title: '跑酷抽奖', amount: award, at: now.toISOString() }],
+                $slice: -500,
+              },
+            },
+          }
+        : {}),
     },
   )
   if (result.matchedCount) {
-    await logDraw(userId, row.run, r.track, award, now).catch(() => console.warn('[run-log] draw unavailable', id))
+    await logDraw(userId, row.run, r.track, award, now).catch(() =>
+      console.warn('[run-log] draw unavailable', id),
+    )
     return receipt
   }
   const prior = (await col.findOne(filter))?.run?.receipt
-  if (prior?.award == null) fail(409, '本局已放弃或今日机会已使用')
+  if (prior?.award == null) fail(409, '本局已放弃或已被替换')
   return prior
 }

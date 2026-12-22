@@ -314,6 +314,40 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
     shield: '#54ffc2',
     slow: '#d6a4ff',
     stream: '#ff97cb',
+    slot: amber,
+  }
+  function slotMachine(x: number, y: number, t: number) {
+    ctx.save()
+    ctx.translate(Math.round(x), Math.round(y + Math.sin(t * 0.1) * 2))
+    const flash = Math.floor(t / 7)
+    rect(-13, -11, 26, 24, ink)
+    rect(-10, -14, 20, 4, ink)
+    rect(-8, -12, 16, 4, '#ed3759')
+    rect(-11, -9, 22, 20, '#9f214d')
+    rect(-11, -9, 22, 15, amber)
+    rect(-10, -7, 20, 12, ink)
+    // Three ivory reels, individually lit red sevens and a chrome lever.
+    for (let i = 0; i < 3; i++) {
+      const left = -9 + i * 6
+      rect(left, -6, 5, 10, white)
+      rect(left, 2, 5, 2, '#f1c8ad')
+      const red = flash % 3 === i ? '#ff6028' : '#cf1643'
+      rect(left + 1, -4, 3, 1, red)
+      rect(left + 3, -3, 1, 2, red)
+      rect(left + 2, -1, 1, 2, red)
+      rect(left + 1, 1, 1, 1, red)
+    }
+    rect(-7, 7, 14, 2, ink)
+    rect(-5, 7, 10, 1, amber)
+    rect(13, -4, 4, 11, ink)
+    rect(14, -3, 1, 8, '#adbdff')
+    rect(12, -8, 7, 6, ink)
+    rect(13, -7, 5, 4, '#ff325c')
+    rect(14, -7, 2, 1, white)
+    for (let i = 0; i < 5; i++) rect(-7 + 3 * i, -12, 2, 2, (flash + i) % 2 ? amber : white)
+    glint(-12, -10, white, 2 + (flash % 3))
+    glint(10, 10, amber, 3)
+    ctx.restore()
   }
   function token(x: number, y: number, power: Power, t: number) {
     ctx.save()
@@ -465,7 +499,8 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
         } else if (p.power === 'shield') {
           if (s.shield) glint(px, p.y, amber, 6)
           else shieldIcon(px, p.y, t)
-        } else if (p.power) token(px, p.y, p.power, t)
+        } else if (p.power === 'slot') slotMachine(px, p.y, t)
+        else if (p.power) token(px, p.y, p.power, t)
         else if (p.mount && canMount(s, p.x)) die(px, p.y, t)
         else coin(px, p.y, Math.floor(t) + Math.floor(p.x / 18) * 4)
       }
@@ -495,6 +530,19 @@ export function runArt(canvas: HTMLCanvasElement, look: BeastLook) {
             (i === s.next + 1 && (prev.picked || prev.broken || prev.x - s.scroll - PILOT_X < -12))
           playingCard(gx, g.y, faceUp ? gateCard(g, s.hand) : null, t)
         }
+      }
+    }
+    if (s.slotAt > 0 && t - s.slotAt < 32) {
+      const age = Math.max(0, t - s.slotAt)
+      for (let i = 0; i < 12; i++) {
+        const angle = (i * Math.PI) / 6
+        const distance = 15 + age * 1.55
+        glint(
+          x + Math.cos(angle) * distance,
+          y + Math.sin(angle) * distance - age * 0.4,
+          i % 2 ? amber : '#ff66a1',
+          4 - Math.floor(age / 8),
+        )
       }
     }
     const sinceBail = s.tick - s.bailed + aftermath

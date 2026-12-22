@@ -71,30 +71,17 @@ export function flightCredit(meters: number, coins: number, track: number, day: 
   }
 }
 
-// Compute 95% in millionths from the server's dated, cross-track gross ledger.
-// No extra carry field to reset, round at each save, or trust from the client.
-const netMillionths = (units: number) => units * 95
-const wholeSparks = (units: number) => Math.floor(netMillionths(units) / 1000000)
-export function flightProgress(day: RunDay) {
-  const units = dayUnits(day)
-  return {
-    paid: wholeSparks(units),
-    // Truncate only for display so 0.99997 never looks like an unpaid 1.0000.
-    carry: Math.floor((netMillionths(units) % 1000000) / 100) / 10000,
-  }
-}
-
+// Split in ten-thousandths. A checkpoint only pays the new segment, including
+// when a run crosses midnight or started under the older whole-spark rules.
 export function settleFlight(credit: ReturnType<typeof flightCredit>, previous?: Receipt) {
   const { sparks: gross, runDate, dayStartMeters, bonus, dailyUnits, dailyBonus } = credit
   const units = Math.round(gross * 10000)
   const shareUnits = Math.floor(units / 20)
-  // The holder is locked per run. Only the player's whole-spark threshold is daily.
   const shareDelta = shareUnits - Math.round((previous?.share ?? 0) * 10000)
-  const total = dayUnits(credit)
-  const paidDelta = wholeSparks(total) - wholeSparks(total - credit.delta)
-  const sparks = (previous?.sparks ?? 0) + paidDelta
+  const paidUnits = credit.delta - shareDelta
+  const sparks = (Math.round((previous?.sparks ?? 0) * 10000) + paidUnits) / 10000
   return {
-    paidDelta,
+    paidUnits,
     shareDelta,
     receipt: {
       runDate,
@@ -121,8 +108,7 @@ export const SLOT_LINES = [
   { symbol: 'flame', min: 200, max: 500 },
 ] as const
 export function runOdds(meters: number) {
-  if (meters < GOAL) return []
-  const progress = Math.min(1, (meters - GOAL) / 800)
+  const progress = Math.max(0, Math.min(1, (meters - GOAL) / 800))
   return SLOT_LINES.map(({ min, max }) => min + Math.floor(progress * (max - min)))
 }
 export function runPrize(odds: number[], roll: number) {
@@ -184,6 +170,7 @@ export type Receipt = RunStats & {
   sparks: number
   rides: number
   odds: number[]
+  slot: boolean
   track: number
   award?: number
   dailyFlight?: number
@@ -204,11 +191,13 @@ export const POWERS = {
   shield: '护盾',
   slow: '时空缓流',
   stream: '星屑航道',
+  slot: '火花老虎机',
 } as const
 export type Power = keyof typeof POWERS
 export const START_POWER = { magnet: 4, double: 4, rush: 3 }
 export type Starter = keyof typeof START_POWER
-const dropTicks: Record<Power, number> = {
+type RegularDrop = Exclude<Power, 'slot'>
+const dropTicks: Record<RegularDrop, number> = {
   magnet: 258,
   double: 258,
   rush: 156,
@@ -216,7 +205,7 @@ const dropTicks: Record<Power, number> = {
   slow: 192,
   stream: 204,
 }
-const drops = Object.keys(dropTicks) as Power[]
+const drops = Object.keys(dropTicks) as RegularDrop[]
 export function startPower(s: Run, key: Starter) {
   if (s.tick !== 0) return
   s.power = key
@@ -247,6 +236,7 @@ type Course = {
   index: number
   gates: Gate[]
   pickups: Pickup[]
+  slotAt: number
 }
 function extend(track: Course, until: number) {
   let { seed, x, center, index } = track
@@ -308,13 +298,17 @@ function extend(track: Course, until: number) {
     const roll = Math.imul(seed ^ (seed >>> 16) ^ i, 0x9e3779b1) >>> 0
     const candidate = drops[(roll >>> 8) % drops.length]
     // One shield per ~54 obstacles on average, down from one per 18.
-    const power = i % 3 === 2 && !mount && (candidate !== 'shield' || roll % 3 === 0) ? candidate : undefined
+    const regular =
+      i % 3 === 2 && !mount && (candidate !== 'shield' || roll % 3 === 0) ? candidate : undefined
+    // Use spare lanes and a separate roll so the other powers and obstacles keep their timings.
+    const slot = track.slotAt === 0 && i % 3 === 1 && !mount && roll >>> 30 === 0
+    const power = slot ? 'slot' : regular
     const start = x - spacing
     const steps = Math.floor(spacing / 20)
     const special = (index: number, pod: boolean) => {
       const u = index / steps
       const mid = prev + (center - prev) * (0.5 - 0.5 * Math.cos(u * Math.PI))
-      const y = Math.round(mid + (mount ? 0 : Math.sin(u * Math.PI) * (i % 2 ? -19 : 19)))
+      const y = Math.round(mid + (mount || slot ? 0 : Math.sin(u * Math.PI) * (i % 2 ? -19 : 19)))
       pickups.push({ x: start + spacing * u, y, taken: 0, mount: pod, power: pod ? undefined : power })
     }
     const stripe = (left: number, right: number) => {
@@ -355,8 +349,17 @@ export const DRAGONS = [
   'blink',
   'drake',
 ] as const satisfies readonly Chassis[]
-export function newRun(seed: number, model: Chassis = 'bike', level = 0) {
-  const track: Course = { track: level, seed, x: PILOT_X, center: 127, index: 0, gates: [], pickups: [] }
+export function newRun(seed: number, model: Chassis = 'bike', level = 0, slotsEnabled = true) {
+  const track: Course = {
+    track: level,
+    seed,
+    x: PILOT_X,
+    center: 127,
+    index: 0,
+    gates: [],
+    pickups: [],
+    slotAt: slotsEnabled ? 0 : -1,
+  }
   extend(track, 2600)
   return {
     model,
@@ -384,7 +387,7 @@ export function newRun(seed: number, model: Chassis = 'bike', level = 0) {
     landed: -100,
     coinAt: -100,
     next: 0,
-    power: null as Exclude<Power, 'shield'> | null,
+    power: null as Exclude<RegularDrop, 'shield'> | null,
     powerUntil: 0,
     streamY: 127,
     powered: -100,
@@ -599,6 +602,12 @@ export function advance(s: Run, thrust: boolean) {
         s.boarded = s.tick
         s.jumps = 0
         s.vy *= 0.32
+      } else if (p.power === 'slot') {
+        s.slotAt = s.tick
+        // The next stretch may already be generated. Turn future machines into normal coins.
+        for (let j = i + 1; j < s.pickups.length; j++) {
+          if (s.pickups[j].power === 'slot') s.pickups[j].power = undefined
+        }
       } else if (p.power === 'shield') {
         if (s.shield) {
           s.coins += 3

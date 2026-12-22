@@ -1,3 +1,4 @@
+import { today } from './rewards'
 import { redeemedGifts } from './cdk'
 import { getDb } from '@server/db/mongo'
 import { readRecord } from './records'
@@ -13,11 +14,24 @@ export async function sparkHistory(userId: string, progress: StarProgress, event
     readRecord(userId),
     (await getDb())
       .collection<
-        TaskLedger & { runDays?: Record<string, number>; drawTimes?: Record<string, string> }
+        TaskLedger & {
+          runDays?: Record<string, number>
+          drawTimes?: Record<string, string>
+          slotEntries?: SparkEntry[]
+        }
       >('star_progress')
       .findOne(
         { _id: userId },
-        { projection: { interestEntries: 1, collected: 1, flights: 1, runDays: 1, drawTimes: 1 } },
+        {
+          projection: {
+            interestEntries: 1,
+            collected: 1,
+            flights: 1,
+            runDays: 1,
+            drawTimes: 1,
+            slotEntries: 1,
+          },
+        },
       ),
   ])
   const rows: SparkEntry[] = [
@@ -28,8 +42,15 @@ export async function sparkHistory(userId: string, progress: StarProgress, event
   ]
   for (const g of gifts)
     if (g.sparks) rows.push({ title: 'CDK 兑换', at: g.redeemedAt!.toISOString(), amount: g.sparks })
-  for (const [at, amount] of Object.entries(log?.runDays ?? {}))
-    if (amount) rows.push({ title: '跑酷抽奖', at: log?.drawTimes?.[at] ?? at, amount })
+  // Daily totals include legacy spins. Only summarize amounts not already itemized.
+  const daily = { ...log?.runDays }
+  for (const item of log?.slotEntries ?? []) {
+    rows.push(item)
+    const key = today(new Date(item.at)).date
+    daily[key] = (daily[key] ?? 0) - item.amount
+  }
+  for (const [at, amount] of Object.entries(daily))
+    if (amount > 0) rows.push({ title: '跑酷抽奖', at: log?.drawTimes?.[at] ?? at, amount })
   const prior = roundSparks(bonusStars(progress) - rows.reduce((s, r) => s + r.amount, 0))
   if (prior > 0) rows.push({ title: '历史奖励汇总', at: '', amount: prior })
   for (const { event } of events)

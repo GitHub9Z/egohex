@@ -13,7 +13,6 @@ import {
   guarding,
   rushing,
   TRACKS,
-  flightProgress,
   GOAL,
   POWERS,
   startPower,
@@ -113,6 +112,8 @@ const initial = {
   power: '',
   near: 0,
   shield: false,
+  slot: false,
+  slotFlash: false,
   challenge: false,
 }
 const noop = () => {}
@@ -351,8 +352,11 @@ export function JetRun({
         if (state === 'ready' && !practice) {
           startPower(run, currentGear.current)
           if (userId) {
-            void api(endpoint, { body: { action: 'launch', userId, id: ticket.id, track: run.track } })
-              .catch(() => { /* The first verified save can also create the log. */ })
+            void api(endpoint, { body: { action: 'launch', userId, id: ticket.id, track: run.track } }).catch(
+              () => {
+                /* The first verified save can also create the log. */
+              },
+            )
           }
         }
         change('running')
@@ -403,7 +407,7 @@ export function JetRun({
         if (!live) return
         ticket = t
         setMachine(vehicle)
-        run = newRun(t.seed, practice?.model, selectedTrack.current)
+        run = newRun(t.seed, practice?.model, selectedTrack.current, !practice)
         if (practice) {
           run.rides = 1
           run.mounted = true
@@ -419,7 +423,7 @@ export function JetRun({
       }
     }
     async function claim() {
-      if (!receipt || receipt.claimed || !receipt.odds.length || state === 'claiming') return
+      if (!receipt?.slot || receipt.claimed || !receipt.odds.length || state === 'claiming') return
       change('claiming')
       enableAudio()
       tone(330, 494, 659)
@@ -496,6 +500,7 @@ export function JetRun({
             runDate: ticket.runDate,
             dayStartMeters: 0,
             bonus: 0,
+            slot: false,
             odds: [],
           }
         } else if (userId) {
@@ -512,8 +517,9 @@ export function JetRun({
             ...settleFlight(flightCredit(run.meters, run.coins, run.track, day)).receipt,
             track: run.track,
             rides: run.rides,
-            claimed: day.claimed,
-            odds: runOdds(run.meters),
+            claimed: false,
+            slot: run.slotAt > 0,
+            odds: run.slotAt > 0 ? runOdds(run.meters) : [],
             ...(run.meters >= GOAL && ticket.best < GOAL ? { dailyFlight: DAILY.flight } : {}),
             best: Math.max(ticket.best, run.meters),
           }
@@ -542,6 +548,7 @@ export function JetRun({
         const before = run.meters,
           shield = run.shield,
           lastPickup = run.pickup,
+          lastSlot = run.slotAt,
           boosted = rushing(run),
           coins = run.coins,
           rides = run.rides,
@@ -568,6 +575,7 @@ export function JetRun({
           before !== run.meters ||
           shield !== run.shield ||
           lastPickup !== run.pickup ||
+          lastSlot !== run.slotAt ||
           boosted !== rushing(run) ||
           coins !== run.coins ||
           lastBlast !== run.blast ||
@@ -604,6 +612,8 @@ export function JetRun({
                         : '',
             near: run.near,
             shield: run.shield,
+            slot: run.slotAt > 0,
+            slotFlash: run.slotAt > 0 && run.tick - run.slotAt < 88,
             challenge: run.mission > 0,
           })
         if (rides !== run.rides) tone(440, 659, 880, 1318)
@@ -698,16 +708,16 @@ export function JetRun({
   const playing = phase === 'running'
   const paused = phase === 'paused'
   const finished = phase === 'finished'
-  const claimed = !!practice || (result?.claimed ?? stats.claimed)
-  const target = hud.meters >= GOAL
   const rolling = phase === 'claiming'
-  const canDraw = finished && result && result.odds.length > 0 && !claimed
+  const canDraw = finished && result?.slot && result.odds.length > 0 && !result.claimed
   const slots = canDraw || rolling || (finished && result?.award != null) ? result : undefined
-  const earnings = result ?? flightCredit(hud.meters, hud.coins, track, checkpoint ?? stats, checkpoint)
-  const sparks = result ? String(result.sparks) : earnings.sparks.toFixed(4)
+  const earnings =
+    result ??
+    settleFlight(flightCredit(hud.meters, hud.coins, track, checkpoint ?? stats, checkpoint), checkpoint)
+      .receipt
+  const sparks = earnings.sparks.toFixed(4)
   const leader = stats.records?.[track]
   const shared = leader && !leader.mine
-  const progress = flightProgress(earnings)
   useEffect(() => {
     if (!completed) return
     tone(523, 784, 1047)
@@ -822,8 +832,15 @@ export function JetRun({
       </header>
       <div className="jr-hud">
         {!practice && (ready || finished || rolling) ? (
-          <div className="jr-daily">
-            今日到账 <strong>{progress.paid}</strong>零头 {progress.carry.toFixed(4)} · 零点清零
+          <div className="jr-slot-guide">
+            <b className="jr-slot-badge">777</b>
+            {ready
+              ? '拾取后结算开奖'
+              : result?.slot
+                ? result.claimed
+                  ? '本局已开奖'
+                  : '老虎机已解锁'
+                : '本局未拾取'}
           </div>
         ) : (
           <>
@@ -838,6 +855,11 @@ export function JetRun({
                 )
               })}
             </div>
+            {hud.slot && (
+              <b className="jr-slot-badge" aria-label="已拾取老虎机">
+                777
+              </b>
+            )}
             {hud.shield && (
               <div className="jr-guard" aria-label="护盾已就绪">
                 <svg viewBox="0 0 18 20" width="19" height="21" fill="currentColor" aria-hidden>
@@ -854,7 +876,7 @@ export function JetRun({
         <canvas
           ref={canvas}
           tabIndex={-1}
-          aria-label="按住上升，松开下降。避开电网和导弹，收集金币，凑齐三张牌自动无敌冲刺。吃问号骰子随机召唤一条龙。"
+          aria-label="按住上升，松开下降。避开电网和导弹，收集金币，凑齐三张牌自动无敌冲刺。吃问号骰子随机召唤一条龙。捡到 777 后可在结算时摇老虎机。"
         />
         {ready && !practice && (
           <div className="jr-tracks" role="group" aria-label="选择赛道">
@@ -924,13 +946,18 @@ export function JetRun({
             ))}
           </div>
         )}
-        {milestone && playing && !hud.reveal.length && !hud.boost && (
+        {playing && hud.slotFlash && (
+          <div className="jr-goal jr-slot-found" role="status">
+            <b className="jr-slot-badge">777</b> 结算时可摇一次
+          </div>
+        )}
+        {milestone && playing && !hud.slotFlash && !hud.reveal.length && !hud.boost && (
           <div role="status" className="jr-goal">
             <PixelIcon name="check" />
             任务完成 · 飞满 100 米　回任务页领取
           </div>
         )}
-        {playing && (hud.boost > 0 || hud.reveal.length > 0) && (
+        {playing && !hud.slotFlash && (hud.boost > 0 || hud.reveal.length > 0) && (
           <div className="jr-poker-win" role="status">
             {hud.reveal.length > 0 && (
               <div className="jr-hand">
@@ -953,9 +980,12 @@ export function JetRun({
           </div>
         )}
         {phase === 'falling' && hud.fatalMissile && <div className="jr-buff">导弹命中</div>}
-        {playing && !milestone && !hud.boost && !hud.reveal.length && (hud.notice || hud.power) && (
-          <div className="jr-buff">{hud.notice || hud.power}</div>
-        )}
+        {playing &&
+          !hud.slotFlash &&
+          !milestone &&
+          !hud.boost &&
+          !hud.reveal.length &&
+          (hud.notice || hud.power) && <div className="jr-buff">{hud.notice || hud.power}</div>}
         {slots && (
           <SparkSlots
             result={slots}
@@ -993,11 +1023,7 @@ export function JetRun({
                     ? '试飞不计收益'
                     : !result
                       ? '核对飞行记录中'
-                      : claimed
-                        ? '今日已开奖'
-                        : !target
-                          ? '满 100 米可开奖'
-                          : '')}
+                      : '捡到 777 可在结算时开奖')}
             </span>
           </div>
         )}
@@ -1009,10 +1035,11 @@ export function JetRun({
           ) : finished || rolling ? (
             <div className="jr-statement">
               <b>
-                {result!.meters} 米 · 总额 {result!.gross} · 到账 {result!.sparks}
+                {result!.meters} 米 · 到账 {sparks} 火花
               </b>
               <small>
-                {shared ? '纪录分成' : '系统回收'} 5% · {result!.share} 火花 · 跨局攒满 1 枚到账
+                总额 {result!.gross.toFixed(4)} · {shared ? '纪录分成' : '系统回收'} 5%（
+                {result!.share.toFixed(4)}）
               </small>
             </div>
           ) : playing || paused ? (
@@ -1027,7 +1054,7 @@ export function JetRun({
             <>
               <div className="jr-statement">
                 <b>按住上升 · 松开下降 · 拾骰召龙</b>
-                <small>{shared ? '纪录分成 5%' : '系统回收 5%'} · 跨局攒满 1 枚到账</small>
+                <small>{shared ? '纪录分成 5%' : '系统回收 5%'} · 含小数直接到账</small>
               </div>
               <strong>三张牌触发无敌冲刺</strong>
             </>
@@ -1057,7 +1084,7 @@ export function JetRun({
         ) : null}
         {canDraw ? (
           <button type="button" className="jr-back" onClick={restart}>
-            保留机会再跑
+            放弃并再跑
           </button>
         ) : paused && !practice ? (
           <button type="button" className="sb-main" onClick={() => control.current.end()}>

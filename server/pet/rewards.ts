@@ -44,6 +44,7 @@ const projection = {
   recordShares: 0,
   interestEntries: 0,
   flights: 0,
+  slotEntries: 0,
   collected: 0,
   run: 0,
   notices: 0,

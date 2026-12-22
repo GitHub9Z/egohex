@@ -104,7 +104,7 @@ export function SparkSlots({
   }
   const award = result.award
   const line = outcome ?? award
-  const enabled = !result.claimed && !rolling
+  const enabled = result.slot && !result.claimed && !rolling
   return (
     <section className="jr-slots" aria-label="火花老虎机" data-win={!!award}>
       <div className="jr-cabinet">
@@ -151,7 +151,7 @@ export function SparkSlots({
           <i />
         </button>
         <div className="jr-slot-note">
-          {award == null ? '每日一次 · 三个相同即中奖' : award ? '已存入余额' : '明天再来'}
+          {award == null ? '本局一次 · 三个相同即中奖' : award ? '已存入余额' : '再跑一局试试'}
         </div>
       </div>
       <div className="jr-paytable">

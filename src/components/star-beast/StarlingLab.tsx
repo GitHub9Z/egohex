@@ -719,7 +719,7 @@ export function StarlingLab({
                     : (best ?? null)
                 }),
                 best: r.best,
-                claimed: r.claimed,
+                claimed: false,
                 dailyUnits: r.dailyUnits,
                 dailyBonus: r.dailyBonus,
                 runDate: r.runDate,

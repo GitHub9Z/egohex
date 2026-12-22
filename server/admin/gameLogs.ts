@@ -1,4 +1,5 @@
 import type { Document } from 'mongodb'
+import { roundSparks } from '@/lib/starRewards'
 import { validTrack } from '@/lib/jetRun'
 import type { AdminFlight, AdminGamePage } from '@/types/admin'
 import { getDb, mongoEnabled } from '@server/db/mongo'
@@ -142,5 +143,6 @@ export async function gameLogs(query: GameQuery = {}, now = new Date()): Promise
       { allowDiskUse: true },
     )
     .toArray()
-  return { ...paging, rows: report.rows, ...(report.totals[0] ?? empty) }
+  const totals = report.totals[0] ?? empty
+  return { ...paging, rows: report.rows, ...totals, paid: roundSparks(totals.paid) }
 }
