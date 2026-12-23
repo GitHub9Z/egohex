@@ -1,3 +1,4 @@
+import { setClientBalance, currentBalance } from '@/lib/miniBalance'
 import { advance, HZ, newRun } from '@/lib/jetRun'
 import { canExtract, cargoFor } from '@/lib/jetLoot'
 import { createJetInput } from '@/lib/jetInput'
@@ -287,6 +288,7 @@ export class Game {
     return this.effects.now() + (this.connected ? this.online!.clockOffset : 0)
   }
   private accept(data: GameReply) {
+    if (data.balance) setClientBalance(data.balance)
     if (data.port) this.land = data.port
     this.profile = normalizeProfile({ ...data.profile, sound: this.guest.sound, music: this.guest.music })
     this.online?.friends.update(this.profile, () => this.message('好友榜同步失败，请刷新'))
@@ -300,6 +302,22 @@ export class Game {
     } catch (error) {
       const code = error instanceof NetworkError ? error.status : 0
       const message = error instanceof NetworkError ? error.message : '连接失败，请重试'
+      if (code === 412 && this.connected && this.online) {
+        // Reload the quote once. Never replay a purchase or a launch on the player's behalf.
+        try {
+          this.accept(
+            await this.online.send(
+              this.screen === 'port' ? { op: 'port', track: this.track } : { op: 'profile' },
+            ),
+          )
+          this.show(this.screen === 'reveal' ? 'packs' : this.screen)
+          this.message('数值已刷新，请重新确认')
+        } catch {
+          this.local('login')
+          this.problem = '配置变化，请重新登录'
+        }
+        return
+      }
       if (code === 401 || code === 409 || code === 410 || (code === 400 && this.online?.pending)) {
         if (code !== 401) await this.online?.abandon()
         this.local('login')
@@ -325,6 +343,7 @@ export class Game {
   }
   local(screen: 'login' | 'home' = 'home') {
     this.online?.friends.reset()
+    setClientBalance()
     this.profile = this.guest
     this.connected = false
     this.problem = ''
@@ -370,6 +389,7 @@ export class Game {
     return this.screen === 'flight' ? this.remainder / frame : 1
   }
   get income() {
+    if (this.settled && this.screen === 'result') return this.receipt.units
     const s = this.run
     return payout(s.meters, s.coins, s.track, this.loadout)
   }
@@ -440,7 +460,14 @@ export class Game {
       const launch = this.now.toString(36) + '-' + this.effects.random().toString(36).slice(2)
       let data: GameReply
       try {
-        data = await api.send({ op: 'start', rules: 'kit', track: this.track, version: api.version, launch })
+        data = await api.send({
+          op: 'start',
+          balanceRevision: currentBalance().revision,
+          rules: 'kit',
+          track: this.track,
+          version: api.version,
+          launch,
+        })
       } catch (error) {
         if (!(error instanceof NetworkError) || (error.status > 0 && error.status < 500)) throw error
         data = await api.send({ op: 'profile', launch })
@@ -549,7 +576,14 @@ export class Game {
     }
     void this.work('同步中', async () => {
       try {
-        this.accept(await api.send({ op: 'change', change, version: api.version }))
+        this.accept(
+          await api.send({
+            op: 'change',
+            change,
+            version: api.version,
+            balanceRevision: currentBalance().revision,
+          }),
+        )
         this.sound(sound)
         success?.()
       } catch (error) {

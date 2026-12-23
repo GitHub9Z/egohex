@@ -1,9 +1,19 @@
+import { rule, currentBalance } from '@/lib/miniBalance'
 import { landscape } from '@/components/star-beast/landscapes'
 import { SET_ODDS, PARTS, rankedParts, setLook, combinationKey, type JetSet } from '@/lib/jetSets'
-import { RIDES, RIDE_CHANCE, rideById } from '@/lib/jetMounts'
+import { RIDES, rideById } from '@/lib/jetMounts'
 import { ability } from '@/lib/miniPerks'
 import { sparks } from '@/lib/miniGame'
-import { PACK_METERS, scenes, sceneGoal, tradeRates, owned as owns, SHOP_PAGE } from '@/lib/miniAlbum'
+import {
+  nextPackDistance,
+  odds,
+  scenes,
+  sceneGoal,
+  sceneOpen,
+  tradeRates,
+  owned as owns,
+  SHOP_PAGE,
+} from '@/lib/miniAlbum'
 import { cardById, SLOT_NAME, STARTER, wear } from '@/lib/starBeast'
 import type { Game } from './game'
 import { blue, cyan, gold, ink, lavender, night, paper, type Paint } from './paint'
@@ -18,7 +28,8 @@ function layout(p: Paint) {
     span = Math.min(width - left - right - 26, 710)
   return { cx, span, l: cx - span / 2, r: cx + span / 2 }
 }
-const parts = rankedParts().filter((row) => row.card.tier !== 'N')
+let parts: ReturnType<typeof rankedParts> = []
+let rankedAt = -1
 
 export class AlbumView {
   private grip?: { id: number; x: number }
@@ -102,17 +113,17 @@ export class AlbumView {
       const margin = w / 2 - 17,
         available = g.packs
       p.text('可开  ' + available + ' 包', x - margin, 135, 14, gold, 'left', margin - 10)
-      const remainder = g.profile.album.meters % PACK_METERS
-      p.text('再飞 ' + (PACK_METERS - remainder) + ' m', x + margin, 135, 13, lavender, 'right', margin)
+      const remaining = nextPackDistance(g.profile.album)
+      p.text('再飞 ' + remaining + ' m', x + margin, 135, 13, lavender, 'right', margin)
       p.fill(x - margin, 151, margin * 2, 7, ink)
-      p.fill(x - margin, 151, (margin * 2 * remainder) / PACK_METERS, 7, cyan)
+      p.fill(x - margin, 151, margin * 2 * Math.max(0, 1 - remaining / rule('pack')), 7, cyan)
       p.text('初始概率', x, 166, 11, lavender)
-      SET_ODDS.forEach(({ tier, pct }, i) => {
+      SET_ODDS.forEach(({ tier }, i) => {
         const xx = x + ((i - 1) * (w - 25)) / 3
         rank(p, tier, xx, 181, 1.4)
-        p.text(pct + '%', xx, 210, 13, tint[tier])
+        p.text(odds(tier) + '%', xx, 210, 13, tint[tier])
       })
-      p.text('额外龙骑皮肤 ' + RIDE_CHANCE + '% · 集齐后停止', x, 232, 12, lavender, 'center', w - 26)
+      p.text('额外龙骑皮肤 ' + rule('rideChance') + '% · 集齐后停止', x, 232, 12, lavender, 'center', w - 26)
       if (available) {
         p.button(x - margin, 254, margin - 4, 41, '开一包', () => g.open(1), gold, 16)
         p.button(x + 4, 254, margin - 4, 41, '开十包', () => g.open(10), available >= 10 ? cyan : blue, 16)
@@ -127,7 +138,7 @@ export class AlbumView {
           gold,
           16,
         )
-      p.text('每 ' + PACK_METERS + ' m 送一包 · 不消耗火花', x, 312, 11, lavender)
+      p.text('每 ' + rule('pack') + ' m 送一包 · 不消耗火花', x, 312, 11, lavender)
       return
     }
     this.gallery(p)
@@ -201,6 +212,10 @@ export class AlbumView {
       this.found = new Set(list.flatMap((item) => PARTS.map((slot) => slot + '-' + item.parts[slot])))
       this.lastCollection = list
     }
+    if (part && rankedAt !== currentBalance().revision) {
+      parts = rankedParts(odds).filter((row) => row.card.tier !== 'N')
+      rankedAt = currentBalance().revision
+    }
     const n = scene ? scenes.length : part ? parts.length : list.length
     if (!n) {
       this.art.draw(p, cx - 115, 192, g.elapsed, 0)
@@ -240,7 +255,7 @@ export class AlbumView {
       else {
         const card = scene ? scenes[i] : parts[i].card,
           color = tint[card.tier]
-        const owned = scene ? a.meters >= sceneGoal(i) : this.found.has(card.id)
+        const owned = scene ? sceneOpen(a, i) : this.found.has(card.id)
         p.box(tx, ty, w - 7, 99, selected ? cyan : blue)
         p.box(tx + 2, ty + 2, w - 11, 95, selected ? blue : night)
         if (card.slot === 'scene')
@@ -288,7 +303,7 @@ export class AlbumView {
       p.ctx.drawImage(landscape(card.skin, this.art.create), x - sw / 2, 146 - sw * 0.28125, sw, sw * 0.5625)
       p.text(card.name, x, 238, 19, tint[card.tier])
       if (a.scene === card.skin) p.button(start + 14, 266, inner, 40, '改为跟随航线', () => g.scene(-1))
-      else if (a.meters < goal) p.text('再飞 ' + (goal - a.meters) + ' m', x, 286, 15, lavender)
+      else if (!sceneOpen(a, index)) p.text('再飞 ' + (goal - a.meters) + ' m', x, 286, 15, lavender)
       else p.button(start + 14, 266, inner, 40, '设为背景', () => g.scene(index), cyan)
     } else if (part) {
       const { card, rank: order, chance } = parts[index]

@@ -14,7 +14,7 @@ const maxBytes = 65536
 
 export function GET() {
   const ready = mongoEnabled() && !!process.env.WECHAT_MINIGAME_SECRET?.trim()
-  return NextResponse.json({ service: 'xiaopenyou', protocol: 1, ready }, { headers })
+  return NextResponse.json({ service: 'xiaopenyou', protocol: 1, client: '1.6.0', ready }, { headers })
 }
 
 async function readCommand(req: Request): Promise<RequestBody> {
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
     if (body.op === 'login') {
       if (!(await rateLimit('minigame:login:' + clientIp(req), 60, MINUTE))) fail(429, '请稍后登录')
       const { account, token } = await login(db, body.code)
-      return NextResponse.json({ ...await openGame(db, account), token }, { headers })
+      return NextResponse.json({ ...(await openGame(db, account)), token }, { headers })
     }
     const account = await authorize(db, bearerTokenFromRequest(req))
     if (!(await rateLimit('minigame:play:' + account, 120, MINUTE))) fail(429, '操作太快，请稍后重试')

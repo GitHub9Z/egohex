@@ -1,3 +1,4 @@
+import { rule } from '@/lib/miniBalance'
 import { browserCanvas } from './canvas'
 import {
   SUITS,
@@ -10,16 +11,11 @@ import {
   PILOT_X,
   arcVector,
   blinkTarget,
-  BLINK_COOLDOWN,
   type Power,
   worldSpeed,
   streamHeight,
   bikeBurst,
   missileOffset,
-  MISSILE_LOCK,
-  LASER_WARN,
-  LASER_ON,
-  LASER_OFF,
   type Gate,
   type Run,
 } from '@/lib/jetRun'
@@ -229,10 +225,10 @@ export function runArt(
     if (g.kind === 'rotor') glint(x, g.center, white, 4)
   }
   function laser(g: Gate, dx: number, t: number) {
-    if (dx > LASER_WARN || dx < LASER_OFF) return
+    if (dx > rule('laserWarn') || dx < -rule('laserOff')) return
     const y = g.center
-    if (dx > LASER_ON) {
-      const fraction = 1 - (dx - LASER_ON) / (LASER_WARN - LASER_ON)
+    if (dx > rule('laserOn')) {
+      const fraction = 1 - (dx - rule('laserOn')) / (rule('laserWarn') - rule('laserOn'))
       const hot = fraction > 0.69
       const color = hot ? '#ff3b46' : '#ffb441'
       // The band matches the full damage lane. Its edges fill inwards as the
@@ -400,10 +396,10 @@ export function runArt(
       const goal = blinkTarget(s.tick)
       for (let j = 0; j < 12; j++) rect(x + 42, y + ((goal - y) * j) / 12, 1, 2, color)
       const age = s.tick - s.stroke
-      ring(x + 42, goal, 9, age < BLINK_COOLDOWN ? '#5d597a' : color)
-      if (age < BLINK_COOLDOWN) {
+      ring(x + 42, goal, 9, s.stroke >= 0 && age < rule('blinkCooldown') ? '#5d597a' : color)
+      if (s.stroke >= 0 && age < rule('blinkCooldown')) {
         rect(x + 32, goal + 13, 20, 3, ink)
-        rect(x + 32, goal + 13, Math.round((20 * age) / BLINK_COOLDOWN), 2, color)
+        rect(x + 32, goal + 13, Math.round((20 * age) / rule('blinkCooldown')), 2, color)
       } else glint(x + 42, goal, white, 3)
       if (age < 15) {
         for (let j = 0; j < 40; j++)
@@ -468,14 +464,14 @@ export function runArt(
       for (let i = Math.max(0, s.next - 1); i < s.gates.length; i++) {
         const g = s.gates[i]
         const gx = g.x - offset
-        if (gx > Math.max(width + 45, PILOT_X + LASER_WARN)) break
+        if (gx > Math.max(width + 45, PILOT_X + rule('laserWarn'))) break
         if (g.broken && (g.picked || gx < PILOT_X - 19)) continue
         const dx = gx - PILOT_X
         if (!g.broken) {
           if (g.kind === 'rocket') {
             if (i === s.next && dx < 188 && g.lock >= 0) {
               const mx = PILOT_X + missileOffset(dx)
-              if (dx > MISSILE_LOCK || mx > width) warning(g.lock, dx <= MISSILE_LOCK, t)
+              if (dx > rule('lock') || mx > width) warning(g.lock, dx <= rule('lock'), t)
               else {
                 if (dx > 30) warning(g.lock, true, t)
                 rocket(mx, g.lock, Math.floor(t))

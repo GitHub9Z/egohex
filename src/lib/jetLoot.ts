@@ -1,14 +1,13 @@
+import { rule, distribution, baseline, weights } from '@/lib/miniBalance'
 import { TREASURE_IDS, RELICS, appraisal, treasure, type TreasureId } from './treasures'
 import type { Chassis } from './jetMounts'
 import type { Run } from './jetRun'
 
-export const BAG_SIZE = 6
+export const BAG_SIZE = baseline.bag
 export const METRE = 10
-export const EXIT_SPAN = 6
-export const EXIT_HALF_HEIGHT = 24
-const EXIT_SWING = 18
-const EXIT_PERIOD = 144
-export const EXIT_ALERT = 28
+export const EXIT_SPAN = baseline.exitWidth
+export const EXIT_HALF_HEIGHT = baseline.exitHeight
+export const EXIT_ALERT = baseline.alert
 export type Cargo = { items: TreasureId[]; extracted: boolean }
 export type Cache = {
   x: number
@@ -29,6 +28,7 @@ export type Hunt = {
   exit: number
   exitY: number
   moving: boolean
+  exits?: number
   entered: number
   missed: number
   revealed: number
@@ -51,9 +51,9 @@ export function newHunt(seed: number, level: number): Hunt {
   const roll = mix(seed ^ ((level + 1) * 0x9e3779b1))
   return {
     seed: roll,
-    exit: 108 + (roll % 45),
+    exit: rule('firstExit') + (roll % rule('firstRandom')),
     exitY: 0,
-    moving: false,
+    moving: rule('swingEvery') === 1,
     entered: 0,
     missed: -100,
     revealed: -100,
@@ -68,34 +68,36 @@ export function newHunt(seed: number, level: number): Hunt {
 }
 export function makeCache(seed: number, i: number, level: number, x: number, center: number): Cache {
   const draw = mix(seed ^ Math.imul(i + 1, 0x85ebca6b))
-  const guard = i % 6 === 3
-  const depth = Math.min(10, Math.floor(x / 1800) + level)
-  const y = center + (i === 0 || center > 140 || (center > 105 && draw & 1024) ? -34 : 34)
-  return { x, y, roll: draw, depth, guard, hp: guard ? 3 : 0, shot: -100, taken: 0 }
+  const guard = (i / rule('cacheEvery')) % rule('guardEvery') === 1 % rule('guardEvery')
+  const depth = Math.min(rule('depthMax'), Math.floor(x / (rule('depth') * METRE)) + level)
+  const y =
+    center +
+    (i === 0 || center > 140 || (center > 105 && draw & 1024) ? -rule('cacheOffset') : rule('cacheOffset'))
+  return { x, y, roll: draw, depth, guard, hp: guard ? rule('guardHP') : 0, shot: -100, taken: 0 }
 }
 function reveal({ roll: draw, depth, guard }: Cache, expanded = false) {
   const ticket = draw % 1000
-  const gold = (guard ? 16 : 3) + depth * (guard ? 6 : 2)
-  // Upgrade the tail of the lowest tier, preserving all previous gold and purple rolls.
-  const red = guard ? 3 + depth : 1 + Math.floor(depth / 5)
+  const { red, gold, purple, blue } = distribution(guard, depth)
   const tier =
     ticket >= 1000 - red
       ? '红'
       : ticket < gold
         ? '金'
-        : ticket < gold + (guard ? 180 : 44) + depth * 10
+        : ticket < gold + purple
           ? '紫'
-          : guard || ticket < 335 + depth * 20
+          : ticket < gold + purple + blue
             ? '蓝'
             : '绿'
   const variants = (expanded ? RELICS : TREASURE_IDS).filter((id) => treasure(id).tier === tier)
-  return variants[(draw >>> 16) % variants.length]
+  if (!expanded) return variants[(draw >>> 16) % variants.length]
+  const total = variants.reduce((n, id) => n + rule('variant_' + id), 0)
+  return weights(variants, 'variant_', (((draw >>> 16) % total) + 0.5) / total)
 }
 
 // Pick one safe lane when the surrounding course is known, never track the pilot.
 export function placeExit(h: Hunt, gates: Run['gates'], pilotX: number) {
   if (h.exitY) return
-  const x = (h.exit + EXIT_SPAN / 2) * METRE + pilotX
+  const x = (h.exit + rule('exitWidth') / 2) * METRE + pilotX
   if (!gates.length || gates[gates.length - 1].x < x + 110) return
   let lane = gates[0]
   for (const g of gates) {
@@ -106,7 +108,7 @@ export function placeExit(h: Hunt, gates: Run['gates'], pilotX: number) {
   const near = Math.abs(lane.x - x) < 106 && lane.kind !== 'rocket'
   const low = near ? lane.center < 115 : !!(n & 1)
   // Keep the entire path in the selected lane, including both turning points.
-  const margin = h.moving ? EXIT_SWING : 0
+  const margin = h.moving ? rule('swing') : 0
   const variation = (n >>> 8) % (39 - margin)
   h.exitY = (low ? 140 + margin : 55) + variation
 }
@@ -114,15 +116,15 @@ export function placeExit(h: Hunt, gates: Run['gates'], pilotX: number) {
 // rendered gate, direction hint and server replay, even after a long pause.
 export function exitCenter(h: Hunt, tick: number) {
   if (!h.exitY || !h.moving) return h.exitY
-  const phase = ((tick + (h.seed % EXIT_PERIOD)) % EXIT_PERIOD) / EXIT_PERIOD
-  return h.exitY + Math.round(Math.sin(phase * 2 * Math.PI) * EXIT_SWING)
+  const phase = ((tick + (h.seed % rule('period'))) % rule('period')) / rule('period')
+  return h.exitY + Math.round(Math.sin(phase * 2 * Math.PI) * rule('swing'))
 }
 export function exitDirection(h: Hunt, y: number, tick: number) {
   const center = exitCenter(h, tick)
-  return y < center - EXIT_HALF_HEIGHT ? '↓' : y > center + EXIT_HALF_HEIGHT ? '↑' : ''
+  return y < center - rule('exitHeight') ? '↓' : y > center + rule('exitHeight') ? '↑' : ''
 }
 export function exitOpen(hunt: Hunt, meters: number) {
-  return meters >= hunt.exit && meters < hunt.exit + EXIT_SPAN
+  return meters >= hunt.exit && meters < hunt.exit + rule('exitWidth')
 }
 export function canExtract(s: Run) {
   const h = s.hunt
@@ -145,7 +147,7 @@ function collect(h: Hunt, c: Cache, tick: number) {
   const value = h.expanded ? appraisal : treasure
   h.revealed = tick
   h.skipped = null
-  h.replaced = h.bag.length === BAG_SIZE
+  h.replaced = h.bag.length === rule('bag')
   if (h.replaced) {
     const last = h.bag[h.bag.length - 1]
     if (value(last).price >= value(id).price) {
@@ -162,13 +164,14 @@ function collect(h: Hunt, c: Cache, tick: number) {
 export function advanceHunt(s: Run, pilotX: number, charging: boolean, skill: Chassis | null = null) {
   const h = s.hunt
   if (!h || s.crashed) return
-  if (s.meters >= h.exit + EXIT_SPAN) {
+  if (s.meters >= h.exit + rule('exitWidth')) {
     h.exitY = 0
     if (!h.entered) h.missed = s.tick
     h.entered = 0
-    h.moving = !h.moving
+    h.exits = (h.exits ?? (h.moving ? 1 : 0)) + 1
+    h.moving = (h.exits + 1) % rule('swingEvery') === 0
     h.seed = mix(h.seed + 0x9e3779b1)
-    h.exit += 116 + (h.seed % 66)
+    h.exit += rule('exitGap') + (h.seed % rule('exitRandom'))
   }
   if (!h.exitY) placeExit(h, s.gates, pilotX)
   if (s.meters < h.exit) h.opened = -100
@@ -178,31 +181,58 @@ export function advanceHunt(s: Run, pilotX: number, charging: boolean, skill: Ch
     const cache = gate.cache
     if (!cache || cache.taken) continue
     const dx = cache.x - s.scroll - pilotX
-    if (dx > 232) break
-    if (dx < -65) continue
+    if (
+      dx >
+      Math.max(
+        rule('guardRange'),
+        rule('rideLootRadius') + (s.perks?.loot ?? 0),
+        rule('lootRadius') + (s.perks?.loot ?? 0),
+        rule('vortex') + (s.perks?.loot ?? 0),
+        rule('pull') + (s.perks?.loot ?? 0),
+      )
+    )
+      break
+    if (
+      dx <
+      -Math.max(65, rule('lootRadius') + (s.perks?.loot ?? 0), rule('rideLootRadius') + (s.perks?.loot ?? 0))
+    )
+      continue
     const dy = Math.abs(cache.y - s.y)
     if (cache.guard && cache.hp > 0) {
       // Hold altitude to land three shots. A powered collision can also smash the guard.
-      if (dx >= 12 && dy <= (s.mounted ? 42 : 31) && s.tick - cache.shot >= 7) {
+      if (
+        dx >= 12 &&
+        dx <= rule('guardRange') &&
+        dy <= (s.mounted ? rule('guardRideAim') : rule('guardAim')) &&
+        s.tick - cache.shot >= rule('shotInterval')
+      ) {
         cache.shot = s.tick
         cache.hp--
       }
-      if ((skill === 'drake' && dx < 148) || (charging && Math.abs(dx) < 30 && dy < 43)) cache.hp = 0
+      if (
+        (skill === 'drake' && dx < rule('burn')) ||
+        (charging && Math.abs(dx) < rule('smashX') && dy < rule('smashY'))
+      )
+        cache.hp = 0
       if (cache.hp > 0) continue
       h.kills++
     }
     // A defeated guard unlocks the bubble. Even a vacuum must bring it to the rider first.
-    const radius = (s.mounted ? 56 : 39) + (s.perks?.loot ?? 0)
+    const radius = (s.mounted ? rule('rideLootRadius') : rule('lootRadius')) + (s.perks?.loot ?? 0)
     const distance = dx * dx + dy * dy
     if (distance <= radius * radius) {
       collect(h, cache, s.tick)
     } else {
       const reach =
-        skill === 'ray' ? 138 + (s.perks?.loot ?? 0) : s.power === 'magnet' ? 65 + (s.perks?.loot ?? 0) : 0
+        skill === 'ray'
+          ? rule('vortex') + (s.perks?.loot ?? 0)
+          : s.power === 'magnet'
+            ? rule('pull') + (s.perks?.loot ?? 0)
+            : 0
       if (cache.pulled || distance <= reach * reach) {
         cache.pulled = true
-        cache.x -= dx * 0.3
-        cache.y += (s.y - cache.y) * 0.3
+        cache.x -= dx * (rule('guardRate') / 100)
+        cache.y += (s.y - cache.y) * (rule('guardRate') / 100)
       }
     }
   }

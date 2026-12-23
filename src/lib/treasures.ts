@@ -1,3 +1,4 @@
+import { rule, sparkUnits } from '@/lib/miniBalance'
 // Prices and daily yield are integer ten-thousandths of a spark.
 export const TREASURE_TIERS = {
   绿: { color: '#44f594', price: 800, daily: 200 },
@@ -45,43 +46,12 @@ export type TreasureId = keyof typeof TREASURES
 // Keep previously issued web flights on their original loot table.
 export const TREASURE_IDS = Object.keys(originals) as TreasureId[]
 export const RELICS = Object.keys(TREASURES) as TreasureId[]
-const values: Record<TreasureId, readonly [number, number]> = {
-  leaf: [800, 200],
-  bottle: [900, 160],
-  cog: [1100, 180],
-  acorn: [600, 130],
-  kite: [1000, 230],
-  sprig: [700, 250],
-  compass: [1800, 500],
-  crystal: [2400, 580],
-  bell: [2100, 420],
-  anchor: [2700, 370],
-  pearl: [2900, 630],
-  ice: [1600, 540],
-  hourglass: [5500, 950],
-  egg: [4500, 1200],
-  wing: [6100, 1150],
-  moon: [7000, 1350],
-  mask: [8200, 1080],
-  potion: [4200, 1560],
-  crown: [15000, 2600],
-  phoenix: [18500, 3100],
-  planet: [20500, 2400],
-  harp: [13200, 2300],
-  chalice: [17000, 2900],
-  key: [22000, 2100],
-  heart: [30000, 4000],
-  sword: [42000, 4800],
-  eye: [46000, 4500],
-  ember: [38000, 5300],
-  trident: [55000, 3800],
-  rose: [49000, 6200],
-}
 export function appraisal(id: TreasureId) {
-  const [price, daily] = values[id]
+  const price = sparkUnits('price_' + id),
+    daily = sparkUnits('daily_' + id)
   return { ...treasure(id), price, daily }
 }
-export const cargoValue = (bag: TreasureId[]) => bag.reduce((sum, id) => sum + values[id][0], 0)
+export const cargoValue = (bag: TreasureId[]) => bag.reduce((sum, id) => sum + sparkUnits('price_' + id), 0)
 
 export function treasure(id: TreasureId) {
   const item = TREASURES[id]
@@ -95,6 +65,7 @@ export type Vault = {
   stock: Partial<Record<TreasureId, number>>
   shelf: TreasureId[]
   slots?: number
+  initialSlots?: number
   at: number
   accrued: number
 }
@@ -109,8 +80,11 @@ export function deposit(vault: Vault, items: TreasureId[]): Vault {
 
 // Preserve fractional unit-milliseconds on every change. Only displayed items accrue.
 export function vaultYield(vault: Vault, now: number, mini = false) {
-  const daily = vault.shelf.reduce((sum, id) => sum + (mini ? values[id][1] : treasure(id).daily), 0)
-  const cap = mini ? Math.max(YIELD_CAP, daily) : YIELD_CAP
+  const daily = vault.shelf.reduce(
+    (sum, id) => sum + (mini ? sparkUnits('daily_' + id) : treasure(id).daily),
+    0,
+  )
+  const cap = mini ? Math.max(sparkUnits('yieldCap'), Math.round(daily * rule('yieldDays'))) : YIELD_CAP
   // Downsizing the display must not destroy unclaimed income earned before the change.
   const ceiling = mini ? Math.max(cap * DAY_MS, vault.accrued) : cap * DAY_MS
   const accrued = Math.min(ceiling, vault.accrued + Math.max(0, now - vault.at) * daily)

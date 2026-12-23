@@ -28,6 +28,9 @@ const hooks = loadServerModules(
 )
 const { useDb } = await import(connection)
 const { POST } = await import('../../app/api/minigame/wechat/route.ts')
+const { adminExpectedToken } = await import('../../server/admin/auth.ts')
+const { baseline } = await import('../../src/lib/miniBalance.ts')
+const settings = await import('../../app/api/admin/minigame-balance/route.ts')
 hooks.deregister()
 
 test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换装与航线榜', () =>
@@ -547,4 +550,64 @@ test('云端校验起飞门槛和道具，重复购买、开局、回收与扩�
     const more = await race(() => buy(5, { kind: 'vault', command: { action: 'expand', quote: 5000 } }))
     assert.equal(more.profile.vault.slots, 4)
     assert.equal(more.profile.units, sale.profile.units - 5000)
+  }))
+
+test('调参接口校验后台登录、独立发布权限、完整数值和版本，微信只收到数值', () =>
+  withDatabase(async (db) => {
+    useDb(db)
+    const previous = process.env.ADMIN_MINIGAME_TOKEN
+    const cdk = process.env.ADMIN_CDK_TOKEN
+    const key = crypto.randomUUID()
+    const url = 'https://localhost/api/admin/minigame-balance'
+    const headers = { Authorization: 'Bearer ' + adminExpectedToken() }
+    const post = (values, token = key) =>
+      settings.POST(
+        new Request(url, {
+          method: 'POST',
+          headers: { ...headers, 'content-type': 'application/json', 'x-balance-token': token },
+          body: JSON.stringify({ values, expected: 0, note: '临时库测试' }),
+        }),
+      )
+    const values = { ...baseline, initial: 1.0123 }
+    try {
+      delete process.env.ADMIN_MINIGAME_TOKEN
+      delete process.env.ADMIN_CDK_TOKEN
+      assert.equal((await settings.GET(new Request(url))).status, 401)
+      assert.equal((await post(values)).status, 503)
+      process.env.ADMIN_CDK_TOKEN = crypto.randomUUID()
+      assert.equal((await (await settings.GET(new Request(url, { headers }))).json()).mode, 'cdk')
+      process.env.ADMIN_MINIGAME_TOKEN = key
+      assert.equal((await post(values, process.env.ADMIN_CDK_TOKEN)).status, 403)
+      assert.equal((await post({ initial: 50 })).status, 400)
+      assert.equal((await post({ ...values, oddsSSR: 99 })).status, 400)
+      const result = await post(values)
+      assert.equal(result.status, 200)
+      assert.equal(result.headers.get('cache-control'), 'private, no-store')
+      const { history, mode } = await result.json()
+      assert.equal(mode, 'dedicated')
+      assert.deepEqual(
+        history.map((p) => p.revision),
+        [1, 0],
+      )
+      assert.equal(history[0].changes, 1)
+      assert.equal((await post(values)).status, 409)
+      const session = await POST(
+        new Request('https://localhost/api/minigame/wechat', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ op: 'login', code: 'settings-demo' }),
+        }),
+      )
+      const data = await session.json()
+      assert.equal(session.status, 200)
+      assert.equal(data.profile.units, 10123)
+      assert.deepEqual(data.balance, { values, revision: 1 })
+      assert.equal(JSON.stringify(data).includes(key), false)
+      assert.equal(JSON.stringify(data).includes('临时库测试'), false)
+    } finally {
+      if (previous === undefined) delete process.env.ADMIN_MINIGAME_TOKEN
+      else process.env.ADMIN_MINIGAME_TOKEN = previous
+      if (cdk === undefined) delete process.env.ADMIN_CDK_TOKEN
+      else process.env.ADMIN_CDK_TOKEN = cdk
+    }
   }))

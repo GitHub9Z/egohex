@@ -1,6 +1,7 @@
+import { rule } from '@/lib/miniBalance'
 import type { Profile } from '@/lib/miniGame'
 import { stationStyles, lotLimit, maxLevel, validPlot, type StationStyle } from '@/lib/miniPort'
-import { albumSet, scenes, sceneGoal } from '@/lib/miniAlbum'
+import { albumSet, scenes, sceneOpen } from '@/lib/miniAlbum'
 import { type Parts, PARTS } from '@/lib/jetSets'
 import { level, rarityScore } from '@/lib/miniPerks'
 import { RIDES, rideById, type RideId } from '@/lib/jetMounts'
@@ -29,9 +30,11 @@ export function showcase(p: Profile): Showcase {
   })
   let bg = scenes[0]
   scenes.forEach((c, i) => {
-    if (p.album.meters >= sceneGoal(i) && level[c.tier] > level[bg.tier]) bg = c
+    if (sceneOpen(p.album, i) && level[c.tier] > level[bg.tier]) bg = c
   })
-  const ride = RIDES.filter((r) => !r.price || p.rides.includes(r.id)).sort((a, b) => b.price - a.price)[0]
+  const ride = RIDES.filter((r) => !r.price || p.rides.includes(r.id)).sort(
+    (a, b) => (b.price ? rule('skin_' + b.id) : 0) - (a.price ? rule('skin_' + a.id) : 0),
+  )[0]
   const { head, body, back } = parts
   return {
     best: p.best.slice(),

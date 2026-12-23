@@ -43,7 +43,7 @@ def write_font(family, em, ascent, descent, outlines, widths, notices):
 
 def interface():
     # The website's WOFF2 has CFF outlines on a 12px grid. The native SDKs expect TTF.
-    files = [*(game / 'src').glob('*.ts'), *lib.glob('mini*.ts'), *lib.glob('jet*.ts'),
+    files = [*(game / 'src').glob('*.ts'), *(p for p in lib.glob('mini*.ts') if p.name!='miniBalance.ts'), *lib.glob('jet*.ts'),
              lib / 'starBeast.ts', lib / 'treasures.ts', art / 'packArt.ts',
              *(repo / 'server/minigame').glob('*.ts')]
     chars = set(map(chr, range(32, 127)))

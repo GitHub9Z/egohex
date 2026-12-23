@@ -127,33 +127,35 @@ export function drawSets(
 
 // Marginal chance of a specific part in a fresh, fully unlocked pool. Count
 // triples whose maximum tier is exactly t by subtracting the preceding prefix.
-export function initialPartOdds(id: CardId) {
+export function initialPartOdds(id: CardId, odds?: (tier: Tier) => number) {
   const part = cardById(id)
   if (!part || part.tier === 'N' || part.slot === 'scene') return 0
   let prev = 0,
     hits = 0,
-    odds = 0
+    probability = 0
   for (const { tier, pct } of SET_ODDS) {
     let total = 1,
       match = 1
     for (const cards of [heads, bodies, backs]) {
-      const eligible = cards.filter((c) => c.tier !== 'N' && RARITIES.indexOf(c.tier) <= RARITIES.indexOf(tier))
+      const eligible = cards.filter(
+        (c) => c.tier !== 'N' && RARITIES.indexOf(c.tier) <= RARITIES.indexOf(tier),
+      )
       total *= eligible.length
       match *= cards[0].slot === part.slot ? Number(eligible.some((c) => c.id === id)) : eligible.length
     }
-    if (total > prev) odds += (pct * (match - hits)) / (total - prev)
+    if (total > prev) probability += ((odds ? odds(tier) : pct) * (match - hits)) / (total - prev)
     prev = total
     hits = match
   }
-  return odds
+  return probability
 }
 
 // Rank only wearable parts. The eligibility pool changes with each mint,
 // so use the same all-unlocked, unissued baseline as the career book.
-export function rankedParts() {
+export function rankedParts(odds?: (tier: Tier) => number) {
   const rows = CARDS.filter((c) => c.slot !== 'scene').map((card) => ({
     card,
-    chance: initialPartOdds(card.id),
+    chance: initialPartOdds(card.id, odds),
   }))
   const weight = (tier: string) => RARITIES.findIndex((t) => t === tier)
   rows.sort((a, b) => weight(b.card.tier) - weight(a.card.tier) || a.chance - b.chance)

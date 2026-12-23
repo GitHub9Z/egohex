@@ -1,3 +1,4 @@
+import { rule } from '@/lib/miniBalance'
 import { TRACKS, PILOT_X } from '@/lib/jetRun'
 import { METRE } from '@/lib/jetLoot'
 import {
@@ -16,13 +17,11 @@ import {
   pending,
   buildUnits,
   landValue,
+  buildCost,
+  visitorReward,
   landFactor,
   landRestriction,
   resale,
-  maxLevel,
-  constructionCost,
-  lotLimit,
-  yieldUnits,
   type Landmark,
 } from '@/lib/miniPort'
 import { uiFont } from './type'
@@ -160,7 +159,7 @@ export function construction(p: Paint, g: Game, create: CanvasFactory) {
       )
     else p.text('每日首次经过计奖', r - 75, 73, 12, lavender, 'right', span - 356)
   } else p.text('本机试玩 · 无访客奖励', r - 12, 73, 12, lavender, 'right', span - 298)
-  if (span > 578) p.text('持有 ' + g.profile.lots.length + '/' + lotLimit, l + 318, 73, 12, lavender)
+  if (span > 578) p.text('持有 ' + g.profile.lots.length + '/' + rule('hold'), l + 318, 73, 12, lavender)
   for (let j = 0; j < 3; j++) {
     const i = g.landPage * 3 + j,
       id = plotId(track, i)
@@ -201,18 +200,18 @@ export function construction(p: Paint, g: Game, create: CanvasFactory) {
     )
     const traffic = stats[id]
     const week = traffic?.week ?? 0
-    const rate = yieldUnits[Math.max(0, level - 1)]
+    const rate = visitorReward(Math.max(1, level))
     p.icon('spark', x0 + 18, 228, 21)
     p.text('+' + sparks(rate) + ' / 人', x0 + 32, 228, 12, gold, 'left', w * 0.45)
-    const estimate = landValue(id, week)
-    p.text('日均 ' + (week / 7).toFixed(1), x0 + w - 8, 228, 11, lavender, 'right', w * 0.42)
+    const estimate = landValue(id, week) + (level ? 0 : buildCost(1))
+    p.text('日均 ' + (week / rule('days')).toFixed(1), x0 + w - 8, 228, 11, lavender, 'right', w * 0.42)
     const dialog = (sell = false) => {
-      g.building = { id, level, target: Math.min(maxLevel, level + 1), sell }
+      g.building = { id, level, target: Math.min(rule('maxLevel'), level + 1), sell }
     }
     if (own) {
       const sw = (w - 26) / 2
       p.button(x0 + 9, 246, sw, 31, '卖地', () => dialog(true), blue, 13)
-      if (level < maxLevel) p.button(x0 + w / 2 + 4, 246, sw, 31, '升级', () => dialog(), cyan, 13)
+      if (level < rule('maxLevel')) p.button(x0 + w / 2 + 4, 246, sw, 31, '升级', () => dialog(), cyan, 13)
       else p.text('满级', x + sw / 2 + 4, 261, 14, gold)
     } else if (!b) {
       p.button(
@@ -262,7 +261,7 @@ export function construction(p: Paint, g: Game, create: CanvasFactory) {
         const id = plotId(track, index)
         if (occupied.has(id)) continue
         if (vacant < 0) vacant = index
-        if (landValue(id, stats[id]?.week) <= g.profile.units) {
+        if (landValue(id, stats[id]?.week) + buildCost(1) <= g.profile.units) {
           vacant = index
           break
         }
@@ -301,12 +300,12 @@ export function construction(p: Paint, g: Game, create: CanvasFactory) {
     p.text(label, cx - 53, y, 13, lavender, 'left', 127)
     p.text(value, cx + 186, y, 14, color, 'right', 108)
   }
-  line('前 7 天日均过路', (week / 7).toFixed(1) + ' 人', 95)
+  line('前 ' + rule('days') + ' 天日均过路', (week / rule('days')).toFixed(1) + ' 人', 95)
   line('地价  ×' + landFactor(week).toFixed(2), sparks(base), 118, gold)
   if (sell && lot) {
     const sale = resale(lot, traffic)
-    line('土地回收  75%', '+' + sparks(sale.land), 141)
-    line('建筑回收  50%', '+' + sparks(sale.building), 164)
+    line('土地回收  ' + rule('landSale') + '%', '+' + sparks(sale.land), 141)
+    line('建筑回收  ' + rule('buildingSale') + '%', '+' + sparks(sale.building), 164)
     line('待领火花', '+' + sparks(sale.unclaimed), 187)
     p.icon('spark', cx - 75, 218, 30)
     p.text('到账  +' + sparks(sale.total), cx + 16, 220, 18, gold, 'center', 152)
@@ -322,10 +321,10 @@ export function construction(p: Paint, g: Game, create: CanvasFactory) {
       15,
     )
   } else {
-    line(level ? '建筑补差价' : '建筑费用', String(constructionCost[target] - constructionCost[level]), 141)
-    line('每位访客', '+' + sparks(yieldUnits[target - 1]), 164, cyan)
+    line(level ? '建筑补差价' : '建筑费用', sparks(buildCost(target) - buildCost(level)), 141)
+    line('每位访客', '+' + sparks(visitorReward(target)), 164, cyan)
     line('本次消耗', sparks(price) + ' 火花', 187, gold)
-    for (let i = 1; i <= maxLevel; i++) {
+    for (let i = 1; i <= rule('maxLevel'); i++) {
       const x = cx - 189 + (i - 1) * 38
       if (i <= level) {
         p.box(x, 207, 32, 29, ink)
@@ -348,7 +347,7 @@ export function construction(p: Paint, g: Game, create: CanvasFactory) {
     p.text(
       blocked ||
         (g.connected
-          ? '每图限持 1 块 · 总计 ' + lotLimit + ' 块 · 每人每天首次经过计奖'
+          ? '每图限持 ' + rule('perTrack') + ' 块 · 总计 ' + rule('hold') + ' 块 · 每人每天首次经过计奖'
           : '本机预览 · 无访客奖励'),
       cx,
       254,

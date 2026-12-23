@@ -1,15 +1,60 @@
+import { rule, baseline } from '@/lib/miniBalance'
 import type { Run } from './jetRun'
 import type { Chassis } from './jetMounts'
 
-export const CHARGE = 360
+export const CHARGE = baseline.charge
 export const ACTION_INTERVAL = 5
 export const SKILLS = {
-  bike: { name: '雷霆突进', hint: '极速破障', color: '#ffe470', duration: 108 },
-  ray: { name: '风卷万物', hint: '远距吸取宝物和道具', color: '#75ffcd', duration: 228 },
-  drake: { name: '焚天龙息', hint: '烧毁前方障碍和守卫', color: '#ff8646', duration: 150 },
-  mech: { name: '山岳壁垒', hint: '铁壁无敌，附赠护盾', color: '#ffbd80', duration: 144 },
-  gravity: { name: '引力奇点', hint: '减速并牵引收集物', color: '#c59aff', duration: 216 },
-  blink: { name: '幻月穿梭', hint: '穿透障碍，双倍金币', color: '#64eaff', duration: 156 },
+  bike: {
+    name: '雷霆突进',
+    hint: '极速破障',
+    color: '#ffe470',
+    get duration() {
+      return rule('skill_bike')
+    },
+  },
+  ray: {
+    name: '风卷万物',
+    hint: '远距吸取宝物和道具',
+    color: '#75ffcd',
+    get duration() {
+      return rule('skill_ray')
+    },
+  },
+  drake: {
+    name: '焚天龙息',
+    hint: '烧毁前方障碍和守卫',
+    color: '#ff8646',
+    get duration() {
+      return rule('skill_drake')
+    },
+  },
+  mech: {
+    name: '山岳壁垒',
+    hint: '铁壁无敌，附赠护盾',
+    color: '#ffbd80',
+    get duration() {
+      return rule('skill_mech')
+    },
+  },
+  gravity: {
+    name: '引力奇点',
+    hint: '减速并牵引收集物',
+    color: '#c59aff',
+    get duration() {
+      return rule('skill_gravity')
+    },
+  },
+  blink: {
+    name: '幻月穿梭',
+    get hint() {
+      return '穿透障碍，金币 ×' + rule('blinkBonus')
+    },
+    color: '#64eaff',
+    get duration() {
+      return rule('skill_blink')
+    },
+  },
 } as const satisfies Record<Chassis, { name: string; hint: string; color: string; duration: number }>
 
 export function activeSkill(s: Run): Chassis | null {
@@ -46,11 +91,7 @@ export function applyAction(s: Run, action: Action) {
           return false
         if (s.power && s.tick < s.powerUntil) return false
         s.power = index
-        s.powerUntil =
-          s.tick +
-          1 +
-          { rush: 180, magnet: 360, double: 360, slow: 300, stream: 360 }[index] +
-          (s.perks?.duration ?? 0)
+        s.powerUntil = s.tick + 1 + Math.round(60 * rule('manual_' + index)) + (s.perks?.duration ?? 0)
         s.paidPowerUntil = s.powerUntil
         s.powered = s.tick
         if (index === 'stream') s.streamY = Math.min(170, Math.max(66, Math.round(s.y)))
@@ -59,10 +100,10 @@ export function applyAction(s: Run, action: Action) {
       break
     }
     case 'skill':
-      if (action.length !== 2 || !s.mounted || activeSkill(s) || s.energy !== CHARGE) return false
+      if (action.length !== 2 || !s.mounted || activeSkill(s) || s.energy !== rule('charge')) return false
       s.energy = 0
       s.cast = s.tick
-      s.skillUntil = s.tick + SKILLS[s.model].duration + 1 + (s.perks?.skill ?? 0)
+      s.skillUntil = s.tick + rule('skill_' + s.model) + 1 + (s.perks?.skill ?? 0)
       if (s.model === 'mech') s.shield = true
       break
     case 'card':

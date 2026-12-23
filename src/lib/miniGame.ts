@@ -1,8 +1,9 @@
+import { rule, sparkUnits } from '@/lib/miniBalance'
 import { TRACKS, HZ, newRun, startPower, flightUnits, type Starter, type Trace } from '@/lib/jetRun'
 import { rideById, rollRides, RIDES, type Chassis, type RideId } from '@/lib/jetMounts'
 import { emptyVault } from '@/lib/treasures'
 import { exhibit, type Exhibit } from './miniVault'
-import { emptyKit, enhance, manageKit, manual, rewards, type KitChange, type Supply } from './miniKit'
+import { emptyKit, enhance, manageKit, manual, reward, type KitChange, type Supply } from './miniKit'
 import { perksFor, type Perks } from './miniPerks'
 import {
   transactLand,
@@ -15,9 +16,10 @@ import {
 } from './miniPort'
 import {
   emptyAlbum,
+  preserveUnlocks,
   openPacks,
   scenes,
-  sceneGoal,
+  sceneOpen,
   albumSet,
   owned,
   tradeRates,
@@ -35,8 +37,11 @@ export const sparks = (units: number) => String(units / UNIT)
 export function fresh() {
   return {
     best: TRACKS.map(() => 0),
-    units: 0,
-    vault: emptyVault(),
+    units: sparkUnits('initial'),
+    vault:
+      rule('slots') === 3
+        ? emptyVault()
+        : { ...emptyVault(), initialSlots: rule('slots'), slots: rule('slots') },
     sound: true,
     music: true,
     kit: emptyKit(),
@@ -50,7 +55,7 @@ export function fresh() {
     lots: [] as Estate[],
   }
 }
-export type Profile = ReturnType<typeof fresh>
+export type Profile = ReturnType<typeof fresh> & { balanceRevision?: number }
 
 // The WeChat economy is independent of the website's star ledger.
 export const SEGMENT_TICKS = HZ * 45
@@ -113,15 +118,20 @@ export function preparedRun(seed: number, track: number, loadout: Loadout) {
 }
 export function payout(meters: number, coins: number, track: number, loadout?: Loadout) {
   if (!loadout?.kit) return flightUnits(meters, coins, track, loadout?.perks)
-  const base = flightUnits(meters, coins, 0, loadout.perks)
-  return Math.floor(base * rewards[track])
+  const { miles = 0, coin = 0 } = loadout.perks
+  const base = Math.floor(
+    (meters * sparkUnits('meter') * (100 + miles) + coins * sparkUnits('coin') * (100 + coin)) / 100,
+  )
+  return Math.floor((base * Math.round(reward(track) * 100)) / 100)
 }
 export const creditMeters = (meters: number, perks?: Perks) =>
   Math.floor((meters * (100 + (perks?.miles ?? 0))) / 100)
 export function creditProgress(p: Profile, meters: number, loadout?: Loadout) {
   p.album.meters += creditMeters(meters, loadout?.perks)
+  if (p.balanceRevision) preserveUnlocks(p.album)
 }
-export const chestBonus = (meters: number) => Math.min(5, 1 + Math.floor(meters / 500))
+export const chestBonus = (meters: number) =>
+  Math.min(rule('chestMax'), rule('chestBase') + rule('chestAdd') * Math.floor(meters / rule('chestStep')))
 export type Purchase =
   | LandChange
   | { kind: 'collect'; track: number }
@@ -139,7 +149,7 @@ export type Segment = Pick<Trace, 'id' | 'edges' | 'actions' | 'ticks'> & {
   from: number
   mode: 'save' | 'extract' | 'crash'
 }
-export type RequestBody =
+export type RequestBody = { balanceRevision?: number } & (
   | { op: 'login'; code: string }
   | { op: 'profile'; launch?: string }
   | { op: 'port'; track: number }
@@ -155,7 +165,7 @@ export type RequestBody =
     }
   | { op: 'change'; change: Purchase; version: number }
   | { op: 'segment'; segment: Segment }
-
+)
 export type Result = { extracted: boolean; units: number; bonus: number; record: boolean }
 export type Rank = {
   pilot: string
@@ -165,6 +175,7 @@ export type Rank = {
   scene?: BeastLook['scene']
 }
 export type GameReply = {
+  balance?: import('./miniBalance').Balance
   now: number
   pilot: string
   version: number
@@ -202,7 +213,7 @@ export function changeInventory(
       const { key } = change
       if (typeof key !== 'string' || !(stock ?? album.sold).includes(key)) return '该款未上架'
       if (owned(album, key)) return '已拥有'
-      const price = tradeRates[albumSet(key).tier].buy * UNIT
+      const price = Math.round(tradeRates[albumSet(key).tier].buy * UNIT)
       if (p.units < price) return '火花不足'
       p.units -= price
       if (!album.keys.includes(key)) {
@@ -216,7 +227,7 @@ export function changeInventory(
       if (!random) return '暂时无法开包'
       const error = openPacks(album, change.count, random, stock)
       if (error) return error
-      p.rides.push(...rollRides(change.count, p.rides, random))
+      p.rides.push(...rollRides(change.count, p.rides, random, rule('rideChance')))
       return
     }
     case 'wear':
@@ -228,7 +239,7 @@ export function changeInventory(
         album.scene = null
         return
       }
-      if (!Number.isInteger(change.index) || !scenes[change.index] || album.meters < sceneGoal(change.index))
+      if (!Number.isInteger(change.index) || !scenes[change.index] || !sceneOpen(album, change.index))
         return '背景尚未解锁'
       album.scene = scenes[change.index].skin
       return
@@ -250,7 +261,7 @@ export function changeInventory(
       const skin = rideById(change.id)
       if (!skin?.price) return '无效龙骑外观'
       if (p.rides.includes(skin.id)) return
-      const price = skin.price * UNIT
+      const price = sparkUnits('skin_' + skin.id)
       if (p.units < price) return '火花不足'
       p.units -= price
       p.rides.push(skin.id)

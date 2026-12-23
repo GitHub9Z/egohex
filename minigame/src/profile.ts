@@ -45,7 +45,7 @@ export function restore(raw: unknown): Profile {
   if (Array.isArray(p.kit?.packed))
     data.kit.packed = [
       ...new Set(p.kit.packed.filter((id) => supplyIds.includes(id) && data.kit.stock[id])),
-    ].slice(0, capacity)
+    ].slice(0, capacity())
   data.best = data.best.map((_, i) => {
     const n = p.best?.[i]
     return count(n) ? n : 0

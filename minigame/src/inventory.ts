@@ -1,5 +1,5 @@
-import { capacity as limit, gateValues, gearValue, supplies, supplyIds } from '@/lib/miniKit'
-import { capacity, displayed, slotCost, exhibitOrder as RELICS } from '@/lib/miniVault'
+import { capacity as maxKit, gateValue, gearValue, supplies, supplyIds } from '@/lib/miniKit'
+import { capacity, displayed, slotCost, exhibitOrder } from '@/lib/miniVault'
 import { appraisal, vaultYield } from '@/lib/treasures'
 import type { Game } from './game'
 import { blue, cyan, gold, ink, lavender, night, paper, type Paint } from './paint'
@@ -7,14 +7,15 @@ import { sparks } from './profile'
 
 function rating(g: Game) {
   const value = gearValue(g.profile),
-    gate = gateValues[g.track]
+    gate = gateValue(g.track)
   return { ready: value >= gate, label: '装备 ' + sparks(value) + (gate ? ' / ' + sparks(gate) : '') }
 }
 
 export function hangar(p: Paint, g: Game, x: number, w: number, b: number) {
   const { packed } = g.profile.kit,
     { ready, label } = rating(g)
-  const span = (w - 24) / limit
+  const limit = maxKit(),
+    span = (w - 24) / limit
   p.text(label, x + 14, 201, 13, ready ? cyan : gold, 'left', w - 118)
   p.text('道具商店', x + w - 29, 201, 13, paper, 'right')
   p.icon('next', x + w - 18, 200, 14)
@@ -56,7 +57,8 @@ export function outfitter(p: Paint, g: Game) {
     c = x + d / 2
   const { stock, packed } = g.profile.kit,
     { label, ready } = rating(g)
-  const current = supplies[g.supply],
+  const limit = maxKit(),
+    current = supplies[g.supply],
     n = stock[g.supply] ?? 0,
     active = packed.includes(g.supply)
   p.panel(l, 60, a, 269)
@@ -115,7 +117,8 @@ export function cabinet(p: Paint, g: Game) {
   const { daily, units } = vaultYield(v, g.now, true)
   const slots = capacity(v),
     quote = slotCost(v)
-  const id = RELICS[g.relic],
+  const RELICS = exhibitOrder(),
+    id = RELICS[g.relic],
     item = appraisal(id),
     owned = v.stock[id] ?? 0,
     on = displayed(v, id)

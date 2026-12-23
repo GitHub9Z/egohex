@@ -1,26 +1,18 @@
+import { rule, sparkUnits, baseline } from '@/lib/miniBalance'
 // Original plots keep their persisted IDs, prices and locations across route expansions.
 export const stations = [
   { name: '星灯塔', color: '#55f6e1' },
   { name: '云帆港', color: '#fea2de' },
   { name: '日冕城', color: '#ffd457' },
 ] as const
-const original = [
-  [20, 99999999],
-  [42, 9999999],
-  [68, 1299],
-  [105, 299],
-  [150, 99],
-  [205, 45],
-  [275, 22],
-  [365, 12],
-  [480, 6],
-] as const
-export const yieldUnits = [200, 500, 1000, 1300, 1600, 1900, 2200, 2500, 2800, 3200] as const
-// Total construction cost by level, net of the land price. Buying directly
-// and upgrading in any number of steps cost the same amount.
-export const constructionCost = [0, 0, 5, 12, 24, 42, 68, 104, 152, 216, 300] as const
-export const maxLevel = yieldUnits.length
-export const lotLimit = 2
+const original = [20, 42, 68, 105, 150, 205, 275, 365, 480]
+export const maxLevel = 10
+export const yieldUnits = Array.from({ length: maxLevel }, (_, i) =>
+  Math.round(baseline['pass' + (i + 1)] * 10000),
+)
+export const visitorReward = (level: number) => sparkUnits('pass' + level)
+export const buildCost = (level: number) => (level ? sparkUnits('cost' + level) : 0)
+export const lotLimit = 4 // Maximum supported by the storage format. Purchases use the live limit.
 export type Estate = { id: number; level: number; claimed: number; lease?: string }
 export type Landmark = { id: number; level: number; owner: string; name?: string; lease?: string }
 export type Traffic = { visits: number; units: number; week: number }
@@ -30,7 +22,7 @@ export type LandChange =
   | { kind: 'sellLand'; id: number; level: number; quote: number }
 const routes = 4
 const legacyCount = original.length * routes
-const anchors = new Map<number, number>(original.map(([meters], i) => [Math.round(meters / 20), i]))
+const anchors = new Map<number, number>(original.map((meters, i) => [Math.round(meters / 20), i]))
 // Use the nearest grid slot for each existing building so they never move or overlap.
 const slots: number[] = []
 const bySlot: number[] = []
@@ -40,14 +32,20 @@ export const positions = Array.from({ length: 501 }, (_, index): readonly [numbe
   const slot = old ?? original.length + extra++
   slots[index] = slot
   bySlot[slot] = index
-  if (old !== undefined) return original[old]
-  const m = index * 20
-  if (!m) return [0, 199999999]
-  const next = original.findIndex(([distance]) => distance > m)
-  const [lo, a] = next < 0 ? original[original.length - 1] : original[next - 1]
-  const [hi, b] = next < 0 ? [10000, 0.6] : original[next]
-  return [m, Math.round(a * Math.pow(b / a, (m - lo) / (hi - lo)) * 100) / 100]
+  const m = old === undefined ? index * 20 : original[old]
+  return [m, basePrice(m)]
 })
+function basePrice(m: number) {
+  if (!m) return rule('land0')
+  const index = original.findIndex((v) => v >= m)
+  if (index >= 0 && original[index] === m) return rule('land' + (index + 1))
+  const next = index < 0 ? original.length : index
+  const lo = original[next - 1],
+    hi = original[next] ?? 10000
+  const a = rule('land' + next),
+    b = rule('land' + (next + 1))
+  return Math.round(a * Math.pow(b / a, (m - lo) / (hi - lo)) * 100) / 100
+}
 const expansion = positions.length - original.length
 export function plotId(track: number, index: number) {
   const slot = slots[index]
@@ -67,7 +65,10 @@ export const plotPages = Math.ceil(positions.length / 3)
 export const pageOf = (id: number) => Math.floor(plotIndex(id) / 3)
 export type StationStyle = Pick<Estate, 'id' | 'level'>
 export function stationStyles(lots: Estate[] = []): StationStyle[] {
-  return lots.map(({ id, level }) => ({ id, level })).sort((a, b) => b.level - a.level || a.id - b.id)
+  return lots
+    .map(({ id, level }) => ({ id, level }))
+    .sort((a, b) => b.level - a.level || a.id - b.id)
+    .slice(0, 2)
 }
 
 // Public game callsigns need no access to WeChat nicknames or free-form text.
@@ -84,24 +85,25 @@ export function pilotName(pilot: string, choice?: number) {
   return prefixes[Math.floor(n / mascots.length)] + mascots[n % mascots.length]
 }
 
-// Seven completed Beijing days. Zero-traffic days count, today never changes a displayed quote.
-// Premium rises smoothly from 0 to below 150%, with half the premium at 50 daily visitors.
-export const landFactor = (week = 0) => 1 + (1.5 * week) / (week + 350)
+// Completed Beijing days only. Zero-traffic days count, today never changes a displayed quote.
+export const landFactor = (week = 0) =>
+  1 + ((rule('premium') / 100) * week) / (week + rule('days') * rule('halfTraffic'))
 export function landValue(id: number, week = 0) {
-  return Math.round(position(id)[1] * 100 * landFactor(week)) * 100
+  return Math.round(basePrice(position(id)[0]) * 100 * landFactor(week)) * 100
 }
 export function buildUnits(id: number, level: number, target: number, week = 0) {
-  return (level ? 0 : landValue(id, week)) + (constructionCost[target] - constructionCost[level]) * 10000
+  return (level ? 0 : landValue(id, week)) + buildCost(target) - buildCost(level)
 }
 export function resale(lot: Estate, stats?: Traffic) {
-  const land = Math.floor(landValue(lot.id, stats?.week) * 0.75)
-  const building = constructionCost[lot.level] * 5000
+  const land = Math.floor((landValue(lot.id, stats?.week) * Math.round(rule('landSale') * 100)) / 10000)
+  const building = Math.floor((buildCost(lot.level) * Math.round(rule('buildingSale') * 100)) / 10000)
   const unclaimed = Math.max(0, (stats?.units ?? 0) - lot.claimed)
   return { land, building, unclaimed, total: land + building + unclaimed }
 }
 export function landRestriction(lots: Estate[], id: number) {
-  if (lots.some((l) => trackOf(l.id) === trackOf(id))) return '每条航线限持 1 块'
-  if (lots.length >= lotLimit) return '每人限持 ' + lotLimit + ' 块'
+  if (lots.filter((l) => trackOf(l.id) === trackOf(id)).length >= rule('perTrack'))
+    return '每条航线限持 ' + rule('perTrack') + ' 块'
+  if (lots.length >= rule('hold')) return '每人限持 ' + rule('hold') + ' 块'
 }
 export function transactLand(
   p: { lots: Estate[]; units: number },
@@ -122,7 +124,7 @@ export function transactLand(
     return
   }
   const { target } = change
-  if (!Number.isInteger(target) || target <= level || target > maxLevel) return '无效建筑等级'
+  if (!Number.isInteger(target) || target <= level || target > rule('maxLevel')) return '无效建筑等级'
   const limit = !lot && landRestriction(p.lots, id)
   if (limit) return limit
   const units = buildUnits(id, level, target, stats?.week)

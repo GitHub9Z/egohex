@@ -1,3 +1,4 @@
+import { rule } from '@/lib/miniBalance'
 import type { CanvasFactory } from '@/components/star-beast/canvas'
 import { PARTS } from '@/lib/jetSets'
 import { ability, type Trait } from '@/lib/miniPerks'
@@ -10,7 +11,7 @@ import { showStations } from './station'
 import { construction, seekRail } from './port'
 import { wardrobe } from './wardrobe'
 import { exhibitOrder } from '@/lib/miniVault'
-import { rewards } from '@/lib/miniKit'
+import { reward } from '@/lib/miniKit'
 import { hangar, outfitter, cabinet } from './inventory'
 import { cockpit, interruption } from './cockpit'
 import type { Game, Screen } from './game'
@@ -462,7 +463,7 @@ export class View {
           if (screen === 'dragons') g.selectFamily(RIDES[g.dragon].model)
           if (screen === 'vault') {
             g.shelfPage = 0
-            const first = exhibitOrder.findIndex((id) => g.profile.vault.stock[id])
+            const first = exhibitOrder().findIndex((id) => g.profile.vault.stock[id])
             g.relic = Math.max(first, 0)
           }
           if (screen === 'port') return g.visitLand()
@@ -505,7 +506,7 @@ export class View {
       p.fill(cx - 65 + i * 7, 163 - i * 3, 6, 5 + i * 3, i <= g.track ? cyan : blue)
     p.text(track.difficulty, cx - 20, 160, 11, paper)
     p.icon('spark', cx + 12, 159, 24)
-    p.text('×' + rewards[g.track], cx + 25, 160, 14, gold, 'left')
+    p.text('×' + reward(g.track), cx + 25, 160, 14, gold, 'left')
     p.fill(x + 16, 183, pw - 32, 2, blue)
     hangar(p, g, x, pw, b)
   }
@@ -521,7 +522,7 @@ export class View {
       ['rush', '满能量点大招'],
       ['discard', '双击丢弃'],
       ['vault', '展出赚火花'],
-      ['pack', '每 200 m 送一包'],
+      ['pack', '每 ' + rule('pack') + ' m 送一包'],
     ]
     tiles.forEach(([icon, detail], i) => {
       const u = x + ((i % 3) - 1) * 146,

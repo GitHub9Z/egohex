@@ -1,9 +1,12 @@
+import { rule } from '@/lib/miniBalance'
 import { CARDS, cardById, type BeastLook, type DrawCount } from './starBeast'
 import { combinationKey, makeSet, PARTS, SET_ODDS, type Parts, type Tier } from './jetSets'
 
-export const PACK_METERS = 200
+export const odds = (tier: Tier) => rule('odds' + tier)
 export type Album = {
   meters: number
+  guaranteed?: number
+  unlocked?: string[]
   keys: string[]
   sold: string[]
   shopCount: number
@@ -19,7 +22,11 @@ export const emptyAlbum = (): Album => ({
   scene: null,
 })
 export const scenes = CARDS.filter((c) => c.slot === 'scene')
-export const sceneGoal = (index: number) => index * 300
+export function sceneGoal(index: number) {
+  const skin = scenes[index]?.skin
+  const override = skin ? rule('scene_' + skin) : -1
+  return override >= 0 ? override : index * rule('scene')
+}
 // Permanent, append-only skin codes. The art catalog may be reordered freely.
 // Two base-36 digits per slot, including 00 for the starter. No pilot or scene in this key.
 const codes = {
@@ -51,7 +58,7 @@ export function albumSet(key: string) {
 const groups = PARTS.map((slot) =>
   SET_ODDS.map(({ tier }) => CARDS.filter((c) => c.slot === slot && c.tier === tier).map((c) => c.skin)),
 )
-const pools = SET_ODDS.map(({ tier, pct }, level) => {
+const pools = SET_ODDS.map(({ tier }, level) => {
   const blocks = []
   let size = 0
   for (let h = 0; h <= level; h++)
@@ -65,11 +72,23 @@ const pools = SET_ODDS.map(({ tier, pct }, level) => {
         blocks.push({ heads, bodies, backs, start: size, length })
         size += length
       }
-  return { tier, pct, size, blocks }
+  return { tier, size, blocks }
 })
 const total = pools.reduce((n, p) => n + p.size, 0)
+const earnedPacks = (a: Album) =>
+  Math.max(a.guaranteed ?? 0, rule('welcome') + Math.floor(a.meters / rule('pack')))
+export function nextPackDistance(a: Album) {
+  // When a more expensive schedule takes over, already awarded milestones cannot pay twice.
+  return (earnedPacks(a) + 1 - rule('welcome')) * rule('pack') - a.meters
+}
+export function preserveUnlocks(a: Album) {
+  a.guaranteed = earnedPacks(a)
+  a.unlocked = scenes.filter((_, i) => sceneOpen(a, i)).map((c) => c.skin)
+}
+export const sceneOpen = (a: Album, i: number) =>
+  !!a.unlocked?.includes(scenes[i]?.skin) || a.meters >= sceneGoal(i)
 export const availablePacks = (a: Album) =>
-  Math.max(0, Math.min(total, 1 + Math.floor(a.meters / PACK_METERS) + (a.shopCount ?? 0)) - a.keys.length)
+  Math.max(0, Math.min(total, earnedPacks(a) + (a.shopCount ?? 0)) - a.keys.length)
 export function restoreAlbum(raw?: Partial<Album>) {
   const a = emptyAlbum()
   if (!raw) return a
@@ -104,7 +123,15 @@ export function owned(a: Album, key: string) {
   return a.keys.includes(key) && !a.sold?.includes(key)
 }
 
-export const tradeRates = { R: { sell: 0.4, buy: 4 }, SR: { sell: 1.5, buy: 12 }, SSR: { sell: 5, buy: 30 } }
+const rate = (tier: Tier) => ({
+  get sell() {
+    return rule('sell' + tier)
+  },
+  get buy() {
+    return rule('buy' + tier)
+  },
+})
+export const tradeRates = { R: rate('R'), SR: rate('SR'), SSR: rate('SSR') }
 export const SHOP_PAGE = 8
 export function shopPage(keys: string[], page: number, part?: string) {
   if (part) {
@@ -148,11 +175,14 @@ export function openPacks(
     )
   }
   for (const indices of Object.values(skipped)) indices.sort((a, b) => a - b)
+  const scale = pools.some((p) => !Number.isInteger(odds(p.tier))) ? 100 : 1
+  const weight = (tier: Tier) => Math.round(odds(tier) * scale)
   const batch: string[] = []
   for (let i = 0; i < count; i++) {
-    const ready = pools.filter((p) => skipped[p.tier].length < p.size)
-    let roll = random(ready.reduce((sum, p) => sum + p.pct, 0))
-    const pool = ready.find((p) => (roll -= p.pct) < 0)!
+    const ready = pools.filter((p) => weight(p.tier) > 0 && skipped[p.tier].length < p.size)
+    if (!ready.length) return '剩余款式不足'
+    let roll = random(ready.reduce((sum, p) => sum + weight(p.tier), 0))
+    const pool = ready.find((p) => (roll -= weight(p.tier)) < 0)!
     const seen = skipped[pool.tier]
     let index = random(pool.size - seen.length),
       before = 0

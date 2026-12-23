@@ -1,6 +1,7 @@
+import { rule } from '@/lib/miniBalance'
 import { pilotName } from '@/lib/miniPort'
-import { BAG_SIZE, EXIT_ALERT, exitDirection } from '@/lib/jetLoot'
-import { activeSkill, CHARGE, SKILLS } from '@/lib/jetSkills'
+import { exitDirection } from '@/lib/jetLoot'
+import { activeSkill, SKILLS } from '@/lib/jetSkills'
 import { handling } from '@/lib/jetMounts'
 import type { Icon } from './icons'
 import { creditMeters } from '@/lib/miniGame'
@@ -45,7 +46,7 @@ export function cockpit(p: Paint, g: Game) {
   const titleSpace = titleWidth(p)
   const cell = Math.min(38, (spare - titleSpace) / 9)
   const start = x + 150
-  for (let i = 0; i < 3 + BAG_SIZE; i++) {
+  for (let i = 0; i < 3 + rule('bag'); i++) {
     const center = start + cell * (i + 0.5) + (i >= 3 ? 7 : 0)
     p.box(center - cell / 2 + 1, 8, cell - 2, 34, night)
     if (i < 3) {
@@ -95,7 +96,7 @@ export function cockpit(p: Paint, g: Game) {
     p.icon(icon, middle - 60, 76, 28)
     p.text(msg, middle + 13, 77, 14, color, 'center', 124)
   }
-  if (h && h.bag.length && h.exit - s.meters <= EXIT_ALERT && h.exit >= s.meters)
+  if (h && h.bag.length && h.exit - s.meters <= rule('alert') && h.exit >= s.meters)
     note(
       'gate',
       (h.moving ? '↕  ' : '') + (h.exit - s.meters) + ' m  ' + exitDirection(h, s.y, s.tick),
@@ -103,7 +104,7 @@ export function cockpit(p: Paint, g: Game) {
     )
   else if (h && s.tick - h.found < 70 && h.latest) {
     const item = treasure(h.latest)
-    note('bubble', item.name + '  ' + h.bag.length + '/' + BAG_SIZE, item.color)
+    note('bubble', item.name + '  ' + h.bag.length + '/' + rule('bag'), item.color)
   } else if (s.tick - s.dealt < 72 && s.handRank >= 0)
     note('rush', combos[s.handRank] + '  +' + runeMeters(s, s.handRank) + ' m', gold)
   else if (s.mounted && s.tick - s.boarded < 120)
@@ -140,7 +141,7 @@ export function cockpit(p: Paint, g: Game) {
     return
   }
   const skill = SKILLS[s.model]
-  const ready = s.energy === CHARGE
+  const ready = s.energy === rule('charge')
   const sx = x
   p.button(
     sx,
@@ -153,7 +154,7 @@ export function cockpit(p: Paint, g: Game) {
     13,
   )
   p.fill(sx + 6, sy + 30, 82, 4, ink)
-  p.fill(sx + 6, sy + 30, (s.energy / CHARGE) * 82, 4, ready ? paper : skill.color)
+  p.fill(sx + 6, sy + 30, (s.energy / rule('charge')) * 82, 4, ready ? paper : skill.color)
 }
 
 export function interruption(p: Paint, g: Game) {

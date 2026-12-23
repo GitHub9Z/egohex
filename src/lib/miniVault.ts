@@ -1,3 +1,4 @@
+import { sparkUnits, currentBalance } from '@/lib/miniBalance'
 import {
   appraisal,
   RELICS,
@@ -11,17 +12,24 @@ import {
 export type Exhibit = VaultAction | { action: 'best' } | { action: 'expand'; quote: number }
 export const capacity = (v: Vault) => v.slots ?? SHELF_SIZE
 export function slotCost(v: Vault) {
-  const n = capacity(v) - SHELF_SIZE
-  return 5000 + 2500 * n + 500 * n * n
+  const n = capacity(v) - (v.initialSlots ?? SHELF_SIZE)
+  return sparkUnits('slotBase') + sparkUnits('slotStep') * n + sparkUnits('slotCurve') * n * n
 }
 export const displayed = (v: Vault, id: TreasureId) => v.shelf.reduce((n, k) => n + Number(k === id), 0)
 // Each copy is a real item. Fill highest tier first, then highest daily yield.
-export const exhibitOrder = [...RELICS].sort((a, b) => {
-  const x = appraisal(a),
-    y = appraisal(b),
-    tiers = '绿蓝紫金红'
-  return tiers.indexOf(y.tier) - tiers.indexOf(x.tier) || y.daily - x.daily || y.price - x.price
-})
+let sortAt: ReturnType<typeof currentBalance> | undefined
+let order: TreasureId[] = []
+export function exhibitOrder() {
+  if (sortAt === currentBalance()) return order
+  sortAt = currentBalance()
+  order = [...RELICS].sort((a, b) => {
+    const x = appraisal(a),
+      y = appraisal(b),
+      tiers = '绿蓝紫金红'
+    return tiers.indexOf(y.tier) - tiers.indexOf(x.tier) || y.daily - x.daily || y.price - x.price
+  })
+  return order
+}
 export function exhibit(p: { vault: Vault; units: number }, command: Exhibit, now: number) {
   const v = p.vault
   if (!command || now < v.at) return '请刷新展柜'
@@ -44,7 +52,7 @@ export function exhibit(p: { vault: Vault; units: number }, command: Exhibit, no
     }
     case 'best': {
       const best: TreasureId[] = []
-      for (const id of exhibitOrder) {
+      for (const id of exhibitOrder()) {
         const n = Math.min(v.stock[id] ?? 0, capacity(v) - best.length)
         for (let i = 0; i < n; i++) best.push(id)
         if (best.length === capacity(v)) break

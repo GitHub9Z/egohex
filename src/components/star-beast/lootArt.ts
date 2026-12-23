@@ -1,5 +1,6 @@
+import { rule } from '@/lib/miniBalance'
 import { browserCanvas } from './canvas'
-import { EXIT_SPAN, EXIT_HALF_HEIGHT, exitCenter, exitDirection, exitOpen, type Cache } from '@/lib/jetLoot'
+import { exitCenter, exitDirection, exitOpen, type Cache } from '@/lib/jetLoot'
 import { METRE, PILOT_X, type Run } from '@/lib/jetRun'
 import { treasure, type TreasureId } from '@/lib/treasures'
 import { pixels, ink } from './treasureArt'
@@ -113,15 +114,15 @@ export function lootArt(ctx: CanvasRenderingContext2D, createCanvas = browserCan
   function portal(s: Run, t: number, width: number, offset: number) {
     const h = s.hunt
     if (!h?.exitY) return
-    const w = EXIT_SPAN * METRE
+    const w = rule('exitWidth') * METRE
     const x = Math.round(h.exit * METRE + PILOT_X - offset),
       y = exitCenter(h, t)
     if (x > width + 12 || x + w < -12) return
     const aligned = !exitDirection(h, s.y, s.tick)
     const inside = aligned && exitOpen(h, s.meters)
     const light = inside ? white : teal
-    const top = y - EXIT_HALF_HEIGHT,
-      bottom = y + EXIT_HALF_HEIGHT
+    const top = y - rule('exitHeight'),
+      bottom = y + rule('exitHeight')
     rect(x, top, w, bottom - top, inside ? '#6effd450' : '#08384970')
     for (const a of [top, bottom]) {
       rect(x - 3, a - 4, w + 6, 9, ink)
@@ -138,14 +139,14 @@ export function lootArt(ctx: CanvasRenderingContext2D, createCanvas = browserCan
     if (h.moving) {
       // Small chevrons travel with the frame, outside the hit area.
       for (const dir of [-1, 1]) {
-        const edge = y + dir * (EXIT_HALF_HEIGHT + 12)
+        const edge = y + dir * (rule('exitHeight') + 12)
         for (let k = 0; k < 3; k++) {
           rect(x + w / 2 - 3 - k * 3, edge - dir * k * 3 - 2, 6 + k * 6, 5, ink)
           rect(x + w / 2 - 2 - k * 3, edge - dir * k * 3 - 1, 4 + k * 6, 3, teal)
         }
       }
     }
-    const gap = EXIT_HALF_HEIGHT * 2 - 24
+    const gap = rule('exitHeight') * 2 - 24
     for (let j = 0; j < 3; j++) {
       const py = top + 11 + ((j * 8 + Math.floor(reduced ? 0 : t * 0.64)) % gap)
       rect(x - 1, py, 3, 4, light)
@@ -217,7 +218,7 @@ export function lootArt(ctx: CanvasRenderingContext2D, createCanvas = browserCan
           rect(cx - 2, py + 10 + bob, 5, 4 + (t % 4), '#ffab47')
         }
         rect(px - 11, py - 25 + bob, 22, 7, ink)
-        for (let j = 0; j < c.hp; j++) rect(px - 8 + j * 6, py - 23 + bob, 4, 3, red)
+        rect(px - 9, py - 23 + bob, Math.ceil((18 * c.hp) / rule('guardHP')), 3, red)
       } else if (!reduced) {
         const a = t * 0.077,
           dx = px + Math.cos(a) * 16,

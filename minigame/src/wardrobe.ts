@@ -1,3 +1,4 @@
+import { rule } from '@/lib/miniBalance'
 import { landscape } from '@/components/star-beast/landscapes'
 import { mountFrame } from '@/components/star-beast/mountArt'
 import { TRACKS } from '@/lib/jetRun'
@@ -94,7 +95,7 @@ export function wardrobe(p: Paint, g: Game, art: AlbumArt, world: World) {
       281,
       pw - 30,
       34,
-      owned(ride) ? '装备' : { icon: 'spark', text: ride.price + ' 购买并装备' },
+      owned(ride) ? '装备' : { icon: 'spark', text: rule('skin_' + ride.id) + ' 购买并装备' },
       () => g.equipRide(),
       owned(ride) ? cyan : gold,
       15,

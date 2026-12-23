@@ -1,3 +1,4 @@
+import { rule } from '@/lib/miniBalance'
 import { cardById, type Card, type Rarity } from './starBeast'
 import { PARTS, type Parts } from './jetSets'
 
@@ -5,18 +6,18 @@ import { PARTS, type Parts } from './jetSets'
 // Durations are expressed in 60 Hz ticks and multipliers in percentage points.
 export const level = { N: 0, R: 1, SR: 2, SSR: 3 }
 const specs = {
-  magnet: ['金币吸力', 'px', [4, 8, 12]],
-  loot: ['寻宝范围', 'px', [5, 9, 14]],
-  aim: ['符文准心', 'px', [1, 2, 4]],
-  coin: ['金币收益', '%', [8, 16, 25]],
-  guard: ['骑乘无敌', 's', [12, 24, 36]],
-  charge: ['初始龙能', '%', [8, 16, 25]],
-  duration: ['道具时长', 's', [18, 36, 54]],
-  pickup: ['道具范围', 'px', [4, 8, 12]],
-  miles: ['里程', '%', [6, 12, 20]],
-  rush: ['符文冲刺', '%', [10, 20, 30]],
-  skill: ['大招时长', 's', [12, 24, 36]],
-  launch: ['起飞时长', 's', [18, 36, 54]],
+  magnet: ['金币吸力', 'px'],
+  loot: ['寻宝范围', 'px'],
+  aim: ['符文准心', 'px'],
+  coin: ['金币收益', '%'],
+  guard: ['骑乘无敌', 's'],
+  charge: ['初始龙能', '%'],
+  duration: ['道具时长', 's'],
+  pickup: ['道具范围', 'px'],
+  miles: ['里程', '%'],
+  rush: ['符文冲刺', '%'],
+  skill: ['大招时长', 's'],
+  launch: ['起飞时长', 's'],
 } as const
 export type Trait = keyof typeof specs
 export type Perks = Partial<Record<Trait, number>>
@@ -49,12 +50,13 @@ for (const slot of PARTS)
 export function ability(card: Card) {
   const key = byPart.get(card.id)
   if (!key || card.tier === 'N') return
-  const [name, unit, amounts] = specs[key],
-    value = amounts[level[card.tier] - 1]
+  const [name, unit] = specs[key],
+    base = rule('perk_' + key + '_' + card.tier),
+    value = Math.min(key === 'charge' ? 100 : Infinity, Math.round((base * rule('part_' + card.id)) / 100))
   const amount =
     key === 'coin' || key === 'miles'
       ? '×' + (100 + value) / 100
-      : '+' + (unit === 's' ? value / 60 : value) + unit
+      : '+' + (unit === 's' ? Math.round((value / 60) * 100) / 100 : value) + unit
   return { key, value, amount, label: name + ' ' + amount }
 }
 export function perksFor(look: Parts) {

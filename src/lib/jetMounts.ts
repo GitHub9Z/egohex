@@ -298,11 +298,17 @@ export function earnedSkins(total: number, owned: readonly RideId[]) {
 }
 export const RIDE_CHANCE = 8
 export const rideById = (id: unknown) => RIDES.find((r) => r.id === id)
-export function rollRides(count: number, owned: RideId[], random: (max: number) => number) {
+export function rollRides(
+  count: number,
+  owned: RideId[],
+  random: (max: number) => number,
+  chance = RIDE_CHANCE,
+) {
   const pool = RIDES.filter((r) => r.price && !owned.includes(r.id))
   const bonus: RideId[] = []
   for (let i = 0; i < count && pool.length; i++)
-    if (random(100) < RIDE_CHANCE) bonus.push(pool.splice(random(pool.length), 1)[0].id)
+    if (Number.isInteger(chance) ? random(100) < chance : random(10000) < Math.round(chance * 100))
+      bonus.push(pool.splice(random(pool.length), 1)[0].id)
   return bonus
 }
 

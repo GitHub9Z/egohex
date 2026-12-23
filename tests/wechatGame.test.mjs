@@ -19,6 +19,9 @@ const { openGame, play } = await import('../server/minigame/store.ts')
 const { advance, newRun, startPower } = await import('../src/lib/jetRun.ts')
 const { pilotName } = await import('../src/lib/miniPort.ts')
 const { SEGMENT_TICKS } = await import('../src/lib/miniGame.ts')
+const {publish,history}=await import('../server/minigame/balance.ts')
+const {withBalance}=await import('../src/lib/miniBalance.ts')
+const {preparedRun,payout}=await import('../src/lib/miniGame.ts')
 hooks.deregister()
 
 // Real inputs reaching the second exit on course seed 2.
@@ -218,4 +221,63 @@ test('微信旧档只补真实最近一局，限定时间，保留主站数据�
   assert.equal(latest.wechat[0].flights,0)
   assert.equal((await gameLogs({},now)).total,3)
   assert.equal(await db.collection('users').countDocuments({}),0)
+}))
+
+test('运营调参有版本保护，启动后改价不影响回放、单局收入与库存',()=>withDatabase(async db=>{
+ const id='balance-test'
+ const values={initial:10,coin:0.004,meter:0.002,reward0:2,pace0:120,tool_radar:0.5}
+ const write=()=>publish(db,{expected:0,values,note:'调高首图收益'},100)
+ const race=await Promise.allSettled([write(),write()])
+ assert.equal(race.filter(r=>r.status==='fulfilled').length,1)
+ assert.equal(race.find(r=>r.status==='rejected').reason.status,409)
+ const first=await openGame(db,id,200)
+ assert.equal(first.balance.revision,1)
+ assert.equal(first.profile.units,100000)
+ const buy={op:'change',change:{kind:'supply',action:'buy',id:'radar'},version:0}
+ await assert.rejects(play(db,id,buy,210),{status:412})
+ const reply=await play(db,id,{...buy,balanceRevision:1,values:{tool_radar:0}},220)
+ assert.equal(reply.profile.units,95000)
+ const start=await play(db,id,{op:'start',rules:'kit',track:0,version:1,balanceRevision:1,launch:'trial'},300)
+ const {ticket,balance}=start
+ const run=withBalance(balance,()=>{
+  const s=preparedRun(ticket.seed,0,ticket.loadout)
+  while(!s.ended&&s.tick<2700)advance(s,false)
+  return s
+ })
+ assert.ok(run.ended)
+ const earned=withBalance(balance,()=>payout(run.meters,run.coins,0,ticket.loadout))
+ assert.ok(earned>0)
+ await publish(db,{expected:1,values:{coin:0,meter:0,pace0:250,tool_radar:2},note:'降低收益'},400)
+ const restored=await play(db,id,{op:'profile',launch:'trial'},405)
+ assert.equal(restored.balance.revision,1)
+ const request={op:'segment',segment:{id:ticket.id,from:0,ticks:run.tick,edges:[],actions:[],mode:'crash'}}
+ const result=await play(db,id,request,90000)
+ assert.equal(result.balance.revision,2)
+ assert.equal(result.receipt.units,earned)
+ assert.deepEqual((await play(db,id,request,90001)).receipt,result.receipt)
+ await assert.rejects(play(db,id,{...buy,version:result.version,balanceRevision:1},90002),{status:412})
+ const returned=await openGame(db,id,90003)
+ assert.equal(returned.profile.units,result.profile.units)
+ assert.equal(returned.profile.kit.stock.radar,0)
+ assert.deepEqual((await history(db)).map(r=>r.revision),[2,1,0])
+ await publish(db,{expected:2,values:{},note:'恢复初始'},90004)
+ assert.equal((await openGame(db,id)).balance.revision,3)
+}))
+test('展柜按新旧日收益分段累计，降低携带上限不吞库存，调高里程不收回卡包',()=>withDatabase(async db=>{
+ const day=86400000
+ const id='vault-test'
+ await openGame(db,id,0)
+ await db.collection('minigame_players').updateOne({_id:id},{$set:{
+  'profile.vault.shelf':['leaf'],'profile.vault.stock.leaf':1,'profile.album.meters':800,
+  'profile.kit':{stock:{boost:1,armor:1},packed:['boost','armor']},
+ }})
+ await publish(db,{expected:0,values:{daily_leaf:0.04,capacity:1,pack:500},note:'第一档'},day)
+ await publish(db,{expected:1,values:{daily_leaf:0.08,capacity:1,pack:500},note:'第二档'},day*2)
+ const claimed=await play(db,id,{op:'change',balanceRevision:2,version:0,change:{kind:'vault',command:{action:'claim'}}},day*3)
+ assert.equal(claimed.profile.units,1400)
+ assert.equal(claimed.profile.album.guaranteed,5)
+ assert.deepEqual(claimed.profile.kit.packed,['boost'])
+ assert.equal(claimed.profile.kit.stock.armor,1)
+ await assert.rejects(publish(db,{expected:2,values:{oddsR:1},note:'错误概率'}),{status:400})
+ await assert.rejects(publish(db,{expected:2,values:{coin:-1},note:'负数'}),{status:400})
 }))

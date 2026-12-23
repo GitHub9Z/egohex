@@ -1,10 +1,11 @@
+import { baseline, rule } from '@/lib/miniBalance'
 import type { Db } from 'mongodb'
 import {
   byDistance,
   localLots,
   plotId,
   positions,
-  yieldUnits,
+  visitorReward,
   type Estate,
   type Landmark,
   type PortView,
@@ -58,7 +59,7 @@ export function recordPasses(
     const k = 'p' + id,
       previous = passes[k]
     if (previous?.days.some((d) => d >= day)) continue
-    const days = [...(previous?.days ?? []).filter((d) => d >= day - 7), day]
+    const days = [...(previous?.days ?? []).filter((d) => d >= day - rule('days')), day]
     // Footfall belongs to the plot even while vacant. Earnings belong only to
     // the ownership period the runner actually saw, including after a repurchase.
     const same = previous && previous.lease === b?.lease
@@ -66,14 +67,19 @@ export function recordPasses(
       days,
       ...(b?.lease ? { lease: b.lease } : {}),
       visits: (same ? previous.visits : 0) + (b ? 1 : 0),
-      units: (same ? previous.units : 0) + (b ? yieldUnits[b.level - 1] : 0),
+      units: (same ? previous.units : 0) + (b ? visitorReward(b.level) : 0),
     }
   }
 }
 
-// Aggregate the bounded eight-day window for this route. Lifetime rewards are
+// Aggregate the configured window for this route. Lifetime rewards are
 // separate and do not expire when visitor days leave the pricing window.
-export async function portView(db: Db, track: number, now = Date.now()): Promise<PortView> {
+export async function portView(
+  db: Db,
+  track: number,
+  now = Date.now(),
+  days = baseline.days,
+): Promise<PortView> {
   const route = await buildings(db, track)
   const stats: PortView['stats'] = {}
   const today = beijingDay(now)
@@ -103,7 +109,7 @@ export async function portView(db: Db, track: number, now = Date.now()): Promise
               $filter: {
                 input: { $ifNull: ['$pass.v.days', []] },
                 as: 'd',
-                cond: { $and: [{ $gte: ['$$d', today - 7] }, { $lt: ['$$d', today] }] },
+                cond: { $and: [{ $gte: ['$$d', today - days] }, { $lt: ['$$d', today] }] },
               },
             },
           },
