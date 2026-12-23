@@ -52,7 +52,8 @@ function boot(host: Host) {
     handle = requestAnimationFrame(draw)
   }
   host.onHide(() => {
-    view.identity.close()
+    if (view.consent?.active) view.consent.cancel()
+    else view.identity.close()
     view.release()
     hidden = game.hidden = true
     if (handle !== undefined) cancelAnimationFrame(handle)
@@ -68,11 +69,22 @@ function boot(host: Host) {
   })
   host.onWindowResize?.(() => {
     game.pause()
+    view.consent?.cancel()
     port = viewport(host, screen)
     view.render(port)
   })
   host.onTouchStart(({ changedTouches }) => {
-    if (hidden || !game.accepting) return
+    if (hidden) return
+    // The privacy prompt can be waiting on a login that disables ordinary controls.
+    if (view.consent?.active) {
+      const first = changedTouches[0]
+      if (first) {
+        const { x, y } = port.point(first)
+        view.consent.press(first.identifier, x, y)
+      }
+      return
+    }
+    if (!game.accepting) return
     if (game.profile.sound) sounds.warm()
     for (const touch of changedTouches) {
       const { x, y } = port.point(touch)
@@ -87,6 +99,7 @@ function boot(host: Host) {
     sounds.background(game.profile.music)
   })
   host.onTouchMove?.(({ changedTouches }) => {
+    if (view.consent?.active) return
     for (const touch of changedTouches) view.move(touch.identifier, port.point(touch).x)
   })
   const release: Parameters<Host['onTouchEnd']>[0] = ({ changedTouches }) => {
@@ -96,8 +109,21 @@ function boot(host: Host) {
       game.input.set(touch.identifier, false, game.run)
     }
   }
-  host.onTouchEnd(release)
-  host.onTouchCancel(release)
+  host.onTouchEnd((event) => {
+    if (view.consent?.active) {
+      if (!hidden)
+        for (const touch of event.changedTouches) {
+          const { x, y } = port.point(touch)
+          view.consent.release(touch.identifier, x, y)
+        }
+      return
+    }
+    release(event)
+  })
+  host.onTouchCancel((event) => {
+    if (view.consent?.active) view.consent.cancel()
+    else release(event)
+  })
   host.setPreferredFramesPerSecond?.(60)
   draw()
 }

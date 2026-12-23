@@ -25,8 +25,10 @@ export function privacyIssue(error?: Failure) {
   const msg = error?.errMsg ?? ''
   const code = Number(error?.errno)
   if (code === 112 || /scope is not declared/i.test(msg)) return '游戏未声明头像昵称权限（112）'
-  if (code === 1025 || code === 1026 || /announce your privacy|implement the privacy/i.test(msg))
-    return '游戏隐私设置未完成' + (code ? '（' + code + '）' : '')
+  const suffix = code ? '（' + code + '）' : ''
+  if (/announce your privacy/i.test(msg)) return '微信后台未声明个人信息用途' + suffix
+  if (/implement the privacy/i.test(msg)) return '隐私弹窗未启用' + suffix
+  if (code === 1025 || code === 1026) return '请检查微信隐私声明和弹窗' + suffix
   if (code === 104 || /privacy permission/i.test(msg)) return '需先同意隐私指引（104）'
 }
 
@@ -113,6 +115,10 @@ export class WechatIdentity {
   close() {
     this.generation++
     this.port = undefined
+    this.removeButton()
+  }
+
+  removeButton() {
     const button = this.button
     this.button = undefined
     button?.destroy()

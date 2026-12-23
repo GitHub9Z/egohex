@@ -4,12 +4,13 @@ import type { Run } from '@/lib/jetRun'
 import { FriendBoard, type FriendHost } from './friends'
 import type { Host } from './host'
 import type { IdentityHost } from './identity'
+import type { WechatPrivacyHost } from './wechatPrivacy'
 import { privacyIssue } from './wechatIdentity'
 
 declare const MINI_ENDPOINT: string
 declare const MINI_PROVIDER: string
 declare const MINI_WECHAT: boolean
-export interface GameHost extends Host, FriendHost, IdentityHost {
+export interface GameHost extends Host, FriendHost, IdentityHost, WechatPrivacyHost {
   openPrivacyContract?: (options: { fail(): void }) => void
   requirePrivacyAuthorize?: (options: {
     success(): void

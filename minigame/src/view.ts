@@ -25,6 +25,7 @@ import { AlbumView } from './album'
 import { AlbumArt, tint, rank } from './foil'
 import { landscape } from '@/components/star-beast/landscapes'
 import { IdentityView } from './identity'
+import { WechatPrivacy } from './wechatPrivacy'
 import { shortName } from './avatar'
 import { World } from './world'
 
@@ -52,6 +53,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
 
 export class View {
   readonly identity: IdentityView
+  readonly consent?: WechatPrivacy
   private world: World
   private rankArt: RankArt
   private album: AlbumView
@@ -65,6 +67,7 @@ export class View {
     private g: Game,
     private createCanvas: CanvasFactory,
   ) {
+    if (MINI_WECHAT && g.online) this.consent = new WechatPrivacy(g.online)
     this.identity = new IdentityView(g)
     this.sprite = sprites(createCanvas)
     this.art = new AlbumArt(createCanvas)
@@ -116,6 +119,14 @@ export class View {
     ctx.beginPath()
     ctx.rect(0, 0, w, HEIGHT)
     ctx.clip()
+    if (this.consent?.active) {
+      this.identity.wechat?.removeButton()
+      this.hits = []
+      this.world.sky(p, g)
+      if (!g.hidden) this.consent.draw(p)
+      ctx.restore()
+      return
+    }
     if ((this.rendered === 'identity' || this.rendered === 'login') && this.rendered !== g.screen) {
       this.identity.close()
       if (!g.identity) this.identity.portraits.clear()

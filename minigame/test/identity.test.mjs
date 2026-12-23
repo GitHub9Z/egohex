@@ -25,7 +25,15 @@ for (const target of ['wechat', 'douyin']) {
     const script = outputFiles[0].text
     assert.equal(script.includes('https://www.egohex.com/api/minigame/' + target), true)
     if (!wx) assert.doesNotMatch(script, /微信|好友榜|jetShowcase1|createUserInfoButton|\/minigame\/wechat/)
-    else assert.doesNotMatch(script, /抖音|\/minigame\/douyin/)
+    else {
+      // The privacy notice names both audiences. The bundle must still exclude the other SDK and API.
+      const disclosure = '另行授权后，微信和抖音玩家及运营可见头像昵称。'
+      assert.ok(script.includes(disclosure))
+      assert.doesNotMatch(
+        script.replace(disclosure, ''),
+        /抖音|\/minigame\/douyin|\btt\.(?:login|request|getUserInfo)/,
+      )
+    }
     const avatarUrl = wx ? 'https://thirdwx.qlogo.cn/mmopen/avatar/132' : 'https://p3.douyinpic.com/avatar'
     let native,
       dy,
@@ -328,7 +336,11 @@ test('拒绝、配置错误、删除资料和主动仅登录均不读取或提�
     ],
     [
       { errMsg: 'getUserInfo:fail please implement the privacy pop-up feature', errno: 1026 },
-      '游戏隐私设置未完成（1026）',
+      '隐私弹窗未启用（1026）',
+    ],
+    [
+      { errMsg: 'getUserInfo:fail please go to mp to announce your privacy usage', errno: 1026 },
+      '微信后台未声明个人信息用途（1026）',
     ],
   ]) {
     const s = wxLogin()
