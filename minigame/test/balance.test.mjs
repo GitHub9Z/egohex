@@ -169,7 +169,7 @@ test('微信端加载云端价格，过期报价只刷新，用户重新点击�
     game.step(0)
   }
   game.tap('微信登录')
-  game.tap('直接登录')
+  game.tap('没有，直接登录')
   await turn()
   game.tap('道具商店')
   game.tap('购买  0.23')

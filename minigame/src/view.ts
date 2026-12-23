@@ -229,38 +229,53 @@ export class View {
       MINI_PROVIDER + '登录',
       () => {
         g.problem = ''
-        g.loginCode = g.apprenticeCode ?? ''
+        g.loginPrompt = g.apprenticeCode ? { step: 'code', code: g.apprenticeCode } : { step: 'choice' }
       },
       cyan,
       21,
     )
     p.button(x + 20, 222, panelWidth - 40, 43, '本机试玩', () => g.local(), blue, 16)
     p.button(hero - 54, 298, 108, 30, '隐私指引', () => g.show('privacy'), blue, 13)
-    if (g.loginCode !== undefined) this.loginDialog(p, g.loginCode)
+    if (g.loginPrompt) this.loginDialog(p, g.loginPrompt)
     if (g.problem) {
       p.box(cx - panelWidth / 2, 311, panelWidth, 26, ink)
       p.text(g.problem, cx, 324, 13, gold, 'center', panelWidth - 12)
     }
   }
 
-  private loginDialog(p: Paint, code: string) {
+  private loginDialog(p: Paint, prompt: NonNullable<Game['loginPrompt']>) {
     const g = this.g
     const c = (p.port.width + p.port.left - p.port.right) / 2
     p.hits.length = 0
     p.fill(0, 0, p.port.width, HEIGHT, '#080a25bc')
+    const show = (next: Game['loginPrompt']) => {
+      // The SDK button floats above the canvas. Destroy it even when both
+      // screens have an empty code, so an old tap cannot skip the keypad.
+      this.identity.close()
+      g.loginPrompt = next
+      g.problem = ''
+    }
+    const submit = (label: string, y: number, w: number, h: number) => {
+      if (MINI_WECHAT) this.identity.wechat!.draw(p, c - w / 2, y, w, h, label)
+      else p.button(c - w / 2, y, w, h, label, () => g.login(undefined, '', g.loginCode), cyan, 17)
+    }
+    if (prompt.step === 'choice') {
+      p.panel(c - 164, 79, 328, 201)
+      p.button(c - 149, 95, 39, 29, { icon: 'back' }, () => show(undefined))
+      p.title('有邀请码吗？', c + 4, 112, 21, gold)
+      submit('没有，直接登录', 148, 256, 46)
+      p.button(c - 128, 211, 256, 42, '有，去填写', () => show({ step: 'code', code: '' }), blue, 16)
+      return
+    }
+    const code = prompt.code
     p.panel(c - 193, 49, 386, 260)
     p.title('邀请码', c - 14, 78, 19)
     p.text('选填', c + 40, 79, 12, lavender)
-    p.button(c - 176, 64, 43, 29, { icon: 'back' }, () => {
-      this.identity.close()
-      g.loginCode = undefined
-      g.problem = ''
-    })
+    p.button(c - 176, 64, 43, 29, { icon: 'back' }, () =>
+      show(g.apprenticeCode ? undefined : { step: 'choice' }),
+    )
     const update = (value: string) => {
-      if (code === value) return
-      this.identity.wechat?.close()
-      g.loginCode = value
-      g.problem = ''
+      if (code !== value) show({ step: 'code', code: value })
     }
     if (code) p.button(c + 116, 64, 58, 28, '清空', () => update(''), blue, 13)
     for (let i = 0; i < 8; i++) {
@@ -284,11 +299,8 @@ export class View {
       )
     })
     if (code.length === 8) p.text('新账号将拜师 · 满 ' + MENTOR_DAYS + ' 天可解除', c, 242, 12, gold)
-    const label = code ? '确认登录' : '直接登录'
-    if (!code || code.length === 8) {
-      if (MINI_WECHAT) this.identity.wechat!.draw(p, c - 110, 257, 220, 37, label)
-      else p.button(c - 110, 257, 220, 37, label, () => g.login(undefined, '', code || undefined), cyan, 17)
-    } else p.text('请输入 8 位邀请码', c, 275, 14, lavender)
+    if (!code || code.length === 8) submit(code ? '确认登录' : '直接登录', 257, 220, 37)
+    else p.text('请输入 8 位邀请码', c, 275, 14, lavender)
     if (code) p.button(c + 121, 257, 55, 37, '退格', () => update(code.slice(0, -1)), blue, 13)
   }
   private privacy(p: Paint) {

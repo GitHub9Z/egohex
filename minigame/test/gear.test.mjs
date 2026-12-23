@@ -270,7 +270,7 @@ test('卖地报价变化只读刷新，重新确认按最新客流与待领收�
     await new Promise((resolve) => setImmediate(resolve))
     g.step(0)
   }
-  for (const label of ['微信登录', '直接登录', '航站', '卖地', '确认卖给系统']) await tap(label)
+  for (const label of ['微信登录', '没有，直接登录', '航站', '卖地', '确认卖给系统']) await tap(label)
   assert.deepEqual(calls, ['login', 'port', 'change', 'port'])
   assert.equal(profile.units, 0)
   assert.ok(g.labels.has('估价或奖励已变化，已刷新'))
@@ -309,7 +309,7 @@ test('微信双域模拟，自动取最稀有整套，隐私授权、排序、�
     g.step(0)
   }
   await tap('微信登录')
-  await tap('直接登录')
+  await tap('没有，直接登录')
   await tap('航线榜')
   await tap('好友榜')
   assert.deepEqual(test.calls, ['login', 'leaderboard'])

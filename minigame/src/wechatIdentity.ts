@@ -162,7 +162,7 @@ export class WechatIdentity {
       this.mode = 'privacy'
       if (this.g.screen === 'login') {
         this.close()
-        this.g.loginCode = undefined
+        this.g.loginPrompt = undefined
       }
       this.g.message(e instanceof Error ? e.message : '需先同意隐私指引')
     }
@@ -172,7 +172,7 @@ export class WechatIdentity {
     const g = this.g
     if (g.hidden || g.busy || (g.screen !== 'login' && g.screen !== 'identity')) return
     const login = g.screen === 'login'
-    if (login && (g.loginCode === undefined || (g.loginCode || undefined) !== this.invitation)) return
+    if (login && (!g.loginPrompt || g.loginCode !== this.invitation)) return
     const failed = (reason: string) => {
       if (login) g.login(undefined, reason, this.invitation)
       else g.message(reason)
@@ -197,7 +197,7 @@ export class WechatIdentity {
     const g = this.g
     const login = g.screen === 'login'
     const label = login && this.privacyConfirmed ? '授权头像并登录' : text
-    const invitation = login ? g.loginCode || undefined : undefined
+    const invitation = login ? g.loginCode : undefined
     if (g.busy || g.hidden) {
       if (this.port) this.close()
       if (!g.hidden) p.button(x, y, w, h, text, () => {}, cyan, login ? 19 : 16)

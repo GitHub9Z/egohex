@@ -302,7 +302,10 @@ export class Game {
   get now() {
     return this.effects.now() + (this.connected ? this.online!.clockOffset : 0)
   }
-  loginCode?: string
+  loginPrompt?: { step: 'choice' } | { step: 'code'; code: string }
+  get loginCode() {
+    return this.loginPrompt?.step === 'code' ? this.loginPrompt.code || undefined : undefined
+  }
   masterSuccess = false
   apprenticeCode?: string
   private lastInvite?: string
@@ -417,7 +420,7 @@ export class Game {
         if (code !== 401) await this.online?.abandon()
         this.local('login')
       }
-      if (this.screen === 'login') this.loginCode = undefined
+      if (this.screen === 'login') this.loginPrompt = undefined
       if (['login', 'sync', 'fall'].includes(this.screen)) this.problem = message
       else this.message(message)
     } finally {
@@ -567,7 +570,7 @@ export class Game {
       this.board = undefined
       this.panel('board')
     }
-    this.loginCode = undefined
+    this.loginPrompt = undefined
     this.screen = screen
     const worn = this.profile.album.worn
     this.selection =

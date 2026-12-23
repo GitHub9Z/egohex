@@ -148,7 +148,7 @@ test('好友榜仅传楼型与等级，兼容无航站的旧展示，拒绝无�
   entry.value = JSON.stringify({ ...JSON.parse(entry.value), stations: style.stations })
   const board = friendHost(p, [f])
   const g = simulate('wechat', { wx: board.wx })
-  for (const name of ['微信登录', '直接登录', '航线榜', '好友榜', '同意并加入']) {
+  for (const name of ['微信登录', '没有，直接登录', '航线榜', '好友榜', '同意并加入']) {
     g.tap(name)
     await new Promise((r) => setImmediate(r))
     g.step(0)

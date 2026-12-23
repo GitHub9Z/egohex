@@ -91,7 +91,7 @@ test('微信首次登录先展示隐私指引，打开全文和切后台不代�
   const g = s.game
   await turn(g)
   assert.deepEqual(s.events, [])
-  g.tap('直接登录')
+  g.tap('没有，直接登录')
   assert.ok(g.labels.has('小喷友隐私保护'))
   assert.equal(s.grant, undefined)
   g.tapAt(15, 10)
@@ -119,7 +119,7 @@ test('微信首次登录先展示隐私指引，打开全文和切后台不代�
 test('拒绝隐私指引后不发起登录、头像、网络请求，仍可本机试玩', async () => {
   const s = boot()
   await turn(s.game)
-  s.game.tap('直接登录')
+  s.game.tap('没有，直接登录')
   s.game.tap('不同意')
   await turn(s.game)
   s.game.tap('本机试玩')
@@ -129,7 +129,7 @@ test('拒绝隐私指引后不发起登录、头像、网络请求，仍可本�
 test('直接登录等待授权时，弹窗可点击，多个隐私请求各上报一次曝光和一次决定', async () => {
   const s = boot({ width: 780 })
   await turn(s.game)
-  s.game.tap('直接登录')
+  s.game.tap('没有，直接登录')
   const other = []
   s.requestConsent(({ event }) => other.push(event))
   s.game.step()
@@ -147,7 +147,7 @@ test('直接登录等待授权时，弹窗可点击，多个隐私请求各上�
 test('已同意不重复展示，未声明用途的 1026 保留具体原因', async () => {
   const old = boot({ priorConsent: true })
   await turn(old.game)
-  assert.deepEqual(old.events, ['直接登录'])
+  assert.deepEqual(old.events, ['没有，直接登录'])
   const current = boot({
     privacyError: {
       errno: 1026,
@@ -155,7 +155,7 @@ test('已同意不重复展示，未声明用途的 1026 保留具体原因', as
     },
   })
   await turn(current.game)
-  current.game.tap('直接登录')
+  current.game.tap('没有，直接登录')
   await turn(current.game)
   assert.ok(current.game.labels.has('微信后台未声明个人信息用途（1026）'))
   assert.deepEqual(current.events, [])
