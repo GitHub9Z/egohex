@@ -1,0 +1,125 @@
+minigame/test/album.test.mjs
+  s_d8fcfc25bc7776::t_fc79e5b93b9db8 11
+  s_d8fcfc25bc7776::t_ad698902f28ee5 19,23-24,28,33-35,39
+  s_d8fcfc25bc7776::t_213172b84036eb 63-68,70-88,92-98
+  s_d8fcfc25bc7776::t_ae0f6eda10a864 52
+  s_d8fcfc25bc7776::t_0bd6e487bb7207 156
+  s_d8fcfc25bc7776::t_28e8c10e4135c7 146,151
+  s_d8fcfc25bc7776::t_21260ae5bd1f61 89-91
+  s_d8fcfc25bc7776::t_7f7e65ab7884a1 48-51,53-62
+  s_d8fcfc25bc7776::t_39a57fd61b8e8c 69
+minigame/test/gear.test.mjs
+  s_d8fcfc25bc7776::t_1fa9f8be0918d8 291
+  s_d8fcfc25bc7776::t_88cd49b40473bc 191,195
+src/lib/miniGame.ts
+  s_d8fcfc25bc7776::t_4be67c2b7f355a 71-73
+  s_d8fcfc25bc7776::t_ee98458fd93b14 251-260,263-265
+  s_d8fcfc25bc7776::t_9c9fe1090aa168 28
+  s_d8fcfc25bc7776::t_29d1ca8bddcaac 149-150
+minigame/src/game.ts
+  s_d8fcfc25bc7776::t_591c9e7317c8e3 29-30
+  s_d8fcfc25bc7776::t_4e0dcac771dd66 277,280,284
+  s_d8fcfc25bc7776::t_3052d86f7adbee 99-100
+  s_d8fcfc25bc7776::t_6a5967a1946999 228-240
+src/lib/jetRun.ts
+  s_d8fcfc25bc7776::t_5a5063b685fbfd 518
+src/lib/miniAlbum.ts
+  s_d8fcfc25bc7776::t_3b5cc2a13149be 97-103,108-109,117-121,123-140,142-145,147
+  s_d8fcfc25bc7776::t_c9ce2255e883f4 4,16-18,27-29
+  s_d8fcfc25bc7776::t_89fde85c229830 192-194
+  s_d8fcfc25bc7776::t_28745b7f30183d 110-116
+  s_d8fcfc25bc7776::t_d63f2874e20856 220-221,227-229
+  s_d8fcfc25bc7776::t_33cba29cbbb3a6 187,190-191,211-217,223-226,230-240,259-264
+src/lib/miniBalance.ts
+  s_d8fcfc25bc7776::t_81824ddd45013e 155-156,162,180-183
+  s_d8fcfc25bc7776::t_669afa3c3ea5cb 177-178
+  s_d8fcfc25bc7776::t_c6f54358ee1393 530-532
+  s_d8fcfc25bc7776::t_e9028f01164d3b 620-621
+  s_d8fcfc25bc7776::t_171757c6f2e212 497-498
+  s_d8fcfc25bc7776::t_e1c30141e4b334 614-619
+  s_d8fcfc25bc7776::t_5931952e5b8ef8 63-66
+  s_d8fcfc25bc7776::t_e42cfaeaedbb47 50-52,54-55,58,62,67-73
+minigame/README.md
+  s_d8fcfc25bc7776::t_9f9b28f33a07de 83
+  s_d8fcfc25bc7776::t_0621e16e5d2f9e 82
+minigame/test/integration.mjs
+  s_d8fcfc25bc7776::t_f017333791b7cc 172
+  s_d8fcfc25bc7776::t_d92c89ad6aecbd 538
+  s_d8fcfc25bc7776::t_35ec9a4ae6cc74 112
+  s_d8fcfc25bc7776::t_270e49df5c2133 212
+  s_d8fcfc25bc7776::t_dfe665783c9d36 185
+  s_d8fcfc25bc7776::t_927ccfae3a9614 252-259,264
+  s_d8fcfc25bc7776::t_5f2a2b569b7804 161
+  s_d8fcfc25bc7776::t_94e028fc9f982c 167
+  s_d8fcfc25bc7776::t_560741218c49be 147-148
+minigame/src/view.ts
+  s_d8fcfc25bc7776::t_97937cf7aa3f2f 647
+src/components/career/industryEventFormat.ts
+  s_d8fcfc25bc7776::t_e3d72b90aea79a 16
+minigame/src/album.ts
+  s_d8fcfc25bc7776::t_6fe9fc0dda04f2 483
+  s_d8fcfc25bc7776::t_447bc95e6b2483 263
+  s_d8fcfc25bc7776::t_46e4183d614e0f 3
+  s_d8fcfc25bc7776::t_2d42e39daeec24 105-107,111-112,115,117-118,120-137,140,146,157-183
+  s_d8fcfc25bc7776::t_1910757f892c9e 18
+  s_d8fcfc25bc7776::t_9bd63e08b9d42e 469
+src/components/admin/BalancePanel.tsx
+  s_d8fcfc25bc7776::t_21df3f23351081 13
+minigame/test/balance.test.mjs
+  s_d8fcfc25bc7776::t_a097ed8101cb06 125
+  s_d8fcfc25bc7776::t_6eacb869e6319c 20
+  s_d8fcfc25bc7776::t_933b498103eff6 140-171
+  s_d8fcfc25bc7776::t_cdb4d4434e045d 138
+  s_d8fcfc25bc7776::t_7f13384e0dc75e 60,62,64,66
+minigame/test/mentors.mjs
+  s_d8fcfc25bc7776::t_0cebd49c6ada9a 126
+  s_d8fcfc25bc7776::t_358b678dde3517 132-133,136-137
+  s_d8fcfc25bc7776::t_d57602b5bb0b1b 144,147,153,157
+minigame/src/foil.ts
+  s_d8fcfc25bc7776::t_93c3c4d689e7fe 9
+  s_d8fcfc25bc7776::t_8851d638d99bec 90
+  s_d8fcfc25bc7776::t_027a23559bb10b 152-161
+  s_d8fcfc25bc7776::t_21727553f41a8f 216-220,222
+minigame/test/game.test.mjs
+  s_d8fcfc25bc7776::t_85e98802aa63d4 75
+  s_d8fcfc25bc7776::t_bb666e228f229a 60
+  s_d8fcfc25bc7776::t_ca3a3ed6ce30dd 69
+  s_d8fcfc25bc7776::t_8aab078058e257 83
+  s_d8fcfc25bc7776::t_37d317a462f00a 93,97
+  s_d8fcfc25bc7776::t_d8a7e261dbbd4d 43
+  s_d8fcfc25bc7776::t_7e2c9a8eb262f9 71
+src/components/star-beast/packArt.ts
+  s_d8fcfc25bc7776::t_cb0956fa69af5b 4
+  s_d8fcfc25bc7776::t_491c119b39bda9 73,75-80,82-98,101,103-105,107-115,119-122,129,136,138
+minigame/test/stations.test.mjs
+  s_d8fcfc25bc7776::t_5b3410c5b2d054 78
+  s_d8fcfc25bc7776::t_3aa49f752e2f65 63
+src/lib/miniPacks.ts
+  s_d8fcfc25bc7776::t_72d44923eb72be 1-95
+tests/petShop.test.mjs
+  s_d8fcfc25bc7776::t_ef3d74d8b455d6 1388
+  s_d8fcfc25bc7776::t_900cd8c00577ea 2092-2093
+  s_d8fcfc25bc7776::t_aa4bd097cf4f48 445
+  s_d8fcfc25bc7776::t_ac69ea3bfc545f 487
+  s_d8fcfc25bc7776::t_b49a70437c9e29 441,444
+  s_d8fcfc25bc7776::t_9de1acabfcbf7c 1995-1996
+  s_d8fcfc25bc7776::t_251ed106ad387e 2051
+  s_d8fcfc25bc7776::t_7ddba7dd67bc83 2083
+  s_d8fcfc25bc7776::t_379ed0e5763735 1532-1533,1536
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "703f5742d5dba427d0d79dc08b4d8d0ac847ee8f",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
