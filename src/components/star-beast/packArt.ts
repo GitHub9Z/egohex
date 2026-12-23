@@ -1,6 +1,7 @@
 import { browserCanvas, type CanvasFactory } from './canvas'
 import { RANKS } from './rarityArt'
 import { setLook, type JetSet } from '@/lib/jetSets'
+import { packById, type PackId } from '@/lib/miniPacks'
 import { EXHIBIT, printBeast } from './pixelArt'
 
 type Paint = CanvasRenderingContext2D
@@ -69,52 +70,72 @@ function burst(ctx: Paint, x: number, y: number, color: string) {
   }
   ctx.restore()
 }
-export function wrapper(create: CanvasFactory = browserCanvas, font?: string) {
+export function wrapper(create: CanvasFactory = browserCanvas, font?: string, pack: PackId = 'standard') {
   const { ctx, canvas } = surface(1200, create)
-  block(ctx, 0, 0, 768, 1200, yellow)
-  burst(ctx, 384, 698, '#ffea54')
+  const style = packById(pack)
+  const tooth = pack === 'standard' ? '#464450' : style.band,
+    toothLight = pack === 'standard' ? '#8d8a8d' : style.accent,
+    toothDark = pack === 'standard' ? '#100f18' : style.ink
+  block(ctx, 0, 0, 768, 1200, style.bg)
+  burst(ctx, 384, 698, style.glow)
   for (const x of [0, 722]) {
-    block(ctx, x, 0, 46, 1200, '#efa923')
-    block(ctx, x + 14, 0, 7, 1200, black)
-    block(ctx, x + 26, 0, 6, 1200, '#fffabb')
+    block(ctx, x, 0, 46, 1200, style.band)
+    block(ctx, x + 14, 0, 7, 1200, style.ink)
+    block(ctx, x + 26, 0, 6, 1200, style.accent)
   }
-  checks(ctx, 198, 24, black)
-  checks(ctx, 1020, 24, black)
-  for (const y of [0, 1080]) {
-    block(ctx, 0, y, 768, 120, black)
-    for (let x = 0; x < 768; x += 12) {
-      block(ctx, x, y, 6, 120, '#464450')
-      block(ctx, x + 6, y, 2, 120, '#8d8a8d')
-      block(ctx, x + 8, y, 2, 120, '#100f18')
+  if (pack === 'stardust') {
+    for (let x = 18; x < 768; x += 48) {
+      star(ctx, x, 240, 4, style.ink)
+      star(ctx, x + 18, 1000, 3, style.ink)
     }
-    block(ctx, 0, y, 768, 5, '#e9e9d8')
-    block(ctx, 0, y + 111, 768, 7, '#070711')
+  } else if (pack === 'starlight') {
+    for (let x = 16; x < 768; x += 56) {
+      block(ctx, x, 224, 28, 5, style.ink)
+      block(ctx, x + 20, 1008, 28, 5, style.ink)
+    }
+  } else {
+    checks(ctx, 198, pack === 'legend' ? 28 : 24, style.ink)
+    checks(ctx, 1020, pack === 'legend' ? 28 : 24, style.ink)
   }
-  block(ctx, 0, 117, 768, 82, black)
-  for (let x = 12; x < 768; x += 38) block(ctx, x, 171, 22, 4, yellow)
-  label(ctx, '◂  ◂   T E A R     H E R E   ▸  ▸', 384, 146, 29, yellow, font)
+  for (const y of [0, 1080]) {
+    block(ctx, 0, y, 768, 120, style.ink)
+    for (let x = 0; x < 768; x += 12) {
+      block(ctx, x, y, 6, 120, tooth)
+      block(ctx, x + 6, y, 2, 120, toothLight)
+      block(ctx, x + 8, y, 2, 120, toothDark)
+    }
+    block(ctx, 0, y, 768, 5, style.accent)
+    block(ctx, 0, y + 111, 768, 7, style.band)
+  }
+  block(ctx, 0, 117, 768, 82, style.ink)
+  for (let x = 12; x < 768; x += 38) block(ctx, x, 171, 22, 4, style.bg)
+  label(ctx, '◂  ◂   T E A R     H E R E   ▸  ▸', 384, 146, 29, style.bg, font)
+  if (pack === 'myth') {
+    block(ctx, 0, 0, 768, 12, style.accent)
+    block(ctx, 0, 1188, 768, 12, style.accent)
+  }
   const native = create !== browserCanvas
   const title = native ? '小喷友' : 'EGOHEX'
-  label(ctx, title, 384, 359, 153, '#fffef2', font)
-  label(ctx, title, 382, 348, 153, black, font)
-  block(ctx, 190, 428, 388, 45, black)
-  label(ctx, 'J E T   P A L', 384, 452, 25, yellow, font)
+  label(ctx, title, 384, 359, 153, style.accent, font)
+  label(ctx, title, 382, 348, 153, style.ink, font)
+  block(ctx, 190, 428, 388, 45, style.ink)
+  label(ctx, 'J E T   P A L', 384, 452, 25, style.bg, font)
   for (const [x, y, size] of [
     [151, 535, 9],
     [633, 649, 8],
     [107, 757, 7],
     [608, 832, 11],
   ])
-    star(ctx, x, y, size, black)
+    star(ctx, x, y, size, style.ink)
   for (const [x, y] of [
     [134, 607],
     [641, 529],
     [170, 842],
     [566, 659],
   ])
-    star(ctx, x, y, 7, '#fff')
+    star(ctx, x, y, 7, style.accent)
   printBeast(ctx, EXHIBIT[0], 406, 705, 436)
-  label(ctx, native ? '飞 行 纪 念 包' : '小喷友神秘包', 384, 953, 63, black, font)
+  label(ctx, style.name.split('').join(' '), 384, 953, 63, style.ink, font)
   return canvas
 }
 export function cardBack(create: CanvasFactory = browserCanvas, font?: string) {

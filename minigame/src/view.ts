@@ -644,7 +644,7 @@ export class View {
       if (screen === 'vault' && g.invited) p.box(at + size / 2 - 9, b - 56, 12, 12, rose, 3)
       if (active) {
         p.box(at + size / 2 - 17, b - 59, 24, 17, ink, 3)
-        p.text(String(Math.min(99, g.packs)), at + size / 2 - 5, b - 50, 11, gold)
+        p.text(String(Math.min(99, g.totalPacks)), at + size / 2 - 5, b - 50, 11, gold)
       }
     })
     p.panel(x, 61, pw, b - 65)

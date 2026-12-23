@@ -123,38 +123,38 @@ scenario(
       )
       const { ticket } = await play(db, 'student', { op: 'start', version, track: 0, rules: 'kit' }, 1000)
       await col.updateOne({ _id: 'student' }, { $set: { 'flight.seed': 2 } })
-      const segment = { id: ticket.id, from: 0, ticks: 1249, edges, actions: [], mode: 'extract' }
+      const segment = { id: ticket.id, from: 0, ticks: 1253, edges, actions: [], mode: 'extract' }
       return () => play(db, 'student', { op: 'segment', segment, mentorReward: 999999 }, 30000)
     }
     const first = await begin(0)
     assert.equal((await board('teacher')).pending, 0)
     const results = await Promise.all([first(), first()])
-    assert.equal(results[0].receipt.units, 3337)
-    assert.equal(results[0].profile.units, 3337)
+    assert.equal(results[0].receipt.units, 2784)
+    assert.equal(results[0].profile.units, 2784)
     assert.deepEqual(results[0], results[1])
     await first()
-    assert.equal((await board('teacher')).pending, 166)
-    assert.equal((await board('teacher')).pupils[0].earned, 166)
+    assert.equal((await board('teacher')).pending, 139)
+    assert.equal((await board('teacher')).pupils[0].earned, 139)
     await play(
       db,
       'student',
       { op: 'change', version: 2, change: { kind: 'vault', command: { action: 'sell', id: 'compass' } } },
       31000,
     )
-    assert.equal((await board('teacher')).pending, 166)
+    assert.equal((await board('teacher')).pending, 139)
     const second = await begin(3)
     await second()
-    assert.equal((await board('teacher')).pending, 333)
+    assert.equal((await board('teacher')).pending, 278)
     const third = await begin(5)
     await social('teacher', { action: 'leave', link: student.mentors.master.link }, 1000 + 30 * 86400000)
     await third()
     const after = await board('teacher')
     assert.equal(after.pupils.length, 0)
-    assert.equal(after.pending, 333)
+    assert.equal(after.pending, 278)
     const take = () => social('teacher', { action: 'claim', version: teacher.version, amount: 9999999 })
     const claims = await Promise.allSettled([take(), take()])
     assert.equal(claims.filter((r) => r.status === 'fulfilled').length, 1)
-    assert.equal((await open('teacher')).profile.units, 333)
+    assert.equal((await open('teacher')).profile.units, 278)
     assert.equal((await board('teacher')).pending, 0)
     assert.equal((await board('grand')).total, 0)
     const p = { mentor: { pilot: 't', link: 'l', slot: 0 } }

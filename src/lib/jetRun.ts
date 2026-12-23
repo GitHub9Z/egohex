@@ -515,7 +515,7 @@ export function arcVector(g: Gate, tick: number) {
   const a = g.angle + (g.kind === 'rotor' ? tick * rule('rotation') : 0)
   return { dx: Math.sin(a) * g.half, dy: Math.cos(a) * g.half }
 }
-export const MISSILE_LOCK = 112
+export const MISSILE_LOCK = baseline.lock
 export const LASER_WARN = 410
 export const LASER_ON = 10
 export const LASER_OFF = -36

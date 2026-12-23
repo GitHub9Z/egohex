@@ -13,7 +13,7 @@ export function eventDateParts(event: Pick<IndustryEvent, 'eventDate' | 'timePre
     case 'month': return { main: `${Number(month)}月`, sub: year }
     case 'quarter': return { main: `Q${Math.floor((Number(month) - 1) / 3) + 1}`, sub: year }
     case 'year': return { main: year, sub: '全年' }
-    default: return { main: `${month}.${day}`, sub: `${year} · 推断` }
+    default: return { main: `${month}.${day}`, sub: year }
   }
 }
 

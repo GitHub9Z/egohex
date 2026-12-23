@@ -47,15 +47,30 @@ for (const [i, name] of ['浮空原野', '极光雪夜', '霓虹港口', '赤月
   route('pace' + i, '初始速度', [100, 110, 120, 130][i], 'px/s', 50, 260)
 }
 const pack = section('卡包与商店', '收集进度')
-pack('welcome', '初始卡包', 1, '包', 0, 100)
-pack('pack', '每包所需里程', 200, '米', 1, 100000)
-pack('scene', '每张背景所需里程', 300, '米', 1, 100000)
+pack('welcome', '初始卡包', 2, '包', 0, 100)
+pack('pack', '每包所需里程', 500, '米', 1, 100000)
+pack('scene', '每张背景所需里程', 600, '米', 1, 100000)
 pack('rideChance', '额外龙骑皮肤概率', 8, '%', 0, 100, 0.01)
+pack('pitySR', 'SR 保底包数', 10, '包', 1, 1000)
+pack('pitySSR', 'SSR 保底包数', 50, '包', 1, 10000)
 for (const [i, t] of ['R', 'SR', 'SSR'].entries()) {
   const set = section('卡包与商店', t + ' 套装')
-  set('odds' + t, '初始概率', [85, 13, 2][i], '%', 0, 100, 0.01)
+  set('odds' + t, '飞行纪念包概率', [85, 13, 2][i], '%', 0, 100, 0.01)
   set('buy' + t, '商店售价', [4, 12, 30][i], '火花', 0.0001, 100000, 0.0001)
   set('sell' + t, '官方回收', [0.4, 1.5, 5][i], '火花', 0, 100000, 0.0001)
+}
+for (const [id, name, price, rates] of [
+  ['stardust', '星尘包', 5, [75, 21, 4]],
+  ['starlight', '星辉包', 10, [58, 33, 9]],
+  ['legend', '传说包', 20, [35, 45, 20]],
+  ['myth', '至尊包', 40, [20, 50, 30]],
+] as const) {
+  const offer = section('卡包与商店', name + ' · 价格')
+  offer('pack_' + id, '每包价格', price, '火花', 0.0001, 100000, 0.0001)
+  const chance = section('卡包与商店', name + ' · 概率')
+  ;(['R', 'SR', 'SSR'] as const).forEach((tier, i) =>
+    chance('odds_' + id + '_' + tier, tier + ' 概率', rates[i], '%', 0, 100, 0.01),
+  )
 }
 const kit = section('起飞道具', '携带与被动效果')
 kit('capacity', '最多携带', 6, '件', 1, 6)
@@ -137,14 +152,14 @@ obstacle('rotorEvery', '旋转障碍间隔', 7, '段', 2, 100)
 obstacle('rotorRoll', '额外旋转障碍基数', 5, '段', 4, 100)
 obstacle('introSafe', '起步普通障碍数量', 3, '段', 2, 40)
 obstacle('rotation', '旋转角速度', 0.034, '弧度/帧', 0, 0.1, 0.001)
-obstacle('lock', '导弹锁定距离', 112, 'px', 60, 250)
-obstacle('missile', '导弹相对速度', 3.6, '倍', 1, 6, 0.1)
+obstacle('lock', '导弹锁定距离', 160, 'px', 60, 250)
+obstacle('missile', '导弹相对速度', 2.6, '倍', 1, 6, 0.1)
 obstacle('laserWarn', '激光预警距离', 410, 'px', 120, 600)
 obstacle('laserOn', '激光提前判定', 10, 'px', 0, 35)
 obstacle('laserOff', '激光延后判定', 36, 'px', 5, 55)
 const loot = section('掉落与撤离', '沿途刷新')
 loot('mountEvery', '随机龙骑间隔', 14, '段', 2, 100)
-loot('toolEvery', '道具刷新间隔', 3, '段', 3, 100)
+loot('toolEvery', '道具刷新间隔', 6, '段', 3, 100)
 loot('shieldOneIn', '护盾保留率分母', 3, '分之一', 1, 100)
 loot('chestEvery', '宝箱候选间隔', 3, '段', 2, 100)
 loot('chestChance', '候选宝箱出现概率', 25, '%', 0, 100, 0.01)
@@ -159,13 +174,13 @@ for (const [i, rows] of [3, 2, 1, 3, 1, 2, 2, 3, 1].entries())
 const gate = section('掉落与撤离', '撤离门')
 gate('firstExit', '首个撤离口', 108, '米', 30, 2000)
 gate('firstRandom', '首个随机区间', 45, '米', 1, 500)
-gate('exitGap', '后续撤离口间距', 116, '米', 30, 3000)
-gate('exitRandom', '后续随机区间', 66, '米', 1, 1000)
+gate('exitGap', '后续撤离口间距', 160, '米', 30, 3000)
+gate('exitRandom', '后续随机区间', 60, '米', 1, 1000)
 gate('swingEvery', '每几个门出现移动门', 2, '个', 1, 50)
-gate('exitWidth', '开放距离', 6, '米', 2, 20)
-gate('exitHeight', '单侧判定高度', 24, 'px', 16, 42)
-gate('swing', '门移动幅度', 18, 'px', 0, 30)
-gate('period', '移动周期', 144, '帧', 30, 600)
+gate('exitWidth', '开放距离', 5, '米', 2, 20)
+gate('exitHeight', '单侧判定高度', 20, 'px', 16, 42)
+gate('swing', '门移动幅度', 22, 'px', 0, 30)
+gate('period', '移动周期', 132, '帧', 30, 600)
 gate('alert', '门预告距离', 28, '米', 5, 120)
 const depth = section('掉落与撤离', '宝物品质 · 每千次')
 depth('depth', '深度每级距离', 180, '米', 1, 5000)
@@ -479,8 +494,8 @@ const collision = section('速度与障碍', '碰撞与判定')
 collision('arcRadius', '电网半径', 13, 'px', 3, 32)
 collision('tipRadius', '电网端点半径', 17, 'px', 3, 36)
 collision('laserRadius', '激光半径', 16, 'px', 3, 38)
-collision('rocketReach', '导弹判定半宽', 24, 'px', 4, 46)
-collision('rideRocketReach', '骑乘导弹判定半宽', 31, 'px', 4, 50)
+collision('rocketReach', '导弹判定半宽', 20, 'px', 4, 46)
+collision('rideRocketReach', '骑乘导弹判定半宽', 26, 'px', 4, 50)
 collision('nearMargin', '擦边容差', 10, 'px', 0, 32)
 collision('runeWidth', '符文水平容差', 19, 'px', 4, 58)
 collision('arcLength', '电网基础半长', 25, 'px', 5, 60)
@@ -512,9 +527,9 @@ dynamics('drakeDown', '烛火龙俯冲限速', 150, 'px/s', 30, 450)
 dynamics('disMount', '落龙弹起速度', 121, 'px/s', 0, 350)
 
 const contact = section('速度与障碍', '导弹与骑乘判定')
-contact('rocketAbove', '导弹判定上沿', 19, 'px', 3, 40)
-contact('rocketBelow', '导弹判定下沿', 18, 'px', 3, 40)
-contact('rocketRider', '骑手侧判定高度', 35, 'px', 3, 60)
+contact('rocketAbove', '导弹判定上沿', 16, 'px', 3, 40)
+contact('rocketBelow', '导弹判定下沿', 15, 'px', 3, 40)
+contact('rocketRider', '骑手侧判定高度', 30, 'px', 3, 60)
 contact('tipStart', '端点起始位置', 92, '%', 0, 100)
 contact('tilt', '固定电网最大倾角', 0.79, '弧度', 0, 1.57, 0.01)
 const combat = section('龙骑技能', '骑乘与破障')
@@ -596,6 +611,14 @@ export function validateBalance(input: unknown): string | undefined {
   const tiers = ['R', 'SR', 'SSR']
   if (tiers.reduce((n, t) => n + Math.round(read('odds' + t) * 100), 0) !== 10000)
     return 'R、SR、SSR 概率之和必须为 100%'
+  for (const [id, name] of [
+    ['stardust', '星尘包'],
+    ['starlight', '星辉包'],
+    ['legend', '传说包'],
+    ['myth', '至尊包'],
+  ] as const)
+    if (tiers.reduce((n, t) => n + Math.round(read('odds_' + id + '_' + t) * 100), 0) !== 10000)
+      return name + '的 R、SR、SSR 概率之和必须为 100%'
   if (tiers.some((t) => read('sell' + t) > read('buy' + t))) return '回收价格不能超过售价'
   if (read('chestMax') < read('chestBase')) return '宝箱上限不能低于保底'
   if (read('perTrack') > read('hold')) return '单航线限持不能超过总限持'

@@ -109,7 +109,7 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     await draw(game)
     let tick = 0,
       down = false
-    for (const end of [527, 1249]) {
+    for (const end of [527, 1256]) {
       while (tick < end) {
         if (edges.includes(tick)) game.touch((down = !down))
         const next = Math.min(end, edges.find((e) => e > tick) ?? end, tick + 6)
@@ -144,8 +144,8 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     await draw(back)
     assert.equal(storage.size, 0)
     assert.ok(back.labels.has('上一局已结算'))
-    assert.ok(back.labels.has('293 m'))
-    assert.equal((await players.findOne({ 'profile.flights': 1 })).profile.units, 3337)
+    assert.ok(back.labels.has('294 m'))
+    assert.equal((await players.findOne({ 'profile.flights': 1 })).profile.units, 2784)
     back.tap('航线榜')
     await draw(back)
     assert.ok(back.labels.has('TOP 5') && back.labels.has('我'))
@@ -158,18 +158,18 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     await draw(back)
     assert.equal(sent.filter((r) => r.op === 'change').length, 1)
     assert.equal(sent.at(-1).op, 'profile')
-    assert.ok(back.labels.has('0.4057'))
+    assert.ok(back.labels.has('0.3504'))
     back.tapAt(37, 28)
     back.tap('换装')
     assert.ok(back.labels.has('还没有套装'))
     assert.ok(!back.labels.has('醒狮贺岁'))
     const player = await players.findOne({ 'profile.flights': 1 })
-    assert.equal(player.profile.units, 4057)
+    assert.equal(player.profile.units, 3504)
     assert.equal(player.profile.equipped, 0)
     assert.equal(player.profile.vault.stock.compass, 1)
     assert.equal(back.stored.units, 990000)
     assert.equal(await players.countDocuments({}), 2)
-    assert.equal(player.profile.album.meters, 293)
+    assert.equal(player.profile.album.meters, 294)
     back.tap('去开包')
     drop = 'change'
     back.tap('开一包')
@@ -182,7 +182,7 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     const latest = await players.findOne({ 'profile.flights': 1 })
     assert.equal(latest.profile.album.keys.length, 1)
     assert.equal(latest.profile.album.worn, latest.profile.album.keys[0])
-    assert.equal(latest.profile.units, 4057)
+    assert.equal(latest.profile.units, 3504)
     assert.equal(back.stored.units, 990000)
 
     // Native grant has no signature. Only data obtained after wx.login can bind to this player.
@@ -209,7 +209,7 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     authorized.tap('微信登录')
     press({ errMsg: 'getUserInfo:ok', userInfo: { nickName: '忽略未签名资料' } })
     await draw(authorized)
-    assert.ok(authorized.labels.has('云朵') && authorized.labels.has('293 m'))
+    assert.ok(authorized.labels.has('云朵') && authorized.labels.has('294 m'))
     assert.deepEqual(
       sent.slice(-2).map((r) => r.op),
       ['login', 'identity'],
@@ -249,13 +249,19 @@ test('里程由回放结算，旧档迁移和并发开包不会重复发放', ()
     assert.equal(stored.profile.equipped, 0)
     assert.equal(stored.profile.album.keys.length, 2)
     assert.equal(stored.profile.album.shopCount, 1)
-    await assert.rejects(open(1, 1), { status: 400 })
-    await assert.rejects(play(db, id, { op: 'change', version: 1, change: { kind: 'wear', key: 'fake' } }), {
+    const extra = await play(db, id, {
+      op: 'change',
+      version: 1,
+      change: { kind: 'open', count: 1, meters: 2000 },
+    })
+    assert.equal(extra.profile.album.keys.length, 3)
+    await assert.rejects(open(2, 1), { status: 400 })
+    await assert.rejects(play(db, id, { op: 'change', version: 2, change: { kind: 'wear', key: 'fake' } }), {
       status: 400,
     })
     const result = await play(db, id, {
       op: 'change',
-      version: 1,
+      version: 2,
       change: { kind: 'wear', key: stored.profile.album.keys[0] },
     })
     assert.equal(result.profile.album.worn, stored.profile.album.keys[0])
@@ -529,7 +535,7 @@ test('最远端交易、皮肤与昵称跨登录留存，排行榜不包含租�
       head: 'dragon',
       body: 'rally',
       back: 'sunwing',
-      scene: 'eclipse',
+      scene: 'tide',
     })
     await col.updateOne({ _id: account }, { $set: { 'profile.album.sold': [owned[1]] } })
     const next = await leader()

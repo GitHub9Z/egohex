@@ -40,7 +40,7 @@ for (const target of ['wechat', 'douyin']) {
     let down = false,
       tick = 0
     // Vary frame length while preserving input timestamps.
-    for (const end of [527, 1249]) {
+    for (const end of [527, 1256]) {
       while (tick < end) {
         if (edges.includes(tick)) game.touch((down = !down))
         const next = Math.min(end, edges.find((e) => e > tick) ?? end, tick + 6)
@@ -57,7 +57,7 @@ for (const target of ['wechat', 'douyin']) {
         game.tap('继续飞')
       }
     }
-    assert.ok(game.labels.has('293 m'))
+    assert.ok(game.labels.has('294 m'))
     assert.ok(game.labels.has('撤离估价  0.364 火花'))
     game.events.onHide()
     game.events.onShow()
@@ -66,13 +66,13 @@ for (const target of ['wechat', 'douyin']) {
     game.step()
     assert.equal(game.writes, 2)
     assert.deepEqual(game.stored.vault.stock, { compass: 2, bell: 1, anchor: 1, sprig: 1 })
-    assert.equal(game.stored.units, 3337)
+    assert.equal(game.stored.units, 2784)
     assert.equal(game.stored.flights, 1)
-    assert.deepEqual(game.stored.best, [293, 0, 0, 0])
+    assert.deepEqual(game.stored.best, [294, 0, 0, 0])
     assert.ok(game.audio.includes('audio/coin.wav'))
     const next = simulate(target, { stored: game.stored })
     if (target === 'wechat') next.tap('本机试玩')
-    assert.ok(next.labels.has('293 m'))
+    assert.ok(next.labels.has('294 m'))
     next.tap('展柜')
     next.tap('×2')
     next.tap('展出')
@@ -80,7 +80,7 @@ for (const target of ['wechat', 'douyin']) {
     next.tap('系统回收 +0.072')
     next.tap('确认回收')
     assert.equal(next.stored.vault.stock.compass, 1)
-    assert.equal(next.stored.units, 4057)
+    assert.equal(next.stored.units, 3504)
     next.tapAt(37, 28)
     next.tap('换装')
     assert.ok(next.labels.has('还没有套装'))
@@ -90,11 +90,11 @@ for (const target of ['wechat', 'douyin']) {
     next.tap('轻触跳过')
     next.tap('穿戴')
     assert.equal(next.stored.album.worn, next.stored.album.keys[0])
-    assert.equal(next.stored.units, 4057)
+    assert.equal(next.stored.units, 3504)
     next.tap('换装')
     next.tap('换下')
     assert.equal(next.stored.album.worn, null)
-    assert.equal(next.stored.units, 4057)
+    assert.equal(next.stored.units, 3504)
   })
   test(target + ' · 四张地图、静音、切后台、放弃与坠毁', () => {
     const game = simulate(target, {

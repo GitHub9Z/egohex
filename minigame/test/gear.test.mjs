@@ -188,11 +188,11 @@ test('三档回收、穿戴保护、去重、购回和免费包独立，公售�
     assert.equal(act('sell'), '未获得该套装')
     assert.equal(act('wear'), '未获得该套装')
     assert.equal(act('buy'), '火花不足')
-    assert.equal(availablePacks(p.album), 0)
+    assert.equal(availablePacks(p.album), 1)
     p.units = tradeRates[tier].buy * 10000
     assert.equal(act('buy'), undefined)
     assert.equal(p.units, 0)
-    assert.equal(availablePacks(p.album), 0)
+    assert.equal(availablePacks(p.album), 1)
     assert.deepEqual(restoreAlbum(p.album), p.album)
   }
   const first = fresh().album,
@@ -288,7 +288,7 @@ test('微信双域模拟，自动取最稀有整套，隐私授权、排序、�
   data.album.keys = ['duck/sprout/solar', 'rhino/tide/prism', 'dragon/rally/sunwing', 'eclipse/sprout/solar']
   data.album.meters = 2200
   const style = showcase(data)
-  assert.deepEqual(style.look, { head: 'dragon', body: 'rally', back: 'sunwing', scene: 'eclipse' })
+  assert.deepEqual(style.look, { head: 'dragon', body: 'rally', back: 'sunwing', scene: 'tide' })
   assert.equal(style.ride, 'frost')
   data.album.sold = [data.album.keys[2]]
   assert.equal(showcase(data).look.head, 'eclipse')

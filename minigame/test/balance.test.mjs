@@ -17,7 +17,7 @@ const { runeMeters, worldSpeed, steer } = await import('../../src/lib/jetRun.ts'
 const { buildUnits, resale, visitorReward } = await import('../../src/lib/miniPort.ts')
 const { ability } = await import('../../src/lib/miniPerks.ts')
 const { CARDS } = await import('../../src/lib/starBeast.ts')
-const { nextPackDistance, albumSet, availablePacks, scenes, sceneGoal, sceneOpen, preserveUnlocks } =
+const { nextPackDistance, albumSet, availablePacks, openPacks, scenes, sceneGoal, sceneOpen, preserveUnlocks } =
   await import('../../src/lib/miniAlbum.ts')
 const { advanceHunt, makeCache } = await import('../../src/lib/jetLoot.ts')
 const { applyAction } = await import('../../src/lib/jetSkills.ts')
@@ -57,13 +57,13 @@ test('调高里程门槛后保留已得卡包，剩余距离对应下一次实�
   const a = fresh().album
   a.meters = 800
   preserveUnlocks(a)
-  withBalance({ revision: 2, values: { pack: 500 } }, () => {
+  withBalance({ revision: 2, values: { pack: 1000 } }, () => {
     const remaining = nextPackDistance(a)
-    assert.equal(availablePacks(a), 5)
+    assert.equal(availablePacks(a), 3)
     a.meters += remaining - 1
-    assert.equal(availablePacks(a), 5)
+    assert.equal(availablePacks(a), 3)
     a.meters++
-    assert.equal(availablePacks(a), 6)
+    assert.equal(availablePacks(a), 4)
   })
 })
 test('运营调参同时改变库存、卡包、估价、龙骑和飞行，并在计算后恢复默认值', () => {
@@ -122,7 +122,7 @@ test('运营调参同时改变库存、卡包、估价、龙骑和飞行，并�
     assert.equal(albumSet(p.album.keys[0]).tier, 'SSR')
     assert.equal(p.rides.length, 1)
     p.album.meters = 50
-    assert.equal(availablePacks(p.album), 5)
+    assert.equal(availablePacks(p.album), 6)
     assert.equal(appraisal('rose').price, 24400)
     assert.equal(visitorReward(1), 480)
     assert.equal(buildUnits(8, 0, 1), 20000)
@@ -135,7 +135,40 @@ test('运营调参同时改变库存、卡包、估价、龙骑和飞行，并�
       throw Error()
     }),
   )
-  assert.equal(rule('pack'), 200)
+  assert.equal(rule('pack'), 500)
+})
+test('SR 和 SSR 保底按连续未出包数触发，不依赖随机数', () => {
+  withBalance(
+    {
+      revision: 3,
+      values: { welcome: 8, pitySR: 3, pitySSR: 5, oddsR: 100, oddsSR: 0, oddsSSR: 0 },
+    },
+    () => {
+      const a = fresh().album
+      for (let i = 0; i < 2; i++) {
+        assert.equal(openPacks(a, 1, () => 0), undefined)
+        assert.equal(albumSet(a.keys.at(-1)).tier, 'R')
+      }
+      assert.equal(openPacks(a, 1, () => 0), undefined)
+      assert.equal(albumSet(a.keys.at(-1)).tier, 'SR')
+      assert.equal(a.srPity, 0)
+      assert.equal(a.ssrPity, 3)
+    },
+  )
+  withBalance(
+    {
+      revision: 4,
+      values: { welcome: 8, pitySR: 100, pitySSR: 3, oddsR: 100, oddsSR: 0, oddsSSR: 0 },
+    },
+    () => {
+      const a = fresh().album
+      for (let i = 0; i < 2; i++) assert.equal(openPacks(a, 1, () => 0), undefined)
+      assert.equal(openPacks(a, 1, () => 0), undefined)
+      assert.equal(albumSet(a.keys.at(-1)).tier, 'SSR')
+      assert.equal(a.srPity, 0)
+      assert.equal(a.ssrPity, 0)
+    },
+  )
 })
 test('微信端加载云端价格，过期报价只刷新，用户重新点击才购买', async () => {
   const calls = []

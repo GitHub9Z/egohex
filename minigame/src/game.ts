@@ -26,7 +26,8 @@ import {
   type PortView,
   type Landmark,
 } from '@/lib/miniPort'
-import { albumSet, availablePacks, shopPage, tradeRates } from '@/lib/miniAlbum'
+import { albumSet, availablePacks, totalPacks, shopPage, tradeRates } from '@/lib/miniAlbum'
+import { DEFAULT_PACK, isPackId, packById, packPrice, type PackId } from '@/lib/miniPacks'
 import {
   activeRide,
   payout,
@@ -95,6 +96,8 @@ export class Game {
   recycle?: TreasureId
   selection = 0
   opened: JetSet[] = []
+  openedPack: PackId = DEFAULT_PACK
+  pack: PackId = DEFAULT_PACK
   bonusRides: string[] = []
   revealAt = 0
   tear = 0
@@ -222,7 +225,19 @@ export class Game {
     return this.catalog.items
   }
   get packs() {
-    return availablePacks(this.profile.album)
+    return availablePacks(this.profile.album, this.pack)
+  }
+  get totalPacks() {
+    return totalPacks(this.profile.album)
+  }
+  selectPack(id: PackId) {
+    if (isPackId(id)) this.pack = id
+  }
+  buyPack(id: PackId) {
+    if (!isPackId(id) || packById(id).free) return
+    this.change({ kind: 'pack', id }, 'charge', () => {
+      this.message(packById(id).name + '已入库 · ' + packPrice(id) + ' 火花')
+    })
   }
   get revealAge() {
     return this.elapsed - this.revealAt
@@ -259,12 +274,14 @@ export class Game {
     if (this.busy || (this.screen !== 'packs' && this.screen !== 'reveal')) return
     if (this.screen === 'reveal' && this.revealAge < this.revealDuration) return
     if (count > this.packs) return this.message('可开卡包不足')
+    const pack = this.pack
     const start = this.profile.album.keys.length,
       rides = this.profile.rides.length
-    this.change({ kind: 'open', count }, 'charge', () => {
+    this.change({ kind: 'open', count, pack }, 'charge', () => {
       const keys = this.profile.album.keys
       if (keys.length !== start + count) return this.message('请在套装中查看')
       this.opened = keys.slice(start).map(albumSet).sort(compareSets)
+      this.openedPack = pack
       this.bonusRides = this.profile.rides.slice(rides)
       this.tear = tear
       this.revealAt = this.elapsed

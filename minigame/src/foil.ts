@@ -7,6 +7,7 @@ import { RANKS } from '@/components/star-beast/rarityArt'
 import { layers, printBeast } from '@/components/star-beast/pixelArt'
 import type { BeastLook, Rarity } from '@/lib/starBeast'
 import type { JetSet } from '@/lib/jetSets'
+import type { PackId } from '@/lib/miniPacks'
 import { type Paint, gold, paper, ink } from './paint'
 
 export const tint = { N: '#b5c1ed', R: '#63dfff', SR: '#d591ff', SSR: gold }
@@ -87,7 +88,7 @@ function foil(p: Paint, img: HTMLCanvasElement, tilt: number, pull: number, open
 }
 
 export class AlbumArt {
-  private bag?: HTMLCanvasElement
+  private bags = new Map<PackId, HTMLCanvasElement>()
   private reverse?: HTMLCanvasElement
   private face?: { item: JetSet; canvas: HTMLCanvasElement }
   private preview?: { key: string; paint: (c: CanvasRenderingContext2D, frame: number) => void }
@@ -139,7 +140,16 @@ export class AlbumArt {
     this.preview.paint(c, Math.floor(ms * 0.03) * 2)
     c.restore()
   }
-  draw(p: Paint, x: number, y: number, t: number, pull: number, progress = 0, item?: JetSet) {
+  draw(
+    p: Paint,
+    x: number,
+    y: number,
+    t: number,
+    pull: number,
+    progress = 0,
+    item?: JetSet,
+    pack: PackId = 'standard',
+  ) {
     const c = p.ctx,
       color = item ? tint[item.tier] : gold
     const peel = ease(progress / 0.4)
@@ -194,9 +204,13 @@ export class AlbumArt {
       c.restore()
     }
     if (peel < 1) {
-      this.bag ??= wrapper(this.create, displayFamily())
+      let bag = this.bags.get(pack)
+      if (!bag) {
+        bag = wrapper(this.create, displayFamily(), pack)
+        this.bags.set(pack, bag)
+      }
       c.rotate(-0.06 + Math.sin(t * 0.002) * 0.047)
-      foil(p, this.bag, Math.sin(t * 0.0025) * 0.34 + pull * 0.29, pull, peel, ((t % 2500) / 2500) * 3 - 1.5)
+      foil(p, bag, Math.sin(t * 0.0025) * 0.34 + pull * 0.29, pull, peel, ((t % 2500) / 2500) * 3 - 1.5)
     }
     c.restore()
     if (progress === 1 && isGold) {

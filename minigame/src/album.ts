@@ -1,6 +1,6 @@
 import { rule, currentBalance } from '@/lib/miniBalance'
 import { landscape } from '@/components/star-beast/landscapes'
-import { SET_ODDS, PARTS, rankedParts, setLook, combinationKey, type JetSet } from '@/lib/jetSets'
+import { PARTS, rankedParts, setLook, combinationKey, type JetSet } from '@/lib/jetSets'
 import { RIDES, rideById } from '@/lib/jetMounts'
 import { ability } from '@/lib/miniPerks'
 import { sparks } from '@/lib/miniGame'
@@ -15,6 +15,7 @@ import {
   SHOP_PAGE,
 } from '@/lib/miniAlbum'
 import { cardById, SLOT_NAME, STARTER, wear } from '@/lib/starBeast'
+import { PACKS, packById, packOdds, packPity, packPrice } from '@/lib/miniPacks'
 import type { Game } from './game'
 import { blue, cyan, gold, ink, lavender, night, paper, type Paint } from './paint'
 import { AlbumArt, nightSky, rank, tint } from './foil'
@@ -101,33 +102,48 @@ export class AlbumView {
       )
     })
     if (g.screen === 'packs') {
-      const w = Math.min(333, span * 0.52),
+      const pack = packById(g.pack),
+        rates = packOdds(g.pack),
+        w = Math.min(333, span * 0.52),
         x = cx + span * 0.209,
         y = 192
       this.zone = { x: cx - span * 0.278, y }
-      this.art.draw(p, this.zone.x, y, g.elapsed, this.pull)
-      if (g.packs) p.text('横划撕开', this.zone.x, 329, 13, paper)
+      this.art.draw(p, this.zone.x, y, g.elapsed, this.pull, 0, undefined, g.pack)
+      if (g.packs) p.text('横划撕开', this.zone.x, 317, 13, paper)
       p.panel(x - w / 2, 65, w, 259, '#11183bed', '#44559c')
       p.icon('pack', x - 67, 96, 38)
-      p.title('飞行纪念包', x - 43, 97, 20, paper, 0, 'left')
+      p.title(pack.name, x - 43, 97, 20, paper, w - 68, 'left')
       const margin = w / 2 - 17,
-        available = g.packs
+        available = g.packs,
+        pity = packPity()
       p.text('可开  ' + available + ' 包', x - margin, 135, 14, gold, 'left', margin - 10)
-      const remaining = nextPackDistance(g.profile.album)
-      p.text('再飞 ' + remaining + ' m', x + margin, 135, 13, lavender, 'right', margin)
-      p.fill(x - margin, 151, margin * 2, 7, ink)
-      p.fill(x - margin, 151, margin * 2 * Math.max(0, 1 - remaining / rule('pack')), 7, cyan)
-      p.text('初始概率', x, 166, 11, lavender)
-      SET_ODDS.forEach(({ tier }, i) => {
+      if (pack.free) {
+        const remaining = nextPackDistance(g.profile.album)
+        p.text('再飞 ' + remaining + ' m', x + margin, 135, 13, lavender, 'right', margin)
+        p.fill(x - margin, 151, margin * 2, 7, ink)
+        p.fill(x - margin, 151, margin * 2 * Math.max(0, 1 - remaining / rule('pack')), 7, cyan)
+      } else {
+        p.text('售价 ' + packPrice(g.pack) + ' 火花', x + margin, 135, 13, cyan, 'right', margin)
+        p.fill(x - margin, 151, margin * 2, 7, ink)
+        p.fill(
+          x - margin,
+          151,
+          margin * 2 * Math.min(1, (g.profile.album.srPity ?? 0) / pity.sr),
+          7,
+          gold,
+        )
+      }
+      p.text(pack.free ? '初始概率' : 'SR 保底进度', x, 166, 11, lavender)
+      ;(['R', 'SR', 'SSR'] as const).forEach((tier, i) => {
         const xx = x + ((i - 1) * (w - 25)) / 3
         rank(p, tier, xx, 181, 1.4)
-        p.text(odds(tier) + '%', xx, 210, 13, tint[tier])
+        p.text(rates[tier] + '%', xx, 210, 13, tint[tier])
       })
       p.text('额外龙骑皮肤 ' + rule('rideChance') + '% · 集齐后停止', x, 232, 12, lavender, 'center', w - 26)
       if (available) {
         p.button(x - margin, 254, margin - 4, 41, '开一包', () => g.open(1), gold, 16)
         p.button(x + 4, 254, margin - 4, 41, '开十包', () => g.open(10), available >= 10 ? cyan : blue, 16)
-      } else
+      } else if (pack.free)
         p.button(
           x - margin,
           254,
@@ -138,7 +154,33 @@ export class AlbumView {
           gold,
           16,
         )
-      p.text('每 ' + rule('pack') + ' m 送一包 · 不消耗火花', x, 312, 11, lavender)
+      else
+        p.button(
+          x - margin,
+          254,
+          margin * 2,
+          41,
+          '购买 · ' + packPrice(g.pack) + ' 火花',
+          () => g.buyPack(g.pack),
+          gold,
+          16,
+        )
+      p.text(pack.free ? '每 ' + rule('pack') + ' m 送一包 · 不消耗火花' : '购买后库存 +1 · 概率公开', x, 312, 11, lavender)
+      const gap = 4,
+        width = (span - gap * (PACKS.length - 1)) / PACKS.length
+      PACKS.forEach((meta, i) => {
+        const active = g.pack === meta.id
+        p.button(
+          l + i * (width + gap),
+          330,
+          width,
+          24,
+          meta.short,
+          () => g.selectPack(meta.id),
+          active ? (meta.free ? gold : cyan) : blue,
+          11,
+        )
+      })
       return
     }
     this.gallery(p)
@@ -218,7 +260,7 @@ export class AlbumView {
     }
     const n = scene ? scenes.length : part ? parts.length : list.length
     if (!n) {
-      this.art.draw(p, cx - 115, 192, g.elapsed, 0)
+      this.art.draw(p, cx - 115, 192, g.elapsed, 0, 0, undefined, g.pack)
       p.text(
         restricted ? (filter ? filter.name : '暂无回收') : shop ? '商店待上新' : '还没有套装',
         cx + 92,
@@ -424,7 +466,7 @@ export class AlbumView {
         p.ctx.scale(scale, scale)
         p.ctx.translate(-x, -180)
       }
-      this.art.draw(p, x, 192 - 12 * lift + 7 * land, g.elapsed, g.tear, progress, first)
+      this.art.draw(p, x, 192 - 12 * lift + 7 * land, g.elapsed, g.tear, progress, first, g.openedPack)
       p.ctx.restore()
       if (result.length > 1 && u > 0) this.spread(p, result, u)
       p.text('轻触跳过', cx, 325, 12, lavender)
@@ -438,7 +480,7 @@ export class AlbumView {
     if (result.length === 1) {
       const x = cx + span * 0.198,
         w = Math.min(267, span * 0.456)
-      this.art.draw(p, cx - span * 0.26, 187, g.elapsed, 0, 1, first)
+      this.art.draw(p, cx - span * 0.26, 187, g.elapsed, 0, 1, first, g.openedPack)
       p.panel(x - w / 2, 60, w, 260, night, tint[first.tier])
       this.detail(p, first, x, w - 30)
     } else {

@@ -60,7 +60,7 @@ test('换装只列持有款，旧购入款迁移后不重复发放，不透支�
   const key = 'lion/lion/lion'
   assert.deepEqual(p.album.keys, [key])
   assert.equal(p.album.worn, key)
-  assert.equal(availablePacks(p.album), 1)
+  assert.equal(availablePacks(p.album), 2)
   const act = (change) => changeInventory(p, change, 0)
   assert.match(act({ kind: 'outfit', index: 2 }), /开包/)
   assert.equal(p.units, 1000000)
@@ -75,7 +75,7 @@ test('换装只列持有款，旧购入款迁移后不重复发放，不透支�
   next.tap('换装')
   assert.ok(next.labels.has('还没有套装'))
   assert.ok(!next.labels.has('#' + albumSet(key).id))
-  assert.equal(availablePacks(g.stored.album), 1)
+  assert.equal(availablePacks(g.stored.album), 2)
 })
 test('龙骑按类型选皮肤，未拥有不能穿，切换、重启与恢复基础款相互独立', () => {
   const p = fresh()

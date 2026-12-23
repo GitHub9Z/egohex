@@ -25,6 +25,7 @@ import {
   tradeRates,
   type shopPage,
 } from './miniAlbum'
+import { DEFAULT_PACK, isPackId, packPrice, type PackId } from './miniPacks'
 import { STARTER, type DrawCount, type BeastLook } from '@/lib/starBeast'
 
 // Fixed order of the retired preset store. Never derive persisted IDs from the current catalog.
@@ -67,6 +68,9 @@ export function normalizeProfile(p: Profile) {
   p.album ??= emptyAlbum()
   p.album.sold ??= []
   p.album.shopCount ??= 0
+  p.album.packStock ??= {}
+  p.album.srPity ??= 0
+  p.album.ssrPity ??= 0
   p.lots ??= []
   p.skins ??= {}
   p.kit ??= emptyKit()
@@ -142,7 +146,8 @@ export type Purchase =
   | LandChange
   | { kind: 'collect'; track: number }
   | { kind: 'sell' | 'buy'; key: string }
-  | { kind: 'open'; count: DrawCount }
+  | { kind: 'pack'; id: PackId }
+  | { kind: 'open'; count: DrawCount; pack?: PackId }
   | { kind: 'wear'; key: string }
   | { kind: 'scene'; index: number }
   | { kind: 'outfit'; index: number }
@@ -243,9 +248,21 @@ export function changeInventory(
       album.sold = album.sold.filter((k) => k !== key)
       return
     }
+    case 'pack': {
+      if (!isPackId(change.id) || change.id === DEFAULT_PACK) return '无效卡包'
+      const stock = (album.packStock ??= {})
+      if ((stock[change.id] ?? 0) >= 99) return '卡包库存已满'
+      const price = Math.round(packPrice(change.id) * UNIT)
+      if (p.units < price) return '火花不足'
+      p.units -= price
+      stock[change.id] = (stock[change.id] ?? 0) + 1
+      return
+    }
     case 'open': {
       if (!random) return '暂时无法开包'
-      const error = openPacks(album, change.count, random, stock)
+      const pack = change.pack ?? DEFAULT_PACK
+      if (!isPackId(pack)) return '无效卡包'
+      const error = openPacks(album, change.count, random, stock, pack)
       if (error) return error
       p.rides.push(...rollRides(change.count, p.rides, random, rule('rideChance')))
       return
