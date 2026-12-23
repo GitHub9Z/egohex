@@ -4,6 +4,7 @@ import { pilotArt } from '@/components/star-beast/pilotArt'
 import { skyway } from '@/components/star-beast/skyway'
 import type { Ride } from '@/lib/jetMounts'
 import { HEIGHT as WORLD_HEIGHT, newRun, TRACKS } from '@/lib/jetRun'
+import type { Portraits } from './avatar'
 import { skyline } from './port'
 import { HEIGHT } from './host'
 import { chest, rune, type Paint } from './paint'
@@ -22,7 +23,10 @@ export class World {
   private stage: HTMLCanvasElement
   private renderer?: ReturnType<typeof runArt>
   private key = ''
-  constructor(private createCanvas: CanvasFactory) {
+  constructor(
+    private createCanvas: CanvasFactory,
+    private portraits: Portraits,
+  ) {
     this.stage = createCanvas()
   }
   sky(p: Paint, g: Game) {
@@ -77,7 +81,7 @@ export class World {
         createCanvas: this.createCanvas,
         sky: (c, w, offset) => {
           sky(c, w, offset)
-          if (g.loadout) skyline(c, w, offset, g.loadout.buildings)
+          if (g.loadout) skyline(c, w, offset, g.loadout.buildings, false, this.portraits)
         },
         card: (x, y, id, t) => rune(ctx, x, y + Math.sin(t / 10) * 2, id),
         bonus: (x, y, t) => chest(ctx, x, y + Math.sin(t / 10) * 2),

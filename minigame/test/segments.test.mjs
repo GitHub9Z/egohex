@@ -3,7 +3,7 @@ import test from 'node:test'
 import { loadServerModules } from '../../scripts/load-server-modules.mjs'
 
 const hooks = loadServerModules()
-const { WeChatGame } = await import('../src/online.ts')
+const { OnlineGame } = await import('../src/online.ts')
 const { SEGMENT_TICKS, fresh } = await import('../../src/lib/miniGame.ts')
 hooks.deregister()
 
@@ -11,7 +11,7 @@ function session() {
   const requests = [],
     storage = new Map()
   let version = 1
-  const api = new WeChatGame({
+  const api = new OnlineGame({
     request: (o) => requests.push(o),
     setStorageSync: (key, value) => storage.set(key, structuredClone(value)),
     removeStorageSync: (key) => storage.delete(key),

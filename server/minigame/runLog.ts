@@ -1,7 +1,7 @@
 import type { Db } from 'mongodb'
 import type { Cargo } from '@/lib/jetLoot'
 import type { Run } from '@/lib/jetRun'
-import { UNIT, type Result } from '@/lib/miniGame'
+import { UNIT, type MiniPlatform, type Result } from '@/lib/miniGame'
 
 // Only public pilot IDs and server-verified values belong in the operator log.
 export type FlightStats = Pick<Run, 'tick' | 'meters' | 'coins' | 'rides'> & {
@@ -17,20 +17,27 @@ type SavedFlight = {
   receipt?: Result
   stats?: FlightStats
 }
-type SavedPlayer = { pilot: string; version: number; profile: { best: number[] }; flight?: SavedFlight }
+type SavedPlayer = {
+  platform?: MiniPlatform
+  pilot: string
+  version: number
+  profile: { best: number[] }
+  flight?: SavedFlight
+}
 
-export async function writeWechatLog(db: Db, player: SavedPlayer) {
+export async function writeMiniLog(db: Db, player: SavedPlayer) {
   const { pilot, version, flight } = player
   if (!flight) return
   const { receipt, track, stats, snapshot } = flight
   const latest = stats ?? snapshot
   const at = new Date(flight.touched)
   const drew = receipt && (stats?.chest || receipt.bonus > 0)
+  const source = player.platform ?? 'wechat'
   const log = {
     _id: flight.id,
-    source: 'wechat',
+    source,
     pilot,
-    userId: 'wx:' + pilot,
+    userId: (source === 'wechat' ? 'wx:' : 'tt:') + pilot,
     revision: version,
     startedAt: new Date(flight.began),
     track,
@@ -54,19 +61,17 @@ export async function writeWechatLog(db: Db, player: SavedPlayer) {
     ...(drew ? { award: receipt.bonus, drawnAt: at } : {}),
   }
   // A late launch, checkpoint or retry cannot replace a newer settlement.
-  await db
-    .collection<{ _id: string }>('game_run_logs')
-    .updateOne(
-      { _id: flight.id, source: 'wechat' },
-      [
-        {
-          $replaceWith: {
-            $cond: [{ $lt: [{ $ifNull: ['$revision', -1] }, version] }, { $literal: log }, '$$ROOT'],
-          },
+  await db.collection<{ _id: string }>('game_run_logs').updateOne(
+    { _id: flight.id, source },
+    [
+      {
+        $replaceWith: {
+          $cond: [{ $lt: [{ $ifNull: ['$revision', -1] }, version] }, { $literal: log }, '$$ROOT'],
         },
-      ],
-      { upsert: true },
-    )
+      },
+    ],
+    { upsert: true },
+  )
 }
 
 // Pre-logging clients retained one flight per pilot. Never create synthetic earlier runs.
@@ -83,8 +88,8 @@ export async function backfillWechatLogs(db: Db, now = new Date()) {
     .collection<SavedPlayer>('minigame_players')
     .find(
       { 'flight.began': { $gte: +now - 90 * 86400000 } },
-      { projection: { _id: 0, pilot: 1, version: 1, 'profile.best': 1, flight: 1 } },
+      { projection: { _id: 0, platform: 1, pilot: 1, version: 1, 'profile.best': 1, flight: 1 } },
     )
-  for await (const player of cursor) await writeWechatLog(db, player)
+  for await (const player of cursor) await writeMiniLog(db, player)
   await migrations.updateOne({ _id: key }, { $setOnInsert: { completedAt: now } }, { upsert: true })
 }

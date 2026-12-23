@@ -1,3 +1,4 @@
+import { bundleClient } from './client.mjs'
 import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -60,6 +61,9 @@ function browserHost(sounds, fonts) {
     createInnerAudioContext() {
       const player = new Audio()
       return {
+        get paused() {
+          return player.paused
+        },
         set src(file) {
           player.src = sounds[file]
         },
@@ -94,7 +98,7 @@ export async function writePreview(dist) {
     sounds['audio/' + file] =
       'data:audio/' + (music ? 'mpeg' : 'wav') + ';base64,' + content.toString('base64')
   }
-  const game = await readFile(join(source, 'game.js'), 'utf8')
+  const game = (await bundleClient('douyin', false)).outputFiles[0].text
   const fonts = {}
   for (const file of await readdir(join(source, 'fonts'))) {
     if (!file.endsWith('.ttf')) continue

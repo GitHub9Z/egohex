@@ -1,9 +1,10 @@
+import { PilotAvatar } from './PilotAvatar'
 import { ChevronLeft, ChevronRight, Gamepad2, Search, SearchX } from 'lucide-react'
 import type { AdminUsersPage } from '@/types/admin'
 import { TRACKS } from '@/lib/jetRun'
 import { count, fmt, relativeTime, type Filters } from './consoleData'
 
-export function WechatAudience({
+export function MiniAudience({
   data,
   pending,
   filters,
@@ -14,13 +15,15 @@ export function WechatAudience({
   pending: boolean
   filters: Filters
   apply: (filter: Filters) => void
-  games: (pilot: string) => void
+  games: (pilot: string, platform: 'wechat' | 'douyin') => void
 }) {
+  const source = filters.source === 'douyin' ? 'douyin' : 'wechat'
+  const label = source === 'wechat' ? '微信' : '抖音'
+  const players = data?.[source]
   const page = data?.page ?? 1
   const pages = data ? Math.ceil(data.total / data.limit) : 1
-  const update = (form: HTMLFormElement) =>
-    apply({ source: 'wechat', ...Object.fromEntries(new FormData(form)) })
-  const reset = () => apply({ source: 'wechat' })
+  const update = (form: HTMLFormElement) => apply({ source, ...Object.fromEntries(new FormData(form)) })
+  const reset = () => apply({ source })
   return (
     <section className="ops-panel ops-directory ops-pilots" aria-busy={pending}>
       <form
@@ -31,7 +34,7 @@ export function WechatAudience({
         }}
       >
         <header>
-          <h2>微信小游戏</h2>
+          <h2>{label}小游戏</h2>
           <span role="status">{data ? '共 ' + count(data.total) + ' 人' : '查询中…'}</span>
         </header>
         <div className="ops-pilots__form">
@@ -40,16 +43,16 @@ export function WechatAudience({
             <input
               name="q"
               type="search"
-              aria-label="飞行员编号"
-              placeholder="飞行员编号"
-              maxLength={16}
+              aria-label="昵称或飞行员编号"
+              placeholder="昵称或飞行员编号"
+              maxLength={64}
               defaultValue={filters.q}
             />
           </div>
           <select
             className="ops-field"
             name="period"
-            aria-label="微信活跃时间"
+            aria-label={label + '活跃时间'}
             value={filters.period || ''}
             onChange={(e) => update(e.target.form!)}
           >
@@ -62,7 +65,7 @@ export function WechatAudience({
           <select
             className="ops-field"
             name="sort"
-            aria-label="微信玩家排序"
+            aria-label={label + '玩家排序'}
             value={filters.sort || 'active'}
             onChange={(e) => update(e.target.form!)}
           >
@@ -86,16 +89,20 @@ export function WechatAudience({
         <span>火花余额</span>
         <span>对局</span>
       </div>
-      {data?.wechat?.map((p) => {
+      {players?.map((p) => {
         const best = Math.max(0, ...p.best)
         return (
           <article className="ops-pilots__row" key={p.pilot}>
-            <div>
-              <b>#{p.pilot}</b>
-              <small>{p.createdAt ? fmt(p.createdAt) : '注册时间未知'}</small>
+            <div className="ops-pilots__identity">
+              <PilotAvatar url={p.avatarUrl} />
+              <div>
+                <b title={p.name}>{p.name || '未授权玩家'}</b>
+                <small>#{p.pilot}</small>
+                <small>{p.createdAt ? fmt(p.createdAt) : '注册时间未知'}</small>
+              </div>
             </div>
             <time title={fmt(p.lastActiveAt)}>
-              {p.lastActiveAt ? relativeTime(p.lastActiveAt, data.generatedAt) : '活跃时间未知'}
+              {p.lastActiveAt ? relativeTime(p.lastActiveAt, data!.generatedAt) : '活跃时间未知'}
             </time>
             <span>
               <small>结算局数</small>
@@ -112,7 +119,7 @@ export function WechatAudience({
             <button
               type="button"
               className="ops-link"
-              onClick={() => games(p.pilot)}
+              onClick={() => games(p.pilot, source)}
               aria-label={'查看 ' + p.pilot + ' 的游戏日志'}
             >
               <Gamepad2 size={15} />
@@ -121,16 +128,16 @@ export function WechatAudience({
           </article>
         )
       })}
-      {!data?.wechat?.length && (
+      {!players?.length && (
         <div className="ops-empty" role="status">
           {pending ? (
             '正在加载玩家…'
           ) : (
             <>
               <SearchX size={22} />
-              暂无匹配的微信玩家
+              暂无匹配的{label}玩家
               <button type="button" className="ops-link" onClick={reset}>
-                查看全部微信玩家
+                查看全部{label}玩家
               </button>
             </>
           )}

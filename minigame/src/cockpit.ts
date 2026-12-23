@@ -1,4 +1,5 @@
 import { rule } from '@/lib/miniBalance'
+import { shortName, type Portraits } from './avatar'
 import { pilotName } from '@/lib/miniPort'
 import { exitDirection } from '@/lib/jetLoot'
 import { activeSkill, SKILLS } from '@/lib/jetSkills'
@@ -27,7 +28,7 @@ function gameTitle(p: Paint) {
 }
 
 const combos = ['星屑', '星芒', '流光', '辉光', '星河', '极光', '完美共鸣']
-export function cockpit(p: Paint, g: Game) {
+export function cockpit(p: Paint, g: Game, portraits: Portraits) {
   const { width: w, left, right, bottom, capsule } = p.port
   const s = g.run,
     h = s.hunt
@@ -113,11 +114,20 @@ export function cockpit(p: Paint, g: Game) {
   const elapsed = s.tick - g.passedAt
   if (g.passed && elapsed >= 0 && elapsed < 65) {
     const at = w - right - 67,
-      y = 85 - Math.floor(elapsed / 5)
-    p.box(at - 90, y - 14, 146, 29, ink)
-    p.icon('port', at - 74, y, 24)
-    p.text(g.passed.name || pilotName(g.passed.owner), at - 59, y, 12, paper, 'left', 80)
-    p.text('Lv.' + g.passed.level, at + 37, y, 12, gold)
+      y = 79 - Math.floor(elapsed / 9)
+    p.box(at - 97, y - 17, 154, 35, ink)
+    portraits.draw(p, g.passed.avatarUrl, at - 78, y, 28)
+    p.text(shortName(g.passed.name || pilotName(g.passed.owner), 7), at - 59, y - 6, 12, paper, 'left', 77)
+    p.text(
+      g.passed.owner === '本机' ? '本机' : '#' + g.passed.owner,
+      at - 59,
+      y + 7,
+      11,
+      lavender,
+      'left',
+      80,
+    )
+    p.text('Lv.' + g.passed.level, at + 36, y, 12, gold)
   }
   // Reserve each tool's spot for the full flight so another control never
   // moves under the player's finger after a cast or a dismount.

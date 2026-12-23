@@ -3,11 +3,13 @@ import type { CanvasFactory } from '@/components/star-beast/canvas'
 import { PARTS } from '@/lib/jetSets'
 import { ability, type Trait } from '@/lib/miniPerks'
 import { activeRide, equippedLook } from '@/lib/miniGame'
-import { cardById } from '@/lib/starBeast'
+import { cardById, partName } from '@/lib/starBeast'
 import { TRACKS } from '@/lib/jetRun'
-import { RIDES } from '@/lib/jetMounts'
-import { plotPages, pilotName, position, stationKind, stations } from '@/lib/miniPort'
-import { showStations } from './station'
+import { RIDES, rideById } from '@/lib/jetMounts'
+import { plotPages, pilotName } from '@/lib/miniPort'
+import { RankArt, outfitTier } from './rankArt'
+import { pieceTiers } from '@/lib/miniShowcase'
+import { setId } from '@/lib/miniAlbum'
 import { construction, seekRail } from './port'
 import { wardrobe } from './wardrobe'
 import { exhibitOrder } from '@/lib/miniVault'
@@ -20,9 +22,16 @@ import { sprites, type Icon } from './icons'
 import { Paint, blue, cyan, gold, ink, lavender, logo, paper } from './paint'
 import { sparks } from './profile'
 import { AlbumView } from './album'
-import { AlbumArt, tint } from './foil'
+import { AlbumArt, tint, rank } from './foil'
 import { landscape } from '@/components/star-beast/landscapes'
+import { IdentityView } from './identity'
+import { shortName } from './avatar'
 import { World } from './world'
+
+// Compile out platform-only panels in the Douyin local build.
+declare const MINI_ONLINE: boolean
+declare const MINI_WECHAT: boolean
+declare const MINI_PROVIDER: string
 
 const statIcon: Record<Trait, Icon> = {
   aim: 'rune',
@@ -42,7 +51,9 @@ const wrap = (index: number, n: number) => (index + n) % n
 const pad = (n: number) => String(n).padStart(2, '0')
 
 export class View {
+  readonly identity: IdentityView
   private world: World
+  private rankArt: RankArt
   private album: AlbumView
   private art: AlbumArt
   private sprite: ReturnType<typeof sprites>
@@ -54,10 +65,12 @@ export class View {
     private g: Game,
     private createCanvas: CanvasFactory,
   ) {
+    this.identity = new IdentityView(g)
     this.sprite = sprites(createCanvas)
     this.art = new AlbumArt(createCanvas)
     this.album = new AlbumView(g, this.art)
-    this.world = new World(createCanvas)
+    this.world = new World(createCanvas, this.identity.portraits)
+    this.rankArt = new RankArt(createCanvas)
   }
   move(id: number, x: number) {
     const g = this.g,
@@ -103,6 +116,11 @@ export class View {
     ctx.beginPath()
     ctx.rect(0, 0, w, HEIGHT)
     ctx.clip()
+    if (this.rendered === 'identity' && g.screen !== 'identity') {
+      this.identity.close()
+      if (!g.identity) this.identity.portraits.clear()
+    }
+    if (!g.connected && this.rendered !== g.screen) this.identity.portraits.clear()
     switch (g.screen) {
       case 'flight':
       case 'gate':
@@ -110,7 +128,7 @@ export class View {
       case 'fall':
       case 'result':
         this.world.flight(p, g)
-        cockpit(p, g)
+        cockpit(p, g, this.identity.portraits)
         if (g.screen !== 'flight') {
           p.hits.length = 0
           if (g.screen !== 'fall') interruption(p, g)
@@ -120,13 +138,14 @@ export class View {
         this.world.sky(p, g)
         if (['packs', 'album', 'scenes', 'parts', 'shop', 'reveal'].includes(g.screen)) this.album.render(p)
         else if (g.screen === 'home') this.home(p)
+        else if (MINI_ONLINE && g.screen === 'identity') this.identity.panel(p)
         else if (g.screen === 'login') this.login(p)
         else if (g.screen === 'privacy') this.privacy(p)
         else if (g.screen === 'sync') this.sync(p)
         else {
           p.fill(0, 0, w, HEIGHT, '#090b2c82')
           this.header(p)
-          if (g.screen === 'port') construction(p, g, this.createCanvas)
+          if (g.screen === 'port') construction(p, g, this.createCanvas, this.identity.portraits)
           else if (g.screen === 'vault') cabinet(p, g)
           else if (g.screen === 'supplies') outfitter(p, g)
           else if (g.screen === 'leaders') this.leaders(p)
@@ -151,6 +170,7 @@ export class View {
     this.hits = p.hits
   }
   private login(p: Paint) {
+    if (!MINI_ONLINE) return
     const g = this.g
     const { width, left, right } = p.port
     const span = width - left - right
@@ -190,9 +210,9 @@ export class View {
     p.panel(x, 64, panelWidth, 238)
     p.icon('trophy', cx - 64, 99, 34)
     p.title('云存档 · 航线榜', cx + 17, 100, 18, gold)
-    p.text('用微信账号同步进度', cx, 137, 14, paper)
-    p.text('航线榜 · 好友榜自愿加入', cx, 160, 13, lavender)
-    p.button(x + 21, 186, panelWidth - 42, 48, '微信登录', () => g.login(), cyan, 19)
+    p.text('用' + MINI_PROVIDER + '账号同步进度', cx, 137, 14, paper)
+    p.text('昵称头像可选 · 支持本机试玩', cx, 160, 13, lavender)
+    p.button(x + 21, 186, panelWidth - 42, 48, MINI_PROVIDER + '登录', () => g.login(), cyan, 19)
     p.button(x + 21, 249, panelWidth - 42, 34, '本机试玩', () => g.local(), blue)
     p.button(hero - 54, 298, 108, 30, '隐私指引', () => g.show('privacy'), blue, 13)
     if (g.problem) {
@@ -201,15 +221,16 @@ export class View {
     }
   }
   private privacy(p: Paint) {
+    if (!MINI_ONLINE) return
     const g = this.g
     const x = (p.port.width + p.port.left - p.port.right) / 2
     p.panel(x - 211, 53, 422, 260)
     p.text('小喷友 · 隐私指引', x, 87, 20, gold)
     const rows = [
-      '微信登录后，用账号标识保存游戏进度。',
-      '飞行记录用于核验成绩、访客人数和奖励。',
-      '航线榜和航站公开游戏昵称、纪录及航站外观。',
-      '好友榜向同玩好友展示昵称、纪录、造型和航站。',
+      MINI_PROVIDER + '登录后，用账号标识保存进度和飞行纪录。',
+      '授权后保存昵称和头像，供运营及两端玩家查看。',
+      '航线榜和航站展示昵称、头像、纪录及外观。',
+      MINI_WECHAT ? '好友榜单独授权，可退出并清除好友展示。' : '通过大厅头像可删除昵称和头像。',
       '试玩进度仅保留在本机，不同步到云端。',
     ]
     rows.forEach((line, i) => {
@@ -225,11 +246,12 @@ export class View {
         172,
         39,
         '完整指引',
-        () => api.showContract(() => g.message('请在微信设置中查看隐私指引')),
+        () => api.showContract(() => g.message('请在平台设置中查看隐私指引')),
         cyan,
       )
   }
   private sync(p: Paint) {
+    if (!MINI_ONLINE) return
     const x = p.port.width / 2,
       g = this.g
     p.panel(x - 158, 87, 316, 185)
@@ -243,8 +265,9 @@ export class View {
     }
   }
   private friends(p: Paint) {
+    if (!MINI_WECHAT) return
     const g = this.g,
-      board = g.online!.friends
+      board = g.online!.friends!
     const { left, right, width } = p.port
     const x = (left + width - right) / 2
     const w = Math.min(560, width - left - right - 42),
@@ -274,7 +297,7 @@ export class View {
     } else {
       p.icon('trophy', x, 124, 57)
       p.text('同玩好友可见', x, 166, 18, paper)
-      p.text('微信昵称、航线纪录、套装、龙骑、背景及航站外观', x, 198, 14, lavender, 'center', w - 20)
+      p.text('微信昵称、头像、航线纪录、套装、龙骑、背景及航站外观', x, 198, 14, lavender, 'center', w - 20)
       p.text('数据托管在微信，可随时退出并删除展示', x, 222, 13, lavender, 'center', w - 20)
       if (board.supported) p.button(x - 101, 246, 202, 39, '同意并加入', () => g.syncFriends(), cyan, 16)
       else p.text('请在新版微信中打开', x, 263, 15, gold)
@@ -285,6 +308,7 @@ export class View {
     }
   }
   private leaders(p: Paint) {
+    if (!MINI_ONLINE) return
     const g = this.g
     const x = (p.port.width + p.port.left - p.port.right) / 2
     const w = Math.min(p.port.width - p.port.left - p.port.right - 36, 664)
@@ -295,22 +319,23 @@ export class View {
     p.icon('trophy', left + 26, 85, 30)
     p.text(TRACKS[g.track].name, left + 50, 87, 16, gold, 'left')
     p.text('TOP 5', split - 16, 87, 14, gold, 'right')
-    p.button(right - 108, 70, 96, 28, '好友榜', () => g.openFriends(), cyan, 14)
+    if (MINI_WECHAT) p.button(right - 108, 70, 96, 28, '好友榜', () => g.openFriends(), cyan, 14)
     if (!g.leaders.length) p.text('还没有纪录，抢下第一名', x, 188, 16, paper)
-    g.leaders.forEach(({ pilot, name, meters }, i) => {
+    g.leaders.forEach(({ pilot, name, meters, avatarUrl }, i) => {
       const y = 124 + i * 34,
         active = g.selection === i
       p.box(left + 11, y - 15, split - left - 18, 30, active ? '#29496a' : ink)
       if (active) p.fill(left + 12, y - 11, 3, 22, cyan)
       p.text(pad(i + 1), left + 32, y, 13, i === 0 ? gold : lavender)
+      this.identity.portraits.draw(p, avatarUrl, left + 59, y, 24)
       p.text(
-        pilot === g.pilot ? '我' : name || pilotName(pilot),
-        left + 54,
+        pilot === g.pilot ? '我' : shortName(name || pilotName(pilot), 7),
+        left + 78,
         y,
         14,
         active ? cyan : paper,
         'left',
-        split - left - 149,
+        Math.max(34, split - left - 176),
       )
       p.score(meters + ' m', split - 18, y, 14, 'distance', 76, 'right')
       p.zone(left + 10, y - 16, split - left - 15, 32, () => {
@@ -319,44 +344,52 @@ export class View {
     })
     const leader = g.leaders[g.selection]
     if (leader) {
-      const styles = leader.stations ?? [],
-        mid = (split + right) / 2,
-        cw = right - split - 20
-      p.box(split + 6, 109, cw + 4, 166, blue)
-      const c = p.ctx
-      c.save()
-      c.beginPath()
-      c.rect(split + 8, 111, cw, 162)
-      c.clip()
-      c.drawImage(
-        landscape(leader.scene ?? TRACKS[g.track].scene, this.createCanvas),
-        mid - 165,
-        100,
-        330,
-        186,
+      const cw = right - split - 20
+      const sx = split + 8
+      const look = leader.look
+      const ride = rideById(leader.ride)
+      p.text(
+        shortName(leader.name || pilotName(leader.pilot), 10),
+        sx + 3,
+        MINI_WECHAT ? 81 : 87,
+        14,
+        cyan,
+        'left',
+        cw - (MINI_WECHAT ? 104 : 95),
       )
-      p.fill(split + 8, 111, cw, 162, '#09082842')
-      const offset = styles.length > 1 ? cw * 0.24 : 0
-      showStations(p, styles, mid - offset, mid + offset, 224, Math.min(1.21, cw / 210))
-      p.box(split + 14, 117, cw - 12, 22, ink)
-      p.text(leader.name || pilotName(leader.pilot), split + 23, 129, 13, cyan, 'left')
-      p.text('#' + leader.pilot, right - 28, 129, 11, lavender, 'right', cw - 114)
-      if (styles.length) {
-        styles.forEach(({ id }, i) => {
-          const x = i ? mid + offset : mid - offset
-          const kind = stations[stationKind(id)]
-          p.box(x - 48, 249, 96, 19, ink)
-          p.text(kind.name + ' ' + position(id)[0] + 'm', x, 259, 11, kind.color, 'center', 90)
+      p.text(
+        '#' + leader.pilot,
+        MINI_WECHAT ? sx + 3 : right - 14,
+        MINI_WECHAT ? 98 : 87,
+        11,
+        lavender,
+        MINI_WECHAT ? 'left' : 'right',
+        90,
+      )
+      if (look && ride) {
+        const tier = outfitTier(look)
+        const tiers = pieceTiers(look)
+        p.box(sx - 2, 109, cw + 4, 169, tint[tier])
+        this.rankArt.draw(p, look, ride, leader.stations, sx, 111, cw, 139, g.elapsed)
+        p.box(sx + 5, 116, 48, 22, ink)
+        rank(p, tier, sx + 29, 120, 1.3)
+        p.box(sx + cw - 78, 116, 73, 22, ink)
+        p.text('#' + setId(look), sx + cw - 42, 127, 12, paper)
+        p.box(sx + cw / 2 - 52, 228, 104, 20, ink)
+        p.icon('dragon', sx + cw / 2 - 38, 238, 19)
+        p.text(ride.name, sx + cw / 2 + 10, 239, 12, cyan, 'center', 74)
+        p.fill(sx, 250, cw, 26, ink)
+        PARTS.forEach((slot, i) => {
+          const cell = cw / 3
+          if (i) p.fill(sx + i * cell, 256, 1, 13, blue)
+          p.text(partName(look, slot), sx + (i + 0.5) * cell, 264, 12, tint[tiers[i]], 'center', cell - 6)
         })
-      } else {
-        p.icon('port', mid, 190, 53)
-        p.box(mid - 52, 227, 104, 24, ink)
-        p.text('暂无航站', mid, 240, 13, lavender)
-      }
-      c.restore()
+      } else p.text('套装暂未同步', sx + cw / 2, 194, 14, lavender)
     }
     p.fill(left + 13, 286, w - 26, 2, blue)
-    p.text('我  ·  ' + g.name, left + 23, 307, 14, cyan, 'left')
+    this.identity.portraits.draw(p, g.identity?.avatarUrl, left + 32, 307, 26)
+    p.text('我  ·  ' + shortName(g.name, 12), left + 54, 307, 14, cyan, 'left', w - 200)
+    p.zone(left + 14, 289, w - 166, 36, () => g.show('identity'))
     p.score(g.profile.best[g.track] + ' m', right - 23, 307, 15, 'distance', 105, 'right')
   }
   private balance(p: Paint, x: number) {
@@ -404,13 +437,26 @@ export class View {
     p.button(left + 244, 13, 40, 31, { icon: g.profile.music ? 'music' : 'quiet' }, () => g.toggleMusic())
     if (g.online) {
       const badge = g.connected ? { icon: 'trophy' as const, text: '航线榜' } : '试玩 · 登录'
-      const bw = Math.min(100, w - p.port.capsule - left - 299)
+      const available = w - p.port.capsule - left - 299
+      const bw = Math.max(36, Math.min(100, available - (g.connected ? 92 : 0)))
+      if (g.connected) {
+        const u = left + 304 + bw
+        const room = Math.max(34, Math.min(150, available - bw - 10))
+        p.box(u, 12, room, 34, ink)
+        this.identity.portraits.draw(p, g.identity?.avatarUrl, u + 17, 29, 30)
+        if (room >= 76) {
+          const max = Math.min(7, Math.floor((room - 41) / 12))
+          const text = g.identity ? shortName(g.name, max) : room >= 94 ? '同步头像' : '同步'
+          p.text(text, u + 38, 30, 13, cyan, 'left', room - 42)
+        }
+        p.zone(u, 10, room, 39, () => g.show('identity'))
+      }
       p.button(
         left + 294,
         13,
         bw,
         31,
-        badge,
+        g.connected && bw < 70 ? { icon: 'trophy' } : badge,
         () => {
           if (g.connected) g.ranking()
           else g.local('login')

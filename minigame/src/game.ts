@@ -32,16 +32,21 @@ import {
   type Result,
   chestBonus,
   UNIT,
+  type PilotIdentity,
+  type IdentityProof,
   type GameReply,
   type Profile,
   type Purchase,
   type Rank,
 } from '@/lib/miniGame'
-import { NetworkError, type WeChatGame } from './online'
+import { NetworkError, type OnlineGame } from './online'
+
+declare const MINI_WECHAT: boolean
 
 export type Screen =
   | 'login'
   | 'privacy'
+  | 'identity'
   | 'leaders'
   | 'friends'
   | 'port'
@@ -65,7 +70,7 @@ export type Screen =
 export type Sound = 'tap' | 'launch' | 'coin' | 'find' | 'crash' | 'charge' | 'clear'
 export interface Effects {
   save: (data: Profile) => boolean
-  play: (name: Sound) => void
+  play: (name: Sound, count?: number) => void
   now: () => number
   random: () => number
 }
@@ -99,8 +104,9 @@ export class Game {
   land: PortView = { buildings: [], stats: {} }
   landPage = 0
   rename?: number
+  identity?: PilotIdentity
   get name() {
-    return pilotName(this.pilot, this.profile.callsign)
+    return this.identity?.name || pilotName(this.pilot, this.profile.callsign)
   }
   saveName(choice: number) {
     this.change({ kind: 'callsign', choice }, 'find', () => {
@@ -279,7 +285,7 @@ export class Game {
   constructor(
     private guest: Profile,
     private effects: Effects,
-    readonly online?: WeChatGame,
+    readonly online?: OnlineGame,
   ) {
     this.profile = guest
     if (online) this.screen = 'login'
@@ -289,9 +295,10 @@ export class Game {
   }
   private accept(data: GameReply) {
     if (data.balance) setClientBalance(data.balance)
+    this.identity = data.identity
     if (data.port) this.land = data.port
     this.profile = normalizeProfile({ ...data.profile, sound: this.guest.sound, music: this.guest.music })
-    this.online?.friends.update(this.profile, () => this.message('好友榜同步失败，请刷新'))
+    if (MINI_WECHAT) this.online?.friends?.update(this.profile, () => this.message('好友榜同步失败，请刷新'))
   }
   private async work(label: string, action: () => Promise<void>) {
     if (this.busy) return
@@ -318,7 +325,13 @@ export class Game {
         }
         return
       }
-      if (code === 401 || code === 409 || code === 410 || (code === 400 && this.online?.pending)) {
+      if (
+        code === 401 ||
+        (code === 403 && this.screen === 'identity') ||
+        code === 409 ||
+        code === 410 ||
+        (code === 400 && this.online?.pending)
+      ) {
         if (code !== 401) await this.online?.abandon()
         this.local('login')
       }
@@ -342,20 +355,37 @@ export class Game {
     })
   }
   local(screen: 'login' | 'home' = 'home') {
-    this.online?.friends.reset()
+    this.online?.friends?.reset()
     setClientBalance()
+    this.identity = undefined
+    this.leaders = []
+    this.land = { buildings: [], stats: {} }
     this.profile = this.guest
     this.connected = false
     this.problem = ''
     this.show(screen)
   }
+  syncIdentity(proof: IdentityProof | null) {
+    const api = this.online
+    if (!api || !this.connected || this.screen !== 'identity') return
+    void this.work('同步中', async () => {
+      const data = await api.send({ op: 'identity', proof })
+      if (!!data.identity !== !!proof) throw new NetworkError('同步失败，请重试')
+      this.accept(data)
+      this.leaders = []
+      this.land = { buildings: [], stats: {} }
+      this.show('home')
+      this.message(proof ? '已同步昵称和头像' : '已删除昵称和头像')
+    })
+  }
   friendsVisible = false
   openFriends() {
     this.friendsVisible = false
     this.show('friends')
-    if (this.online?.friends.joined) this.syncFriends()
+    if (this.online?.friends?.joined) this.syncFriends()
   }
   syncFriends(leave = false) {
+    if (!MINI_WECHAT) return
     const board = this.online?.friends
     if (!this.connected || !board) return
     void this.work('同步中', async () => {
@@ -396,8 +426,8 @@ export class Game {
   get accepting() {
     return !this.busy && this.elapsed >= this.ignoreUntil
   }
-  sound(name: Sound) {
-    if (this.profile.sound) this.effects.play(name)
+  sound(name: Sound, count = 1) {
+    if (this.profile.sound) this.effects.play(name, count)
   }
   message(text: string) {
     this.notice = text
@@ -420,7 +450,7 @@ export class Game {
     this.tap.key = ''
     this.remainder = 0
     this.notice = ''
-    if (this.screen === 'friends') this.online?.friends.close()
+    if (this.screen === 'friends') this.online?.friends?.close()
     this.confirmOrder = undefined
     this.building = undefined
     this.rename = undefined
@@ -656,6 +686,7 @@ export class Game {
     if (this.screen !== 'flight') return
     const s = this.run
     this.remainder += delta
+    let coins = 0
     while (this.remainder + 1e-7 >= frame) {
       this.remainder -= frame
       const held = this.input.sample(s.pressed)
@@ -663,7 +694,13 @@ export class Game {
       if (action?.[1] === 'tool') this.sound('charge')
       if (this.connected) this.online!.record(s, held, action)
       const before = s.meters
+      const previousCoins = s.coins
       advance(s, held)
+      // A hitch may simulate several ticks at once. Play one stronger voice for
+      // the frame even if a mount, treasure, gate or crash happens on that tick.
+      if (s.coinAt === s.tick) coins += s.coins - previousCoins
+      if (coins > 0 && (this.remainder + 1e-7 < frame || s.ended || s.hunt?.entered === s.tick))
+        this.sound('coin', coins)
       if (before !== s.meters && this.loadout) {
         const route = this.loadout.buildings
         while (this.nextStation < route.length && position(route[this.nextStation].id)[0] <= s.meters) {
@@ -679,7 +716,6 @@ export class Game {
       }
       if (s.cast === s.tick - 1 || s.boarded === s.tick || s.dealt === s.tick) this.sound('charge')
       else if (s.hunt?.found === s.tick || s.powered === s.tick || s.slotAt === s.tick) this.sound('find')
-      else if (s.coinAt === s.tick) this.sound('coin')
     }
   }
 }

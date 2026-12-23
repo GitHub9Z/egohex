@@ -25,6 +25,7 @@ type TouchListener = (e: { changedTouches: Touch[] }) => void
 interface AudioPlayer {
   src: string
   loop?: boolean
+  paused?: boolean
   pause?(): void
   play(): void
   stop(): void
@@ -45,7 +46,7 @@ export interface Host extends FontHost {
   getStorageSync: (key: string) => unknown
   removeStorageSync?: (key: string) => void
   setStorageSync: (key: string, value: unknown) => void
-  createInnerAudioContext?: () => AudioPlayer
+  createInnerAudioContext?: (options?: { useWebAudioImplement?: boolean }) => AudioPlayer
   setPreferredFramesPerSecond?: (fps: number) => void
 }
 
@@ -92,6 +93,15 @@ export function viewport(host: Host, screen: HTMLCanvasElement) {
     right,
     bottom,
     capsule: Math.max(right, capsule),
+    nativeRect(px: number, py: number, pw: number, ph: number) {
+      if (rotate) return
+      return {
+        left: Math.round(x + px * scale),
+        top: Math.round(y + py * scale),
+        width: Math.round(pw * scale),
+        height: Math.round(ph * scale),
+      }
+    },
     point(touch: Touch) {
       const px = touch.clientX ?? touch.pageX ?? 0,
         py = touch.clientY ?? touch.pageY ?? 0
@@ -102,7 +112,33 @@ export function viewport(host: Host, screen: HTMLCanvasElement) {
 export type Viewport = ReturnType<typeof viewport>
 
 export function audio(host: Host) {
-  const sounds = new Map<Sound, AudioPlayer>()
+  const sounds = new Map<string, AudioPlayer>()
+  const coins = ['coin', 'coin2', 'coin3', 'coin4', 'coin5']
+  let chain = 0
+  let lastCoin = -Infinity
+  function prepare(name: string) {
+    const loaded = sounds.get(name)
+    if (loaded || !host.createInnerAudioContext) return loaded
+    try {
+      let player: AudioPlayer
+      try {
+        player = host.createInnerAudioContext({ useWebAudioImplement: true })
+      } catch {
+        player = host.createInnerAudioContext()
+      }
+      player.src = 'audio/' + name + '.wav'
+      sounds.set(name, player)
+      return player
+    } catch {
+      return undefined
+    }
+  }
+  let ready = false
+  function warm() {
+    if (ready) return
+    ready = true
+    coins.forEach(prepare)
+  }
   let music: AudioPlayer | undefined,
     playing = false
   function background(enabled: boolean) {
@@ -123,23 +159,33 @@ export function audio(host: Host) {
       playing = false
     }
   }
-  let coinAt = -Infinity
+  const gain = { tap: 0.36, launch: 0.53, find: 0.46, charge: 0.48, clear: 0.52, crash: 0.59 }
   return {
     background,
-    play(name: Sound) {
+    warm,
+    play(name: Sound, count = 1) {
       if (!host.createInnerAudioContext) return
-      if (name === 'coin') {
-        if (Date.now() - coinAt < 85) return
-        coinAt = Date.now()
-      }
       try {
-        let player = sounds.get(name)
-        if (!player) {
-          player = host.createInnerAudioContext()
-          player.src = 'audio/' + name + '.wav'
-          player.volume = name === 'coin' ? 0.24 : 0.54
-          sounds.set(name, player)
-        } else player.stop()
+        if (name === 'coin') {
+          const now = Date.now()
+          const gap = now - lastCoin
+          if (gap > 400) chain = 0
+          // Keep a different voice for each successive pickup, including the end of a row.
+          const i = chain < 5 ? chain : 1 + ((chain - 5) % 4)
+          const player = prepare(coins[i])
+          lastCoin = now
+          chain++
+          if (!player) return
+          player.volume = (gap < 55 ? 0.32 : gap < 95 ? 0.46 : 0.57) + Math.min(0.08, (count - 1) * 0.04)
+          if (player.paused === false) player.stop()
+          player.play()
+          return
+        }
+        if (name === 'launch') lastCoin = -Infinity
+        const player = prepare(name)
+        if (!player) return
+        if (player.paused === false) player.stop()
+        player.volume = gain[name]
         player.play()
       } catch {
         /* Audio is optional when the native player is unavailable. */
@@ -147,6 +193,7 @@ export function audio(host: Host) {
     },
     stop() {
       background(false)
+      lastCoin = -Infinity
       for (const p of sounds.values()) p.stop()
     },
   }

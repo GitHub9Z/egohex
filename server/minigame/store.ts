@@ -1,8 +1,8 @@
 import { factory, rule, withBalance, type Balance } from '@/lib/miniBalance'
-import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto'
+import { createHash, randomInt, randomUUID } from 'node:crypto'
 import type { Db } from 'mongodb'
 import { fail } from '@server/errors'
-import { writeWechatLog, type FlightStats } from './runLog'
+import { writeMiniLog, type FlightStats } from './runLog'
 import {
   HZ,
   LOT_SIZE,
@@ -18,6 +18,7 @@ import {
 import { buildings, portView, recordPasses, ensureLandIndex, type Passes } from './ports'
 import { latest, snapshot, syncProfile } from './balance'
 import { pending, pilotName, stationStyles, trackOf, transactLand, validPlot } from '@/lib/miniPort'
+import { signatureStyle } from '@/lib/miniShowcase'
 import { canLaunch, spendKit } from '@/lib/miniKit'
 import { shopPage } from '@/lib/miniAlbum'
 import { canExtract, cargoFor } from '@/lib/jetLoot'
@@ -36,6 +37,8 @@ import {
   type Loadout,
   type GameReply,
   type Profile,
+  type MiniPlatform,
+  type PilotIdentity,
   type RequestBody,
   type Result,
   type Segment,
@@ -60,6 +63,8 @@ type Flight = {
 type Player = {
   _id: string
   pilot: string
+  platform?: MiniPlatform
+  identity?: PilotIdentity
   createdAt?: number
   activeAt?: number
   version: number
@@ -75,14 +80,36 @@ const conflict = () => fail(409, '存档已更新，请同步')
 const invalid = () => fail(400, '飞行记录校验失败')
 const reply = (p: Player, now: number): GameReply => ({
   pilot: p.pilot,
+  ...(p.identity && { identity: { name: p.identity.name, avatarUrl: p.identity.avatarUrl } }),
   version: p.version,
   profile: normalizeProfile(p.profile),
   now,
 })
 
+// Flight verification needs ownership and leases, never owners' personal data.
+function savedFlight(flight: Flight) {
+  if (!flight.loadout?.buildings.length) return flight
+  const buildings = flight.loadout.buildings.map(({ id, level, owner, lease }) => ({
+    id,
+    level,
+    owner,
+    ...(lease && { lease }),
+  }))
+  return { ...flight, loadout: { ...flight.loadout, buildings } }
+}
+
 const ticketFor = ({ id, seed, precision, loadout }: Flight) => ({ id, seed, precision, loadout })
 
-export async function openGame(db: Db, account: string, now = Date.now()) {
+export async function setIdentity(db: Db, account: string, identity: PilotIdentity | null) {
+  const updated = await players(db).updateOne(
+    { _id: account },
+    identity ? { $set: { identity } } : { $unset: { identity: '' } },
+  )
+  if (!updated.matchedCount) fail(401, '请重新登录')
+  return play(db, account, { op: 'profile' })
+}
+
+export async function openGame(db: Db, account: string, now = Date.now(), platform: MiniPlatform = 'wechat') {
   const config = await latest(db)
   const profile: Profile = withBalance(config, () => fresh())
   profile.balanceRevision = config.revision
@@ -94,7 +121,12 @@ export async function openGame(db: Db, account: string, now = Date.now()) {
         scores: {},
         version: 0,
         createdAt: now,
-        pilot: randomBytes(5).toString('hex').toUpperCase(),
+        platform,
+        pilot: createHash('sha256')
+          .update('pilot:' + account)
+          .digest('hex')
+          .slice(0, 10)
+          .toUpperCase(),
       },
       $max: { activeAt: now },
     },
@@ -184,13 +216,13 @@ function validateSegment(row: Player, s: Segment, now: number) {
 
 async function logAccepted(db: Db, row: Player) {
   // Logging is independent of the wallet. A network retry can repair a missed write.
-  await writeWechatLog(db, row).catch(() => console.warn('[run-log] WeChat log unavailable', row.flight?.id))
+  await writeMiniLog(db, row).catch(() => console.warn('[run-log] minigame log unavailable', row.flight?.id))
 }
 
 export async function play(
   db: Db,
   account: string,
-  body: Exclude<RequestBody, { op: 'login' }>,
+  body: Exclude<RequestBody, { op: 'login' | 'identity' }>,
   now = Date.now(),
 ): Promise<GameReply> {
   const config = await latest(db)
@@ -234,8 +266,16 @@ export async function play(
     case 'profile': {
       // A lost response after spending supplies can be recovered without another debit.
       const f = row.flight
-      if (body.launch && f?.launch === body.launch && !f.digest && now - f.began <= 60000)
+      if (body.launch && f?.launch === body.launch && !f.digest && now - f.began <= 60000) {
+        if (f.loadout?.buildings.length) {
+          const current = new Map((await buildings(db, f.track)).map((b) => [b.id, b]))
+          f.loadout.buildings = f.loadout.buildings.map((lot) => {
+            const b = current.get(lot.id)
+            return b?.owner === lot.owner ? { ...lot, name: b.name, avatarUrl: b.avatarUrl } : lot
+          })
+        }
         return { ...respond(), balance: f.balance ?? factory, ticket: ticketFor(f) }
+      }
       return respond()
     }
     case 'leaderboard': {
@@ -248,10 +288,17 @@ export async function play(
           {
             projection: {
               pilot: 1,
+              'identity.name': 1,
+              'identity.avatarUrl': 1,
               scores: 1,
               _id: 0,
               'profile.callsign': 1,
               'profile.album.scene': 1,
+              'profile.album.meters': 1,
+              'profile.album.unlocked': 1,
+              'profile.album.keys': 1,
+              'profile.album.sold': 1,
+              'profile.rides': 1,
               'profile.lots.id': 1,
               'profile.lots.level': 1,
             },
@@ -264,8 +311,10 @@ export async function play(
         ...respond(),
         leaders: leaders.map((r) => ({
           pilot: r.pilot,
-          name: pilotName(r.pilot, r.profile?.callsign),
+          name: r.identity?.name || pilotName(r.pilot, r.profile?.callsign),
+          ...(r.identity?.avatarUrl && { avatarUrl: r.identity.avatarUrl }),
           meters: r.scores[key],
+          ...run(() => signatureStyle(r.profile)),
           stations: stationStyles(r.profile?.lots),
           ...(r.profile?.album?.scene && { scene: r.profile.album.scene }),
         })),
@@ -358,7 +407,7 @@ export async function play(
           scores: row.scores,
           ...(row.passes ? { passes: row.passes } : {}),
           ...(row.retired ? { retired: row.retired } : {}),
-          ...(row.flight ? { flight: row.flight } : {}),
+          ...(row.flight ? { flight: savedFlight(row.flight) } : {}),
         },
         $inc: { version: 1 },
         $max: { activeAt: now },

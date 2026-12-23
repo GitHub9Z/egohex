@@ -1,4 +1,5 @@
 import { baseline, rule } from '@/lib/miniBalance'
+import type { PilotIdentity } from '@/lib/miniGame'
 import type { Db } from 'mongodb'
 import {
   byDistance,
@@ -26,16 +27,33 @@ export const ensureLandIndex = (db: Db) =>
       partialFilterExpression: { 'profile.lots.id': { $exists: true } },
     },
   )
-export async function buildings(db: Db, track: number) {
+export async function buildings(db: Db, track: number): Promise<Landmark[]> {
   const ids = positions.map((_, i) => plotId(track, i))
   const pilots = await db
-    .collection<{ pilot: string; profile: { lots: Estate[]; callsign?: number } }>(collection)
+    .collection<{ pilot: string; identity?: PilotIdentity; profile: { lots: Estate[]; callsign?: number } }>(
+      collection,
+    )
     .find(
       { 'profile.lots.id': { $in: ids } },
-      { projection: { _id: 0, pilot: 1, 'profile.lots': 1, 'profile.callsign': 1 } },
+      {
+        projection: {
+          _id: 0,
+          pilot: 1,
+          'identity.name': 1,
+          'identity.avatarUrl': 1,
+          'profile.lots': 1,
+          'profile.callsign': 1,
+        },
+      },
     )
     .toArray()
-  return pilots.flatMap((p) => localLots(p.profile.lots, track, p.pilot, p.profile.callsign)).sort(byDistance)
+  return pilots
+    .flatMap((p) =>
+      localLots(p.profile.lots, track, p.pilot, p.profile.callsign).map((lot) =>
+        p.identity ? { ...lot, name: p.identity.name, avatarUrl: p.identity.avatarUrl } : lot,
+      ),
+    )
+    .sort(byDistance)
 }
 
 // Visitors update only their own document, atomically with the accepted replay.

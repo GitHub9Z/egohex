@@ -3,12 +3,20 @@ import type { Action } from '@/lib/jetSkills'
 import type { Run } from '@/lib/jetRun'
 import { FriendBoard, type FriendHost } from './friends'
 import type { Host } from './host'
+import type { IdentityHost } from './identity'
 
-const endpoint = 'https://www.egohex.com/api/minigame/wechat'
-export interface WeChat extends Host, FriendHost {
+declare const MINI_ENDPOINT: string
+declare const MINI_PROVIDER: string
+declare const MINI_WECHAT: boolean
+export interface GameHost extends Host, FriendHost, IdentityHost {
   openPrivacyContract?: (options: { fail(): void }) => void
   requirePrivacyAuthorize?: (options: { success(): void; fail(): void }) => void
-  login(options: { timeout: number; success(res: { code: string }): void; fail(): void }): void
+  login(options: {
+    timeout?: number
+    force?: boolean
+    success(res: { code: string }): void
+    fail(): void
+  }): void
   request(options: {
     url: string
     method: 'POST'
@@ -33,7 +41,7 @@ type Queue = { parts: Segment[]; sealed: boolean }
 const pendingKey = (pilot: string) => 'jet.pending.v1.' + pilot
 
 // Only successful input transitions are recorded. The game never waits for the network mid-flight.
-export class WeChatGame {
+export class OnlineGame {
   pilot = ''
   version = 0
   clockOffset = 0
@@ -43,36 +51,40 @@ export class WeChatGame {
   private uploading?: Promise<GameReply | undefined>
   private unsaved = new Map<string, Segment[]>()
 
-  readonly friends: FriendBoard
-  constructor(private wx: WeChat) {
-    this.friends = new FriendBoard(wx)
+  readonly friends?: FriendBoard
+  constructor(readonly host: GameHost) {
+    if (typeof MINI_WECHAT !== 'undefined' && MINI_WECHAT) this.friends = new FriendBoard(host)
   }
 
   get hasContract() {
-    return !!this.wx.openPrivacyContract
+    return !!this.host.openPrivacyContract
   }
   showContract(fail: () => void) {
     try {
-      this.wx.openPrivacyContract?.({ fail })
+      this.host.openPrivacyContract?.({ fail })
     } catch {
       fail()
     }
   }
 
   async connect() {
-    this.friends.reset()
-    const wx = this.wx
-    if (!wx.login || !wx.request) throw new NetworkError('请在微信内登录')
-    if (wx.requirePrivacyAuthorize)
+    this.friends?.reset()
+    const sdk = this.host
+    if (!sdk.login || !sdk.request) throw new NetworkError('请在' + MINI_PROVIDER + '内登录')
+    if (sdk.requirePrivacyAuthorize)
       await new Promise<void>((resolve, reject) =>
-        wx.requirePrivacyAuthorize!({
+        sdk.requirePrivacyAuthorize!({
           success: () => resolve(),
           fail: () => reject(new NetworkError('未同意授权，可本机试玩')),
         }),
       )
     const code = await new Promise<string>((resolve, reject) => {
-      const fail = () => reject(new NetworkError('无法获取微信登录凭证'))
-      wx.login({ timeout: 8000, success: (r) => (r.code ? resolve(r.code) : fail()), fail })
+      const fail = () => reject(new NetworkError('无法获取' + MINI_PROVIDER + '登录凭证'))
+      sdk.login({
+        ...(MINI_WECHAT ? { timeout: 8000 } : { force: true }),
+        success: (r) => (r.code ? resolve(r.code) : fail()),
+        fail,
+      })
     })
     const reply = await this.send({ op: 'login', code })
     if (!reply.token) throw new NetworkError('登录失败，请重试')
@@ -83,7 +95,7 @@ export class WeChatGame {
     let pending: unknown = this.unsaved.get(this.pilot)
     if (!pending) {
       try {
-        pending = wx.getStorageSync(pendingKey(this.pilot))
+        pending = sdk.getStorageSync(pendingKey(this.pilot))
       } catch {
         /* Empty or unavailable local storage. */
       }
@@ -105,8 +117,8 @@ export class WeChatGame {
     const header: Record<string, string> = { 'content-type': 'application/json' }
     if (!login) header.Authorization = 'Bearer ' + this.token
     const reply = await new Promise<GameReply>((resolve, reject) =>
-      this.wx.request({
-        url: endpoint,
+      this.host.request({
+        url: typeof MINI_ENDPOINT === 'undefined' ? '' : MINI_ENDPOINT,
         method: 'POST',
         data: body,
         header,
@@ -169,8 +181,8 @@ export class WeChatGame {
     const { parts } = this.queue
     const key = pendingKey(this.pilot)
     try {
-      if (!parts.length && this.wx.removeStorageSync) this.wx.removeStorageSync(key)
-      else this.wx.setStorageSync(key, parts)
+      if (!parts.length && this.host.removeStorageSync) this.host.removeStorageSync(key)
+      else this.host.setStorageSync(key, parts)
       this.unsaved.delete(this.pilot)
     } catch {
       this.unsaved.set(this.pilot, parts)

@@ -24,6 +24,7 @@ import {
   resale,
   type Landmark,
 } from '@/lib/miniPort'
+import { shortName, type Portraits } from './avatar'
 import { uiFont } from './type'
 import { sparks } from '@/lib/miniGame'
 import type { Game } from './game'
@@ -39,6 +40,7 @@ export function skyline(
   offset: number,
   route: Landmark[],
   lobby = false,
+  portraits?: Portraits,
 ) {
   if (!route.length) return
   c.save()
@@ -55,32 +57,42 @@ export function skyline(
   }
   const period = Math.max(w + 120, route.length * 164)
   for (let i = start; i < route.length; i++) {
-    const { id, level, name, owner } = route[i]
+    const { id, level, name, owner, avatarUrl } = route[i]
     const delta = position(id)[0] * METRE - offset
     const x = lobby
       ? (((period * (i + 0.5)) / route.length - ((offset * 0.21) % period) + period) % period) - 60
       : PILOT_X + delta * 0.62
-    if (!lobby && x > w + 83) break
+    if (!lobby && x > w + 83) {
+      if (x > w + 420) break
+      portraits?.preload(avatarUrl)
+      continue
+    }
     if (x < -83 || x > w + 83) continue
-    const y = 183 - (plotIndex(id) % 2) * 43,
+    const y = (lobby ? 183 : 203) - (plotIndex(id) % 2) * 43,
       kind = stationKind(id)
     const scale = 1.04 + level * 0.032
     c.save()
-    c.globalAlpha *= 0.83
+    c.globalAlpha *= lobby ? 0.83 : 0.7
     station(c, kind, x, y, scale, offset * 4, level)
     c.restore()
     if (!lobby) {
       const px = Math.round(x),
-        py = Math.round(y - 63 * scale - 11)
+        py = Math.max(59, Math.round(y - 64 * scale - 16))
+      c.save()
+      c.globalAlpha *= 0.92
       c.fillStyle = '#0d1030ef'
-      c.fillRect(px - 29, py - 8, 58, 16)
+      c.fillRect(px - 47, py - 14, 94, 28)
       c.fillStyle = stations[kind].color
-      c.fillRect(px - 26, py + 7, 52, 1)
-      c.font = uiFont(12)
-      c.textAlign = 'center'
+      c.fillRect(px - 45, py + 13, 90, 1)
+      portraits?.paint(c, avatarUrl, px - 34, py, 22)
+      c.textAlign = 'left'
       c.textBaseline = 'middle'
+      c.font = uiFont(12)
       c.fillStyle = paper
-      c.fillText(name || pilotName(owner), px, py, 55)
+      c.fillText(shortName(name || pilotName(owner), 6), px - 20, py - 6, 64)
+      c.fillStyle = lavender
+      c.fillText(owner === '本机' ? owner : '#' + owner, px - 20, py + 6, 64)
+      c.restore()
     }
   }
   c.restore()
@@ -114,7 +126,7 @@ function namePicker(p: Paint, g: Game, cx: number, choice: number) {
   p.button(cx + 16, 237, 150, 36, '保存', () => g.saveName(choice), cyan)
 }
 
-export function construction(p: Paint, g: Game, create: CanvasFactory) {
+export function construction(p: Paint, g: Game, create: CanvasFactory, portraits: Portraits) {
   const { width, left, right } = p.port
   const span = Math.min(708, width - left - right - 30),
     step = span / 3
@@ -137,8 +149,9 @@ export function construction(p: Paint, g: Game, create: CanvasFactory) {
     57,
     98,
     28,
-    g.name + ' · 改名',
+    g.connected ? (g.identity ? shortName(g.name, 6) : '同步头像') : g.name + ' · 改名',
     () => {
+      if (g.connected) return g.show('identity')
       g.rename = g.profile.callsign ?? defaultName(g.pilot)
     },
     blue,
@@ -189,14 +202,15 @@ export function construction(p: Paint, g: Game, create: CanvasFactory) {
       p.text('Lv.' + level, x0 + w - 26, 116, 12, color)
     }
     p.text(name, x0 + 10, 202, 14, color, 'left')
+    if (b?.avatarUrl) portraits.draw(p, b.avatarUrl, x0 + 67, 202, 19)
     p.text(
-      b ? b.name || pilotName(b.owner) : '待建',
+      b ? shortName(b.name || pilotName(b.owner), 7) : '待建',
       x0 + w - 10,
       202,
       11,
       own ? cyan : lavender,
       'right',
-      w - 68,
+      w - (b?.avatarUrl ? 89 : 68),
     )
     const traffic = stats[id]
     const week = traffic?.week ?? 0

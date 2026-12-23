@@ -74,7 +74,9 @@ export type AdminUserSummary = {
   hasBeast: boolean
 }
 
-export type AdminWechatPlayer = {
+export type AdminMiniPlayer = {
+  name?: string
+  avatarUrl?: string
   pilot: string
   flights: number
   sparks: number
@@ -84,7 +86,8 @@ export type AdminWechatPlayer = {
 }
 export type AdminUsersPage = {
   users: AdminUserSummary[]
-  wechat?: AdminWechatPlayer[]
+  wechat?: AdminMiniPlayer[]
+  douyin?: AdminMiniPlayer[]
   page: number
   total: number
   limit: number
@@ -157,7 +160,8 @@ export type AdminLog = {
 }
 
 export type AdminFlight = {
-  source: 'web' | 'wechat'
+  source: 'web' | 'wechat' | 'douyin'
+  avatarUrl?: string
   pilot?: string
   partial?: boolean
   id: string

@@ -90,7 +90,7 @@ export function BalancePanel({ request }: { request: RequestAdmin }) {
         <div>
           <h2>
             <SlidersHorizontal size={17} />
-            游戏数值 <small>微信小游戏{version ? ' · V' + version.revision : ''}</small>
+            游戏数值 <small>微信和抖音小游戏{version ? ' · V' + version.revision : ''}</small>
           </h2>
           <p>{fields.length} 项 · 新局使用最新规则，已起飞的对局按原规则结算</p>
         </div>

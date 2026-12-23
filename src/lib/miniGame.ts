@@ -149,8 +149,12 @@ export type Segment = Pick<Trace, 'id' | 'edges' | 'actions' | 'ticks'> & {
   from: number
   mode: 'save' | 'extract' | 'crash'
 }
+export type MiniPlatform = 'wechat' | 'douyin'
+export type PilotIdentity = { name: string; avatarUrl: string }
+export type IdentityProof = { rawData: string; signature: string }
 export type RequestBody = { balanceRevision?: number } & (
   | { op: 'login'; code: string }
+  | { op: 'identity'; proof: IdentityProof | null }
   | { op: 'profile'; launch?: string }
   | { op: 'port'; track: number }
   | { op: 'shop'; page: number; part?: string }
@@ -170,7 +174,10 @@ export type Result = { extracted: boolean; units: number; bonus: number; record:
 export type Rank = {
   pilot: string
   name?: string
+  avatarUrl?: string
   meters: number
+  look?: BeastLook
+  ride?: RideId
   stations?: StationStyle[]
   scene?: BeastLook['scene']
 }
@@ -178,6 +185,7 @@ export type GameReply = {
   balance?: import('./miniBalance').Balance
   now: number
   pilot: string
+  identity?: PilotIdentity
   version: number
   profile: Profile
   token?: string

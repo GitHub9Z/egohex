@@ -2,6 +2,7 @@
 // network transport and Mongo connection are replaced; no real WeChat call is made.
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { createHash } from 'node:crypto'
 import { loadServerModules } from '../../scripts/load-server-modules.mjs'
 import { withDatabase } from '../../tests/helpers/mongo.mjs'
 import { simulate } from './host.mjs'
@@ -15,9 +16,9 @@ const connection = moduleUrl(`
   export const mongoEnabled = () => true
 `)
 const identity = moduleUrl(`
-  import { authorize, login as exchange } from '${new URL('../../server/minigame/login.ts', import.meta.url)}'
-  export { authorize }
-  export const login = (db,code) => exchange(db, code, async () => 'test-openid-' + code)
+  import { authorize, configured, verifiedIdentity, login as exchange } from '${new URL('../../server/minigame/login.ts', import.meta.url)}'
+  export { authorize,configured,verifiedIdentity }
+  export const login = (db,code,_,platform) => exchange(db, code, async () => ({openId:'test-openid-' + code,sessionKey:'test-signing-key-'+code}),platform)
 `)
 const hooks = loadServerModules(
   new Map([
@@ -28,6 +29,9 @@ const hooks = loadServerModules(
 )
 const { useDb } = await import(connection)
 const { POST } = await import('../../app/api/minigame/wechat/route.ts')
+const { POST: douyin } = await import('../../app/api/minigame/douyin/route.ts')
+const { miniPlayers } = await import('../../server/admin/miniPlayers.ts')
+const { gameLogs } = await import('../../server/admin/gameLogs.ts')
 const { adminExpectedToken } = await import('../../server/admin/auth.ts')
 const { baseline } = await import('../../src/lib/miniBalance.ts')
 const settings = await import('../../app/api/admin/minigame-balance/route.ts')
@@ -467,8 +471,31 @@ test('最远端交易、皮肤与昵称跨登录留存，排行榜不包含租�
     assert.equal(profile.callsign, 7)
     const board = await play(db, 'viewer', { op: 'leaderboard', track: 3 })
     assert.deepEqual(board.leaders, [
-      { pilot, name: pilotName(pilot, 7), meters: 10002, stations: [{ id, level: 10 }] },
+      {
+        pilot,
+        name: pilotName(pilot, 7),
+        meters: 10002,
+        stations: [{ id, level: 10 }],
+        look: { head: 'polar', body: 'polar', back: 'polar', scene: 'polar' },
+        ride: 'race',
+      },
     ])
+    const owned = ['duck/sprout/solar', 'dragon/rally/sunwing', 'eclipse/sprout/solar']
+    await col.updateOne(
+      { _id: account },
+      { $set: { 'profile.album.keys': owned, 'profile.album.meters': 2200 } },
+    )
+    const leader = async () => (await play(db, 'viewer', { op: 'leaderboard', track: 3 })).leaders[0]
+    assert.deepEqual((await leader()).look, {
+      head: 'dragon',
+      body: 'rally',
+      back: 'sunwing',
+      scene: 'eclipse',
+    })
+    await col.updateOne({ _id: account }, { $set: { 'profile.album.sold': [owned[1]] } })
+    const next = await leader()
+    assert.equal(next.look.head, 'eclipse')
+    assert.doesNotMatch(JSON.stringify(next), /lease|claimed|sold|keys|units|rally|sunwing/)
     const key = 'lion/eclipse/sunwing'
     await col.updateOne(
       { _id: 'viewer' },
@@ -610,4 +637,115 @@ test('调参接口校验后台登录、独立发布权限、完整数值和版�
       if (cdk === undefined) delete process.env.ADMIN_CDK_TOKEN
       else process.env.ADMIN_CDK_TOKEN = cdk
     }
+  }))
+
+test('双端账号独立，签名同步、跨端展示、运营查询和撤回均不泄露登录资料', () =>
+  withDatabase(async (db) => {
+    useDb(db)
+    const post = async (route, body, token, status = 200) => {
+      const res = await route(
+        new Request('https://localhost/api/minigame/' + (route === POST ? 'wechat' : 'douyin'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) },
+          body: JSON.stringify(body),
+        }),
+      )
+      const data = await res.json()
+      assert.equal(res.status, status, data.error)
+      assert.doesNotMatch(
+        JSON.stringify(data),
+        /test-openid|test-signing|session_key|rawData|signature|anonymousCode|gender|province/,
+      )
+      return data
+    }
+    const code = 'same-profile'
+    const sign = (data) => {
+      const rawData = JSON.stringify({ ...data, province: 'not-saved', gender: 0 })
+      return {
+        rawData,
+        signature: createHash('sha1')
+          .update(rawData + 'test-signing-key-' + code)
+          .digest('hex'),
+      }
+    }
+    const wx = await post(POST, { op: 'login', code })
+    const tt = await post(douyin, { op: 'login', code })
+    assert.notEqual(wx.pilot, tt.pilot)
+    assert.equal(tt.identity, undefined)
+    assert.equal((await post(douyin, { op: 'login', code })).pilot, tt.pilot)
+    assert.doesNotMatch(
+      JSON.stringify(await db.collection('minigame_sessions').find().toArray()),
+      /test-openid|test-signing/,
+    )
+    await post(douyin, { op: 'profile' }, wx.token, 401)
+    await post(POST, { op: 'profile' }, tt.token, 401)
+    const players = db.collection('minigame_players')
+    await players.updateOne(
+      { pilot: tt.pilot },
+      { $set: { 'scores.t0': 650, 'profile.lots': [{ id: 3, level: 1, claimed: 0 }] } },
+    )
+    const change = (proof, status = 200) => post(douyin, { op: 'identity', proof }, tt.token, status)
+    const avatarUrl = 'https://p3.douyinpic.com/avatar.jpg'
+    const proof = sign({ nickName: '纸飞机', avatarUrl })
+    await change({ ...proof, rawData: proof.rawData.replace('纸飞机', '冒名') }, 403)
+    await change({ nickName: '错误', avatarUrl }, 400)
+    await change(sign({ nickName: '抖音用户', avatarUrl }), 422)
+    await change(sign({ nickName: '错误', avatarUrl: 'https://p3.douyinpic.com.example.org/abc' }), 422)
+    assert.equal((await post(douyin, { op: 'profile' }, tt.token)).identity, undefined)
+    const published = await change(proof)
+    assert.deepEqual(published.identity, { name: '纸飞机', avatarUrl })
+    assert.equal(published.version, tt.version)
+    const me = await post(
+      POST,
+      {
+        op: 'identity',
+        proof: sign({ nickName: '橘子', avatarUrl: 'https://thirdwx.qlogo.cn/mmopen/xyz/132' }),
+      },
+      wx.token,
+    )
+    assert.equal(me.identity.name, '橘子')
+    const board = () => post(POST, { op: 'leaderboard', track: 0 }, wx.token)
+    assert.equal((await board()).leaders[0].avatarUrl, avatarUrl)
+    const port = await post(POST, { op: 'port', track: 0 }, wx.token)
+    assert.equal(port.port.buildings[0].name, '纸飞机')
+    assert.equal(port.port.buildings[0].avatarUrl, avatarUrl)
+    const start = { op: 'start', rules: 'kit', track: 0, version: 0, balanceRevision: 0 }
+    const flight = await post(POST, { ...start, launch: 'lost-reply' }, wx.token)
+    assert.equal(flight.ticket.loadout.buildings[0].name, '纸飞机')
+    assert.equal(flight.ticket.loadout.buildings[0].avatarUrl, avatarUrl)
+    const resume = async () =>
+      (await post(POST, { op: 'profile', launch: 'lost-reply' }, wx.token)).ticket.loadout.buildings[0]
+    assert.equal((await resume()).avatarUrl, avatarUrl)
+    await post(douyin, start, tt.token)
+    const audits = await db.collection('game_run_logs').find().toArray()
+    assert.doesNotMatch(JSON.stringify(audits), /avatarUrl|纸飞机|橘子/)
+    assert.doesNotMatch(
+      JSON.stringify((await players.findOne({ pilot: wx.pilot })).flight),
+      /avatarUrl|纸飞机/,
+    )
+    const query = { q: '纸飞' }
+    assert.equal((await miniPlayers(query)).total, 0)
+    const page = await miniPlayers(query, new Date(), 'douyin')
+    assert.equal(page.douyin[0].avatarUrl, avatarUrl)
+    const games = await gameLogs({ ...query, source: 'douyin' })
+    assert.equal(games.total, 1)
+    assert.equal(games.rows[0].name, '纸飞机')
+    assert.equal(games.rows[0].userId, 'tt:' + tt.pilot)
+    assert.equal(games.rows[0].avatarUrl, avatarUrl)
+    assert.equal((await gameLogs({ source: 'web' })).total, 0)
+    assert.equal((await gameLogs({ source: 'wechat' })).rows[0].name, '橘子')
+    assert.doesNotMatch(
+      JSON.stringify([games, page]),
+      /test-openid|test-signing|sealed|rawData|province|signature/,
+    )
+    const deleted = await change(null)
+    assert.equal(deleted.identity, undefined)
+    assert.equal((await resume()).avatarUrl, undefined)
+    assert.equal(deleted.pilot, tt.pilot)
+    assert.equal(deleted.version, 1)
+    assert.equal((await board()).leaders[0].name, '未授权玩家')
+    assert.equal((await board()).leaders[0].avatarUrl, undefined)
+    assert.equal((await gameLogs(query)).total, 0)
+    assert.equal((await gameLogs({ source: 'douyin' })).rows[0].name, '#' + tt.pilot)
+    assert.equal((await post(douyin, { op: 'login', code })).identity, undefined)
   }))

@@ -1,3 +1,4 @@
+import { PilotAvatar } from './PilotAvatar'
 import { useState } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight, Gamepad2, Search, SearchX, X } from 'lucide-react'
 import { treasure } from '@/lib/treasures'
@@ -44,11 +45,12 @@ function FlightRow({
 }: {
   row: AdminFlight
   inspectUser: (id: string) => void
-  inspectPilot: (pilot: string) => void
+  inspectPilot: (pilot: string, source: 'wechat' | 'douyin') => void
   index: number
 }) {
   const [open, setOpen] = useState(false)
-  const wechat = row.source === 'wechat'
+  const mini = row.source !== 'web'
+  const platform = row.source === 'douyin' ? '抖音' : '微信'
   const name = row.name || row.userId
   const pending = row.state === 'launched' || row.state === 'checkpoint'
   const paid =
@@ -59,13 +61,21 @@ function FlightRow({
         <button
           type="button"
           className="ops-member__name"
-          onClick={() => (row.pilot ? inspectPilot(row.pilot) : inspectUser(row.userId))}
+          onClick={() =>
+            row.pilot && row.source !== 'web' ? inspectPilot(row.pilot, row.source) : inspectUser(row.userId)
+          }
           aria-label={'查看用户 ' + name}
         >
-          {!wechat && <span className="ops-initial" data-color={index % 4}>{Array.from(name)[0]}</span>}
-          <span className={wechat ? 'ops-flight__pilot' : undefined}>
+          {mini ? (
+            <PilotAvatar url={row.avatarUrl} />
+          ) : (
+            <span className="ops-initial" data-color={index % 4}>
+              {Array.from(name)[0]}
+            </span>
+          )}
+          <span className={mini ? 'ops-flight__pilot' : undefined}>
             <b title={name}>
-              {wechat && <em className="ops-flight__wx">微信</em>}
+              {mini && <em className="ops-flight__wx">{platform}</em>}
               {name}
             </b>
             <time dateTime={row.startedAt}>{fmt(row.startedAt)}</time>
@@ -73,7 +83,7 @@ function FlightRow({
         </button>
         <span className="ops-flight__track">{TRACKS[row.track]?.name ?? '未知赛道'}</span>
         <span className="ops-flight__state" data-state={row.state}>
-          {row.cargo?.extracted || (wechat && row.state === 'exit') ? '已撤离' : states[row.state]}
+          {row.cargo?.extracted || (mini && row.state === 'exit') ? '已撤离' : states[row.state]}
         </span>
         <span className="ops-flight__stat">
           <small>时长</small>
@@ -88,7 +98,7 @@ function FlightRow({
           {amounts(row.coins)}
         </span>
         <span className="ops-flight__stat" data-won={!!row.award}>
-          <small>{wechat ? '宝箱' : '抽奖'}</small>
+          <small>{mini ? '宝箱' : '抽奖'}</small>
           {drawResult(row)}
         </span>
         <span className="ops-flight__stat ops-flight__paid">
@@ -112,11 +122,11 @@ function FlightRow({
               <dt>骑乘次数</dt>
               <dd>{amounts(row.rides)}</dd>
             </div>
-            {wechat ? (
+            {mini ? (
               <>
                 <div>
                   <dt>来源</dt>
-                  <dd>微信小游戏</dd>
+                  <dd>{platform}小游戏</dd>
                 </div>
                 <div>
                   <dt>宝箱奖励</dt>
@@ -144,7 +154,7 @@ function FlightRow({
               <dd>{fmt(row.savedAt)}</dd>
             </div>
             <div>
-              <dt>{wechat ? '开箱时间' : '抽奖时间'}</dt>
+              <dt>{mini ? '开箱时间' : '抽奖时间'}</dt>
               <dd>{fmt(row.drawnAt)}</dd>
             </div>
           </dl>
@@ -159,7 +169,7 @@ function FlightRow({
               ? row.state === 'launched'
                 ? '仅收到起飞记录，暂无已验证成绩。'
                 : '本局未结算，数据截至最后一次存档。'
-              : wechat
+              : mini
                 ? '到账火花为飞行收益和宝箱奖励之和。'
                 : '跑酷扣减 5% 后直接到账，保留四位小数。到账火花含跑酷和本局抽奖。'}
             {row.partial && ' 旧存档补录，未保存的明细显示为「—」。'}
@@ -187,7 +197,7 @@ export function GameLogs({
   filters: Filters
   apply: (f: Filters) => void
   inspectUser: (id: string) => void
-  inspectPilot: (pilot: string) => void
+  inspectPilot: (pilot: string, source: 'wechat' | 'douyin') => void
 }) {
   const page = data?.page ?? 1
   const pages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1
@@ -228,7 +238,8 @@ export function GameLogs({
               {[
                 ['', '全部'],
                 ['web', '主站'],
-                ['wechat', '微信小游戏'],
+                ['wechat', '微信'],
+                ['douyin', '抖音'],
               ].map(([source, label]) => (
                 <button
                   key={source}
@@ -261,9 +272,7 @@ export function GameLogs({
                 name="q"
                 maxLength={80}
                 aria-label="查找对局"
-                placeholder={
-                  filters.source === 'wechat' ? '飞行员编号、对局 ID' : '昵称、飞行员编号、用户或对局 ID'
-                }
+                placeholder={'昵称、飞行员编号、用户或对局 ID'}
                 defaultValue={filters.q}
               />
             </div>
@@ -344,7 +353,7 @@ export function GameLogs({
               <>
                 <SearchX size={22} />
                 暂无符合条件的对局
-                <small>仅统计主站及微信登录后的对局，本机试玩不记录。</small>
+                <small>仅统计主站、微信和抖音登录后的对局，本机试玩不记录。</small>
                 <button type="button" className="ops-link" onClick={reset}>
                   重置筛选
                 </button>

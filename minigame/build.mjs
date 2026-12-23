@@ -1,3 +1,4 @@
+import { bundleClient } from './client.mjs'
 import { writePreview } from './preview.mjs'
 import { build } from 'esbuild'
 import { copyFile, mkdir, writeFile } from 'node:fs/promises'
@@ -8,7 +9,7 @@ import { writeSounds } from './sounds.mjs'
 const root = fileURLToPath(new URL('.', import.meta.url))
 const targets = [
   { dir: 'wechat', api: 'wx', appid: process.env.WECHAT_APP_ID || 'wxba986f84b5c25e75' },
-  { dir: 'douyin', api: 'tt', appid: process.env.DOUYIN_APP_ID || '' },
+  { dir: 'douyin', api: 'tt', appid: process.env.DOUYIN_APP_ID?.trim() || '' },
 ]
 for (const { dir, api, appid } of targets) {
   const dest = join(root, 'dist', dir)
@@ -47,20 +48,11 @@ for (const { dir, api, appid } of targets) {
   await copyFile(join(root, '../public/licenses/fusion-pixel.txt'), join(dest, 'fonts/OFL.txt'))
   await writeSounds(dest)
   await copyFile(join(root, 'assets/flight.mp3'), join(dest, 'audio/flight.mp3'))
-  const { metafile } = await build({
-    absWorkingDir: root,
-    entryPoints: ['src/main.ts'],
-    outfile: join(dest, 'game.js'),
-    define: { RUNES_ONLY: 'true', MINI_HOST: api, MINI_ONLINE: String(api === 'wx') },
-    bundle: true,
-    format: 'iife',
-    platform: 'neutral',
-    target: 'es2019',
-    charset: 'utf8',
-    minify: true,
-    legalComments: 'none',
-    metafile: true,
-  })
+  const { metafile } = await bundleClient(
+    dir,
+    api === 'wx' || !!appid || process.env.DOUYIN_ONLINE === '1',
+    join(dest, 'game.js'),
+  )
   const [output] = Object.values(metafile.outputs)
   if (output.imports.length || Object.keys(metafile.inputs).some((name) => name.includes('node_modules/')))
     throw new Error('Unexpected runtime dependency')

@@ -144,11 +144,12 @@ export function showStations(
   right: number,
   base: number,
   size: number,
+  clock = 320,
 ) {
   styles.slice(0, 2).forEach(({ id, level }, i) => {
     const x = i ? right : left
     const kind = stationKind(id)
-    station(p.ctx, kind, x, base, size, 320, level)
+    station(p.ctx, kind, x, base, size, clock, level)
     p.box(x - 19, base + 6, 38, 15, ink, 2)
     p.text('Lv.' + level, x, base + 14, 10, stations[kind].color)
   })

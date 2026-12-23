@@ -46,8 +46,9 @@ export async function gameLogs(query: GameQuery = {}, now = new Date()): Promise
   const db = await getDb()
   const days = periods.get(query.period ?? '') ?? 7
   const match: Document = { startedAt: { $gte: new Date(+now - days * DAY), $lte: now } }
-  if (query.source === 'wechat') match.source = 'wechat'
-  if (query.source === 'web') match.source = { $ne: 'wechat' }
+  const mini = query.source === 'wechat' || query.source === 'douyin'
+  if (mini) match.source = query.source
+  if (query.source === 'web') match.source = { $nin: ['wechat', 'douyin'] }
   const id = query.userId?.trim().slice(0, 128)
   if (id) match.userId = id
   if (query.track?.trim() && validTrack(Number(query.track))) match.track = Number(query.track)
@@ -69,13 +70,17 @@ export async function gameLogs(query: GameQuery = {}, now = new Date()): Promise
   const q = query.q?.trim().slice(0, 80)
   if (q) {
     const displayName = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
-    const [accounts, cards] = await Promise.all([
-      query.source === 'wechat' ? [] : db.collection('users').distinct('id', { displayName }),
-      query.source === 'wechat' ? [] : db.collection('user_cards').distinct('userId', { displayName }),
+    const [accounts, cards, pilots] = await Promise.all([
+      mini ? [] : db.collection('users').distinct('id', { displayName }),
+      mini ? [] : db.collection('user_cards').distinct('userId', { displayName }),
+      query.source === 'web'
+        ? []
+        : db.collection('minigame_players').distinct('pilot', { 'identity.name': displayName }),
     ])
-    const pilot = q.replace(/^(?:wx:|#)/i, '').toUpperCase()
+    const pilot = q.replace(/^(?:wx:|tt:|#)/i, '').toUpperCase()
     match.$or = [
       { _id: q },
+      ...(pilots.length ? [{ pilot: { $in: pilots } }] : []),
       { userId: { $in: [...new Set([q, ...accounts, ...cards])] } },
       ...(/^[A-F0-9]{1,10}$/.test(pilot) ? [{ pilot: new RegExp('^' + pilot) }] : []),
     ]
@@ -115,12 +120,25 @@ export async function gameLogs(query: GameQuery = {}, now = new Date()): Promise
               lookupName('user_cards', 'userId'),
               lookupName('users', 'id'),
               {
+                $lookup: {
+                  from: 'minigame_players',
+                  localField: 'pilot',
+                  foreignField: 'pilot',
+                  as: 'players',
+                  pipeline: [
+                    { $project: { _id: 0, 'identity.name': 1, 'identity.avatarUrl': 1 } },
+                    { $limit: 1 },
+                  ],
+                },
+              },
+              {
                 $project: {
                   _id: 0,
                   id: '$_id',
                   userId: 1,
                   source: { $ifNull: ['$source', 'web'] },
                   pilot: 1,
+                  avatarUrl: { $first: '$players.identity.avatarUrl' },
                   partial: 1,
                   track: 1,
                   name: {
@@ -129,10 +147,13 @@ export async function gameLogs(query: GameQuery = {}, now = new Date()): Promise
                         card: { $first: '$user_cards.displayName' },
                         account: { $first: '$users.displayName' },
                       },
-                      in: { $cond: [
-                        { $eq: ['$source', 'wechat'] }, { $concat: ['#', '$pilot'] },
-                        { $cond: [{ $gt: ['$$card', ''] }, '$$card', { $ifNull: ['$$account', ''] }] },
-                      ] },
+                      in: {
+                        $cond: [
+                          { $in: ['$source', ['wechat', 'douyin']] },
+                          { $ifNull: [{ $first: '$players.identity.name' }, { $concat: ['#', '$pilot'] }] },
+                          { $cond: [{ $gt: ['$$card', ''] }, '$$card', { $ifNull: ['$$account', ''] }] },
+                        ],
+                      },
                     },
                   },
                   startedAt: { $toString: '$startedAt' },

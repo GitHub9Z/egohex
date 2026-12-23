@@ -16,7 +16,18 @@ export function localFont(target, path) {
 }
 export function simulate(
   target,
-  { width = 780, height = 360, ratio = 1, seed = 2, stored, safeArea, wx = {}, storage = new Map() } = {},
+  {
+    width = 780,
+    height = 360,
+    ratio = 1,
+    seed = 2,
+    stored,
+    safeArea,
+    wx = {},
+    tt = {},
+    script,
+    storage = new Map(),
+  } = {},
 ) {
   const events = {},
     labels = new Map(),
@@ -57,6 +68,7 @@ export function simulate(
     }),
   }
   if (target === 'wechat') Object.assign(host, { getWindowInfo: info }, wx)
+  else Object.assign(host, tt)
   for (const name of [
     'onHide',
     'onShow',
@@ -69,19 +81,28 @@ export function simulate(
     host[name] = (fn) => {
       events[name] = fn
     }
-  runInNewContext(readFileSync(new URL('../dist/' + target + '/game.js', import.meta.url), 'utf8'), {
-    [target === 'wechat' ? 'wx' : 'tt']: host,
-    Math: Object.assign(Object.create(Math), { random: () => (seed - 0.5) / 0x7ffffffe }),
-    Date: { now: () => now },
-    requestAnimationFrame(cb) {
-      assert.ok(!raf, 'a single active loop')
-      raf = cb
-      return 1
+  runInNewContext(
+    script ?? readFileSync(new URL('../dist/' + target + '/game.js', import.meta.url), 'utf8'),
+    {
+      [target === 'wechat' ? 'wx' : 'tt']: host,
+      ...(target === 'douyin' && {
+        // The IDE exposes the browser global, but it has no Window receiver in the game sandbox.
+        matchMedia() {
+          throw new TypeError('Illegal invocation')
+        },
+      }),
+      Math: Object.assign(Object.create(Math), { random: () => (seed - 0.5) / 0x7ffffffe }),
+      Date: { now: () => now },
+      requestAnimationFrame(cb) {
+        assert.ok(!raf, 'a single active loop')
+        raf = cb
+        return 1
+      },
+      cancelAnimationFrame() {
+        raf = undefined
+      },
     },
-    cancelAnimationFrame() {
-      raf = undefined
-    },
-  })
+  )
   function step(ms = 1000 / 60) {
     assert.ok(raf, 'render loop is active')
     now += ms
@@ -96,13 +117,17 @@ export function simulate(
   }
   function tap(label) {
     assert.ok(labels.has(label), 'missing button ' + label + ' in ' + [...labels.keys()].join(', '))
-    tapAt(...labels.get(label))
+    const [x, y] = labels.get(label)
+    if (width < height) tapAt(width - y, x)
+    else tapAt(x, y)
   }
   function tapAt(x, y) {
     touch(true, x, y)
     touch(false, x, y)
     step(0)
   }
+  // Local gameplay tests also run against an online Douyin build.
+  if (target === 'douyin' && !tt.login && labels.has('本机试玩')) tap('本机试玩')
   return {
     step,
     tap,

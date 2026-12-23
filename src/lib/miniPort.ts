@@ -14,7 +14,14 @@ export const visitorReward = (level: number) => sparkUnits('pass' + level)
 export const buildCost = (level: number) => (level ? sparkUnits('cost' + level) : 0)
 export const lotLimit = 4 // Maximum supported by the storage format. Purchases use the live limit.
 export type Estate = { id: number; level: number; claimed: number; lease?: string }
-export type Landmark = { id: number; level: number; owner: string; name?: string; lease?: string }
+export type Landmark = {
+  id: number
+  level: number
+  owner: string
+  name?: string
+  avatarUrl?: string
+  lease?: string
+}
 export type Traffic = { visits: number; units: number; week: number }
 export type PortView = { buildings: Landmark[]; stats: Record<number, Traffic> }
 export type LandChange =
@@ -80,8 +87,8 @@ export const nameCount = prefixes.length * mascots.length
 export const validName = (n: number) => Number.isInteger(n) && n >= 0 && n < nameCount
 export const defaultName = (pilot: string) => (parseInt(pilot.slice(-4), 16) || 0) % nameCount
 export function pilotName(pilot: string, choice?: number) {
-  if (pilot === '本机' && choice === undefined) return '本机玩家'
-  const n = choice !== undefined && validName(choice) ? choice : defaultName(pilot)
+  if (choice === undefined || !validName(choice)) return pilot === '本机' ? '本机玩家' : '未授权玩家'
+  const n = choice
   return prefixes[Math.floor(n / mascots.length)] + mascots[n % mascots.length]
 }
 

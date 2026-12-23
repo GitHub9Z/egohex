@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
+import { effects } from '../sounds.mjs'
 import { simulate } from './host.mjs'
 
 import { edges, waitForButtons } from './route.mjs'
@@ -13,13 +14,24 @@ for (const target of ['wechat', 'douyin']) {
     assert.equal(JSON.parse(read('project.config.json')).compileType, 'game')
     if (target === 'douyin') assert.equal(JSON.parse(read('project.tt.json')).compileType, 'game')
     const js = read('game.js')
-    const endpoint = 'https://www.egohex.com/api/minigame/wechat'
-    assert.equal(js.includes(endpoint), target === 'wechat')
+    const endpoint = 'https://www.egohex.com/api/minigame/' + target
+    const online =
+      target === 'wechat' ||
+      !!JSON.parse(read('project.config.json')).appid ||
+      process.env.DOUYIN_ONLINE === '1'
+    assert.equal(js.includes(endpoint), online)
+    if (target === 'douyin') {
+      assert.doesNotMatch(js, /微信|wx\.login|wx\.request|jetShowcase1/)
+      assert.deepEqual(JSON.parse(read('project.tt.json')), JSON.parse(read('project.config.json')))
+    }
     assert.doesNotMatch(
       js.replaceAll(endpoint, ''),
-      /https?:\/\/|\beval\(|\brequire\(|WECHAT_MINIGAME_SECRET|session_key/,
+      /https?:\/\/|\beval\(|\brequire\(|WECHAT_MINIGAME_SECRET|DOUYIN_MINIGAME_SECRET|session_key/,
     )
-    assert.equal(readdirSync(new URL('audio/', base)).length, 8)
+    assert.deepEqual(
+      readdirSync(new URL('audio/', base)).sort(),
+      ['flight.mp3', ...effects.map((f) => f + '.wav')].sort(),
+    )
   })
   test(target + ' · 两个撤离门、丢帧、重复点按、重新载入和展柜', () => {
     const game = simulate(target, { stored: { kit: { stock: { boost: 1 }, packed: ['boost'] } } })

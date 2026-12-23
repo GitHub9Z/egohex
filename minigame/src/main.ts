@@ -1,4 +1,4 @@
-import { WeChatGame, type WeChat } from './online'
+import { OnlineGame, type GameHost } from './online'
 import { registerFonts } from './type'
 import { Game } from './game'
 import { audio, viewport, type Host } from './host'
@@ -35,7 +35,7 @@ function boot(host: Host) {
         }
       },
     },
-    MINI_ONLINE ? new WeChatGame(host as WeChat) : undefined,
+    MINI_ONLINE ? new OnlineGame(host as GameHost) : undefined,
   )
   const view = new View(game, () => host.createCanvas())
   let port = viewport(host, screen)
@@ -52,6 +52,7 @@ function boot(host: Host) {
     handle = requestAnimationFrame(draw)
   }
   host.onHide(() => {
+    view.identity.close()
     view.release()
     hidden = game.hidden = true
     if (handle !== undefined) cancelAnimationFrame(handle)
@@ -72,6 +73,7 @@ function boot(host: Host) {
   })
   host.onTouchStart(({ changedTouches }) => {
     if (hidden || !game.accepting) return
+    if (game.profile.sound) sounds.warm()
     for (const touch of changedTouches) {
       const { x, y } = port.point(touch)
       const inFlight = game.screen === 'flight'
@@ -88,6 +90,7 @@ function boot(host: Host) {
     for (const touch of changedTouches) view.move(touch.identifier, port.point(touch).x)
   })
   const release: Parameters<Host['onTouchEnd']>[0] = ({ changedTouches }) => {
+    if (game.profile.sound) sounds.warm()
     for (const touch of changedTouches) {
       view.release(touch.identifier)
       game.input.set(touch.identifier, false, game.run)
