@@ -5,14 +5,59 @@ import { vaultYield } from '@/lib/treasures'
 import { preserveUnlocks } from '@/lib/miniAlbum'
 import type { Profile } from '@/lib/miniGame'
 
-type Publication = Balance & { _id: number; publishedAt: number; note: string; changes: number }
+type Publication = Balance & {
+  incomeMigration?: boolean
+  _id: number
+  publishedAt: number
+  note: string
+  changes: number
+}
 const versions = (db: Db) => db.collection<Publication>('minigame_balance')
 const initial: Publication = { ...factory, _id: 0, publishedAt: 0, note: '初始配置', changes: 0 }
+// Mark the first reduced-rate interval once, without repricing old flights or offline vault time.
+export async function ensureIncomeRevision(db: Db) {
+  const prev = await latest(db)
+  if (prev.values.incomePct !== undefined) return
+  const revision = prev.revision + 1
+  const values = { ...baseline, ...prev.values }
+  try {
+    await versions(db).insertOne({
+      _id: revision,
+      revision,
+      values,
+      incomeMigration: true,
+      changes: 1,
+      publishedAt: Math.max(Date.now(), prev.publishedAt + 1),
+      note: '1.8.0 · 火花发放比例调整为 ' + values.incomePct + '%',
+    })
+  } catch (error) {
+    if ((error as { code?: number }).code !== 11000) throw error
+  }
+}
+export function flightBalance(balance?: Balance): Balance {
+  if (balance?.values.incomePct !== undefined) return balance
+  return { revision: balance?.revision ?? 0, values: { ...balance?.values, incomePct: 100 } }
+}
 export async function latest(db: Db): Promise<Publication> {
   return (await versions(db).findOne({}, { sort: { _id: -1 } })) ?? initial
 }
 export function snapshot({ revision, values }: Balance): Balance {
-  return { revision, values }
+  return { revision, values: { incomePct: baseline.incomePct, ...values } }
+}
+// A 1.7 client reads individual prices, and cannot apply incomePct. Translate only
+// the response it displays. Replay and wallet writes always use the server snapshot.
+const legacyIncomeKeys = Object.keys(baseline).filter((key) =>
+  /^(reward[0-3]|chest(Base|Add|Max)|pass\d+|sellS{0,2}R|(?:price|daily)_.+)$/.test(key),
+)
+export function legacyBalance(balance: Balance): Balance {
+  const pct = balance.values.incomePct ?? 100
+  if (pct === 100) return balance
+  const values: Record<string, number> = { ...balance.values, incomePct: 100 }
+  for (const key of legacyIncomeKeys) {
+    const raw = values[key] ?? baseline[key]
+    values[key] = Math.floor((Math.round(raw * 10000) * pct) / 100) / 10000
+  }
+  return { revision: balance.revision, values }
 }
 export async function history(db: Db) {
   const rows = await versions(db).find().sort({ _id: -1 }).limit(12).toArray()
@@ -73,14 +118,17 @@ export async function syncProfile(db: Db, profile: Profile, config: Publication,
           .toArray()
   const v = profile.vault
   for (const next of history) {
-    withBalance(previous, () => {
-      preserveUnlocks(profile.album)
-      const through = Math.min(now, next.publishedAt)
-      if (v.shelf.length && through > v.at) {
-        v.accrued = vaultYield(v, through, true).accrued
-        v.at = through
-      }
-    })
+    withBalance(
+      next.incomeMigration || next.values.incomePct === undefined ? flightBalance(previous) : previous,
+      () => {
+        preserveUnlocks(profile.album)
+        const through = Math.min(now, next.publishedAt)
+        if (v.shelf.length && through > v.at) {
+          v.accrued = vaultYield(v, through, true).accrued
+          v.at = through
+        }
+      },
+    )
     previous = next
   }
   profile.balanceRevision = config.revision

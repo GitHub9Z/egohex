@@ -44,12 +44,12 @@ test('四条航线各 501 个位置，旧档地块编号、图纸、地价及客
   recordPasses(passes, 'B', 3, route, 0, 100)
   assert.deepEqual(passes, {})
   recordPasses(passes, 'B', 3, route, 9999, 200)
-  assert.equal(passes['p' + first].units, 3200)
+  assert.equal(passes['p' + first].units, 1280)
   assert.equal(passes['p' + last], undefined)
   recordPasses(passes, 'B', 3, route, 10000, 300)
   assert.equal(Object.keys(passes).length, 501)
-  assert.equal(passes['p' + first].units, 3200)
-  assert.equal(passes['p' + last].units, 3200)
+  assert.equal(passes['p' + first].units, 1280)
+  assert.equal(passes['p' + last].units, 1280)
 })
 test('换装只列持有款，旧购入款迁移后不重复发放，不透支开包进度', () => {
   const p = fresh()
@@ -69,7 +69,7 @@ test('换装只列持有款，旧购入款迁移后不重复发放，不透支�
   assert.ok(g.labels.has('#' + albumSet(key).id))
   assert.ok(!g.labels.has('醒狮贺岁'))
   g.tap('换下')
-  g.tap('回收 +' + { R: 0.4, SR: 1.5, SSR: 5 }[albumSet(key).tier])
+  g.tap('回收 +' + { R: 0.16, SR: 0.6, SSR: 2 }[albumSet(key).tier])
   g.tap('确认回收')
   const next = simulate('douyin', { stored: g.stored })
   next.tap('换装')
@@ -148,7 +148,7 @@ test('好友榜仅传楼型与等级，兼容无航站的旧展示，拒绝无�
   entry.value = JSON.stringify({ ...JSON.parse(entry.value), stations: style.stations })
   const board = friendHost(p, [f])
   const g = simulate('wechat', { wx: board.wx })
-  for (const name of ['微信登录', '航线榜', '好友榜', '同意并加入']) {
+  for (const name of ['微信登录', '直接登录', '航线榜', '好友榜', '同意并加入']) {
     g.tap(name)
     await new Promise((r) => setImmediate(r))
     g.step(0)

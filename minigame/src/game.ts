@@ -1,3 +1,10 @@
+import {
+  invitePattern,
+  type MentorBoard,
+  type MentorAction,
+  type MentorOffer,
+  type Connection,
+} from '@/lib/miniMentor'
 import { setClientBalance, currentBalance } from '@/lib/miniBalance'
 import { advance, HZ, newRun } from '@/lib/jetRun'
 import { canExtract, cargoFor } from '@/lib/jetLoot'
@@ -61,6 +68,7 @@ export type Screen =
   | 'reveal'
   | 'dragons'
   | 'vault'
+  | 'mentors'
   | 'supplies'
   | 'flight'
   | 'gate'
@@ -294,7 +302,80 @@ export class Game {
   get now() {
     return this.effects.now() + (this.connected ? this.online!.clockOffset : 0)
   }
+  loginCode?: string
+  masterSuccess = false
+  apprenticeCode?: string
+  private lastInvite?: string
+  invited = false
+  board?: MentorBoard
+  mentorPanel: 'board' | 'chain' | 'code' | 'join' | 'invite' | 'inbox' = 'board'
+  mentorPage = 0
+  mentorInput = ''
+  offer?: MentorOffer
+  leaving?: Connection
+  receiveInvitation(code?: string) {
+    if (typeof code !== 'string' || !invitePattern.test(code) || code === this.lastInvite) return
+    this.apprenticeCode = this.lastInvite = code
+  }
+  reviewInvitation() {
+    const code = this.apprenticeCode
+    this.apprenticeCode = undefined
+    if (code) this.mentors({ action: 'preview', code })
+  }
+  panel(panel: Game['mentorPanel'], input = '') {
+    this.mentorPanel = panel
+    this.mentorInput = input
+    this.mentorPage = 0
+    this.masterSuccess = false
+    this.leaving = this.offer = undefined
+  }
+  private displayBoard(board: MentorBoard) {
+    this.show('mentors')
+    this.board = board
+    this.invited = !!board.inbox.length
+    this.panel('board')
+    this.offer = board.offer
+  }
+  mentors(command: MentorAction = { action: 'view' }, open?: Game['mentorPanel'], input = '') {
+    const api = this.online
+    if (!api || !this.connected) return
+    void this.work('同步中', async () => {
+      const before = this.profile.units
+      const data = await api.send({ op: 'mentors', command })
+      if (!data.mentors) throw new NetworkError('请稍后重试')
+      this.accept(data)
+      this.displayBoard(data.mentors)
+      const action = command.action
+      if (open) this.panel(open, input)
+      if (action === 'code') this.panel('code')
+      if (action === 'invite') this.message('已发出邀请')
+      if (action === 'leave') this.message('已解除师徒关系')
+      if (action === 'accept' || action === 'join') this.bound()
+      if (action === 'decline' && this.invited) this.panel('inbox')
+      if (action === 'claim') {
+        this.sound('clear')
+        this.message('师徒奖励  +' + (this.profile.units - before) / UNIT + ' 火花')
+      }
+    })
+  }
+  private bound() {
+    this.masterSuccess = true
+    this.sound('clear')
+  }
+  shareMentor() {
+    const code = this.board?.code,
+      host = this.online?.host
+    const fail = () => this.message('可直接告诉好友邀请码')
+    if ((this.board?.expiresAt ?? 0) <= this.now) return this.mentors({ action: 'code' })
+    if (!code || !host?.shareAppMessage) return fail()
+    try {
+      host.shareAppMessage({ title: '小喷友 · 邀你一起飞，拜我为师', query: 'apprentice=' + code, fail })
+    } catch {
+      fail()
+    }
+  }
   private accept(data: GameReply) {
+    this.invited = !!data.invited
     if (data.balance) setClientBalance(data.balance)
     this.identity = data.identity
     if (data.port) this.land = data.port
@@ -336,17 +417,19 @@ export class Game {
         if (code !== 401) await this.online?.abandon()
         this.local('login')
       }
+      if (this.screen === 'login') this.loginCode = undefined
       if (['login', 'sync', 'fall'].includes(this.screen)) this.problem = message
       else this.message(message)
     } finally {
       this.busy = ''
     }
   }
-  login(read?: ProfileReader, note = '') {
+  login(read?: ProfileReader, note = '', invitation?: string) {
     const api = this.online
     if (!api) return
     void this.work('连接中', async () => {
-      const session = await api.connect()
+      const session = await api.connect(invitation)
+      this.apprenticeCode = undefined
       this.accept(session)
       this.connected = true
       if (api.pending) {
@@ -365,11 +448,16 @@ export class Game {
             error instanceof NetworkError && error.status === 422 ? error.message : '头像未同步，可在大厅重试'
         }
       }
-      if (note) this.message(note)
+      if (session.mentors && this.screen === 'home') this.displayBoard(session.mentors)
+      if (session.mentorBound && session.mentors?.master) this.bound()
+      else if (session.mentorNotice || note) this.message(session.mentorNotice || note)
     })
   }
   local(screen: 'login' | 'home' = 'home') {
     this.online?.friends?.reset()
+    this.apprenticeCode = this.board = undefined
+    this.panel('board')
+    this.invited = false
     setClientBalance()
     this.identity = undefined
     this.leaders = []
@@ -475,6 +563,11 @@ export class Game {
     this.rename = undefined
     this.expandQuote = undefined
     this.recycle = undefined
+    if (this.screen === 'mentors' && screen !== 'mentors') {
+      this.board = undefined
+      this.panel('board')
+    }
+    this.loginCode = undefined
     this.screen = screen
     const worn = this.profile.album.worn
     this.selection =
@@ -586,7 +679,7 @@ export class Game {
     }
     p.best[s.track] = Math.max(p.best[s.track], s.meters)
     p.flights++
-    p.units += this.income + bonus * UNIT
+    p.units += this.income + Math.round(bonus * UNIT)
     if (cargo?.extracted) p.vault = deposit(p.vault, cargo.items)
     this.show(extract ? 'result' : 'fall')
     this.save()

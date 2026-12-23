@@ -5,14 +5,15 @@ import { bearerTokenFromRequest } from '@server/auth/request'
 import { MINUTE, rateLimit } from '@server/rateLimit'
 import { authorize, login, configured, verifiedIdentity } from '@server/minigame/login'
 import { openGame, play, setIdentity } from '@server/minigame/store'
-import type { MiniPlatform, RequestBody } from '@/lib/miniGame'
+import { legacyBalance } from '@server/minigame/balance'
+import type { GameReply, MiniPlatform, RequestBody } from '@/lib/miniGame'
 
 const headers = { 'Cache-Control': 'private, no-store' }
 const maxBytes = 65536
 
 export function readiness(platform: MiniPlatform) {
   const ready = mongoEnabled() && configured(platform)
-  return NextResponse.json({ service: 'xiaopenyou', protocol: 1, client: '1.7.2', ready }, { headers })
+  return NextResponse.json({ service: 'xiaopenyou', protocol: 1, client: '1.8.0', ready }, { headers })
 }
 
 async function readCommand(req: Request): Promise<RequestBody> {
@@ -46,24 +47,31 @@ export async function handleGame(req: Request, platform: MiniPlatform) {
   try {
     requireMongo()
     const body = await readCommand(req)
+    const respond = (data: GameReply) => {
+      if (data.balance && req.headers.get('x-mini-income') !== '1') data.balance = legacyBalance(data.balance)
+      return NextResponse.json(data, { headers })
+    }
     const db = await getDb()
     if (body.op === 'login') {
       if (!(await rateLimit('minigame:login:' + clientIp(req), 60, MINUTE))) fail(429, '请稍后登录')
       const { account, token } = await login(db, body.code, undefined, platform)
-      return NextResponse.json({ ...(await openGame(db, account, Date.now(), platform)), token }, { headers })
+      return respond({ ...(await openGame(db, account, Date.now(), platform, body.apprenticeCode)), token })
     }
     const token = bearerTokenFromRequest(req)
     const account = await authorize(db, token, platform)
     if (!(await rateLimit('minigame:play:' + account, 120, MINUTE))) fail(429, '操作太快，请稍后重试')
+    if (
+      body.op === 'mentors' &&
+      body.command?.action === 'invite' &&
+      !(await rateLimit('minigame:invite:' + account, 5, MINUTE))
+    )
+      fail(429, '请稍后邀请')
     if (body.op === 'identity') {
       const identity =
         body.proof === null ? null : await verifiedIdentity(db, token!, account, platform, body.proof)
-      return NextResponse.json(
-        await setIdentity(db, account, identity, body.atLogin === true && !!identity),
-        { headers },
-      )
+      return respond(await setIdentity(db, account, identity, body.atLogin === true && !!identity))
     }
-    return NextResponse.json(await play(db, account, body), { headers })
+    return respond(await play(db, account, body))
   } catch (error) {
     return errorResponse(error)
   }

@@ -24,6 +24,8 @@ function section(group: string, section: string) {
   }
 }
 const income = section('航线与奖励', '飞行结算')
+income('incomePct', '火花发放比例 · 实跑、宝箱、展柜、航站及宝物与套装回收', 40, '%', 0, 100)
+income('mentorPct', '直属师傅奖励 · 按实跑到账额', 5, '%', 0, 100)
 income('initial', '新玩家初始火花', 0, '火花', 0, 10000, 0.0001)
 income('meter', '每米收益', 0.0008, '火花', 0, 0.1, 0.0001)
 income('coin', '每枚金币收益', 0.0024, '火花', 0, 0.5, 0.0001)
@@ -538,6 +540,8 @@ export const baseline: Settings = Object.freeze(defaults)
 let current = factory
 export const currentBalance = () => current
 export const rule = (key: string) => current.values[key] ?? baseline[key]
+// Apply once at the source, before credits enter a wallet or a claimable balance.
+export const scaledIncome = (units: number) => Math.floor((units * rule('incomePct')) / 100)
 export const sparkUnits = (key: string) => Math.round(rule(key) * 10000)
 // Only the single-player mini app owns a persistent session. Never call during server requests.
 export function setClientBalance(data: Balance = factory) {

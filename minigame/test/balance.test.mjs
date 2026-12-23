@@ -108,8 +108,8 @@ test('运营调参同时改变库存、卡包、估价、龙骑和飞行，并�
     assert.equal(s.hunt.exit, 40)
     assert.equal(worldSpeed(s), 157 * 1.19)
     assert.equal(runeMeters(s, 6), 122)
-    assert.equal(payout(100, 10, 1, load), 63000)
-    assert.equal(chestBonus(1300), 8)
+    assert.equal(payout(100, 10, 1, load), 25200)
+    assert.equal(chestBonus(1300), 3.2)
     s.mounted = true
     s.model = 'mech'
     s.energy = 21
@@ -123,13 +123,13 @@ test('运营调参同时改变库存、卡包、估价、龙骑和飞行，并�
     assert.equal(p.rides.length, 1)
     p.album.meters = 50
     assert.equal(availablePacks(p.album), 5)
-    assert.equal(appraisal('rose').price, 61000)
-    assert.equal(visitorReward(1), 1200)
+    assert.equal(appraisal('rose').price, 24400)
+    assert.equal(visitorReward(1), 480)
     assert.equal(buildUnits(8, 0, 1), 20000)
     assert.equal(resale({ id: 8, level: 1, claimed: 0 }).total, 14000)
   })
   assert.equal(fresh().units, 0)
-  assert.equal(appraisal('rose').price, 49000)
+  assert.equal(appraisal('rose').price, 19600)
   assert.throws(() =>
     withBalance({ revision: 2, values }, () => {
       throw Error()
@@ -169,6 +169,7 @@ test('微信端加载云端价格，过期报价只刷新，用户重新点击�
     game.step(0)
   }
   game.tap('微信登录')
+  game.tap('直接登录')
   await turn()
   game.tap('道具商店')
   game.tap('购买  0.23')

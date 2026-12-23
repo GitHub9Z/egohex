@@ -37,6 +37,13 @@ function boot(host: Host) {
     },
     MINI_ONLINE ? new OnlineGame(host as GameHost) : undefined,
   )
+  if (MINI_ONLINE) {
+    try {
+      game.receiveInvitation(host.getLaunchOptionsSync?.().query?.apprentice)
+    } catch {
+      /* Some hosts only deliver the entry parameters through onShow. */
+    }
+  }
   const view = new View(game, () => host.createCanvas())
   let port = viewport(host, screen)
   let last: number | undefined
@@ -46,6 +53,8 @@ function boot(host: Host) {
   function draw() {
     if (hidden) return
     const now = Date.now()
+    if (MINI_ONLINE && game.apprenticeCode && game.connected && game.screen === 'home' && !game.busy)
+      game.reviewInvitation()
     game.advanceTime(last === undefined ? 0 : now - last)
     last = now
     view.render(port)
@@ -61,7 +70,8 @@ function boot(host: Host) {
     game.pause()
     sounds.stop()
   })
-  host.onShow(() => {
+  host.onShow((options) => {
+    if (MINI_ONLINE) game.receiveInvitation(options?.query?.apprentice)
     if (!hidden) return
     hidden = game.hidden = false
     if (interacted) sounds.background(game.profile.music)

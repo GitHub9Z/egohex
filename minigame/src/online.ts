@@ -84,7 +84,7 @@ export class OnlineGame {
       )
   }
 
-  async connect() {
+  async connect(apprenticeCode?: string) {
     this.friends?.reset()
     const sdk = this.host
     if (!sdk.login || !sdk.request) throw new NetworkError('请在' + MINI_PROVIDER + '内登录')
@@ -97,7 +97,7 @@ export class OnlineGame {
         fail,
       })
     })
-    const reply = await this.send({ op: 'login', code })
+    const reply = await this.send({ op: 'login', code, ...(apprenticeCode && { apprenticeCode }) })
     if (!reply.token) throw new NetworkError('登录失败，请重试')
     this.token = reply.token
     this.pilot = reply.pilot
@@ -125,7 +125,7 @@ export class OnlineGame {
 
   async send(body: RequestBody): Promise<GameReply> {
     const login = body.op === 'login'
-    const header: Record<string, string> = { 'content-type': 'application/json' }
+    const header: Record<string, string> = { 'content-type': 'application/json', 'x-mini-income': '1' }
     if (!login) header.Authorization = 'Bearer ' + this.token
     const reply = await new Promise<GameReply>((resolve, reject) =>
       this.host.request({

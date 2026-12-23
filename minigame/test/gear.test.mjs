@@ -148,7 +148,7 @@ test('按北京时间零点去重，空地保留客流，过路天数有界，�
   const passes = {}
   for (const t of [start, start + 1000, start + 2000, start + 9 * 86400000])
     recordPasses(passes, 'b', 0, route, 70, t)
-  assert.equal(passes.p1.units, 9600)
+  assert.equal(passes.p1.units, 3840)
   assert.equal(passes.p1.days.length, 1)
   assert.equal(passes.p0.units, 0)
   assert.deepEqual(passes.p0.days, passes.p1.days)
@@ -204,14 +204,14 @@ test('三档回收、穿戴保护、去重、购回和免费包独立，公售�
 test('窄屏回收二次确认、购买、重新载入和航站入口', () => {
   const g = simulate('douyin', {
     width: 568,
-    stored: { units: 320000, album: { keys: ['lion/eclipse/sunwing'] } },
+    stored: { units: 350000, album: { keys: ['lion/eclipse/sunwing'] } },
   })
   g.tap('卡包')
   g.tap('套装')
-  g.tap('回收 +5')
+  g.tap('回收 +2')
   g.tap('取消')
   assert.equal(g.writes, 0)
-  g.tap('回收 +5')
+  g.tap('回收 +2')
   g.tap('确认回收')
   assert.equal(g.stored.units, 370000)
   const h = simulate('douyin', { width: 568, stored: g.stored })
@@ -232,7 +232,7 @@ test('窄屏回收二次确认、购买、重新载入和航站入口', () => {
   assert.equal(h.stored.units, 10000)
   h.tap('升级')
   h.tap('10')
-  assert.ok(h.labels.has('+0.32'))
+  assert.ok(h.labels.has('+0.128'))
   h.tap('取消')
   h.tap('卖地')
   h.tap('取消')
@@ -270,7 +270,7 @@ test('卖地报价变化只读刷新，重新确认按最新客流与待领收�
     await new Promise((resolve) => setImmediate(resolve))
     g.step(0)
   }
-  for (const label of ['微信登录', '航站', '卖地', '确认卖给系统']) await tap(label)
+  for (const label of ['微信登录', '直接登录', '航站', '卖地', '确认卖给系统']) await tap(label)
   assert.deepEqual(calls, ['login', 'port', 'change', 'port'])
   assert.equal(profile.units, 0)
   assert.ok(g.labels.has('估价或奖励已变化，已刷新'))
@@ -309,6 +309,7 @@ test('微信双域模拟，自动取最稀有整套，隐私授权、排序、�
     g.step(0)
   }
   await tap('微信登录')
+  await tap('直接登录')
   await tap('航线榜')
   await tap('好友榜')
   assert.deepEqual(test.calls, ['login', 'leaderboard'])

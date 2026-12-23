@@ -1,4 +1,4 @@
-import { rule, sparkUnits } from '@/lib/miniBalance'
+import { scaledIncome, rule, sparkUnits } from '@/lib/miniBalance'
 // Prices and daily yield are integer ten-thousandths of a spark.
 export const TREASURE_TIERS = {
   绿: { color: '#44f594', price: 800, daily: 200 },
@@ -47,11 +47,12 @@ export type TreasureId = keyof typeof TREASURES
 export const TREASURE_IDS = Object.keys(originals) as TreasureId[]
 export const RELICS = Object.keys(TREASURES) as TreasureId[]
 export function appraisal(id: TreasureId) {
-  const price = sparkUnits('price_' + id),
-    daily = sparkUnits('daily_' + id)
+  const price = scaledIncome(sparkUnits('price_' + id)),
+    daily = scaledIncome(sparkUnits('daily_' + id))
   return { ...treasure(id), price, daily }
 }
-export const cargoValue = (bag: TreasureId[]) => bag.reduce((sum, id) => sum + sparkUnits('price_' + id), 0)
+export const cargoValue = (bag: TreasureId[]) =>
+  bag.reduce((sum, id) => sum + scaledIncome(sparkUnits('price_' + id)), 0)
 
 export function treasure(id: TreasureId) {
   const item = TREASURES[id]
@@ -81,7 +82,7 @@ export function deposit(vault: Vault, items: TreasureId[]): Vault {
 // Preserve fractional unit-milliseconds on every change. Only displayed items accrue.
 export function vaultYield(vault: Vault, now: number, mini = false) {
   const daily = vault.shelf.reduce(
-    (sum, id) => sum + (mini ? sparkUnits('daily_' + id) : treasure(id).daily),
+    (sum, id) => sum + (mini ? scaledIncome(sparkUnits('daily_' + id)) : treasure(id).daily),
     0,
   )
   const cap = mini ? Math.max(sparkUnits('yieldCap'), Math.round(daily * rule('yieldDays'))) : YIELD_CAP

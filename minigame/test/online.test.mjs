@@ -45,6 +45,7 @@ test('拒绝授权不触发登录，隐私说明可读，本机试玩保留离�
   game.tap('完整指引')
   game.tap('返回')
   game.tap('微信登录')
+  game.tap('直接登录')
   await turn(game)
   assert.ok(game.labels.has('未同意授权，可本机试玩'))
   game.tap('本机试玩')
@@ -68,6 +69,7 @@ test('服务尚未配置时提示原因，失败不循环重试', async () => {
     },
   })
   game.tap('微信登录')
+  game.tap('直接登录')
   await turn(game)
   for (let i = 0; i < 10; i++) game.step(100)
   assert.equal(count, 1)
@@ -120,6 +122,7 @@ test('后台收到起飞凭证时自动暂停，结算失败不会提前入账�
     },
   })
   game.tap('微信登录')
+  game.tap('直接登录')
   await turn(game)
   game.tap('起飞')
   game.events.onHide()
@@ -158,6 +161,7 @@ test('登录过期后清除云端画面，未登录数据不能进入榜单', as
     },
   })
   game.tap('微信登录')
+  game.tap('直接登录')
   await turn(game)
   assert.ok(game.labels.has('95 m'))
   game.tap('航线榜')

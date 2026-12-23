@@ -1,4 +1,4 @@
-import { rule, sparkUnits } from '@/lib/miniBalance'
+import { scaledIncome, rule, sparkUnits } from '@/lib/miniBalance'
 import { TRACKS, HZ, newRun, startPower, flightUnits, type Starter, type Trace } from '@/lib/jetRun'
 import { rideById, rollRides, RIDES, type Chassis, type RideId } from '@/lib/jetMounts'
 import { emptyVault } from '@/lib/treasures'
@@ -117,12 +117,12 @@ export function preparedRun(seed: number, track: number, loadout: Loadout) {
   return s
 }
 export function payout(meters: number, coins: number, track: number, loadout?: Loadout) {
-  if (!loadout?.kit) return flightUnits(meters, coins, track, loadout?.perks)
+  if (!loadout?.kit) return scaledIncome(flightUnits(meters, coins, track, loadout?.perks))
   const { miles = 0, coin = 0 } = loadout.perks
   const base = Math.floor(
     (meters * sparkUnits('meter') * (100 + miles) + coins * sparkUnits('coin') * (100 + coin)) / 100,
   )
-  return Math.floor((base * Math.round(reward(track) * 100)) / 100)
+  return scaledIncome(Math.floor((base * Math.round(reward(track) * 100)) / 100))
 }
 export const creditMeters = (meters: number, perks?: Perks) =>
   Math.floor((meters * (100 + (perks?.miles ?? 0))) / 100)
@@ -131,7 +131,13 @@ export function creditProgress(p: Profile, meters: number, loadout?: Loadout) {
   if (p.balanceRevision) preserveUnlocks(p.album)
 }
 export const chestBonus = (meters: number) =>
-  Math.min(rule('chestMax'), rule('chestBase') + rule('chestAdd') * Math.floor(meters / rule('chestStep')))
+  scaledIncome(
+    UNIT *
+      Math.min(
+        rule('chestMax'),
+        rule('chestBase') + rule('chestAdd') * Math.floor(meters / rule('chestStep')),
+      ),
+  ) / UNIT
 export type Purchase =
   | LandChange
   | { kind: 'collect'; track: number }
@@ -153,7 +159,8 @@ export type MiniPlatform = 'wechat' | 'douyin'
 export type PilotIdentity = { name: string; avatarUrl: string }
 export type IdentityProof = { rawData: string; signature: string }
 export type RequestBody = { balanceRevision?: number } & (
-  | { op: 'login'; code: string }
+  | { op: 'login'; code: string; apprenticeCode?: string }
+  | { op: 'mentors'; command: import('./miniMentor').MentorAction }
   | { op: 'identity'; proof: IdentityProof | null; atLogin?: boolean }
   | { op: 'profile'; launch?: string }
   | { op: 'port'; track: number }
@@ -190,6 +197,10 @@ export type GameReply = {
   version: number
   profile: Profile
   token?: string
+  mentors?: import('./miniMentor').MentorBoard
+  mentorNotice?: string
+  mentorBound?: boolean
+  invited?: boolean
   ticket?: { id: string; seed: number; precision?: boolean; loadout?: Loadout }
   shop?: ReturnType<typeof shopPage>
   port?: PortView

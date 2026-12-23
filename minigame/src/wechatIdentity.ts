@@ -107,6 +107,7 @@ export class WechatIdentity {
   private mode: Mode = 'checking'
   private generation = 0
   private privacyConfirmed = false
+  private invitation?: string
   constructor(
     private g: Game,
     private sdk: ProfileHost,
@@ -159,6 +160,10 @@ export class WechatIdentity {
     } catch (e) {
       if (id !== this.generation) return
       this.mode = 'privacy'
+      if (this.g.screen === 'login') {
+        this.close()
+        this.g.loginCode = undefined
+      }
       this.g.message(e instanceof Error ? e.message : '需先同意隐私指引')
     }
   }
@@ -167,8 +172,9 @@ export class WechatIdentity {
     const g = this.g
     if (g.hidden || g.busy || (g.screen !== 'login' && g.screen !== 'identity')) return
     const login = g.screen === 'login'
+    if (login && (g.loginCode === undefined || (g.loginCode || undefined) !== this.invitation)) return
     const failed = (reason: string) => {
-      if (login) g.login(undefined, reason)
+      if (login) g.login(undefined, reason, this.invitation)
       else g.message(reason)
     }
     const privacy = privacyIssue(response)
@@ -183,7 +189,7 @@ export class WechatIdentity {
         return '微信未确认授权，可稍后同步'
       return (!login && signed(response)) || readProfile(this.sdk)
     }
-    if (login) g.login(read)
+    if (login) g.login(read, '', this.invitation)
     else g.syncIdentity(read)
   }
 
@@ -191,12 +197,14 @@ export class WechatIdentity {
     const g = this.g
     const login = g.screen === 'login'
     const label = login && this.privacyConfirmed ? '授权头像并登录' : text
+    const invitation = login ? g.loginCode || undefined : undefined
     if (g.busy || g.hidden) {
       if (this.port) this.close()
       if (!g.hidden) p.button(x, y, w, h, text, () => {}, cyan, login ? 19 : 16)
       return
     }
-    if (this.port !== p.port) {
+    if (this.port !== p.port || this.invitation !== invitation) {
+      this.invitation = invitation
       this.close()
       this.port = p.port
       this.mode = 'checking'
@@ -248,7 +256,7 @@ export class WechatIdentity {
       if (!this.button) this.mode = 'unavailable'
     }
     if (this.mode === 'unavailable') {
-      if (login) p.button(x, y, w, h, text, () => g.login(), cyan, 19)
+      if (login) p.button(x, y, w, h, text, () => g.login(undefined, '', this.invitation), cyan, 19)
       else p.text('请在新版微信横屏授权', x + w / 2, y + h / 2, 15, lavender)
     }
   }

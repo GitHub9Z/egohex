@@ -51,10 +51,10 @@ for (const target of ['wechat', 'douyin']) {
         },
         createUserInfoButton(opts) {
           assert.ok(wx)
-          assert.equal(opts.withCredentials, opts.text !== '微信登录')
+          assert.equal(opts.withCredentials, opts.text !== '直接登录')
           assert.deepEqual(
             [opts.style.left, opts.style.top, opts.style.width],
-            opts.withCredentials ? [262, 205, 256] : [485, 186, 256],
+            opts.withCredentials ? [262, 205, 256] : [280, 257, 220],
           )
           return {
             onTap(fn) {
@@ -98,8 +98,10 @@ for (const target of ['wechat', 'douyin']) {
         },
       },
     })
-    if (wx) assert.ok(native)
-    g.tap(wx ? '仅登录' : provider + '登录')
+    assert.equal(native, undefined)
+    g.tap(provider + '登录')
+    if (wx) native({ errMsg: 'getUserInfo:fail auth deny' })
+    else g.tap('直接登录')
     await turn(g)
     assert.ok(!native && !dy)
     assert.ok(g.labels.has('起飞'))
@@ -171,6 +173,7 @@ test('抖音匿名设备凭证不能登录、不能关联账号', async () => {
     },
   })
   g.tap('抖音登录')
+  g.tap('直接登录')
   await turn(g)
   assert.equal(called, 0)
   assert.ok(g.labels.has('无法获取抖音登录凭证'))
@@ -257,6 +260,7 @@ function wxLogin({
       },
     },
   })
+  game.tap('微信登录')
   return {
     game,
     calls,
@@ -275,7 +279,7 @@ test('微信登录先授权，获取本次登录态后再读签名，不信任�
   await turn(s.game)
   assert.deepEqual(s.calls, [])
   assert.equal(s.buttons.length, 1)
-  assert.equal(s.buttons[0].text, '微信登录')
+  assert.equal(s.buttons[0].text, '直接登录')
   assert.equal(s.buttons[0].withCredentials, false)
   const tap = s.native
   tap({
@@ -297,13 +301,13 @@ test('已授权微信用户仅在点击登录后更新，首次隐私确认后�
   await turn(known.game)
   assert.deepEqual(known.calls, [])
   assert.equal(known.native, undefined)
-  known.game.tap('微信登录')
+  known.game.tap('直接登录')
   await turn(known.game)
   assert.deepEqual(known.calls, ['wx.login', 'login', 'wx.getUserInfo', 'identity'])
   const first = wxLogin({ privacy: true })
   await turn(first.game)
   assert.equal(first.native, undefined)
-  first.game.tap('微信登录')
+  first.game.tap('直接登录')
   await turn(first.game)
   assert.deepEqual(first.calls, ['privacy'])
   assert.equal(first.buttons[0].text, '授权头像并登录')
@@ -315,7 +319,7 @@ test('同意后只返回 userInfo 或空回调，已确认权限时只补读一�
   for (const r of [{ userInfo: { nickName: '云朵' } }, undefined]) {
     const s = wxLogin()
     await turn(s.game)
-    s.game.tap('仅登录')
+    s.native({ errMsg: 'getUserInfo:fail auth deny' })
     await turn(s.game)
     s.game.tap('同步头像')
     await turn(s.game)
@@ -327,7 +331,7 @@ test('同意后只返回 userInfo 或空回调，已确认权限时只补读一�
     assert.ok(s.game.labels.has('云朵'))
   }
 })
-test('拒绝、配置错误、删除资料和主动仅登录均不读取或提交头像', async () => {
+test('拒绝、配置错误、删除资料和取消登录均不读取或提交头像', async () => {
   for (const [reply, message] of [
     [{ errMsg: 'getUserInfo:fail auth deny' }, '未授权，继续使用当前资料'],
     [
@@ -350,13 +354,15 @@ test('拒绝、配置错误、删除资料和主动仅登录均不读取或提�
     assert.deepEqual(s.calls, ['wx.login', 'login'])
     assert.ok(s.game.labels.has('起飞') && s.game.labels.has(message))
   }
-  for (const removed of [true, false]) {
-    const s = wxLogin({ authorized: true, removed })
-    await turn(s.game)
-    s.game.tap(removed ? '微信登录' : '仅登录')
-    await turn(s.game)
-    assert.deepEqual(s.calls, ['wx.login', 'login'])
-  }
+  const removed = wxLogin({ authorized: true, removed: true })
+  await turn(removed.game)
+  removed.game.tap('直接登录')
+  await turn(removed.game)
+  assert.deepEqual(removed.calls, ['wx.login', 'login'])
+  const cancel = wxLogin({ authorized: true })
+  await turn(cancel.game)
+  cancel.game.tapAt(235, 78)
+  assert.deepEqual(cancel.calls, [])
 })
 test('微信资料缺签名、服务器拒绝同步均保留正常云登录，离开登录页后回调无效', async () => {
   for (const rejectUpload of [true, false]) {
@@ -375,6 +381,7 @@ test('微信资料缺签名、服务器拒绝同步均保留正常云登录，�
   const s = wxLogin()
   await turn(s.game)
   const old = s.native
+  s.game.tapAt(235, 78)
   s.game.tap('本机试玩')
   old({ errMsg: 'getUserInfo:ok' })
   await turn(s.game)

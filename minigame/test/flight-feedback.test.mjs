@@ -120,6 +120,7 @@ for (const target of ['wechat', 'douyin']) {
       g.step(0)
     }
     await tap(wx ? '微信登录' : '抖音登录')
+    await tap('直接登录')
     await tap('航线榜')
     assert.ok(g.labels.has('霜蓝极光') && g.labels.has('赤焰龙') && g.labels.has('太阳神翼'))
     g.tapAt(138, 158)

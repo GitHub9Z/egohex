@@ -1,4 +1,13 @@
-import { factory, rule, withBalance, type Balance } from '@/lib/miniBalance'
+import {
+  contribute,
+  earned,
+  hasInvitation,
+  manageMentors,
+  mentorBoard,
+  onInvitation,
+  type Mentorship,
+} from './mentors'
+import { scaledIncome, rule, withBalance, type Balance } from '@/lib/miniBalance'
 import { createHash, randomInt, randomUUID } from 'node:crypto'
 import type { Db } from 'mongodb'
 import { fail } from '@server/errors'
@@ -16,7 +25,7 @@ import {
   type Starter,
 } from '@/lib/jetRun'
 import { buildings, portView, recordPasses, ensureLandIndex, type Passes } from './ports'
-import { latest, snapshot, syncProfile } from './balance'
+import { flightBalance, latest, snapshot, syncProfile } from './balance'
 import { pending, pilotName, stationStyles, trackOf, transactLand, validPlot } from '@/lib/miniPort'
 import { signatureStyle } from '@/lib/miniShowcase'
 import { canLaunch, spendKit } from '@/lib/miniKit'
@@ -45,6 +54,7 @@ import {
 } from '@/lib/miniGame'
 
 type Flight = {
+  mentorLink?: string
   balance?: Balance
   launch?: string
   id: string
@@ -60,7 +70,7 @@ type Flight = {
   receipt?: Result
   stats?: FlightStats
 }
-type Player = {
+type Player = Mentorship & {
   _id: string
   pilot: string
   platform?: MiniPlatform
@@ -81,6 +91,7 @@ const conflict = () => fail(409, '存档已更新，请同步')
 const invalid = () => fail(400, '飞行记录校验失败')
 const reply = (p: Player, now: number): GameReply => ({
   pilot: p.pilot,
+  ...(hasInvitation(p, now) && { invited: true }),
   ...(p.identity && { identity: { name: p.identity.name, avatarUrl: p.identity.avatarUrl } }),
   ...(p.identityRemoved && { identityRemoved: true }),
   version: p.version,
@@ -114,11 +125,17 @@ export async function setIdentity(db: Db, account: string, identity: PilotIdenti
   return play(db, account, { op: 'profile' })
 }
 
-export async function openGame(db: Db, account: string, now = Date.now(), platform: MiniPlatform = 'wechat') {
+export async function openGame(
+  db: Db,
+  account: string,
+  now = Date.now(),
+  platform: MiniPlatform = 'wechat',
+  apprenticeCode?: string,
+) {
   const config = await latest(db)
   const profile: Profile = withBalance(config, () => fresh())
   profile.balanceRevision = config.revision
-  const row = await players(db).findOneAndUpdate(
+  const result = await players(db).findOneAndUpdate(
     { _id: account },
     {
       $setOnInsert: {
@@ -135,10 +152,19 @@ export async function openGame(db: Db, account: string, now = Date.now(), platfo
       },
       $max: { activeAt: now },
     },
-    { upsert: true, returnDocument: 'after', projection: { flight: 0, passes: 0, retired: 0 } },
+    {
+      upsert: true,
+      includeResultMetadata: true,
+      returnDocument: 'after',
+      projection: { flight: 0, passes: 0, retired: 0, mentorCredits: 0 },
+    },
   )
-  await syncProfile(db, normalizeProfile(row!.profile), config, now)
-  return { ...reply(row!, now), balance: snapshot(config) }
+  const row = result.value!
+  await syncProfile(db, normalizeProfile(row.profile), config, now)
+  const social = apprenticeCode
+    ? await onInvitation(db, row, apprenticeCode, !!result.lastErrorObject?.upserted, now)
+    : {}
+  return { ...reply(row, now), balance: snapshot(config), ...social }
 }
 
 function validateSegment(row: Player, s: Segment, now: number) {
@@ -199,11 +225,11 @@ function validateSegment(row: Player, s: Segment, now: number) {
       ? 0
       : flight.precision
         ? chestBonus(meters)
-        : runPrize(runOdds(meters), randomInt(LOT_SIZE))
+        : scaledIncome(runPrize(runOdds(meters), randomInt(LOT_SIZE)) * UNIT) / UNIT
   const record = meters > p.best[track]
   const cargo = cargoFor(run, extracted)
   if (cargo?.extracted) p.vault = deposit(p.vault, cargo.items)
-  p.units += units + bonus * UNIT
+  p.units += units + Math.round(bonus * UNIT)
   p.flights++
   if (record) row.scores['t' + track] = p.best[track] = meters
   flight.receipt = { units, bonus, record, extracted }
@@ -240,7 +266,7 @@ export async function play(
     { _id: account },
     {
       projection: {
-        ...(!settling && { passes: 0 }),
+        ...(!settling && { passes: 0, mentorCredits: 0 }),
         ...(body.op !== 'start' &&
           body.op !== 'segment' &&
           !(body.op === 'profile' && body.launch) && { flight: 0 }),
@@ -259,7 +285,20 @@ export async function play(
     (await col.distinct('retired', { retired: { $exists: true } })).filter(
       (key): key is string => typeof key === 'string',
     )
+  let credit = false
   switch (body.op) {
+    case 'mentors': {
+      const c = body.command
+      if (c?.action !== 'claim') return { ...respond(), mentors: await manageMentors(db, row, c, now) }
+      if (c.version !== row.version) fail(422, '存档已更新，请刷新')
+      const total = await earned(db, row.pilot)
+      const amount = total - (row.mentorClaimed ?? 0)
+      if (amount <= 0) fail(422, '暂无可领火花')
+      if (!Number.isSafeInteger(row.profile.units + amount)) fail(422, '余额异常')
+      row.profile.units += amount
+      row.mentorClaimed = total
+      break
+    }
     case 'port': {
       if (!validTrack(body.track)) fail(400, '无效航线')
       return { ...respond(), port: await portView(db, body.track, now, windowDays) }
@@ -279,7 +318,7 @@ export async function play(
             return b?.owner === lot.owner ? { ...lot, name: b.name, avatarUrl: b.avatarUrl } : lot
           })
         }
-        return { ...respond(), balance: f.balance ?? factory, ticket: ticketFor(f) }
+        return { ...respond(), balance: flightBalance(f.balance), ticket: ticketFor(f) }
       }
       return respond()
     }
@@ -342,6 +381,7 @@ export async function play(
       const kit = spendKit(row.profile)
       const route = modern || body.rules === 'gear' ? await buildings(db, body.track) : []
       row.flight = {
+        ...(row.mentor && { mentorLink: row.mentor.link }),
         balance,
         ...(modern && typeof body.launch === 'string' && body.launch.length <= 64 && { launch: body.launch }),
         precision: modern || body.rules === 'precision' || body.rules === 'gear',
@@ -394,36 +434,52 @@ export async function play(
       break
     }
     case 'segment':
-      if (!withBalance(row.flight?.balance ?? factory, () => validateSegment(row, body.segment, now))) {
+      if (!withBalance(flightBalance(row.flight?.balance), () => validateSegment(row, body.segment, now))) {
         await logAccepted(db, row)
         return { ...respond(), receipt: row.flight?.receipt }
+      }
+      if (row.flight?.receipt) {
+        const flight = row.flight
+        credit = contribute(
+          row,
+          flight.mentorLink,
+          flight.receipt!.units,
+          withBalance(flightBalance(flight.balance), () => rule('mentorPct')),
+        )
       }
       break
     default:
       fail(400, '无效操作')
   }
   // One document update covers the flight, loot, record, store and balance.
-  const updated = await col
-    .updateOne(
-      { _id: account, version: row.version },
-      {
-        $set: {
-          profile: row.profile,
-          scores: row.scores,
-          ...(row.passes ? { passes: row.passes } : {}),
-          ...(row.retired ? { retired: row.retired } : {}),
-          ...(row.flight ? { flight: savedFlight(row.flight) } : {}),
+  const save = (includeCredit: boolean) =>
+    col
+      .updateOne(
+        { _id: account, version: row.version, ...(includeCredit && { 'mentor.link': row.mentor!.link }) },
+        {
+          $set: {
+            profile: row.profile,
+            ...(includeCredit && { mentorCredits: row.mentorCredits }),
+            ...(body.op === 'mentors' && { mentorClaimed: row.mentorClaimed }),
+            scores: row.scores,
+            ...(row.passes ? { passes: row.passes } : {}),
+            ...(row.retired ? { retired: row.retired } : {}),
+            ...(row.flight ? { flight: savedFlight(row.flight) } : {}),
+          },
+          $inc: { version: 1 },
+          $max: { activeAt: now },
         },
-        $inc: { version: 1 },
-        $max: { activeAt: now },
-      },
-    )
-    .catch((error) => {
-      if (body.op === 'change' && body.change?.kind === 'build' && error?.code === 11000)
-        return fail(400, '该地块已被抢先建造，请刷新')
-      throw error
-    })
+      )
+      .catch((error) => {
+        if (body.op === 'change' && body.change?.kind === 'build' && error?.code === 11000)
+          return fail(400, '该地块已被抢先建造，请刷新')
+        throw error
+      })
+  let updated = await save(credit)
+  // If unlinked mid-settlement, keep the flight without crediting a former master.
+  if (credit && !updated.matchedCount) updated = await save(false)
   if (!updated.matchedCount) {
+    if (body.op === 'mentors') fail(422, '存档已更新，请刷新')
     if (body.op === 'segment') {
       const prior = await col.findOne({ _id: account })
       if (prior?.flight && prior.flight.id === row.flight?.id && prior.flight.digest === row.flight.digest)
@@ -442,6 +498,7 @@ export async function play(
     const track = body.change.kind === 'collect' ? body.change.track : trackOf(body.change.id)
     data.port = await portView(db, track, now, windowDays)
   }
+  if (body.op === 'mentors') data.mentors = await mentorBoard(db, row.pilot, now)
   if (body.op === 'segment') data.receipt = row.flight?.receipt
   return data
 }

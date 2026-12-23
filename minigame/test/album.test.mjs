@@ -57,7 +57,7 @@ test('每一档按主站概率，套装以最高部位定级，背景不参与',
 test('符文由命中位置决定，宝箱取决于距离，产物不含主站牌型及转盘', () => {
   assert.deepEqual([0, 9, -9, 10, 19, -20, 25].map(runePrecision), [2, 2, 2, 1, 1, 0, 0])
   assert.deepEqual([RUNE_RUSH[0], RUNE_RUSH[6]], [12, 82])
-  assert.deepEqual([0, 499, 500, 1200, 1500, 2000, 5000].map(chestBonus), [1, 1, 2, 3, 4, 5, 5])
+  assert.deepEqual([0, 499, 500, 1200, 1500, 2000, 5000].map(chestBonus), [0.4, 0.4, 0.8, 1.2, 1.6, 2, 2])
   for (const platform of ['wechat', 'douyin']) {
     const js = readFileSync(new URL('../dist/' + platform + '/game.js', import.meta.url), 'utf8')
     assert.doesNotMatch(js, /♠|♣|♥|♦|顺金|金花|豹子|对子|老虎机|交易市场|requestPayment|requestMidas/)

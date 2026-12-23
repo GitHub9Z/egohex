@@ -9,7 +9,7 @@ type Data = { mode: 'dedicated' | 'cdk' | 'disabled'; history: Revision[] }
 const groups = Array.from(new Set(fields.map((f) => f.group)))
 const path = 'minigame-balance'
 const notes: Record<string, string> = {
-  航线与奖励: '按实飞米数和金币结算。门槛按穿戴套装和携带道具的商店总价计算。',
+  航线与奖励: '火花发放比例统一作用于飞行、宝箱、展柜、访客与宝物和套装回收。师傅奖励按直属徒弟实跑到账额另发。门槛按套装和道具的商店总价计算。',
   卡包与商店: '三档初始概率总计 100%。某档抽完，剩余档位按比例分配。已获得的开包次数和背景保留。',
   起飞道具: '道具在起飞时扣库存。降低上限后，超出的道具留在仓库。',
   展柜与宝物: '扩容费用 = 首次价格 + 递增系数 × 已购格数 + 平方系数 × 已购格数²。收益按发布时间分段累计。',

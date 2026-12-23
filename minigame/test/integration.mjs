@@ -97,7 +97,8 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     const game = boot()
     assert.equal(sent.length, 0)
     game.tap('微信登录')
-    game.tap('微信登录')
+    game.tap('直接登录')
+    game.tap('直接登录')
     await draw(game)
     assert.equal(sent.length, 1)
     assert.ok(game.labels.has('0 m'))
@@ -132,17 +133,19 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     user = 'pilot02'
     const other = boot()
     other.tap('微信登录')
+    other.tap('直接登录')
     await draw(other)
     assert.ok(other.labels.has('0 m'))
     assert.equal(storage.size, 1)
     user = 'pilot01'
     const back = boot()
     back.tap('微信登录')
+    back.tap('直接登录')
     await draw(back)
     assert.equal(storage.size, 0)
     assert.ok(back.labels.has('上一局已结算'))
     assert.ok(back.labels.has('293 m'))
-    assert.equal((await players.findOne({ 'profile.flights': 1 })).profile.units, 8344)
+    assert.equal((await players.findOne({ 'profile.flights': 1 })).profile.units, 3337)
     back.tap('航线榜')
     await draw(back)
     assert.ok(back.labels.has('TOP 5') && back.labels.has('我'))
@@ -150,18 +153,18 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     back.tap('展柜')
     back.tap('×2')
     drop = 'change'
-    back.tap('系统回收 +0.18')
+    back.tap('系统回收 +0.072')
     back.tap('确认回收')
     await draw(back)
     assert.equal(sent.filter((r) => r.op === 'change').length, 1)
     assert.equal(sent.at(-1).op, 'profile')
-    assert.ok(back.labels.has('1.0144'))
+    assert.ok(back.labels.has('0.4057'))
     back.tapAt(37, 28)
     back.tap('换装')
     assert.ok(back.labels.has('还没有套装'))
     assert.ok(!back.labels.has('醒狮贺岁'))
     const player = await players.findOne({ 'profile.flights': 1 })
-    assert.equal(player.profile.units, 10144)
+    assert.equal(player.profile.units, 4057)
     assert.equal(player.profile.equipped, 0)
     assert.equal(player.profile.vault.stock.compass, 1)
     assert.equal(back.stored.units, 990000)
@@ -179,7 +182,7 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     const latest = await players.findOne({ 'profile.flights': 1 })
     assert.equal(latest.profile.album.keys.length, 1)
     assert.equal(latest.profile.album.worn, latest.profile.album.keys[0])
-    assert.equal(latest.profile.units, 10144)
+    assert.equal(latest.profile.units, 4057)
     assert.equal(back.stored.units, 990000)
 
     // Native grant has no signature. Only data obtained after wx.login can bind to this player.
@@ -202,6 +205,8 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
           .digest('hex'),
       })
     const authorized = boot()
+    assert.equal(press, undefined)
+    authorized.tap('微信登录')
     press({ errMsg: 'getUserInfo:ok', userInfo: { nickName: '忽略未签名资料' } })
     await draw(authorized)
     assert.ok(authorized.labels.has('云朵') && authorized.labels.has('293 m'))
@@ -283,7 +288,7 @@ test('回收与入账原子完成，跨账号固定价购同款，历史编号�
     const opened = await play(db, 'buyer', { op: 'change', version: 1, change: { kind: 'open', count: 1 } })
     assert.equal(opened.profile.album.keys.length, 2)
     assert.notEqual(opened.profile.album.keys[1], key)
-    assert.equal((await openGame(db, 'seller')).profile.units, 50000)
+    assert.equal((await openGame(db, 'seller')).profile.units, 20000)
     await col.updateOne({ _id: 'seller' }, { $set: { 'profile.units': 300000 } })
     const own = await change('seller', 1, 'buy')
     assert.deepEqual(own.profile.album.keys, [key])
@@ -334,7 +339,10 @@ test('锁定真实穿戴，忽略自报倍率，飞行中换装不改变回放�
     }
     const done = await play(db, id, segment, 20000)
     const row = await col.findOne({ _id: id })
-    assert.equal(done.receipt.units, flightUnits(113, row.flight.stats.coins, 0, ticket.loadout.perks))
+    assert.equal(
+      done.receipt.units,
+      Math.floor(flightUnits(113, row.flight.stats.coins, 0, ticket.loadout.perks) * 0.4),
+    )
     assert.equal(done.profile.best[0], 113)
     assert.equal(row.scores.t0, 113)
     assert.equal(done.profile.album.meters, 135)
@@ -416,28 +424,28 @@ test('共享地块全服唯一、跨图隔离，结算访客、去重、升级�
     await fly(owner, 1000)
     assert.equal((await route()).stats[3].visits, 0)
     await fly(visitor, 10000, () => buy(owner, 1))
-    assert.deepEqual((await route()).stats[3], { visits: 1, units: 200, week: 0 })
+    assert.deepEqual((await route()).stats[3], { visits: 1, units: 80, week: 0 })
     await fly(visitor, 60000)
     await fly('c', 100000)
     const snapshot = await route()
-    assert.deepEqual(snapshot.stats[3], { visits: 2, units: 700, week: 0 })
+    assert.deepEqual(snapshot.stats[3], { visits: 2, units: 280, week: 0 })
     assert.equal(snapshot.buildings[0].level, 2)
     const claimOwner = await openGame(db, owner)
     const claim = () => change(owner, { kind: 'collect', track: 0 }, claimOwner.version)
     const attempts = await Promise.allSettled([claim(), claim()])
     assert.equal(attempts.filter((a) => a.status === 'fulfilled').length, 1)
-    assert.equal((await openGame(db, owner)).profile.units, claimOwner.profile.units + 700)
+    assert.equal((await openGame(db, owner)).profile.units, claimOwner.profile.units + 280)
     await assert.rejects(change(owner, { kind: 'collect', track: 0 }), { status: 400 })
     await fly(visitor, 86401000)
     const second = await route()
-    assert.deepEqual(second.stats[3], { visits: 3, units: 1200, week: 2 })
+    assert.deepEqual(second.stats[3], { visits: 3, units: 480, week: 2 })
     assert.deepEqual(second.stats[0], { visits: 0, units: 0, week: 3 })
     assert.equal(second.buildings[0].lease, lease)
     const { version, profile } = await openGame(db, owner)
     const quote = resale(profile.lots[0], second.stats[3]).total
     const sell = { kind: 'sellLand', id: 3, level: 2, quote }
     const stale = resale(claimOwner.profile.lots[0], second.stats[3]).total
-    assert.equal(stale - quote, 700)
+    assert.equal(stale - quote, 280)
     await assert.rejects(change(owner, { ...sell, quote: stale }), { status: 400 })
     const sold = await Promise.allSettled([change(owner, sell, version), change(owner, sell, version)])
     assert.equal(sold.filter((s) => s.status === 'fulfilled').length, 1)
@@ -445,7 +453,7 @@ test('共享地块全服唯一、跨图隔离，结算访客、去重、升级�
     assert.deepEqual(cleared.profile.lots, [])
     assert.equal(
       cleared.profile.units,
-      claimOwner.profile.units + 2.5 * 10000 + 1200 + Math.floor(buildUnits(3, 0, 1, 2) * 0.75),
+      claimOwner.profile.units + 2.5 * 10000 + 480 + Math.floor(buildUnits(3, 0, 1, 2) * 0.75),
     )
     assert.deepEqual((await route()).stats[3], { week: 2, visits: 0, units: 0 })
     await assert.rejects(buy('d'), { status: 400 })
@@ -456,11 +464,11 @@ test('共享地块全服唯一、跨图隔离，结算访客、去重、升级�
     await fly(visitor, 86501000, null, next.pilot)
     assert.equal((await route()).stats[3].visits, 0)
     await fly(visitor, 2 * 86400000 + 1000, null, next.pilot)
-    assert.deepEqual((await route()).stats[3], { week: 3, visits: 1, units: 200 })
+    assert.deepEqual((await route()).stats[3], { week: 3, visits: 1, units: 80 })
     clock = 10 * 86400000
-    assert.deepEqual((await route()).stats[3], { week: 0, visits: 1, units: 200 })
+    assert.deepEqual((await route()).stats[3], { week: 0, visits: 1, units: 80 })
     const collected = await change('d', { kind: 'collect', track: 0 })
-    assert.equal(collected.profile.units, next.profile.units + 200)
+    assert.equal(collected.profile.units, next.profile.units + 80)
     const build = (id) =>
       change(
         'd',
@@ -603,7 +611,7 @@ test('云端校验起飞门槛和道具，重复购买、开局、回收与扩�
     const sale = await race(() =>
       buy(4, { kind: 'vault', command: { action: 'sell', id: 'bell', price: 99999 } }),
     )
-    assert.equal(sale.profile.units, done.profile.units + 2100)
+    assert.equal(sale.profile.units, done.profile.units + 840)
     await assert.rejects(buy(5, { kind: 'vault', command: { action: 'expand', quote: 0 } }), { status: 400 })
     const more = await race(() => buy(5, { kind: 'vault', command: { action: 'expand', quote: 5000 } }))
     assert.equal(more.profile.vault.slots, 4)
@@ -652,7 +660,7 @@ test('调参接口校验后台登录、独立发布权限、完整数值和版�
       const session = await POST(
         new Request('https://localhost/api/minigame/wechat', {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json', 'x-mini-income': '1' },
           body: JSON.stringify({ op: 'login', code: 'settings-demo' }),
         }),
       )
@@ -660,6 +668,25 @@ test('调参接口校验后台登录、独立发布权限、完整数值和版�
       assert.equal(session.status, 200)
       assert.equal(data.profile.units, 10123)
       assert.deepEqual(data.balance, { values, revision: 1 })
+      const legacy = await POST(
+        new Request('https://localhost/api/minigame/wechat', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ op: 'login', code: 'settings-old' }),
+        }),
+      )
+      const { balance: old } = await legacy.json()
+      assert.deepEqual(
+        [
+          old.values.pass1,
+          old.values.sellSSR,
+          old.values.price_leaf,
+          old.values.daily_leaf,
+          old.values.reward0,
+          old.values.buySSR,
+        ],
+        [0.008, 2, 0.032, 0.008, 0.4, 30],
+      )
       assert.equal(JSON.stringify(data).includes(key), false)
       assert.equal(JSON.stringify(data).includes('临时库测试'), false)
     } finally {
@@ -788,4 +815,101 @@ test('双端账号独立，签名同步、跨端展示、运营查询和撤回�
     assert.equal((await gameLogs(query)).total, 0)
     assert.equal((await gameLogs({ source: 'douyin' })).rows[0].name, '#' + tt.pilot)
     assert.equal((await post(douyin, { op: 'login', code })).identity, undefined)
+  }))
+
+test('微信成品包分享卡、冷启动拜师、空码登录、老玩家确认与热启动', () =>
+  withDatabase(async (db) => {
+    useDb(db)
+    let share
+    const start = (user, query) => {
+      let active
+      const calls = []
+      const wx = {
+        getLaunchOptionsSync: () => ({ query }),
+        login: ({ success }) => success({ code: user }),
+        shareAppMessage: (options) => {
+          share = options.query
+        },
+        request({ url, header, data, success }) {
+          calls.push(structuredClone(data))
+          active = (async () => {
+            const response = await POST(
+              new Request(url, {
+                method: 'POST',
+                headers: header,
+                body: JSON.stringify(data),
+              }),
+            )
+            const result = await response.json()
+            assert.equal(response.status, 200, result.error)
+            success({ statusCode: 200, data: result })
+          })()
+        },
+      }
+      const g = simulate('wechat', { width: 568, wx })
+      const wait = async () => {
+        await new Promise((resolve) => setImmediate(resolve))
+        await active
+        await new Promise((resolve) => setImmediate(resolve))
+        g.step(20)
+      }
+      const tap = async (label) => {
+        g.tap(label)
+        await wait()
+      }
+      return { g, wait, tap, calls }
+    }
+    const master = start('teacher-01')
+    await master.tap('微信登录')
+    await master.tap('直接登录')
+    await master.tap('展柜')
+    await master.tap('徒弟')
+    await master.tap('邀请码')
+    await master.tap('分享邀请卡')
+    assert.match(share, /^apprentice=\d{8}$/)
+    const query = Object.fromEntries(new URLSearchParams(share))
+    const child = start('student-01', query)
+    assert.equal(child.calls.length, 0)
+    assert.ok(![...child.g.labels.keys()].some((s) => /拜师|仅登录/.test(s)))
+    await child.tap('微信登录')
+    assert.equal(child.calls.length, 0)
+    await child.tap('确认登录')
+    assert.equal(child.calls[0].apprenticeCode, query.apprentice)
+    assert.ok(child.g.labels.has('拜师成功'))
+    await child.tap('知道了')
+    await child.tap('师承')
+    assert.ok(child.g.labels.has('师承 · 我在第 2 代'))
+    const skip = start('student-02', query)
+    await skip.tap('微信登录')
+    await skip.tap('清空')
+    await skip.tap('直接登录')
+    assert.equal(skip.calls[0].apprenticeCode, undefined)
+    const old = start('student-02', query)
+    await old.tap('微信登录')
+    await old.tap('确认登录')
+    assert.ok(old.g.labels.has('确认拜师'))
+    await old.tap('拒绝')
+    assert.ok(old.g.labels.has('暂无师傅'))
+    const hot = start('student-02')
+    await hot.tap('微信登录')
+    await hot.tap('直接登录')
+    hot.g.events.onHide()
+    hot.g.events.onShow({ query })
+    await hot.wait()
+    assert.equal(hot.calls.at(-1).command.action, 'preview')
+    await hot.tap('接受拜师')
+    assert.ok(hot.g.labels.has('拜师成功'))
+    await hot.tap('知道了')
+    await hot.tap('详情')
+    assert.ok(hot.g.labels.has('还需 30 天可解除'))
+    assert.ok(!hot.g.labels.has('确认解除'))
+    const manual = start('student-03')
+    await manual.tap('微信登录')
+    for (const digit of query.apprentice) await manual.tap(digit)
+    await manual.tap('退格')
+    assert.ok(!manual.g.labels.has('确认登录'))
+    await manual.tap(query.apprentice.at(-1))
+    await manual.tap('确认登录')
+    assert.ok(manual.g.labels.has('拜师成功'))
+    assert.equal(await db.collection('minigame_players').countDocuments({ mentor: { $exists: true } }), 3)
   }))

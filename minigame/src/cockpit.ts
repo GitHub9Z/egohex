@@ -199,7 +199,7 @@ export function interruption(p: Paint, g: Game) {
   p.icon('coin', x - 43, 126, 26)
   p.text(String(s.coins), x - 25, 127, 15, paper, 'left', 55)
   p.icon('spark', x + 54, 126, 28)
-  const units = result ? g.receipt.units + g.receipt.bonus * UNIT : g.income
+  const units = result ? g.receipt.units + Math.round(g.receipt.bonus * UNIT) : g.income
   p.score('+' + (units / UNIT).toFixed(4), x + 71, 125, 16, 'spark', 86)
   if (result && g.lastPacks > 0) {
     p.box(x - 101, 303, 202, 33, ink)

@@ -31,6 +31,7 @@ interface AudioPlayer {
   stop(): void
   volume: number
 }
+export type Launch = { query?: { apprentice?: string } }
 export interface Host extends FontHost {
   createCanvas: CanvasFactory
   getWindowInfo?: () => WindowInfo
@@ -42,7 +43,9 @@ export interface Host extends FontHost {
   onTouchEnd: (cb: TouchListener) => void
   onTouchCancel: (cb: TouchListener) => void
   onHide: (cb: () => void) => void
-  onShow: (cb: () => void) => void
+  onShow: (cb: (options?: Launch) => void) => void
+  getLaunchOptionsSync?: () => Launch
+  shareAppMessage?: (options: { title: string; query: string; fail: () => void }) => void
   getStorageSync: (key: string) => unknown
   removeStorageSync?: (key: string) => void
   setStorageSync: (key: string, value: unknown) => void

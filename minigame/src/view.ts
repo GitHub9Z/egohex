@@ -19,7 +19,7 @@ import { cockpit, interruption } from './cockpit'
 import type { Game, Screen } from './game'
 import { HEIGHT, type Viewport } from './host'
 import { sprites, type Icon } from './icons'
-import { Paint, blue, cyan, gold, ink, lavender, logo, paper } from './paint'
+import { Paint, blue, cyan, gold, ink, lavender, logo, paper, rose } from './paint'
 import { sparks } from './profile'
 import { AlbumView } from './album'
 import { AlbumArt, tint, rank } from './foil'
@@ -27,6 +27,8 @@ import { landscape } from '@/components/star-beast/landscapes'
 import { IdentityView } from './identity'
 import { WechatPrivacy } from './wechatPrivacy'
 import { shortName } from './avatar'
+import { MENTOR_DAYS } from '@/lib/miniMentor'
+import { mentorView } from './mentors'
 import { World } from './world'
 
 // Compile out platform-only panels in the Douyin local build.
@@ -158,6 +160,7 @@ export class View {
           this.header(p)
           if (g.screen === 'port') construction(p, g, this.createCanvas, this.identity.portraits)
           else if (g.screen === 'vault') cabinet(p, g)
+          else if (MINI_ONLINE && g.screen === 'mentors') mentorView(p, g, this.identity.portraits)
           else if (g.screen === 'supplies') outfitter(p, g)
           else if (g.screen === 'leaders') this.leaders(p)
           else if (g.screen === 'friends') this.friends(p)
@@ -218,27 +221,75 @@ export class View {
       p.star(hero + (128 - phase) * scale, 152 + ((i * 41) % 134), 2 + (i % 4), i % 3 ? gold : cyan)
     }
     this.world.hero(p, g, hero + 35 * scale, 240, 1.52 * scale, RIDES[2])
-    p.panel(x, 64, panelWidth, 238)
-    p.icon('trophy', cx - 64, 99, 34)
-    p.title('云存档 · 航线榜', cx + 17, 100, 18, gold)
-    if (MINI_WECHAT) {
-      const half = (panelWidth - 52) / 2
-      p.text('登录同步进度，可授权头像昵称', cx, 135, 14, paper, 'center', panelWidth - 20)
-      p.text('授权后供两端玩家和运营查看', cx, 159, 13, lavender, 'center', panelWidth - 20)
-      this.identity.wechat!.draw(p, x + 21, 186, panelWidth - 42, 48, '微信登录')
-      p.button(x + 21, 249, half, 34, '仅登录', () => g.login(), blue)
-      p.button(cx + 5, 249, half, 34, '本机试玩', () => g.local(), blue)
-    } else {
-      p.text('用' + MINI_PROVIDER + '账号同步进度', cx, 137, 14, paper)
-      p.text('昵称头像可选 · 支持本机试玩', cx, 160, 13, lavender)
-      p.button(x + 21, 186, panelWidth - 42, 48, MINI_PROVIDER + '登录', () => g.login(), cyan, 19)
-      p.button(x + 21, 249, panelWidth - 42, 34, '本机试玩', () => g.local(), blue)
-    }
+    p.button(
+      x + 20,
+      151,
+      panelWidth - 40,
+      54,
+      MINI_PROVIDER + '登录',
+      () => {
+        g.problem = ''
+        g.loginCode = g.apprenticeCode ?? ''
+      },
+      cyan,
+      21,
+    )
+    p.button(x + 20, 222, panelWidth - 40, 43, '本机试玩', () => g.local(), blue, 16)
     p.button(hero - 54, 298, 108, 30, '隐私指引', () => g.show('privacy'), blue, 13)
+    if (g.loginCode !== undefined) this.loginDialog(p, g.loginCode)
     if (g.problem) {
       p.box(cx - panelWidth / 2, 311, panelWidth, 26, ink)
       p.text(g.problem, cx, 324, 13, gold, 'center', panelWidth - 12)
     }
+  }
+
+  private loginDialog(p: Paint, code: string) {
+    const g = this.g
+    const c = (p.port.width + p.port.left - p.port.right) / 2
+    p.hits.length = 0
+    p.fill(0, 0, p.port.width, HEIGHT, '#080a25bc')
+    p.panel(c - 193, 49, 386, 260)
+    p.title('邀请码', c - 14, 78, 19)
+    p.text('选填', c + 40, 79, 12, lavender)
+    p.button(c - 176, 64, 43, 29, { icon: 'back' }, () => {
+      this.identity.close()
+      g.loginCode = undefined
+      g.problem = ''
+    })
+    const update = (value: string) => {
+      if (code === value) return
+      this.identity.wechat?.close()
+      g.loginCode = value
+      g.problem = ''
+    }
+    if (code) p.button(c + 116, 64, 58, 28, '清空', () => update(''), blue, 13)
+    for (let i = 0; i < 8; i++) {
+      const u = c + (i - 3.5) * 38
+      p.box(u - 16, 105, 32, 35, ink)
+      if (code[i]) p.score(code[i], u, 122, 20, 'distance', 21, 'center')
+      else p.fill(u - 7, 131, 14, 2, i === code.length ? cyan : blue)
+    }
+    Array.from('1234567890').forEach((v, i) => {
+      p.button(
+        c - 166 + (i % 5) * 68,
+        151 + 42 * Math.floor(i / 5),
+        60,
+        34,
+        v,
+        () => {
+          if (code.length < 8) update(code + v)
+        },
+        blue,
+        17,
+      )
+    })
+    if (code.length === 8) p.text('新账号将拜师 · 满 ' + MENTOR_DAYS + ' 天可解除', c, 242, 12, gold)
+    const label = code ? '确认登录' : '直接登录'
+    if (!code || code.length === 8) {
+      if (MINI_WECHAT) this.identity.wechat!.draw(p, c - 110, 257, 220, 37, label)
+      else p.button(c - 110, 257, 220, 37, label, () => g.login(undefined, '', code || undefined), cyan, 17)
+    } else p.text('请输入 8 位邀请码', c, 275, 14, lavender)
+    if (code) p.button(c + 121, 257, 55, 37, '退格', () => update(code.slice(0, -1)), blue, 13)
   }
   private privacy(p: Paint) {
     if (!MINI_ONLINE) return
@@ -251,11 +302,12 @@ export class View {
       '授权后保存昵称和头像，供运营及两端玩家查看。',
       '航线榜和航站展示昵称、头像、纪录及外观。',
       MINI_WECHAT ? '好友榜单独授权，可退出并清除好友展示。' : '通过大厅头像可删除昵称和头像。',
+      '师徒可见游戏 ID、昵称和头像，师承可查，可解除。',
       '试玩进度仅保留在本机，不同步到云端。',
     ]
     rows.forEach((line, i) => {
-      p.star(x - 175, 119 + i * 26, 4, cyan)
-      p.text(line, x - 155, 119 + i * 26, 15, paper, 'left', 330)
+      p.star(x - 175, 114 + i * 23, 4, cyan)
+      p.text(line, x - 155, 114 + i * 23, 15, paper, 'left', 330)
     })
     const api = g.online!
     p.button(x - (api.hasContract ? 181 : 86), 250, 172, 39, '返回', () => g.show('login'))
@@ -296,6 +348,7 @@ export class View {
     const top = 185 - 98 * scale
     p.panel(l - 9, 56, w + 18, 269)
     p.text('好友榜 · ' + TRACKS[g.track].name, l + 7, 72, 15, gold, 'left')
+    p.button(x - 53, 60, 106, 23, '邀请收徒', () => g.mentors({ action: 'code' }), blue, 12)
     p.text('实飞距离', l + w - 8, 73, 12, lavender, 'right')
     if (g.friendsVisible && board.canvas) {
       p.ctx.drawImage(board.canvas, l, top, w, 196 * scale)
@@ -408,8 +461,27 @@ export class View {
     }
     p.fill(left + 13, 286, w - 26, 2, blue)
     this.identity.portraits.draw(p, g.identity?.avatarUrl, left + 32, 307, 26)
-    p.text('我  ·  ' + shortName(g.name, 12), left + 54, 307, 14, cyan, 'left', w - 200)
+    p.text(
+      '我  ·  ' + shortName(g.name, 12),
+      left + 54,
+      307,
+      14,
+      cyan,
+      'left',
+      w - (leader && leader.pilot !== g.pilot ? 290 : 200),
+    )
     p.zone(left + 14, 289, w - 166, 36, () => g.show('identity'))
+    if (leader && leader.pilot !== g.pilot)
+      p.button(
+        right - 227,
+        293,
+        90,
+        26,
+        '邀请收徒',
+        () => g.mentors({ action: 'view' }, 'invite', leader.pilot),
+        blue,
+        13,
+      )
     p.score(g.profile.best[g.track] + ' m', right - 23, 307, 15, 'distance', 105, 'right')
   }
   private balance(p: Paint, x: number) {
@@ -424,6 +496,24 @@ export class View {
       g.show(g.screen === 'friends' ? 'leaders' : 'home'),
     )
     this.balance(p, left + 70)
+    if (MINI_ONLINE && g.connected && (g.screen === 'vault' || g.screen === 'mentors')) {
+      const total = Math.min(246, w - p.port.capsule - left - 209),
+        half = (total - 8) / 2
+      const center = (left + 200 + w - p.port.capsule) / 2
+      p.button(
+        center - half - 4,
+        13,
+        half,
+        31,
+        '宝物',
+        () => g.show('vault'),
+        g.screen === 'vault' ? cyan : blue,
+        15,
+      )
+      p.button(center + 4, 13, half, 31, '徒弟', () => g.mentors(), g.screen === 'mentors' ? cyan : blue, 15)
+      if (g.invited) p.box(center + half - 5, 10, 12, 12, rose, 3)
+      return
+    }
     const title =
       g.screen === 'port'
         ? '航站'
@@ -539,6 +629,7 @@ export class View {
       )
       p.icon(icons[i], at, b - 36, 31)
       p.text(['换装', '龙骑', '卡包', '展柜', '航站'][i], at, b - 14, 11, active ? ink : paper)
+      if (screen === 'vault' && g.invited) p.box(at + size / 2 - 9, b - 56, 12, 12, rose, 3)
       if (active) {
         p.box(at + size / 2 - 17, b - 59, 24, 17, ink, 3)
         p.text(String(Math.min(99, g.packs)), at + size / 2 - 5, b - 50, 11, gold)

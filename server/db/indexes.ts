@@ -1,3 +1,5 @@
+import { ensureMentorIndexes } from '../minigame/mentors'
+import { ensureIncomeRevision } from '../minigame/balance'
 import { ensureLandIndex } from '../minigame/ports'
 import { backfillWechatLogs } from '../minigame/runLog'
 import { TRACKS } from '@/lib/jetRun'
@@ -69,6 +71,8 @@ await db.collection('users').createIndex({ phone: 1 })
   await db.collection('minigame_sessions').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
   await db.collection('minigame_players').createIndex({ pilot: 1 }, { unique: true })
   await ensureLandIndex(db)
+  await ensureMentorIndexes(db)
+  await ensureIncomeRevision(db)
   await db.collection('minigame_players').createIndex({ retired: 1 }, { sparse: true })
   await db.collection('minigame_players').createIndex({ activeAt: -1, pilot: 1 })
   for (const i of TRACKS.keys()) {

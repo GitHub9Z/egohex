@@ -1,4 +1,4 @@
-import { rule } from '@/lib/miniBalance'
+import { scaledIncome, rule } from '@/lib/miniBalance'
 import { CARDS, cardById, type BeastLook, type DrawCount } from './starBeast'
 import { combinationKey, makeSet, PARTS, SET_ODDS, type Parts, type Tier } from './jetSets'
 
@@ -125,7 +125,7 @@ export function owned(a: Album, key: string) {
 
 const rate = (tier: Tier) => ({
   get sell() {
-    return rule('sell' + tier)
+    return scaledIncome(Math.round(rule('sell' + tier) * 10000)) / 10000
   },
   get buy() {
     return rule('buy' + tier)

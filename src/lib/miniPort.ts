@@ -1,4 +1,4 @@
-import { rule, sparkUnits, baseline } from '@/lib/miniBalance'
+import { scaledIncome, rule, sparkUnits, baseline } from '@/lib/miniBalance'
 // Original plots keep their persisted IDs, prices and locations across route expansions.
 export const stations = [
   { name: '星灯塔', color: '#55f6e1' },
@@ -8,9 +8,9 @@ export const stations = [
 const original = [20, 42, 68, 105, 150, 205, 275, 365, 480]
 export const maxLevel = 10
 export const yieldUnits = Array.from({ length: maxLevel }, (_, i) =>
-  Math.round(baseline['pass' + (i + 1)] * 10000),
+  Math.floor((Math.round(baseline['pass' + (i + 1)] * 10000) * baseline.incomePct) / 100),
 )
-export const visitorReward = (level: number) => sparkUnits('pass' + level)
+export const visitorReward = (level: number) => scaledIncome(sparkUnits('pass' + level))
 export const buildCost = (level: number) => (level ? sparkUnits('cost' + level) : 0)
 export const lotLimit = 4 // Maximum supported by the storage format. Purchases use the live limit.
 export type Estate = { id: number; level: number; claimed: number; lease?: string }
