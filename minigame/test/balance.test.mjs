@@ -4,9 +4,17 @@ import { loadServerModules } from '../../scripts/load-server-modules.mjs'
 import { simulate } from './host.mjs'
 
 const hooks = loadServerModules()
-const { baseline, fields, validateBalance, withBalance, rule, distribution } = await import(
-  '../../src/lib/miniBalance.ts'
-)
+const {
+  baseline,
+  fields,
+  validateBalance,
+  withBalance,
+  rule,
+  distribution,
+  setClientBalance,
+  currentBalance,
+  factory,
+} = await import('../../src/lib/miniBalance.ts')
 const { fresh, changeInventory, payout, chestBonus, flightLoadout, preparedRun } = await import(
   '../../src/lib/miniGame.ts'
 )
@@ -53,6 +61,36 @@ test('数值目录完整、默认掉落分布一致，拒绝越界、非法精�
     assert.equal(normal.green, 1000 - (335 + d * 20) - 1 - Math.floor(d / 5))
   }
 })
+test('云端参数整理成与默认值相同的结构，同一修订号只整理一次', () => {
+  // The decoded reply object is slow to read on iPhone. The game keeps its own copy.
+  const reply = { revision: 7, values: { ...baseline, coin: 0.0031, incomePct: 80, unknown: 5, bag: 'x' } }
+  delete reply.values.rowGap
+  setClientBalance(reply)
+  const first = currentBalance()
+  assert.notEqual(first.values, reply.values)
+  assert.ok(Object.isFrozen(first.values))
+  assert.equal(first.revision, 7)
+  assert.equal(rule('coin'), 0.0031)
+  assert.equal(rule('incomePct'), 80)
+  assert.equal(rule('rowGap'), baseline.rowGap)
+  assert.equal(rule('bag'), baseline.bag)
+  assert.equal(first.values.unknown, undefined)
+  assert.deepEqual(Object.keys(first.values).sort(), Object.keys(baseline).sort())
+  // Every reply repeats the publication. Reuse the copy, and the vault's sort cache with it.
+  setClientBalance(structuredClone(reply))
+  assert.equal(currentBalance(), first)
+  // A ticket for an older flight carries the same revision with incomePct filled in.
+  setClientBalance({ revision: 7, values: { ...reply.values, incomePct: 100 } })
+  assert.notEqual(currentBalance(), first)
+  assert.equal(rule('incomePct'), 100)
+  setClientBalance({ revision: 8, values: { coin: 0.005 } })
+  assert.equal(rule('coin'), 0.005)
+  assert.equal(rule('incomePct'), baseline.incomePct)
+  setClientBalance()
+  assert.equal(currentBalance(), factory)
+  assert.equal(rule('coin'), baseline.coin)
+})
+
 test('调高里程门槛后保留已得卡包，剩余距离对应下一次实际发包', () => {
   const a = fresh().album
   a.meters = 800

@@ -559,8 +559,26 @@ export const rule = (key: string) => current.values[key] ?? baseline[key]
 export const scaledIncome = (units: number) => Math.floor((units * rule('incomePct')) / 100)
 export const sparkUnits = (key: string) => Math.round(rule(key) * 10000)
 // Only the single-player mini app owns a persistent session. Never call during server requests.
+// On an iPhone, a property read on the 685-value object decoded from a reply took 0.23 ms,
+// and a flight tick calls rule() about 40 times. Copy it once, at login or on a new
+// revision, into the same shape as the built-in defaults, which read fast.
 export function setClientBalance(data: Balance = factory) {
-  current = data
+  if (data === factory) {
+    current = factory
+    return
+  }
+  // A revision fixes every published value. Only incomePct is filled in for older flights.
+  if (
+    current !== factory &&
+    data.revision === current.revision &&
+    data.values.incomePct === current.values.incomePct
+  )
+    return
+  const values: Record<string, number> = Object.create(null)
+  for (const key in baseline) values[key] = baseline[key]
+  for (const [key, value] of Object.entries(data.values))
+    if (key in values && typeof value === 'number') values[key] = value
+  current = { revision: data.revision, values: Object.freeze(values) }
 }
 
 // Bind just a synchronous calculation. No IO or promises inside this scope.

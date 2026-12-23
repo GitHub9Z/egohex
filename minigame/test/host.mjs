@@ -27,6 +27,8 @@ export function simulate(
     tt = {},
     script,
     storage = new Map(),
+    // Called with every canvas the game creates, the display first.
+    onCanvas,
   } = {},
 ) {
   const events = {},
@@ -49,6 +51,7 @@ export function simulate(
           fillText(text, x, y)
         }
       }
+      onCanvas?.(c)
       return c
     },
     loadFont: (path) => localFont(target, path),

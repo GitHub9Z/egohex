@@ -11,14 +11,33 @@ const { mountFrame, paintMount, SADDLE_Y, NOSE, dragonWidth, MH } = await import
   '../../src/components/star-beast/mountArt.ts'
 )
 const { plumeBrush } = await import('../../src/components/star-beast/plumeBrush.ts')
-const { JETS } = await import('../../src/components/star-beast/jets.ts')
+const { JETS, jetRects } = await import('../../src/components/star-beast/jets.ts')
 const { ENGINES } = await import('../../src/components/star-beast/jetEngines.ts')
+const { pixelPath } = await import('../../src/components/star-beast/canvas.ts')
 const { flightPlume } = await import('../src/flightPlume.ts')
 const { station, stationSprites } = await import('../src/station.ts')
 hooks.deregister()
 
 const factory = () => createCanvas(1, 1)
-test('龙骑首次生成和命中缓存均与逐像素绘制一致', () => {
+// Pixel uploads stall some mini-game hosts. Record every attempt, including
+// one that a fallback swallows, so the test can reject it.
+function noUploads(ctx, attempts) {
+  for (const method of ['createImageData', 'getImageData', 'putImageData'])
+    ctx[method] = () => {
+      attempts.push(method)
+      throw new Error(method + ' on a game canvas')
+    }
+}
+
+test('龙骑姿势画进同一张图集，首次生成和命中缓存均与单帧画布一致，不上传像素', () => {
+  const sheets = [],
+    attempts = []
+  const sheet = () => {
+    const c = factory()
+    noUploads(c.getContext('2d'), attempts)
+    sheets.push(c)
+    return c
+  }
   for (const ride of RIDES) {
     const width = dragonWidth(ride)
     const canvas = createCanvas(width, MH)
@@ -26,50 +45,81 @@ test('龙骑首次生成和命中缓存均与逐像素绘制一致', () => {
     ctx.translate(width - NOSE, SADDLE_Y)
     for (const t of [0, 17, 35, 17]) {
       ctx.clearRect(NOSE - width, -SADDLE_Y, width, MH)
-      const args = [ride, t, t === 17, t === 35, factory]
-      paintMount(ctx, ...args)
-      assert.ok(canvas.data().equals(mountFrame(...args).data()), ride.id + ' ' + t)
+      const args = [ride, t, t === 17, t === 35]
+      paintMount(ctx, ...args, sheet)
+      assert.ok(canvas.data().equals(mountFrame(...args, factory).data()), ride.id + ' ' + t)
     }
   }
+  // Still, walking and breathing: one 6 x 6 sheet each, no per-pose canvases.
+  assert.deepEqual(attempts, [])
+  assert.equal(sheets.length, RIDES.length * 3)
+  for (const c of sheets) assert.equal(c.height, MH * 6)
 })
 
-test('64 款尾焰复用像素缓冲，兼容不支持 ImageData 的客户端', () => {
+test('64 款尾焰每两帧重绘一张离屏小图，与矢量绘制逐像素一致，不上传像素', () => {
   const a = createCanvas(128, 180),
     b = createCanvas(128, 180)
-  const normal = a.getContext('2d'),
-    compat = b.getContext('2d')
-  const fallback = () => {
+  const sprite = a.getContext('2d'),
+    vector = b.getContext('2d')
+  let canvases = 0,
+    fills = 0
+  const attempts = []
+  const counted = () => {
+    canvases++
     const c = factory()
-    c.getContext('2d').createImageData = undefined
-    return c
-  }
-  let uploads = 0
-  const buffered = () => {
-    const c = factory()
-    const brush = c.getContext('2d')
-    const put = brush.putImageData.bind(brush)
-    brush.putImageData = (...args) => {
-      uploads++
-      put(...args)
+    const pen = c.getContext('2d')
+    noUploads(pen, attempts)
+    for (const method of ['fillRect', 'fill']) {
+      const original = pen[method].bind(pen)
+      pen[method] = (...args) => {
+        fills++
+        return original(...args)
+      }
     }
     return c
   }
   for (const id of Object.keys(JETS)) {
-    const fast = plumeBrush(id, buffered),
-      old = plumeBrush(id, fallback)
+    const brush = plumeBrush(id, counted)
     for (const [i, fuel] of [0.1, 1, 1.18].entries()) {
-      const args = [i * 19, fuel, 0.13, 2.14]
-      normal.clearRect(0, 0, 128, 180)
-      compat.clearRect(0, 0, 128, 180)
-      fast(normal, ...args)
-      old(compat, ...args)
+      const args = [i * 20, fuel, 0.13, 2.14]
+      sprite.clearRect(0, 0, 128, 180)
+      vector.clearRect(0, 0, 128, 180)
+      const before = fills
+      brush(sprite, ...args)
+      // Painted offscreen, not on the target through the vector fallback.
+      assert.ok(fills > before, id)
+      jetRects(id, ...args).forEach((rects, ink) => {
+        vector.fillStyle = JETS[id].inks[ink]
+        pixelPath(rects)(vector)
+      })
       assert.ok(a.data().equals(b.data()), id + ' ' + fuel)
-      const n = uploads
-      fast(normal, ...args)
-      assert.equal(uploads, n)
+      // The odd tick of the pair reuses the sprite even if thrust and wind moved.
+      const n = fills
+      brush(sprite, i * 20 + 1, fuel * 0.9, 0.05, 2.14)
+      assert.equal(fills, n, id)
     }
   }
-  assert.equal(uploads, Object.keys(JETS).length * 3)
+  assert.deepEqual(attempts, [])
+  assert.equal(canvases, Object.keys(JETS).length)
+})
+
+test('离屏画布不可用时尾焰退回矢量绘制，画面不变', () => {
+  const a = createCanvas(128, 180),
+    b = createCanvas(128, 180)
+  const broken = () => ({ width: 0, height: 0, getContext: () => null })
+  for (const id of ['crane', 'polar', 'samurai']) {
+    const brush = plumeBrush(id, broken)
+    for (const frame of [0, 1, 2, 9]) {
+      a.getContext('2d').clearRect(0, 0, 128, 180)
+      b.getContext('2d').clearRect(0, 0, 128, 180)
+      brush(a.getContext('2d'), frame, 0.8, 0.07, 2.14)
+      jetRects(id, frame, 0.8, 0.07, 2.14).forEach((rects, ink) => {
+        b.getContext('2d').fillStyle = JETS[id].inks[ink]
+        pixelPath(rects)(b.getContext('2d'))
+      })
+      assert.ok(a.data().equals(b.data()), id + ' ' + frame)
+    }
+  }
 })
 test('全系飞行尾焰预热后不再写像素，满推力每个缓存姿态仍与原画相同', () => {
   const target = createCanvas(128, 180)
@@ -199,4 +249,37 @@ test('高分屏只在持续掉帧时降低内部分辨率，触控和暂停仍�
   g.tap('放弃')
   assert.equal(g.screen.height, 720)
   assert.ok(g.labels.has('起飞'))
+})
+
+test('飞行中不上传像素，屏幕与离屏绘图调用合计受控', () => {
+  const key = 'crane/crane/crane'
+  let calls = 0
+  const attempts = []
+  const g = simulate('wechat', {
+    width: 844,
+    height: 390,
+    ratio: 3,
+    stored: { album: { keys: [key], worn: key } },
+    onCanvas(c) {
+      const ctx = c.getContext('2d')
+      noUploads(ctx, attempts)
+      for (const method of ['fillRect', 'rect', 'fill', 'drawImage', 'clearRect', 'fillText', 'strokeText']) {
+        const original = ctx[method].bind(ctx)
+        ctx[method] = (...args) => {
+          calls++
+          return original(...args)
+        }
+      }
+    },
+  })
+  g.tap('本机试玩')
+  g.tap('起飞')
+  g.touch(true)
+  g.step()
+  calls = 0
+  const frames = 60
+  for (let i = 0; i < frames; i++) g.step()
+  assert.deepEqual(attempts, [])
+  // The full-frame offscreen pass of 1.8.0 needed several thousand per frame.
+  assert.ok(calls / frames < 1600, 'calls per frame ' + calls / frames)
 })

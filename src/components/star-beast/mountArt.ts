@@ -1,4 +1,4 @@
-import { browserCanvas, packedColor, type CanvasFactory } from './canvas'
+import { browserCanvas, type CanvasFactory } from './canvas'
 import { RIDES, type Ride } from '@/lib/jetMounts'
 
 const ink = '#140f2e',
@@ -32,7 +32,10 @@ export function mountFrame(
     c.fillStyle = color
     c.fillRect(x, y, w, h)
   })
-  const limit = createCanvas === browserCanvas ? 180 : 36
+  // Hosts without pose sheets keep three full cycles, the same bound as the
+  // sheets. A single cycle would evict on every frame once walking and
+  // breathing alternate.
+  const limit = createCanvas === browserCanvas ? 180 : 108
   if (frames.size >= limit) frames.delete(frames.keys().next().value!)
   frames.set(key, canvas)
   return canvas
@@ -431,42 +434,35 @@ function drawPose(ride: Ride, frame: number, running: boolean, breathing: boolea
 
 // One lazy 6 x 6 sheet per animation replaces 36 independent native canvases.
 // Build only the poses actually seen. Walking and breathing use separate sheets.
+// Poses are filled straight into their cell: ImageData uploads stall some hosts.
 function poseSheet(ride: Ride, create: CanvasFactory, running: boolean, breathing: boolean) {
   const width = dragonWidth(ride)
   const sheet = create()
   sheet.width = width * 6
   sheet.height = MH * 6
   const c = sheet.getContext('2d')!
-  const image = c.createImageData(width, MH)
-  const data = new Uint32Array(image.data.buffer, image.data.byteOffset, width * MH)
   const ready = new Uint8Array(36)
-  const colors = new Map<string, number>()
-  const paint: PaintRect = (x, y, w, h, hex) => {
-    let color = colors.get(hex)
-    if (color === undefined) {
-      color = packedColor(hex)
-      colors.set(hex, color)
-    }
-    x += width - NOSE
-    y += SADDLE_Y
-    const start = Math.max(0, x),
-      end = Math.min(width, x + w)
-    if (end <= start) return
-    for (let j = Math.max(0, y); j < Math.min(MH, y + h); j++) {
-      if (end - start === 1) data[j * width + start] = color
-      else data.fill(color, j * width + start, j * width + end)
-    }
-  }
   return (target: CanvasRenderingContext2D, frame: number) => {
-    const x = (frame % 6) * width,
-      y = Math.floor(frame / 6) * MH
+    const sx = (frame % 6) * width,
+      sy = Math.floor(frame / 6) * MH
     if (!ready[frame]) {
-      data.fill(0)
-      drawPose(ride, frame, running, breathing, paint)
-      c.putImageData(image, x, y)
+      let ink = ''
+      // Clip to the cell like the standalone pose canvas, so limbs never bleed
+      // into a neighbouring pose. Every mount colour is opaque.
+      drawPose(ride, frame, running, breathing, (x, y, w, h, color) => {
+        x += width - NOSE
+        y += SADDLE_Y
+        const left = Math.max(0, x),
+          right = Math.min(width, x + w),
+          top = Math.max(0, y),
+          bottom = Math.min(MH, y + h)
+        if (right <= left || bottom <= top) return
+        if (color !== ink) c.fillStyle = ink = color
+        c.fillRect(sx + left, sy + top, right - left, bottom - top)
+      })
       ready[frame] = 1
     }
-    target.drawImage(sheet, x, y, width, MH, NOSE - width, -SADDLE_Y, width, MH)
+    target.drawImage(sheet, sx, sy, width, MH, NOSE - width, -SADDLE_Y, width, MH)
   }
 }
 const atlases = new WeakMap<CanvasFactory, Map<string, ReturnType<typeof poseSheet>>>()
@@ -497,7 +493,7 @@ export function paintMount(
       draw(target, ((Math.floor(tick) % 36) + 36) % 36)
       return
     } catch {
-      // Older hosts may lack offscreen ImageData. Keep the direct painter.
+      // Some older hosts refuse large offscreen canvases. Keep the direct painter.
       cache.clear()
       unsupported.add(create)
     }
