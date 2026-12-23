@@ -1,0 +1,61 @@
+src/components/star-beast/plumeBrush.ts
+  s_046e13fa6c6d02::t_0f0beaa87613c7 1,4-15,17-29,31-43,45-49,55,57-61,65-71,73-74,81-83,85-87
+minigame/package-lock.json
+  s_634661036983b5::t_3455371f140a4c 3,9
+minigame/package.json
+  s_046e13fa6c6d02::t_417eab727e157c 3
+minigame/test/balance.test.mjs
+  s_046e13fa6c6d02::t_bcacf6b1576ac1 64-93
+  s_046e13fa6c6d02::t_5abf60be55cd7a 7-17
+minigame/test/host.mjs
+  s_046e13fa6c6d02::t_c47abb83375488 30-31
+  s_046e13fa6c6d02::t_0e69f28be95538 54
+src/lib/miniBalance.ts
+  s_046e13fa6c6d02::t_d22e49e518f4c5 566-569,577,581
+  s_046e13fa6c6d02::t_444f99e77f452c 563-564
+  s_046e13fa6c6d02::t_4fa151608180af 570-576
+  s_046e13fa6c6d02::t_5363bf1db83aea 562,578-580
+server/minigame/handler.ts
+  s_046e13fa6c6d02::t_417eab727e157c 16
+src/components/star-beast/mountArt.ts
+  s_046e13fa6c6d02::t_5199281b9f58c4 35-38
+  s_046e13fa6c6d02::t_bdad13b574c9c9 496
+  s_046e13fa6c6d02::t_7b9eac9f17120b 1
+  s_046e13fa6c6d02::t_8cec8c79ba1e77 437,446-447,449-462,465
+minigame/test/flight-performance.test.mjs
+  s_046e13fa6c6d02::t_7e7d37dd569d3b 255,258-264,266-278,280-281,283-285
+  s_046e13fa6c6d02::t_b1b6e394d2987a 279
+  s_046e13fa6c6d02::t_9101b559d72bd4 66,71
+  s_046e13fa6c6d02::t_b482cb9e63ede7 253-254,256
+  s_046e13fa6c6d02::t_5afc00e6b20c5e 22-24,26-29,33-34,37
+  s_046e13fa6c6d02::t_d9949865b0ea71 257,265
+  s_046e13fa6c6d02::t_a9c0895ba8ef61 14,16,25,30-32,35-36,38-40,48-50,53,55-56,59,62-65,67-68,70,72-77,82,84-86,88,91-94,96-101,103-120
+  s_046e13fa6c6d02::t_ad7ae91ebb77aa 282
+  s_046e13fa6c6d02::t_9ffcdb074e8046 54
+  s_046e13fa6c6d02::t_13235747369035 87,89-90
+  s_046e13fa6c6d02::t_7411041eac0f05 102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "ecdac880dabae48bb1b480b9e12b9b404b1f5866",
+  "prompts": {},
+  "sessions": {
+    "s_046e13fa6c6d02": {
+      "agent_id": {
+        "tool": "kiro-desktop",
+        "id": "sess_7c915c63-90b5-4748-9b53-f9841b69d1f7",
+        "model": "claude-opus-5.5"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    },
+    "s_634661036983b5": {
+      "agent_id": {
+        "tool": "kiro-desktop",
+        "id": "sess_c825ff6c-4396-43e5-8946-5ce23703baeb",
+        "model": "claude-opus-5.5"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
