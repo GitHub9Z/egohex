@@ -8,7 +8,7 @@ import { simulate } from './host.mjs'
 import { edges } from './route.mjs'
 
 test('音效包的本地 WAV 可解码，尾部归零，金币五档各自独立', () => {
-  const coins = new Set()
+  const pitches = []
   for (const key of effects) {
     const wav = readFileSync(new URL('../assets/effects/' + key + '.wav', import.meta.url))
     assert.equal(wav.toString('ascii', 0, 4), 'RIFF')
@@ -20,9 +20,23 @@ test('音效包的本地 WAV 可解码，尾部归零，金币五档各自独立
     let peak = 0
     for (let i = 44; i < wav.length; i += 2) peak = Math.max(peak, Math.abs(wav.readInt16LE(i)))
     assert.ok(peak > 11000 && peak < 30200, key)
-    if (key.startsWith('coin')) coins.add(wav.length)
+    if (key.startsWith('coin')) {
+      // Equal-length notes can have distinct pitches. Count rising zero crossings
+      // in the sustained part of each 16-bit mono recording.
+      const hz = wav.readUInt32LE(24)
+      const start = Math.round(0.01 * hz)
+      const end = Math.round(0.13 * hz)
+      let cycles = 0
+      for (let sample = start; sample < end; sample++) {
+        const offset = 44 + sample * 2
+        if (wav.readInt16LE(offset - 2) <= 0 && wav.readInt16LE(offset) > 0) cycles++
+      }
+      pitches.push((cycles * hz) / (end - start))
+    }
   }
-  assert.equal(coins.size, 5)
+  assert.equal(pitches.length, 5)
+  for (const [i, hz] of [1046.5, 1174.7, 1318.5, 1568, 1760].entries())
+    assert.ok(Math.abs(pitches[i] - hz) < 10, 'coin ' + (i + 1) + ' · ' + pitches[i] + ' Hz')
 })
 
 for (const target of ['wechat', 'douyin']) {
