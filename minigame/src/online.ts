@@ -4,13 +4,17 @@ import type { Run } from '@/lib/jetRun'
 import { FriendBoard, type FriendHost } from './friends'
 import type { Host } from './host'
 import type { IdentityHost } from './identity'
+import { privacyIssue } from './wechatIdentity'
 
 declare const MINI_ENDPOINT: string
 declare const MINI_PROVIDER: string
 declare const MINI_WECHAT: boolean
 export interface GameHost extends Host, FriendHost, IdentityHost {
   openPrivacyContract?: (options: { fail(): void }) => void
-  requirePrivacyAuthorize?: (options: { success(): void; fail(): void }) => void
+  requirePrivacyAuthorize?: (options: {
+    success(): void
+    fail(error?: { errMsg?: string; errno?: number }): void
+  }) => void
   login(options: {
     timeout?: number
     force?: boolean
@@ -67,17 +71,23 @@ export class OnlineGame {
     }
   }
 
-  async connect() {
-    this.friends?.reset()
+  async requirePrivacy() {
     const sdk = this.host
-    if (!sdk.login || !sdk.request) throw new NetworkError('请在' + MINI_PROVIDER + '内登录')
     if (sdk.requirePrivacyAuthorize)
       await new Promise<void>((resolve, reject) =>
         sdk.requirePrivacyAuthorize!({
           success: () => resolve(),
-          fail: () => reject(new NetworkError('未同意授权，可本机试玩')),
+          fail: (error) =>
+            reject(new NetworkError((MINI_WECHAT && privacyIssue(error)) || '未同意授权，可本机试玩')),
         }),
       )
+  }
+
+  async connect() {
+    this.friends?.reset()
+    const sdk = this.host
+    if (!sdk.login || !sdk.request) throw new NetworkError('请在' + MINI_PROVIDER + '内登录')
+    await this.requirePrivacy()
     const code = await new Promise<string>((resolve, reject) => {
       const fail = () => reject(new NetworkError('无法获取' + MINI_PROVIDER + '登录凭证'))
       sdk.login({

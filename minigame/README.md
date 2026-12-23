@@ -82,7 +82,9 @@ WECHAT_APP_ID=wx... DOUYIN_APP_ID=tt... npm --prefix minigame run build
 - 两个平台都需在开发者后台添加 request 合法域名 `https://www.egohex.com`，保持域名校验开启。按平台指引声明昵称、头像的使用目的、公开范围和删除路径，在真机验证头像 CDN 加载。微信还需配置隐私保护指引，允许用户信息按钮。
 - 服务器设置 `WECHAT_MINIGAME_SECRET`、`DOUYIN_MINIGAME_APP_ID` 和 `DOUYIN_MINIGAME_SECRET` 后重建 Web。GET `/api/minigame/wechat` 和 `/api/minigame/douyin` 的 `ready` 只反映数据库与平台配置是否存在。正式抖音构建传入同一公开 AppID 作为 `DOUYIN_APP_ID`。未传时默认生成本机试玩包，可用 `DOUYIN_ONLINE=1` 生成待绑定 AppID 的联网工程。浏览器预览始终离线。
 - 玩家主动登录，服务端分别验证 `wx.login` 或 `tt.login` 的临时 code。平台、应用和 OpenID 共同确定账号，保留旧微信存档及编号。拒绝匿名设备凭证。令牌只存在客户端内存，会话 24 小时后失效。后台及玩家仅看游戏编号，无法获取真实微信号或抖音号。
-- 在大厅点头像后选择同步。[微信原生授权按钮](https://developers.weixin.qq.com/minigame/dev/guide/open-ability/user-info.html)或[抖音用户信息](https://developer.open-douyin.com/docs/resource/zh-CN/mini-game/develop/api/javascript-api/open-capacity/log-in/tt-get-user-info)仅在玩家主动操作后获取资料。服务端用登录会话校验平台签名，只保存昵称与 HTTPS 头像地址。若平台只返回占位资料，保留原显示。未授权可正常玩，显示未授权玩家或旧档主动选过的称呼。
+- 微信 1.7.1 起，点「微信登录」时申请头像昵称授权。微信要求先确认隐私指引时，确认后再点「授权头像并登录」。首次用[微信原生授权按钮](https://developers.weixin.qq.com/minigame/dev/guide/open-ability/user-info.html)申请权限，登录后用当前会话读取带签名的资料。已授权玩家点击登录即可同步。点「仅登录」或拒绝头像昵称授权时只同步进度，原有资料保持不变。玩家删除资料后，后续登录不会恢复公开资料，需在大厅手动重新同步。
+- 大厅头像仍支持手动同步。[抖音用户信息](https://developer.open-douyin.com/docs/resource/zh-CN/mini-game/develop/api/javascript-api/open-capacity/log-in/tt-get-user-info)维持原有主动同步流程。服务端仅接受经登录会话验证签名的资料，只保存昵称与 HTTPS 头像地址。若平台只返回占位资料，保留原显示。未授权可正常玩，显示未授权玩家或旧档主动选过的称呼。
+- 微信[隐私配置](https://developers.weixin.qq.com/minigame/dev/guide/open-ability/privacy.html)应包含「昵称、头像」及实际使用的「微信朋友关系」。错误码 112 表示对应信息未声明，1025 或 1026 需检查隐私指引或弹窗配置，104 需先确认隐私指引。
 - 同步后，微信与抖音玩家可在共用的航线榜和航站看到资料。运营可在「用户管理 → 微信玩家 / 抖音玩家」以及「游戏日志」按昵称和编号检索。更换平台头像后再次点击更新。点「删除资料」移除公开资料，刷新后生效，保留编号、余额、成绩与库存。退出微信好友榜需单独操作。
 - `minigame_players` 保存两端玩家的火花、外观、展示柜、各航线纪录和当前飞行。共享航站和商店使用同一套游戏数据，账号和资产不互通。
 - 开局领取随机种子与局号。每 45 秒在后台提交一次输入，服务端按 60 Hz 检查操作、撤离和坠毁。以服务器时间和价格进行展示柜、外观结算。版本冲突需重登同步。

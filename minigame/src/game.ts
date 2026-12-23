@@ -75,6 +75,7 @@ export interface Effects {
   random: () => number
 }
 
+type ProfileReader = () => Promise<IdentityProof | string>
 const frame = 1000 / HZ
 export class Game {
   screen: Screen = 'home'
@@ -341,17 +342,30 @@ export class Game {
       this.busy = ''
     }
   }
-  login() {
+  login(read?: ProfileReader, note = '') {
     const api = this.online
     if (!api) return
     void this.work('连接中', async () => {
-      this.accept(await api.connect())
+      const session = await api.connect()
+      this.accept(session)
       this.connected = true
       if (api.pending) {
         this.recovering = true
         this.show('sync')
         await this.confirm()
       } else this.show('home')
+      if (read && !session.identityRemoved && !this.hidden) {
+        // Optional profile sync must never undo a valid login or a recovered settlement.
+        try {
+          const proof = await read()
+          if (typeof proof === 'string') note = proof
+          else if (!this.hidden) await this.updateIdentity(proof, true)
+        } catch (error) {
+          note =
+            error instanceof NetworkError && error.status === 422 ? error.message : '头像未同步，可在大厅重试'
+        }
+      }
+      if (note) this.message(note)
     })
   }
   local(screen: 'login' | 'home' = 'home') {
@@ -365,15 +379,20 @@ export class Game {
     this.problem = ''
     this.show(screen)
   }
-  syncIdentity(proof: IdentityProof | null) {
-    const api = this.online
-    if (!api || !this.connected || this.screen !== 'identity') return
+  private async updateIdentity(proof: IdentityProof | null, atLogin = false) {
+    const data = await this.online!.send({ op: 'identity', proof, ...(atLogin && { atLogin: true }) })
+    if (!!data.identity !== !!proof) throw new NetworkError('同步失败，请重试')
+    this.accept(data)
+    this.leaders = []
+    this.land = { buildings: [], stats: {} }
+  }
+  syncIdentity(input: IdentityProof | ProfileReader | null) {
+    if (!this.online || !this.connected || this.screen !== 'identity') return
     void this.work('同步中', async () => {
-      const data = await api.send({ op: 'identity', proof })
-      if (!!data.identity !== !!proof) throw new NetworkError('同步失败，请重试')
-      this.accept(data)
-      this.leaders = []
-      this.land = { buildings: [], stats: {} }
+      const proof = typeof input === 'function' ? await input() : input
+      if (typeof proof === 'string') return this.message(proof)
+      if (proof && this.hidden) return
+      await this.updateIdentity(proof)
       this.show('home')
       this.message(proof ? '已同步昵称和头像' : '已删除昵称和头像')
     })

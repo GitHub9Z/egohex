@@ -116,7 +116,7 @@ export class View {
     ctx.beginPath()
     ctx.rect(0, 0, w, HEIGHT)
     ctx.clip()
-    if (this.rendered === 'identity' && g.screen !== 'identity') {
+    if ((this.rendered === 'identity' || this.rendered === 'login') && this.rendered !== g.screen) {
       this.identity.close()
       if (!g.identity) this.identity.portraits.clear()
     }
@@ -210,10 +210,19 @@ export class View {
     p.panel(x, 64, panelWidth, 238)
     p.icon('trophy', cx - 64, 99, 34)
     p.title('云存档 · 航线榜', cx + 17, 100, 18, gold)
-    p.text('用' + MINI_PROVIDER + '账号同步进度', cx, 137, 14, paper)
-    p.text('昵称头像可选 · 支持本机试玩', cx, 160, 13, lavender)
-    p.button(x + 21, 186, panelWidth - 42, 48, MINI_PROVIDER + '登录', () => g.login(), cyan, 19)
-    p.button(x + 21, 249, panelWidth - 42, 34, '本机试玩', () => g.local(), blue)
+    if (MINI_WECHAT) {
+      const half = (panelWidth - 52) / 2
+      p.text('登录同步进度，可授权头像昵称', cx, 135, 14, paper, 'center', panelWidth - 20)
+      p.text('授权后供两端玩家和运营查看', cx, 159, 13, lavender, 'center', panelWidth - 20)
+      this.identity.wechat!.draw(p, x + 21, 186, panelWidth - 42, 48, '微信登录')
+      p.button(x + 21, 249, half, 34, '仅登录', () => g.login(), blue)
+      p.button(cx + 5, 249, half, 34, '本机试玩', () => g.local(), blue)
+    } else {
+      p.text('用' + MINI_PROVIDER + '账号同步进度', cx, 137, 14, paper)
+      p.text('昵称头像可选 · 支持本机试玩', cx, 160, 13, lavender)
+      p.button(x + 21, 186, panelWidth - 42, 48, MINI_PROVIDER + '登录', () => g.login(), cyan, 19)
+      p.button(x + 21, 249, panelWidth - 42, 34, '本机试玩', () => g.local(), blue)
+    }
     p.button(hero - 54, 298, 108, 30, '隐私指引', () => g.show('privacy'), blue, 13)
     if (g.problem) {
       p.box(cx - panelWidth / 2, 311, panelWidth, 26, ink)

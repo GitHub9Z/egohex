@@ -42,8 +42,12 @@ for (const target of ['wechat', 'douyin']) {
           success({ code: 'abc0101' })
         },
         createUserInfoButton(opts) {
-          assert.ok(wx && opts.withCredentials)
-          assert.deepEqual([opts.style.left, opts.style.top, opts.style.width], [262, 205, 256])
+          assert.ok(wx)
+          assert.equal(opts.withCredentials, opts.text !== '微信登录')
+          assert.deepEqual(
+            [opts.style.left, opts.style.top, opts.style.width],
+            opts.withCredentials ? [262, 205, 256] : [485, 186, 256],
+          )
           return {
             onTap(fn) {
               native = fn
@@ -86,7 +90,8 @@ for (const target of ['wechat', 'douyin']) {
         },
       },
     })
-    g.tap(provider + '登录')
+    if (wx) assert.ok(native)
+    g.tap(wx ? '仅登录' : provider + '登录')
     await turn(g)
     assert.ok(!native && !dy)
     assert.ok(g.labels.has('起飞'))
@@ -95,7 +100,7 @@ for (const target of ['wechat', 'douyin']) {
       const old = native
       g.tap('返回')
       old(reply)
-      assert.equal(closed, 1)
+      assert.equal(closed, 2)
       g.tap('同步头像')
       native({ errMsg: 'getUserInfo:fail auth deny' })
     } else {
@@ -163,4 +168,204 @@ test('抖音匿名设备凭证不能登录、不能关联账号', async () => {
   assert.ok(g.labels.has('无法获取抖音登录凭证'))
   g.tap('本机试玩')
   assert.ok(g.labels.has('起飞'))
+})
+
+const wxAvatar = 'https://thirdwx.qlogo.cn/mmopen/avatar/132'
+const verified = {
+  rawData: JSON.stringify({ nickName: '云朵', avatarUrl: wxAvatar }),
+  signature: 'b'.repeat(40),
+}
+function wxLogin({
+  authorized = false,
+  privacy = false,
+  removed = false,
+  getInfo,
+  rejectUpload = false,
+} = {}) {
+  const calls = [],
+    proofs = [],
+    buttons = []
+  let native
+  const game = simulate('wechat', {
+    wx: {
+      getPrivacySetting({ success }) {
+        success({ needAuthorization: privacy })
+      },
+      requirePrivacyAuthorize({ success }) {
+        if (privacy) calls.push('privacy')
+        privacy = false
+        success()
+      },
+      getSetting({ success }) {
+        success({ authSetting: { 'scope.userInfo': authorized } })
+      },
+      createUserInfoButton(opts) {
+        buttons.push(opts)
+        return {
+          onTap(fn) {
+            native = fn
+          },
+          destroy() {
+            native = undefined
+          },
+        }
+      },
+      login({ success }) {
+        calls.push('wx.login')
+        success({ code: 'login-test' })
+      },
+      getUserInfo(opts) {
+        calls.push('wx.getUserInfo')
+        assert.equal(opts.withCredentials, true)
+        assert.equal(opts.lang, 'zh_CN')
+        if (getInfo) getInfo(opts)
+        else
+          opts.success({
+            ...verified,
+            userInfo: { nickName: '不采用' },
+            iv: 'not-sent',
+            encryptedData: 'not-sent',
+          })
+      },
+      request({ data, header, success }) {
+        calls.push(data.op)
+        if (data.op === 'identity') {
+          proofs.push(structuredClone(data))
+          assert.equal(header.Authorization, 'Bearer current-session')
+          if (rejectUpload) return success({ statusCode: 403, data: { error: '授权校验失败，请重新登录' } })
+        }
+        success({
+          statusCode: 200,
+          data: {
+            profile: structuredClone(profile),
+            pilot: '0123456789',
+            version: 0,
+            now: 100,
+            ...(data.op === 'login'
+              ? { token: 'current-session', identityRemoved: removed }
+              : { identity: { name: '云朵', avatarUrl: wxAvatar } }),
+          },
+        })
+      },
+    },
+  })
+  return {
+    game,
+    calls,
+    proofs,
+    buttons,
+    get native() {
+      return native
+    },
+    allow() {
+      authorized = true
+    },
+  }
+}
+test('微信登录先授权，获取本次登录态后再读签名，不信任按钮的旧签名', async () => {
+  const s = wxLogin()
+  await turn(s.game)
+  assert.deepEqual(s.calls, [])
+  assert.equal(s.buttons.length, 1)
+  assert.equal(s.buttons[0].text, '微信登录')
+  assert.equal(s.buttons[0].withCredentials, false)
+  const tap = s.native
+  tap({
+    errMsg: 'getUserInfo:ok',
+    userInfo: { nickName: '不可直接提交' },
+    rawData: 'old',
+    signature: 'a'.repeat(40),
+  })
+  tap({ errMsg: 'getUserInfo:ok' })
+  await turn(s.game)
+  assert.deepEqual(s.calls, ['wx.login', 'login', 'wx.getUserInfo', 'identity'])
+  assert.deepEqual(s.proofs, [{ op: 'identity', proof: verified, atLogin: true }])
+  assert.equal(s.native, undefined)
+  assert.ok(s.game.labels.has('云朵') && s.game.labels.has('起飞'))
+  assert.equal(s.game.writes, 0)
+})
+test('已授权微信用户仅在点击登录后更新，首次隐私确认后再创建原生授权按钮', async () => {
+  const known = wxLogin({ authorized: true })
+  await turn(known.game)
+  assert.deepEqual(known.calls, [])
+  assert.equal(known.native, undefined)
+  known.game.tap('微信登录')
+  await turn(known.game)
+  assert.deepEqual(known.calls, ['wx.login', 'login', 'wx.getUserInfo', 'identity'])
+  const first = wxLogin({ privacy: true })
+  await turn(first.game)
+  assert.equal(first.native, undefined)
+  first.game.tap('微信登录')
+  await turn(first.game)
+  assert.deepEqual(first.calls, ['privacy'])
+  assert.equal(first.buttons[0].text, '授权头像并登录')
+  first.native({ errMsg: 'getUserInfo:ok' })
+  await turn(first.game)
+  assert.deepEqual(first.calls, ['privacy', 'wx.login', 'login', 'wx.getUserInfo', 'identity'])
+})
+test('同意后只返回 userInfo 或空回调，已确认权限时只补读一次签名', async () => {
+  for (const r of [{ userInfo: { nickName: '云朵' } }, undefined]) {
+    const s = wxLogin()
+    await turn(s.game)
+    s.game.tap('仅登录')
+    await turn(s.game)
+    s.game.tap('同步头像')
+    await turn(s.game)
+    s.allow()
+    s.native(r)
+    await turn(s.game)
+    assert.deepEqual(s.calls, ['wx.login', 'login', 'wx.getUserInfo', 'identity'])
+    assert.deepEqual(s.proofs, [{ op: 'identity', proof: verified }])
+    assert.ok(s.game.labels.has('云朵'))
+  }
+})
+test('拒绝、配置错误、删除资料和主动仅登录均不读取或提交头像', async () => {
+  for (const [reply, message] of [
+    [{ errMsg: 'getUserInfo:fail auth deny' }, '未授权，继续使用当前资料'],
+    [
+      { errMsg: 'getUserInfo:fail api scope is not declared in the privacy agreement', errno: 112 },
+      '游戏未声明头像昵称权限（112）',
+    ],
+    [
+      { errMsg: 'getUserInfo:fail please implement the privacy pop-up feature', errno: 1026 },
+      '游戏隐私设置未完成（1026）',
+    ],
+  ]) {
+    const s = wxLogin()
+    await turn(s.game)
+    s.native(reply)
+    await turn(s.game)
+    assert.deepEqual(s.calls, ['wx.login', 'login'])
+    assert.ok(s.game.labels.has('起飞') && s.game.labels.has(message))
+  }
+  for (const removed of [true, false]) {
+    const s = wxLogin({ authorized: true, removed })
+    await turn(s.game)
+    s.game.tap(removed ? '微信登录' : '仅登录')
+    await turn(s.game)
+    assert.deepEqual(s.calls, ['wx.login', 'login'])
+  }
+})
+test('微信资料缺签名、服务器拒绝同步均保留正常云登录，离开登录页后回调无效', async () => {
+  for (const rejectUpload of [true, false]) {
+    const s = wxLogin({
+      rejectUpload,
+      getInfo: ({ success }) => success(rejectUpload ? verified : { rawData: 'unsigned' }),
+    })
+    await turn(s.game)
+    s.native({ errMsg: 'getUserInfo:ok' })
+    await turn(s.game)
+    assert.equal(s.proofs.length, rejectUpload ? 1 : 0)
+    assert.ok(s.game.labels.has('起飞') && s.game.labels.has('同步头像'))
+    assert.ok(s.game.labels.has(rejectUpload ? '头像未同步，可在大厅重试' : '微信未返回签名，请重新登录'))
+    assert.equal(s.calls.filter((c) => c === 'wx.getUserInfo').length, 1)
+  }
+  const s = wxLogin()
+  await turn(s.game)
+  const old = s.native
+  s.game.tap('本机试玩')
+  old({ errMsg: 'getUserInfo:ok' })
+  await turn(s.game)
+  assert.equal(s.native, undefined)
+  assert.deepEqual(s.calls, [])
 })

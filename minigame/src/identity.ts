@@ -1,37 +1,25 @@
 import type { IdentityProof } from '@/lib/miniGame'
 import { Portraits, shortName, type ImageHost } from './avatar'
-import { blue, cyan, ink, lavender, paper, rose, type Paint } from './paint'
+import { blue, cyan, lavender, paper, rose, type Paint } from './paint'
 import type { Game } from './game'
-import type { Viewport } from './host'
+import { WechatIdentity, type ProfileHost } from './wechatIdentity'
 
 declare const MINI_WECHAT: boolean
 declare const MINI_PROVIDER: string
 type Reply = Partial<IdentityProof> & { errMsg?: string }
-type NativeButton = { onTap(fn: (r: Reply) => void): void; destroy(): void }
-export interface IdentityHost extends ImageHost {
-  createUserInfoButton?(opts: {
-    type: 'text'
-    text: string
-    lang: 'zh_CN'
-    withCredentials: true
-    style: Record<string, string | number>
-  }): NativeButton
-  getUserInfo?(opts: { withCredentials: true; success(res: Reply): void; fail(): void }): void
-}
+export type IdentityHost = ImageHost & ProfileHost
 
 export class IdentityView {
   private pending?: object
-  private button?: NativeButton
-  private port?: Viewport
+  readonly wechat?: WechatIdentity
   readonly portraits: Portraits
   constructor(private g: Game) {
     this.portraits = new Portraits(g.online?.host ?? {})
+    if (MINI_WECHAT && g.online) this.wechat = new WechatIdentity(g, g.online.host)
   }
   close() {
     this.pending = undefined
-    const button = this.button
-    this.port = this.button = undefined
-    button?.destroy()
+    this.wechat?.close()
   }
   private receive(res?: Reply) {
     const g = this.g
@@ -73,40 +61,7 @@ export class IdentityView {
       )
       return
     }
-    if (this.g.busy || this.g.hidden) return this.close()
-    // Native buttons use window coordinates, not backing canvas pixels.
-    if (this.port !== p.port) {
-      this.close()
-      this.port = p.port
-      const rect = p.port.nativeRect(x - 128, 205, 256, 40)
-      if (rect && sdk.createUserInfoButton) {
-        try {
-          const button = sdk.createUserInfoButton({
-            type: 'text',
-            text: label,
-            lang: 'zh_CN',
-            withCredentials: true,
-            style: {
-              ...rect,
-              lineHeight: rect.height,
-              fontSize: Math.round(rect.height * 0.4),
-              textAlign: 'center',
-              backgroundColor: cyan,
-              color: ink,
-              borderRadius: 5,
-            },
-          })
-          this.button = button
-          button.onTap((res) => {
-            if (this.button === button) this.receive(res)
-          })
-        } catch {
-          this.button?.destroy()
-          this.button = undefined
-        }
-      }
-    }
-    if (!this.button) p.text('请在新版微信横屏授权', x, 225, 15, lavender)
+    this.wechat?.draw(p, x - 128, 205, 256, 40, label)
   }
   panel(p: Paint) {
     const g = this.g

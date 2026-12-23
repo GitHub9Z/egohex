@@ -93,6 +93,8 @@ export function simulate(
       }),
       Math: Object.assign(Object.create(Math), { random: () => (seed - 0.5) / 0x7ffffffe }),
       Date: { now: () => now },
+      setTimeout,
+      clearTimeout,
       requestAnimationFrame(cb) {
         assert.ok(!raf, 'a single active loop')
         raf = cb

@@ -65,6 +65,7 @@ type Player = {
   pilot: string
   platform?: MiniPlatform
   identity?: PilotIdentity
+  identityRemoved?: boolean
   createdAt?: number
   activeAt?: number
   version: number
@@ -81,6 +82,7 @@ const invalid = () => fail(400, '飞行记录校验失败')
 const reply = (p: Player, now: number): GameReply => ({
   pilot: p.pilot,
   ...(p.identity && { identity: { name: p.identity.name, avatarUrl: p.identity.avatarUrl } }),
+  ...(p.identityRemoved && { identityRemoved: true }),
   version: p.version,
   profile: normalizeProfile(p.profile),
   now,
@@ -100,12 +102,15 @@ function savedFlight(flight: Flight) {
 
 const ticketFor = ({ id, seed, precision, loadout }: Flight) => ({ id, seed, precision, loadout })
 
-export async function setIdentity(db: Db, account: string, identity: PilotIdentity | null) {
+export async function setIdentity(db: Db, account: string, identity: PilotIdentity | null, atLogin = false) {
+  // A delayed login in another window must not republish a profile the user deleted.
   const updated = await players(db).updateOne(
-    { _id: account },
-    identity ? { $set: { identity } } : { $unset: { identity: '' } },
+    { _id: account, ...(atLogin && { identityRemoved: { $ne: true } }) },
+    identity
+      ? { $set: { identity }, $unset: { identityRemoved: '' } }
+      : { $unset: { identity: '' }, $set: { identityRemoved: true } },
   )
-  if (!updated.matchedCount) fail(401, '请重新登录')
+  if (!updated.matchedCount && !atLogin) fail(401, '请重新登录')
   return play(db, account, { op: 'profile' })
 }
 

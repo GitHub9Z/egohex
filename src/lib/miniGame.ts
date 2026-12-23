@@ -154,7 +154,7 @@ export type PilotIdentity = { name: string; avatarUrl: string }
 export type IdentityProof = { rawData: string; signature: string }
 export type RequestBody = { balanceRevision?: number } & (
   | { op: 'login'; code: string }
-  | { op: 'identity'; proof: IdentityProof | null }
+  | { op: 'identity'; proof: IdentityProof | null; atLogin?: boolean }
   | { op: 'profile'; launch?: string }
   | { op: 'port'; track: number }
   | { op: 'shop'; page: number; part?: string }
@@ -186,6 +186,7 @@ export type GameReply = {
   now: number
   pilot: string
   identity?: PilotIdentity
+  identityRemoved?: boolean
   version: number
   profile: Profile
   token?: string

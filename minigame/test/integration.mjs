@@ -181,6 +181,37 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     assert.equal(latest.profile.album.worn, latest.profile.album.keys[0])
     assert.equal(latest.profile.units, 10144)
     assert.equal(back.stored.units, 990000)
+
+    // Native grant has no signature. Only data obtained after wx.login can bind to this player.
+    let press
+    const avatarUrl = 'https://thirdwx.qlogo.cn/mmopen/test/132'
+    const rawData = JSON.stringify({ nickName: '云朵', avatarUrl })
+    wx.createUserInfoButton = () => ({
+      onTap(cb) {
+        press = cb
+      },
+      destroy() {
+        press = undefined
+      },
+    })
+    wx.getUserInfo = ({ success }) =>
+      success({
+        rawData,
+        signature: createHash('sha1')
+          .update(rawData + 'test-signing-key-' + user)
+          .digest('hex'),
+      })
+    const authorized = boot()
+    press({ errMsg: 'getUserInfo:ok', userInfo: { nickName: '忽略未签名资料' } })
+    await draw(authorized)
+    assert.ok(authorized.labels.has('云朵') && authorized.labels.has('293 m'))
+    assert.deepEqual(
+      sent.slice(-2).map((r) => r.op),
+      ['login', 'identity'],
+    )
+    const synced = await players.findOne({ _id: player._id })
+    assert.deepEqual(synced.identity, { name: '云朵', avatarUrl })
+    assert.equal(synced.profile.units, latest.profile.units)
   }))
 
 test('里程由回放结算，旧档迁移和并发开包不会重复发放', () =>
@@ -704,6 +735,15 @@ test('双端账号独立，签名同步、跨端展示、运营查询和撤回�
       wx.token,
     )
     assert.equal(me.identity.name, '橘子')
+    const wxProof = sign({ nickName: '橘子', avatarUrl: 'https://thirdwx.qlogo.cn/mmopen/xyz/132' })
+    await post(POST, { op: 'identity', proof: null }, wx.token)
+    const relogin = await post(POST, { op: 'login', code })
+    assert.equal(relogin.identityRemoved, true)
+    const stale = await post(POST, { op: 'identity', proof: wxProof, atLogin: true }, wx.token)
+    assert.equal(stale.identity, undefined)
+    const manual = await post(POST, { op: 'identity', proof: wxProof }, relogin.token)
+    assert.equal(manual.identity.name, '橘子')
+    assert.equal(manual.identityRemoved, undefined)
     const board = () => post(POST, { op: 'leaderboard', track: 0 }, wx.token)
     assert.equal((await board()).leaders[0].avatarUrl, avatarUrl)
     const port = await post(POST, { op: 'port', track: 0 }, wx.token)
