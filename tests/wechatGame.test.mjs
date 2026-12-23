@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { loadServerModules } from '../scripts/load-server-modules.mjs'
 import { withDatabase } from './helpers/mongo.mjs'
+import { edges } from '../minigame/test/route.mjs'
 
 const mongo = 'data:text/javascript,' + encodeURIComponent(`
   let db
@@ -16,7 +17,7 @@ const { gameLogs } = await import('../server/admin/gameLogs.ts')
 const { writeMiniLog, backfillWechatLogs } = await import('../server/minigame/runLog.ts')
 const { authorize, login } = await import('../server/minigame/login.ts')
 const { openGame, play } = await import('../server/minigame/store.ts')
-const { advance, newRun, startPower } = await import('../src/lib/jetRun.ts')
+const { advance, newRun, startPower, HZ } = await import('../src/lib/jetRun.ts')
 const { pilotName } = await import('../src/lib/miniPort.ts')
 const { SEGMENT_TICKS } = await import('../src/lib/miniGame.ts')
 const {publish,history}=await import('../server/minigame/balance.ts')
@@ -24,22 +25,14 @@ const {withBalance}=await import('../src/lib/miniBalance.ts')
 const {preparedRun,payout}=await import('../src/lib/miniGame.ts')
 hooks.deregister()
 
-// Real inputs reaching the second exit on course seed 2.
-const edges = [
-  0, 5, 7, 8, 10, 11, 13, 14, 16, 17, 19, 20, 21, 22, 23, 24, 26, 27, 28, 29, 31, 32, 33, 34, 35, 36, 37, 38,
-  40, 41, 42, 43, 44, 45, 47, 48, 49, 50, 51, 52, 54, 55, 56, 57, 58, 59, 61, 62, 63, 64, 65, 66, 68, 69, 70,
-  71, 72, 73, 75, 76, 77, 78, 79, 80, 81, 82, 84, 85, 86, 87, 88, 89, 91, 92, 93, 94, 95, 96, 113, 114, 171,
-  172, 240, 241, 303, 304, 323, 324, 343, 344, 363, 364, 427, 428, 485, 486, 564, 565, 622, 623, 685, 686,
-  724, 725, 769, 770, 832, 833, 873, 874, 959, 960, 989, 990, 1053, 1054, 1101, 1102,
-]
-
-const start = { op: 'start', version: 0, track: 0, starter: 'rush' }
-async function launch(db, account) {
+// The extraction case uses the same kit and recorded inputs as the packaged client.
+// The checkpoint case also exercises the older single-starter protocol.
+async function launch(db, account, seed, options) {
   await openGame(db, account)
   await db.collection('minigame_players').updateOne({ _id: account }, { $set: { 'profile.kit': {stock:{boost:1},packed:['boost']} } })
-  const { ticket } = await play(db, account, start, 0)
+  const { ticket } = await play(db, account, { op: 'start', version: 0, track: 0, ...options }, 0)
   assert.ok(ticket.id && ticket.seed > 0)
-  await db.collection('minigame_players').updateOne({ _id: account }, { $set: { 'flight.seed': 2 } })
+  await db.collection('minigame_players').updateOne({ _id: account }, { $set: { 'flight.seed': seed } })
   return ticket.id
 }
 
@@ -66,16 +59,17 @@ test('WeChat identity and sessions remain separate from public data', () => with
 
 test('Server rejects invalid flights and settles concurrent exit requests only once', () => withDatabase(async db => {
   useDb(db)
-  const id = await launch(db, 'one')
+  const id = await launch(db, 'one', 2, { rules: 'kit' })
   const started = (await gameLogs({source:'wechat',status:'pending'},new Date(100))).rows[0]
   assert.equal(started.id,id)
   assert.equal(started.state,'launched')
-  const segment = { id, from: 0, ticks: 1120, edges, actions: [], mode: 'extract' }
-  const submit = (overrides = {}, now = 20000) => play(db, 'one', {
+  const segment = { id, from: 0, ticks: 1253, edges, actions: [], mode: 'extract' }
+  const finishAt = Math.ceil(segment.ticks * 1000 / HZ)
+  const submit = (overrides = {}, now = finishAt) => play(db, 'one', {
     op: 'segment', segment: { ...segment, ...overrides }, units: 9999999, meters: 1000000,
   }, now)
   await assert.rejects(submit({}, 100), { status: 400 })
-  for (const bad of [{ ticks: 1119 }, { mode: 'crash' }, { edges: [0, 0] }, { actions: [[5, 'skill']] }])
+  for (const bad of [{ ticks: segment.ticks - 1 }, { mode: 'crash' }, { edges: [0, 0] }, { actions: [[5, 'skill']] }])
     await assert.rejects(submit(bad), { status: 400 })
   await assert.rejects(submit({ from: 1 }), { status: 409 })
   const [a, b] = await Promise.all([submit(), submit()])
@@ -83,24 +77,24 @@ test('Server rejects invalid flights and settles concurrent exit requests only o
   assert.deepEqual(await submit(), a)
   assert.equal(a.version, 2)
   assert.equal(a.profile.flights, 1)
-  assert.equal(a.profile.units, 3561)
-  assert.deepEqual(a.profile.vault.stock, { compass: 3, bell: 1, cog: 1 })
-  assert.deepEqual(a.receipt, { units: 3561, bonus: 0, record: true, extracted: true })
+  assert.equal(a.profile.units, 2784)
+  assert.deepEqual(a.profile.vault.stock, { compass: 2, bell: 1, anchor: 1, sprig: 1 })
+  assert.deepEqual(a.receipt, { units: 2784, bonus: 0, record: true, extracted: true })
   await assert.rejects(submit({ mode: 'crash' }), { status: 409 })
-  const logs = await gameLogs({source:'wechat', q:'#'+a.pilot.toLowerCase()},new Date(20000))
-  assert.deepEqual([logs.total,logs.players,logs.best,logs.paid],[1,1,294,0.3561])
+  const logs = await gameLogs({source:'wechat', q:'#'+a.pilot.toLowerCase()},new Date(finishAt))
+  assert.deepEqual([logs.total,logs.players,logs.best,logs.paid],[1,1,294,0.2784])
   const finished=logs.rows[0]
   assert.equal(finished.userId,'wx:'+a.pilot)
   assert.equal(finished.source,'wechat')
   assert.equal(finished.name,'#'+a.pilot)
-  assert.equal(finished.ticks,1120)
-  assert.equal(finished.coins,273)
+  assert.equal(finished.ticks,segment.ticks)
+  assert.equal(finished.coins,192)
   assert.equal(finished.state,'exit')
   assert.equal(finished.cargo.extracted,true)
   assert.equal(finished.cargo.items.length,5)
   assert.equal(finished.share,undefined)
   assert.doesNotMatch(JSON.stringify(logs),/digest|snapshot|seed|token|edges|account/)
-  assert.equal((await gameLogs({source:'web'},new Date(20000))).total,0)
+  assert.equal((await gameLogs({source:'web'},new Date(finishAt))).total,0)
   const other = await openGame(db, 'two')
   const board = await play(db, 'two', { op: 'leaderboard', track: 0 })
   assert.deepEqual(board.leaders, [{ pilot: a.pilot, name: pilotName(a.pilot), stations: [], meters: 294, look: { head:'polar',body:'polar',back:'polar',scene:'polar' }, ride:'pulse' }])
@@ -118,23 +112,25 @@ test('Server rejects invalid flights and settles concurrent exit requests only o
   assert.equal(results.find(r => r.status === 'rejected').reason.status, 409)
   await assert.rejects(change(3, buy), { status: 400 })
   const equipped = await change(3, { kind: 'open', count: 1 })
-  assert.equal(equipped.profile.units, 4281)
+  assert.equal(equipped.profile.units, 3504)
   assert.equal(equipped.profile.album.keys.length, 1)
-  assert.equal(equipped.profile.vault.stock.compass, 2)
+  assert.equal(equipped.profile.vault.stock.compass, 1)
   await change(4, { kind: 'vault', command: { action: 'display', id: 'bell' } })
   const claim = { kind: 'vault', command: { action: 'claim', now: 1e12 } }
   await assert.rejects(change(5, claim), { status: 400 })
-  assert.equal((await change(5, claim, 30000 + 86400000)).profile.units, 4449)
+  assert.equal((await change(5, claim, 30000 + 86400000)).profile.units, 3672)
 }))
 
 test('Checkpoint replay resumes across Mongo roundtrip and pays only on a real crash', () => withDatabase(async db => {
   useDb(db)
-  const id = await launch(db, 'long')
-  const s = newRun(2)
+  const seed = 8
+  const id = await launch(db, 'long', seed, { starter: 'rush' })
+  const s = newRun(seed)
   startPower(s, 'rush')
   const trace = []
   while (!s.ended && s.tick < SEGMENT_TICKS * 2) {
-    const held = s.y + s.vy * 0.185 > s.gates[s.next].y
+    // Release after the checkpoint to force a real crash in the second segment.
+    const held = s.tick < SEGMENT_TICKS && s.y + s.vy * 0.185 > s.gates[s.next].y
     if (s.pressed !== held) trace.push(s.tick)
     advance(s, held)
   }
@@ -266,18 +262,49 @@ test('运营调参有版本保护，启动后改价不影响回放、单局收�
 test('展柜按新旧日收益分段累计，降低携带上限不吞库存，调高里程不收回卡包',()=>withDatabase(async db=>{
  const day=86400000
  const id='vault-test'
+ // Pin the original grant schedule so the migration actually raises the threshold.
+ await publish(db,{expected:0,values:{welcome:1,pack:200},note:'旧里程档'},0)
  await openGame(db,id,0)
  await db.collection('minigame_players').updateOne({_id:id},{$set:{
   'profile.vault.shelf':['leaf'],'profile.vault.stock.leaf':1,'profile.album.meters':800,
   'profile.kit':{stock:{boost:1,armor:1},packed:['boost','armor']},
  }})
- await publish(db,{expected:0,values:{daily_leaf:0.04,capacity:1,pack:500},note:'第一档'},day)
- await publish(db,{expected:1,values:{daily_leaf:0.08,capacity:1,pack:500},note:'第二档'},day*2)
- const claimed=await play(db,id,{op:'change',balanceRevision:2,version:0,change:{kind:'vault',command:{action:'claim'}}},day*3)
+ await publish(db,{expected:1,values:{daily_leaf:0.04,capacity:1,pack:500},note:'第一档'},day)
+ await publish(db,{expected:2,values:{daily_leaf:0.08,capacity:1,pack:500},note:'第二档'},day*2)
+ const claimed=await play(db,id,{op:'change',balanceRevision:3,version:0,change:{kind:'vault',command:{action:'claim'}}},day*3)
  assert.equal(claimed.profile.units,560)
  assert.equal(claimed.profile.album.guaranteed,5)
  assert.deepEqual(claimed.profile.kit.packed,['boost'])
  assert.equal(claimed.profile.kit.stock.armor,1)
- await assert.rejects(publish(db,{expected:2,values:{oddsR:1},note:'错误概率'}),{status:400})
- await assert.rejects(publish(db,{expected:2,values:{coin:-1},note:'负数'}),{status:400})
+ await assert.rejects(publish(db,{expected:3,values:{oddsR:1},note:'错误概率'}),{status:400})
+ await assert.rejects(publish(db,{expected:3,values:{coin:-1},note:'负数'}),{status:400})
+}))
+
+test('火花卡包按服务端定价，并发购买和开包只扣一次，免费包次数独立', () => withDatabase(async db => {
+  const id = 'pack-buyer'
+  await publish(db, { expected: 0, values: { initial: 7, pack_stardust: 6 }, note: '星尘包测试' })
+  await openGame(db, id)
+  const change = (version, change) => play(db, id, { op: 'change', version, balanceRevision: 1, change })
+  const once = async (version, command) => {
+    const results = await Promise.allSettled([change(version, command), change(version, command)])
+    assert.equal(results.filter(r => r.status === 'fulfilled').length, 1)
+    assert.equal(results.find(r => r.status === 'rejected').reason.status, 409)
+    return (await openGame(db, id)).profile
+  }
+  const buy = { kind: 'pack', id: 'stardust', price: 0 }
+  const open = { kind: 'open', pack: 'stardust', count: 1 }
+  await assert.rejects(change(0, open), { status: 400 })
+  const bought = await once(0, buy)
+  assert.equal(bought.units, 10000)
+  assert.equal(bought.album.packStock.stardust, 1)
+  await assert.rejects(change(1, buy), { status: 400 })
+  const opened = await once(1, open)
+  assert.equal(opened.units, 10000)
+  assert.equal(opened.album.packStock.stardust, 0)
+  assert.equal(opened.album.keys.length, 1)
+  await assert.rejects(change(2, open), { status: 400 })
+  const free = { kind: 'open', count: 1 }
+  await change(2, free)
+  assert.equal((await change(3, free)).profile.album.keys.length, 3)
+  await assert.rejects(change(4, free), { status: 400 })
 }))
