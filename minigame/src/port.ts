@@ -41,6 +41,7 @@ export function skyline(
   route: Landmark[],
   lobby = false,
   portraits?: Portraits,
+  drawStation = station,
 ) {
   if (!route.length) return
   c.save()
@@ -73,7 +74,7 @@ export function skyline(
     const scale = 1.04 + level * 0.032
     c.save()
     c.globalAlpha *= lobby ? 0.83 : 0.7
-    station(c, kind, x, y, scale, offset * 4, level)
+    drawStation(c, kind, x, y, scale, offset * 4, level)
     c.restore()
     if (!lobby) {
       const px = Math.round(x),

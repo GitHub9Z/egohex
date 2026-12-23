@@ -5,6 +5,7 @@ import { skyway } from '@/components/star-beast/skyway'
 import type { Ride } from '@/lib/jetMounts'
 import { HEIGHT as WORLD_HEIGHT, newRun, TRACKS } from '@/lib/jetRun'
 import type { Portraits } from './avatar'
+import { stationSprites } from './station'
 import { skyline } from './port'
 import { HEIGHT } from './host'
 import { chest, rune, type Paint } from './paint'
@@ -20,14 +21,14 @@ export class World {
   private actor?: ReturnType<typeof pilotArt>
   private outfit: string | number = -1
   private preview = newRun(1)
-  private stage: HTMLCanvasElement
   private renderer?: ReturnType<typeof runArt>
   private key = ''
+  private drawStation: ReturnType<typeof stationSprites>
   constructor(
     private createCanvas: CanvasFactory,
     private portraits: Portraits,
   ) {
-    this.stage = createCanvas()
+    this.drawStation = stationSprites(createCanvas)
   }
   sky(p: Paint, g: Game) {
     const scene = g.screen === 'login' ? 'prism' : (g.profile.album.scene ?? TRACKS[g.track].scene)
@@ -41,7 +42,15 @@ export class World {
     c.scale(HEIGHT / WORLD_HEIGHT, HEIGHT / WORLD_HEIGHT)
     this.background(c, (p.port.width * WORLD_HEIGHT) / HEIGHT, g.elapsed * 0.048)
     if (g.screen === 'home')
-      skyline(c, (p.port.width * WORLD_HEIGHT) / HEIGHT, g.elapsed * 0.048, g.offlineLots, true)
+      skyline(
+        c,
+        (p.port.width * WORLD_HEIGHT) / HEIGHT,
+        g.elapsed * 0.048,
+        g.offlineLots,
+        true,
+        undefined,
+        this.drawStation,
+      )
     c.restore()
   }
   hero(p: Paint, g: Game, x: number, y: number, zoom: number, ride: Ride, mounted = true) {
@@ -64,6 +73,8 @@ export class World {
     const s = g.run
     const { width } = p.port
     const flightHeight = HEIGHT - HUD - CONTROL_HEIGHT - p.port.bottom
+    const ctx = p.ctx
+    const worldWidth = Math.round((width * WORLD_HEIGHT) / flightHeight)
     const key = [
       s.track,
       flightHeight,
@@ -73,24 +84,30 @@ export class World {
       p.port.resolution,
     ].join('/')
     if (!this.renderer || this.key !== key) {
-      const ctx = this.stage.getContext('2d')!
       const look = { ...equippedLook(g.profile), scene: g.profile.album.scene ?? TRACKS[s.track].scene }
       const sky =
         this.map === look.scene && this.background ? this.background : skyway(look.scene, this.createCanvas)
-      this.renderer = runArt(this.stage, look, {
+      this.renderer = runArt({ ctx, worldWidth }, look, {
         createCanvas: this.createCanvas,
         sky: (c, w, offset) => {
           sky(c, w, offset)
-          if (g.loadout) skyline(c, w, offset, g.loadout.buildings, false, this.portraits)
+          if (g.loadout) skyline(c, w, offset, g.loadout.buildings, false, this.portraits, this.drawStation)
         },
         card: (x, y, id, t) => rune(ctx, x, y + Math.sin(t / 10) * 2, id),
         bonus: (x, y, t) => chest(ctx, x, y + Math.sin(t / 10) * 2),
       })
-      this.renderer.resize(width, flightHeight, Math.min(2.4, Math.max(1.5, p.port.resolution)))
       this.key = key
     }
     const ride = activeRide(g.profile, s.model)
-    this.renderer.draw(s, g.input.thrust, 0, g.fall, ride, g.alpha)
-    p.ctx.drawImage(this.stage, 0, HUD, width, flightHeight)
+    // Match the original world-to-screen transform without the full-frame
+    // offscreen pass and texture copy. Do not let particles bleed into the HUD.
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(0, HUD, width, flightHeight)
+    ctx.clip()
+    ctx.translate(0, HUD)
+    ctx.scale(width / worldWidth, flightHeight / WORLD_HEIGHT)
+    this.renderer.draw(s, g.input.thrust || s.tapped === s.tick, 0, g.fall, ride, g.alpha)
+    ctx.restore()
   }
 }

@@ -1,4 +1,5 @@
 import { rule } from '@/lib/miniBalance'
+import { courseSprites } from './courseSprites'
 import { browserCanvas } from './canvas'
 import {
   SUITS,
@@ -35,7 +36,7 @@ const amber = '#ffcf43'
 // World units use the same grid as the simulation. Two device pixels per
 // unit preserve small details like the helmet shine when the pilot banks.
 export function runArt(
-  canvas: HTMLCanvasElement,
+  target: HTMLCanvasElement | { ctx: CanvasRenderingContext2D; worldWidth: number },
   look: BeastLook,
   options: {
     createCanvas?: typeof browserCanvas
@@ -45,7 +46,8 @@ export function runArt(
   } = {},
 ) {
   const { createCanvas = browserCanvas } = options
-  const ctx = canvas.getContext('2d')!
+  const ctx = 'worldWidth' in target ? target.ctx : target.getContext('2d')!
+  const sprites = courseSprites(ctx, createCanvas)
   const brushes = pilotArt(ctx, look, createCanvas)
   const { pilot, rect, glint, ring, burst } = brushes
   const defaults = typeof RUNES_ONLY !== 'undefined' && RUNES_ONLY ? undefined : webPickups(ctx, brushes)
@@ -54,8 +56,15 @@ export function runArt(
   const special = runEffects(ctx, brushes)
   const loot = lootArt(ctx, createCanvas)
   const sky = options.sky ?? skyway(look.scene, createCanvas)
-  let width = 0
-  function resize(w = canvas.clientWidth, h = canvas.clientHeight, ratio = window.devicePixelRatio || 1) {
+  // Hosted games share the screen with their HUD. Only the standalone web
+  // canvas needs its own backing store and pixel ratio.
+  let width = 'worldWidth' in target ? target.worldWidth : 0
+  function resize(viewWidth?: number, viewHeight?: number, pixelRatio?: number) {
+    if ('worldWidth' in target) return
+    const canvas = target
+    const w = viewWidth ?? canvas.clientWidth,
+      h = viewHeight ?? canvas.clientHeight,
+      ratio = pixelRatio ?? (window.devicePixelRatio || 1)
     width = Math.round((HEIGHT * w) / Math.max(1, h))
     const dpr = Math.min(4, Math.max(2, Math.round((h * ratio) / HEIGHT)))
     canvas.width = width * dpr
@@ -66,21 +75,7 @@ export function runArt(
   function coin(x: number, y: number, t: number) {
     const spin = Math.abs(Math.cos(t * 0.095))
     const w = Math.round(1 + spin * 4)
-    // Octagonal coin with a slightly offset rim on the turning edge.
-    const top = Math.max(1, w - 2)
-    rect(x - w - 1, y - 2, 2 * w + 3, 6, '#813332')
-    rect(x - w, y - 4, 2 * w + 1, 10, '#813332')
-    rect(x - top, y - 5, top * 2 + 1, 12, '#813332')
-    rect(x - w, y - 2, 2 * w + 1, 5, '#ef7409')
-    rect(x - w + 1, y - 3, 2 * w - 1, 8, '#f9910d')
-    rect(x - top, y - 4, top * 2 + 1, 9, amber)
-    rect(x - top, y - 4, top * 2 + 1, 2, '#fff68d')
-    rect(x - w + 1, y - 2, 1, 4, white)
-    if (w > 2) {
-      rect(x - top + 1, y - 2, top * 2 - 1, 6, '#ea7007')
-      rect(x, y - 2, 1, 5, '#fff799')
-      rect(x - 1, y, 3, 1, white)
-    }
+    sprites.coin(x, y, w)
     if (t % 43 < 7) glint(x + w - 1, y - 4, white, 2)
   }
   const mark = ['01110', '11011', '00011', '00110', '00100', '00000', '00100']
@@ -185,40 +180,15 @@ export function runArt(
     }
   }
 
-  function emitter(x: number, y: number, t: number) {
-    ctx.save()
-    ctx.translate(Math.round(x), Math.round(y))
-    for (let j = -9; j <= 9; j++) {
-      const w = Math.min(9, 14 - Math.abs(j))
-      rect(-w, j, w * 2 + 1, 1, ink)
-      if (Math.abs(j) < 8) rect(2 - w, j, w * 2 - 3, 1, j < 0 ? '#ed3f53' : '#982d59')
-      if (Math.abs(j) < 6) rect(4 - w, j, w * 2 - 7, 1, '#361d49')
-    }
-    rect(-3, -3, 7, 7, '#ff6c2a')
-    rect(-2, -2, 5, 5, Math.floor(t / 5) % 3 ? white : amber)
-    rect(-5, -7, 9, 1, '#ffc579')
-    rect(-7, -4, 1, 5, '#ff9163')
-    ctx.restore()
-  }
+  const emitter = sprites.emitter
   function arc(g: Gate, x: number, t: number) {
     const { dx, dy } = arcVector(g, t)
-    const steps = Math.ceil(g.half * 2)
-    for (let j = 0; j <= steps; j++) {
-      const f = j / g.half - 1,
-        u = x + dx * f,
-        v = g.center + dy * f
-      rect(u - 5, v - 5, 10, 10, '#f0245030')
-      rect(u - 3, v - 3, 7, 7, '#bf164b')
-      rect(u - 2, v - 2, 5, 5, '#ff4f24')
-    }
-    for (let j = 0; j <= steps; j++) {
-      const f = j / g.half - 1,
-        k = Math.round(Math.sin(j * 0.46 + Math.floor(t * 0.33)) * 1.9)
-      const u = x + dx * f + (k * dy) / g.half,
-        v = g.center + dy * f - (k * dx) / g.half
-      rect(u - 1, v - 1, 3, 3, '#ffef6a')
-      rect(u, v, 2, 2, white)
-      if ((j + Math.floor(t * 0.48)) % 17 === 0) glint(u + k * 4, v - k * 4, white, 1)
+    sprites.arc(x, g.center, dx, dy, g.half, t)
+    const phase = Math.floor(t * 0.48) % 17
+    for (let j = (17 - phase) % 17; j <= g.half * 2; j += 17) {
+      const f = j / g.half - 1
+      const k = Math.round(Math.sin(j * 0.46 + Math.floor(t * 0.33)) * 1.9)
+      glint(x + dx * f + k * 4, g.center + dy * f - k * 4, white, 1)
     }
     emitter(x - dx, g.center - dy, t)
     emitter(x + dx, g.center + dy, t)

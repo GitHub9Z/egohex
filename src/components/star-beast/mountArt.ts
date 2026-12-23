@@ -1,4 +1,4 @@
-import { browserCanvas } from './canvas'
+import { browserCanvas, packedColor, type CanvasFactory } from './canvas'
 import { RIDES, type Ride } from '@/lib/jetMounts'
 
 const ink = '#140f2e',
@@ -28,6 +28,18 @@ export function mountFrame(
   canvas.height = MH
   const c = canvas.getContext('2d')!
   c.translate(canvas.width - NOSE, SADDLE_Y)
+  drawPose(ride, frame, running, breathing, (x, y, w, h, color) => {
+    c.fillStyle = color
+    c.fillRect(x, y, w, h)
+  })
+  const limit = createCanvas === browserCanvas ? 180 : 36
+  if (frames.size >= limit) frames.delete(frames.keys().next().value!)
+  frames.set(key, canvas)
+  return canvas
+}
+
+type PaintRect = (x: number, y: number, w: number, h: number, color: string) => void
+function drawPose(ride: Ride, frame: number, running: boolean, breathing: boolean, paint: PaintRect) {
   const [dark, base, light, glow] = ride.paint
   const phase = (frame * Math.PI) / 18
   const wave = Math.sin(phase)
@@ -42,9 +54,10 @@ export function mountFrame(
   const tide = style === 3,
     thorn = style === 4,
     crown = style === 5
+  let ox = 0,
+    oy = 0
   function r(x: number, y: number, w: number, h: number, color: string) {
-    c.fillStyle = color
-    c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h))
+    paint(ox + Math.round(x), oy + Math.round(y), Math.round(w), Math.round(h), color)
   }
   function d(x: number, y: number, rad: number, col: string) {
     for (let j = -rad; j <= rad; j++) {
@@ -133,8 +146,7 @@ export function mountFrame(
     const tipY = joint + (running ? 8 : 16 - lift * 31 + 5 * Math.cos(phase))
     const fill = far ? dark : base
     const rim = far ? base : light
-    c.save()
-    c.translate(hx, 0)
+    ox = hx
     if (armor) {
       for (let i = 0; i < 4; i++) blade(0, 4 - i * 2, tip + i * 8, tipY - i * 7, 8, fill, rim)
     } else if (spectral) {
@@ -236,7 +248,7 @@ export function mountFrame(
         for (let j = 1; j <= 3; j++) d(elbow + j * 4, joint * (1 - j * 0.16), 2, style === 1 ? glow : light)
       }
     }
-    c.restore()
+    ox = 0
   }
   if (!long && !spectral) wing(true)
 
@@ -344,8 +356,8 @@ export function mountFrame(
     l(x + 3, y + radius - 4, x + radius - 3, y + 3, light, 3)
     if (j % 2 === 0) l(x - 3, y - 1, x + 1, y + 2, glow, 2)
   }
-  c.save()
-  c.translate(headX, headY)
+  ox = headX
+  oy = headY
   // Horn profiles and facial silhouettes belong to the species. The six
   // skin lines add swept crests, auric crowns, gills, briars and diadems.
   if (long) {
@@ -406,7 +418,7 @@ export function mountFrame(
   l(-8, -11, 5, -7, armor ? light : white, 2)
   if (crown || style === 2) star(-7, -9, glow)
   if (astral) l(-6, 3, -1, 4, glow, 2)
-  c.restore()
+  ox = oy = 0
 
   // Leather saddle and stirrup stay clear of the helmet.
   l(-11, -9, 9, -9, ink, 6)
@@ -415,8 +427,81 @@ export function mountFrame(
   p(ink, -9, -8, 7, -8, 6, 1, -1, 6, -9, 0)
   p(dark, -7, -7, 5, -7, 4, 0, -1, 4, -7, -1)
   blade(-1, -7, -1, 3, 4, glow, white)
-  // Bound the shared cache even if every skin is previewed.
-  if (frames.size >= 180) frames.delete(frames.keys().next().value!)
-  frames.set(key, canvas)
-  return canvas
+}
+
+// One lazy 6 x 6 sheet per animation replaces 36 independent native canvases.
+// Build only the poses actually seen. Walking and breathing use separate sheets.
+function poseSheet(ride: Ride, create: CanvasFactory, running: boolean, breathing: boolean) {
+  const width = dragonWidth(ride)
+  const sheet = create()
+  sheet.width = width * 6
+  sheet.height = MH * 6
+  const c = sheet.getContext('2d')!
+  const image = c.createImageData(width, MH)
+  const data = new Uint32Array(image.data.buffer, image.data.byteOffset, width * MH)
+  const ready = new Uint8Array(36)
+  const colors = new Map<string, number>()
+  const paint: PaintRect = (x, y, w, h, hex) => {
+    let color = colors.get(hex)
+    if (color === undefined) {
+      color = packedColor(hex)
+      colors.set(hex, color)
+    }
+    x += width - NOSE
+    y += SADDLE_Y
+    const start = Math.max(0, x),
+      end = Math.min(width, x + w)
+    if (end <= start) return
+    for (let j = Math.max(0, y); j < Math.min(MH, y + h); j++) {
+      if (end - start === 1) data[j * width + start] = color
+      else data.fill(color, j * width + start, j * width + end)
+    }
+  }
+  return (target: CanvasRenderingContext2D, frame: number) => {
+    const x = (frame % 6) * width,
+      y = Math.floor(frame / 6) * MH
+    if (!ready[frame]) {
+      data.fill(0)
+      drawPose(ride, frame, running, breathing, paint)
+      c.putImageData(image, x, y)
+      ready[frame] = 1
+    }
+    target.drawImage(sheet, x, y, width, MH, NOSE - width, -SADDLE_Y, width, MH)
+  }
+}
+const atlases = new WeakMap<CanvasFactory, Map<string, ReturnType<typeof poseSheet>>>()
+const unsupported = new WeakSet<CanvasFactory>()
+export function paintMount(
+  target: CanvasRenderingContext2D,
+  ride: Ride,
+  tick: number,
+  running: boolean,
+  breathing: boolean,
+  create: CanvasFactory,
+) {
+  if (create !== browserCanvas && !unsupported.has(create)) {
+    let cache = atlases.get(create)
+    if (!cache) {
+      cache = new Map()
+      atlases.set(create, cache)
+    }
+    const key = ride.id + '/' + Number(running) + '/' + Number(breathing)
+    try {
+      let draw = cache.get(key)
+      if (!draw) {
+        draw = poseSheet(ride, create, running, breathing)
+        // At most three sheets (under 9 MiB, including long dragons).
+        if (cache.size >= 3) cache.delete(cache.keys().next().value!)
+        cache.set(key, draw)
+      }
+      draw(target, ((Math.floor(tick) % 36) + 36) % 36)
+      return
+    } catch {
+      // Older hosts may lack offscreen ImageData. Keep the direct painter.
+      cache.clear()
+      unsupported.add(create)
+    }
+  }
+  const frame = mountFrame(ride, tick, running, breathing, create)
+  target.drawImage(frame, NOSE - frame.width, -SADDLE_Y)
 }

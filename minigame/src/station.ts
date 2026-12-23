@@ -1,4 +1,5 @@
-import { stations, stationKind, type StationStyle } from '@/lib/miniPort'
+import type { CanvasFactory } from '@/components/star-beast/canvas'
+import { maxLevel, stations, stationKind, type StationStyle } from '@/lib/miniPort'
 import { gold, paper, ink, type Paint } from './paint'
 
 // Shared 64-cell sprites for the construction preview and the parallax layer.
@@ -11,17 +12,104 @@ export function station(
   t: number,
   level = 1,
 ) {
+  drawStation(c, i, x, y, scale, t, level)
+}
+
+type Rect = (x: number, y: number, w: number, h: number, color: string) => void
+type Body = (c: CanvasRenderingContext2D, i: number, level: number) => void
+function drawStation(
+  c: CanvasRenderingContext2D,
+  i: number,
+  x: number,
+  y: number,
+  scale: number,
+  t: number,
+  level: number,
+  body?: Body,
+) {
+  c.save()
+  c.translate(Math.round(x), Math.round(y))
+  c.scale(scale, scale)
+  const r: Rect = (x, y, w, h, color) => {
+    c.fillStyle = color
+    c.fillRect(Math.round(x), Math.round(y), w, h)
+  }
+  const lit = stations[i].color
+  if (level >= 3) {
+    for (let k = 0; k < 30; k++) {
+      const a = (k * Math.PI) / 15 + t / 2400
+      r(Math.cos(a) * 33, Math.sin(a) * 16 - 37, 2, 2, k % 2 ? lit : paper)
+    }
+  }
+  if (level >= 9)
+    for (let k = 0; k < 48; k++) {
+      const a = (k * Math.PI) / 24 + t * 0.00039
+      r(39 * Math.cos(a), -30 + 30 * Math.sin(a), 2, 2, k % 3 ? gold : paper)
+    }
+  if (level === 10)
+    for (let k = 0; k < 16; k++) {
+      const a = k * 0.618 + t * 0.00125
+      r(Math.sin(k * 9) * 44, -((a % 1) * 60), 2, 3, k % 2 ? gold : paper)
+    }
+
+  if (body) body(c, i, level)
+  else paintBody(i, level, r)
+  for (const x of [-33, 33]) {
+    if (level >= 8) {
+      const y = -50 + Math.sin(t * 0.004) * 3
+      r(x - 4, y, 9, 4, gold)
+      r(x - 2, y - 3, 5, 10, lit)
+      r(x - 1, y - 2, 3, 6, paper)
+    }
+  }
+  if (i === 0) {
+    const sign = Math.sin(t * 0.0018) > 0 ? 1 : -1
+    for (let k = 0; k < 7; k++)
+      r(Math.min(0, sign * (32 - k * 4)), -42 - k, 32 - k * 4, 1 + k * 2, '#d1ffff2a')
+    r(-2, -45, 4, 6, paper)
+  } else if (i === 2) {
+    for (let k = 0; k < 40; k += 5) {
+      const a = (k * Math.PI) / 20
+      r(Math.cos(a + t * 0.0006) * 25 - 1, Math.sin(a + t * 0.0006) * 25 - 34, 3, 3, paper)
+    }
+  }
+  r(-3, 14, 6, Math.floor(4 + 3 * Math.sin(t / 140)), paper)
+  c.restore()
+}
+
+// Thirty building bodies share one texture. Avatars, labels, moving lights
+// and the owner's level are still resolved independently at draw time.
+export function stationSprites(create: CanvasFactory): typeof station {
+  const size = 104,
+    ready = new Set<number>()
+  let sheet: HTMLCanvasElement | undefined
+  const cached: Body = (c, i, level) => {
+    if (!sheet) {
+      sheet = create()
+      sheet.width = size * maxLevel
+      sheet.height = size * stations.length
+    }
+    const key = i * maxLevel + level - 1
+    const sx = (level - 1) * size,
+      sy = i * size
+    if (!ready.has(key)) {
+      const pen = sheet.getContext('2d')!
+      paintBody(i, level, (x, y, w, h, color) => {
+        pen.fillStyle = color
+        pen.fillRect(sx + 52 + Math.round(x), sy + 70 + Math.round(y), w, h)
+      })
+      ready.add(key)
+    }
+    c.drawImage(sheet, sx, sy, size, size, -52, -70, size, size)
+  }
+  return (c, i, x, y, scale, t, level = 1) => drawStation(c, i, x, y, scale, t, level, cached)
+}
+
+function paintBody(i: number, level: number, r: Rect) {
   const lit = stations[i].color,
     hull = '#35306a',
     shade = '#1e2050',
     steel = '#8a8bd6'
-  c.save()
-  c.translate(Math.round(x), Math.round(y))
-  c.scale(scale, scale)
-  const r = (x: number, y: number, w: number, h: number, color: string) => {
-    c.fillStyle = color
-    c.fillRect(Math.round(x), Math.round(y), w, h)
-  }
   const tower = (x: number, h: number, w: number) => {
     r(x, -h, w, h, shade)
     r(x + 1, 1 - h, w - 3, h - 1, hull)
@@ -37,10 +125,6 @@ export function station(
     r(22, -25, 2, 4, lit)
   }
   if (level >= 3) {
-    for (let k = 0; k < 30; k++) {
-      const a = (k * Math.PI) / 15 + t / 2400
-      r(Math.cos(a) * 33, Math.sin(a) * 16 - 37, 2, 2, k % 2 ? lit : paper)
-    }
     for (const x of [-31, 27]) {
       r(x, -44, 4, 22, shade)
       r(x, -44, 2, 18, lit)
@@ -61,24 +145,8 @@ export function station(
       }
       if (level >= 7)
         for (let k = 0; k < level - 4; k++) r(x + side * (3 + k * 2), -6 - k * 2, 4, 3, k % 2 ? lit : gold)
-      if (level >= 8) {
-        const y = -50 + Math.sin(t * 0.004) * 3
-        r(x - 4, y, 9, 4, gold)
-        r(x - 2, y - 3, 5, 10, lit)
-        r(x - 1, y - 2, 3, 6, paper)
-      }
     }
   }
-  if (level >= 9)
-    for (let k = 0; k < 48; k++) {
-      const a = (k * Math.PI) / 24 + t * 0.00039
-      r(39 * Math.cos(a), -30 + 30 * Math.sin(a), 2, 2, k % 3 ? gold : paper)
-    }
-  if (level === 10)
-    for (let k = 0; k < 16; k++) {
-      const a = k * 0.618 + t * 0.00125
-      r(Math.sin(k * 9) * 44, -((a % 1) * 60), 2, 3, k % 2 ? gold : paper)
-    }
   if (i === 0) {
     for (let k = 0; k < 5; k++) {
       const w = 10 - k
@@ -94,10 +162,6 @@ export function station(
     r(-1, -56, 2, 10, shade)
     for (let k = 0; k < 5; k++) r(k * 2 - 10, -48 - k, 20 - k * 4, 1, k % 2 ? '#ff9a67' : '#ff6464')
     r(-1, -57, 2, 3, gold)
-    const sign = Math.sin(t * 0.0018) > 0 ? 1 : -1
-    for (let k = 0; k < 7; k++)
-      r(Math.min(0, sign * (32 - k * 4)), -42 - k, 32 - k * 4, 1 + k * 2, '#d1ffff2a')
-    r(-2, -45, 4, 6, paper)
     tower(-21, 12, 12)
     tower(9, 17, 10)
   } else if (i === 1) {
@@ -118,7 +182,6 @@ export function station(
     for (let k = 0; k < 40; k++) {
       const a = (k * Math.PI) / 20
       r(Math.cos(a) * 21 - 1, Math.sin(a) * 21 - 34, 3, 3, lit)
-      if (k % 5 === 0) r(Math.cos(a + t * 0.0006) * 25 - 1, Math.sin(a + t * 0.0006) * 25 - 34, 3, 3, paper)
     }
     tower(-20, 25, 10)
     tower(10, 25, 10)
@@ -132,8 +195,6 @@ export function station(
   for (let k = 0; k < 6; k++)
     r(-27 + k * 4, k * 2, 54 - k * 8, 2, k === 0 ? lit : k === 1 ? steel : k % 2 ? hull : shade)
   r(-5, 12, 10, 2, lit)
-  r(-3, 14, 6, Math.floor(4 + 3 * Math.sin(t / 140)), paper)
-  c.restore()
 }
 
 // Both leaderboards use the actual type and level, never the lease or its rewards.

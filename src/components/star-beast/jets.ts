@@ -84,9 +84,17 @@ export function jetPaths(skin: Jet, frame: number, thrust = 0.5, wind = 0, stret
 
 // Shared by canvas, SVG and the album. The plume grows along its own axis.
 // Symbols are placed on that axis but keep their aspect ratio as thrust changes.
-export function jetRects(skin: Jet, frame: number, thrust = 0.5, wind = 0, stretch = 0.5) {
+export function jetRects(
+  skin: Jet,
+  frame: number,
+  thrust = 0.5,
+  wind = 0,
+  stretch = 0.5,
+  reuse?: number[][],
+) {
   const { ports, inks } = JETS[skin]
-  const paths: number[][] = inks.map(() => [])
+  const paths: number[][] = reuse?.length === inks.length ? reuse : inks.map(() => [])
+  for (const layer of paths) layer.length = 0
   const power = Math.min(1.18, Math.max(0, thrust))
   const height = (0.23 + 0.77 * power) * stretch
   const compact = stretch < 1

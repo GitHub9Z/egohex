@@ -64,7 +64,9 @@ export function viewport(host: Host, screen: HTMLCanvasElement) {
   const logicalWidth = Math.min(880, width / scale)
   const x = (width - logicalWidth * scale) / 2,
     y = (height - HEIGHT * scale) / 2
-  const dpr = Math.min(3, info.pixelRatio || 1, 2048 / width)
+  // Two samples per logical pixel keep the pixel art and score sharp on
+  // high-DPI phones. The touch and native-button transforms stay in CSS units.
+  const dpr = Math.min(3, info.pixelRatio || 1, 2 / scale, 1600 / width)
   screen.width = Math.round(w * dpr)
   screen.height = Math.round(h * dpr)
   const ctx = screen.getContext('2d')!

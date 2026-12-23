@@ -1,4 +1,5 @@
-import { JETS, jetRects } from '@/components/star-beast/jets'
+import { JETS } from '@/components/star-beast/jets'
+import { plumeBrush } from '@/components/star-beast/plumeBrush'
 import { pixelPath, type CanvasFactory } from '@/components/star-beast/canvas'
 import { displayFamily } from './type'
 import { wrapper, cardBack, face } from '@/components/star-beast/packArt'
@@ -113,24 +114,14 @@ export class AlbumArt {
       )
       const jet = JETS[look.back]
       const origin = (jet.ports[0] + jet.ports[jet.ports.length - 1]) / 2
-      let last = -1,
-        flame: ReturnType<typeof pixelPath>[] = []
+      const plume = plumeBrush(look.back, this.create)
       this.preview = {
         key,
         paint(c, frame) {
-          if (frame !== last) {
-            const power = 0.79 + 0.21 * Math.sin(frame * 0.053)
-            flame = jetRects(look.back, frame, power, backOnly ? 0 : 0.5, backOnly ? 1.77 : 1.08).map(
-              pixelPath,
-            )
-            last = frame
-          }
+          const power = 0.79 + 0.21 * Math.sin(frame * 0.053)
           c.save()
           c.translate(-origin, -35)
-          for (const [i, path] of flame.entries()) {
-            c.fillStyle = jet.inks[i]
-            path(c)
-          }
+          plume(c, frame, power, backOnly ? 0 : 0.5, backOnly ? 1.77 : 1.08)
           for (const part of parts) {
             c.fillStyle = part.color
             part.draw(c)

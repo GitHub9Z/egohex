@@ -13,7 +13,7 @@ const maxBytes = 65536
 
 export function readiness(platform: MiniPlatform) {
   const ready = mongoEnabled() && configured(platform)
-  return NextResponse.json({ service: 'xiaopenyou', protocol: 1, client: '1.8.0', ready }, { headers })
+  return NextResponse.json({ service: 'xiaopenyou', protocol: 1, client: '1.8.1', ready }, { headers })
 }
 
 async function readCommand(req: Request): Promise<RequestBody> {

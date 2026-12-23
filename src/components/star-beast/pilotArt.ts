@@ -2,19 +2,43 @@ import { browserCanvas, pixelPath } from './canvas'
 import { FLOOR, rushing, type Run } from '@/lib/jetRun'
 import type { BeastLook } from '@/lib/starBeast'
 import type { Ride } from '@/lib/jetMounts'
-import { JETS, jetRects } from './jets'
+import { plumeBrush } from './plumeBrush'
 import { layers } from './pixelArt'
-import { mountFrame, NOSE, SADDLE_Y } from './mountArt'
+import { paintMount } from './mountArt'
 
 const white = '#fffde1'
 
 // One clock and one renderer for the runner in the feed and on the course.
 export function pilotArt(ctx: CanvasRenderingContext2D, look: BeastLook, createCanvas = browserCanvas) {
-  const jet = JETS[look.back]
-  const parts = layers(look).map(({ layer, runs }) => ({
-    layer,
-    paths: runs.map((r) => ({ color: r.color, paint: pixelPath(r.rects) })),
-  }))
+  const plume = plumeBrush(look.back, createCanvas)
+  const art = layers(look)
+  const sheet = createCanvas === browserCanvas ? undefined : createCanvas()
+  const cell = 48
+  if (sheet) {
+    sheet.width = cell * art.length
+    sheet.height = cell
+  }
+  const parts = art.map(({ layer, runs }, i) => {
+    const offset = i * cell
+    const paths = runs.map((r) => ({ color: r.color, paint: pixelPath(r.rects) }))
+    const draw = (target: CanvasRenderingContext2D) => {
+      for (const path of paths) {
+        target.fillStyle = path.color
+        path.paint(target)
+      }
+    }
+    if (!sheet) return { layer, draw }
+    const pen = sheet.getContext('2d')!
+    pen.save()
+    pen.translate(offset, 0)
+    draw(pen)
+    pen.restore()
+    return {
+      layer,
+      draw: (target: CanvasRenderingContext2D) =>
+        target.drawImage(sheet, offset, 0, cell, cell, 0, 0, cell, cell),
+    }
+  })
   function rect(x: number, y: number, w: number, h: number, c: string) {
     ctx.fillStyle = c
     ctx.fillRect(Math.round(x), Math.round(y), w, h)
@@ -60,10 +84,6 @@ export function pilotArt(ctx: CanvasRenderingContext2D, look: BeastLook, createC
       rect(x + d * Math.cos(angle), y + d * Math.sin(angle), size, size, i % 2 ? color : white)
     }
   }
-  let lastFrame = -1,
-    lastPower = -1,
-    lastSpeed = 0
-  let plume: ReturnType<typeof pixelPath>[] = []
   // Motion is visual only. The fixed-step replay never depends on a render frame.
   let pitch = 0,
     lean = 0,
@@ -162,8 +182,7 @@ export function pilotArt(ctx: CanvasRenderingContext2D, look: BeastLook, createC
         }
         const grounded = ground && (ride.model === 'bike' || ride.model === 'mech')
         const pose = grounded ? offset * 0.34 : t + 7 * kick + 3 * liftOff
-        const mount = mountFrame(ride, pose, grounded, diving && thrust && !idle, createCanvas)
-        ctx.drawImage(mount, NOSE - mount.width, -SADDLE_Y)
+        paintMount(ctx, ride, pose, grounded, diving && thrust && !idle, createCanvas)
         ctx.restore()
         ctx.translate(-size * 2, -size * 27 - Math.sin(Math.PI * spawn) * 6 + 2 * impulse)
         ctx.rotate((lean - pitch * 0.55) * dir)
@@ -172,20 +191,9 @@ export function pilotArt(ctx: CanvasRenderingContext2D, look: BeastLook, createC
     ctx.scale(-scale, scale)
     ctx.translate(-18, -22)
     if (!s.crashed && !riding && (idle || thrust || rushing(s) || s.y < FLOOR)) {
-      const frame = Math.floor(t)
-      const fuel = Math.round(power * 50) / 50
-      if (lastFrame !== frame || lastPower !== fuel || lastSpeed !== speed) {
-        plume = jetRects(look.back, frame, fuel, 0.05 + speed * 0.08, 2.14).map(pixelPath)
-        lastFrame = frame
-        lastPower = fuel
-        lastSpeed = speed
-      }
-      plume.forEach((path, i) => {
-        ctx.fillStyle = jet.inks[i]
-        path(ctx)
-      })
+      plume(ctx, Math.floor(t), Math.round(power * 50) / 50, 0.05 + speed * 0.08, 2.14)
     }
-    for (const { layer, paths } of parts) {
+    for (const { layer, draw } of parts) {
       ctx.save()
       if (layer === 'head' && !s.crashed) {
         ctx.translate(18, 22)
@@ -200,10 +208,7 @@ export function pilotArt(ctx: CanvasRenderingContext2D, look: BeastLook, createC
           riding ? -2 + 2 * impulse : Math.min(0, stride),
         )
       }
-      for (const path of paths) {
-        ctx.fillStyle = path.color
-        path.paint(ctx)
-      }
+      draw(ctx)
       ctx.restore()
     }
     ctx.restore()

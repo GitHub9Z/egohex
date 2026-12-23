@@ -50,13 +50,22 @@ function boot(host: Host) {
   let handle: number | undefined
   let hidden = false,
     interacted = false
+  function advanceTo(now: number) {
+    const delta = last === undefined ? 0 : Math.max(0, now - last)
+    last = now
+    if (delta) game.advanceTime(delta)
+  }
+  function beforeFlightInput() {
+    // Finish elapsed physics ticks with the previous finger state. A late
+    // display frame must not assign a new press/release to the entire backlog.
+    if (!hidden && game.screen === 'flight') advanceTo(Date.now())
+  }
   function draw() {
     if (hidden) return
     const now = Date.now()
     if (MINI_ONLINE && game.apprenticeCode && game.connected && game.screen === 'home' && !game.busy)
       game.reviewInvitation()
-    game.advanceTime(last === undefined ? 0 : now - last)
-    last = now
+    advanceTo(now)
     view.render(port)
     handle = requestAnimationFrame(draw)
   }
@@ -94,6 +103,7 @@ function boot(host: Host) {
       }
       return
     }
+    beforeFlightInput()
     if (!game.accepting) return
     if (game.profile.sound) sounds.warm()
     for (const touch of changedTouches) {
@@ -113,7 +123,7 @@ function boot(host: Host) {
     for (const touch of changedTouches) view.move(touch.identifier, port.point(touch).x)
   })
   const release: Parameters<Host['onTouchEnd']>[0] = ({ changedTouches }) => {
-    if (game.profile.sound) sounds.warm()
+    beforeFlightInput()
     for (const touch of changedTouches) {
       view.release(touch.identifier)
       game.input.set(touch.identifier, false, game.run)

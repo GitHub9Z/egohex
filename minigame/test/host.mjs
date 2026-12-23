@@ -132,6 +132,10 @@ export function simulate(
   if (target === 'douyin' && !tt.login && labels.has('本机试玩')) tap('本机试玩')
   return {
     step,
+    // Advance the input clock without delivering a display frame.
+    elapse(ms) {
+      now += ms
+    },
     tap,
     tapAt,
     touch,

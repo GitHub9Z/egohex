@@ -38,7 +38,9 @@ export function skyway(scene: BeastLook['scene'], createCanvas = browserCanvas) 
     for (let i = 0; i < 190; i++) fill(c, rand(512), rand(91), 0.5 + rand(2) * 0.5, 0.5, '#ecffffa1')
     for (let i = 0; i < 140; i++) fill(c, rand(492), 100 + rand(74), 5 + rand(25), 0.5, '#ffffff30')
   })
-  const sun = tile(88, (c) => {
+  // Other maps use their own landscape and foreground only.
+  const daylight = (width: number, draw: (c: CanvasRenderingContext2D) => void) => day && tile(width, draw)
+  const sun = daylight(88, (c) => {
     for (const [radius, color] of [
       [43, '#ffebaa16'],
       [33, '#fffaa224'],
@@ -51,7 +53,7 @@ export function skyway(scene: BeastLook['scene'], createCanvas = browserCanvas) 
       }
     }
   })
-  const clouds = tile(620, (c) => {
+  const clouds = daylight(620, (c) => {
     for (let i = 0; i < 14; i++) {
       const x = 12 + rand(435),
         y = 46 + rand(115)
@@ -72,7 +74,7 @@ export function skyway(scene: BeastLook['scene'], createCanvas = browserCanvas) 
       for (let j = 0; j < 6; j++) fill(c, x + rand(w), y + rand(10), 5 + rand(26), 0.5, '#fffde0')
     }
   })
-  const hills = tile(640, (c) => {
+  const hills = daylight(640, (c) => {
     for (let layer = 0; layer < 2; layer++) {
       for (let x = 0; x < 640; x++) {
         const a = (x / 640) * Math.PI * 2
@@ -100,7 +102,7 @@ export function skyway(scene: BeastLook['scene'], createCanvas = browserCanvas) 
       }
     }
   })
-  const islands = tile(764, (c) => {
+  const islands = daylight(764, (c) => {
     for (const [cx, y, w] of [
       [92, 179, 49],
       [307, 151, 29],
@@ -198,7 +200,7 @@ export function skyway(scene: BeastLook['scene'], createCanvas = browserCanvas) 
         fill(c, x, (y + 220) % 220, 1, scene === 'prism' ? 5 : 1.5, scene === 'rift' ? '#ffb06a' : '#f4ffff8c')
       }
     }
-    if (day) {
+    if (sun && clouds && hills && islands) {
       c.drawImage(sun, Math.round(width * 0.68) - 44, -14, 88, 240)
       c.globalAlpha = 0.87
       strip(c, clouds, offset * 0.095, width)

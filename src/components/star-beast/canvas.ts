@@ -28,3 +28,14 @@ export function pixelPath(rects: readonly number[]) {
     ctx.fill()
   }
 }
+
+// Build packed RGBA values in host byte order for small software-painted sprites.
+export function packedColor(hex: string) {
+  const color = new Uint8Array([
+    parseInt(hex.slice(1, 3), 16),
+    parseInt(hex.slice(3, 5), 16),
+    parseInt(hex.slice(5, 7), 16),
+    hex.length === 9 ? parseInt(hex.slice(7), 16) : 255,
+  ])
+  return new Uint32Array(color.buffer)[0]
+}
