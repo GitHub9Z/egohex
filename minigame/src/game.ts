@@ -1,14 +1,28 @@
-import { advance, flightUnits, HZ, newRun, startPower, type Starter } from '@/lib/jetRun'
+import { advance, HZ, newRun } from '@/lib/jetRun'
 import { canExtract, cargoFor } from '@/lib/jetLoot'
 import { createJetInput } from '@/lib/jetInput'
 import type { Command } from '@/lib/jetSkills'
-import { RIDES } from '@/lib/jetMounts'
-import { deposit, type VaultAction } from '@/lib/treasures'
+import { RIDES, type Chassis } from '@/lib/jetMounts'
+import { deposit, type TreasureId } from '@/lib/treasures'
+import type { Exhibit } from '@/lib/miniVault'
+import { canLaunch, spendKit, type KitChange, type Supply } from '@/lib/miniKit'
 import { type DrawCount } from '@/lib/starBeast'
 import { type JetSet, combinationKey, compareSets } from '@/lib/jetSets'
-import { localLots, position, positions, type LandChange, type PortView, type Landmark } from '@/lib/miniPort'
+import {
+  localLots,
+  position,
+  pageOf,
+  pilotName,
+  byDistance,
+  type LandChange,
+  type PortView,
+  type Landmark,
+} from '@/lib/miniPort'
 import { albumSet, availablePacks, shopPage, tradeRates } from '@/lib/miniAlbum'
 import {
+  activeRide,
+  payout,
+  preparedRun,
   changeInventory,
   normalizeProfile,
   flightLoadout,
@@ -39,9 +53,9 @@ export type Screen =
   | 'scenes'
   | 'parts'
   | 'reveal'
-  | 'closet'
   | 'dragons'
   | 'vault'
+  | 'supplies'
   | 'flight'
   | 'gate'
   | 'paused'
@@ -60,12 +74,15 @@ export class Game {
   screen: Screen = 'home'
   run = newRun(1)
   track = 0
-  starter: Starter = 'rush'
-  outfit = 0
+  supply: Supply = 'boost'
+  shelfPage = 0
+  expandQuote?: number
+  recycle?: TreasureId
   selection = 0
   opened: JetSet[] = []
   bonusRides: string[] = []
   revealAt = 0
+  tear = 0
   lastPacks = 0
   resultAt = 0
   private fanfare = false
@@ -75,16 +92,28 @@ export class Game {
   shopIndex = 0
   confirmOrder?: { item: JetSet; kind: 'buy' | 'sell' }
   loadout?: Loadout
+  private nextStation = 0
   passedAt = -100
   passed?: Landmark
   land: PortView = { buildings: [], stats: {} }
   landPage = 0
+  rename?: number
+  get name() {
+    return pilotName(this.pilot, this.profile.callsign)
+  }
+  saveName(choice: number) {
+    this.change({ kind: 'callsign', choice }, 'find', () => {
+      this.rename = undefined
+      const mine = this.land.buildings.find((b) => b.owner === this.pilot)
+      if (mine) mine.name = this.name
+    })
+  }
   building?: { id: number; level: number; target: number; sell: boolean }
   get pilot() {
     return this.connected ? this.online!.pilot : '本机'
   }
   get offlineLots() {
-    return localLots(this.profile.lots, this.track, this.pilot)
+    return localLots(this.profile.lots, this.track, this.pilot, this.profile.callsign)
   }
   visitLand(track = this.track, refresh = false) {
     const open = (data: PortView) => {
@@ -92,11 +121,14 @@ export class Game {
       this.track = track
       this.land = data
       const mine = data.buildings.find((b) => b.owner === this.pilot)
-      if (!refresh) this.landPage = mine ? Math.floor((mine.id % positions.length) / 3) : 0
+      if (!refresh) this.landPage = mine ? pageOf(mine.id) : 0
     }
     const api = this.online
     if (!api || !this.connected)
-      return open({ buildings: localLots(this.profile.lots, track, this.pilot), stats: {} })
+      return open({
+        buildings: localLots(this.profile.lots, track, this.pilot, this.profile.callsign),
+        stats: {},
+      })
     void this.work('读取航站', async () => {
       const data = await api.send({ op: 'port', track })
       this.accept(data)
@@ -207,7 +239,7 @@ export class Game {
       this.message('背景已更换')
     })
   }
-  open(count: DrawCount) {
+  open(count: DrawCount, tear = 0) {
     if (this.busy || (this.screen !== 'packs' && this.screen !== 'reveal')) return
     if (this.screen === 'reveal' && this.revealAge < this.revealDuration) return
     if (count > this.packs) return this.message('可开卡包不足')
@@ -218,12 +250,13 @@ export class Game {
       if (keys.length !== start + count) return this.message('请在套装中查看')
       this.opened = keys.slice(start).map(albumSet).sort(compareSets)
       this.bonusRides = this.profile.rides.slice(rides)
+      this.tear = tear
       this.revealAt = this.elapsed
       this.fanfare = false
       this.show('reveal')
     })
   }
-  dragon = 0
+  dragon = RIDES.findIndex((ride) => ride.model === 'drake' && !ride.price)
   relic = 0
   readonly input = createJetInput()
   elapsed = 0
@@ -248,7 +281,6 @@ export class Game {
     readonly online?: WeChatGame,
   ) {
     this.profile = guest
-    this.outfit = guest.equipped
     if (online) this.screen = 'login'
   }
   get now() {
@@ -256,7 +288,7 @@ export class Game {
   }
   private accept(data: GameReply) {
     if (data.port) this.land = data.port
-    this.profile = normalizeProfile({ ...data.profile, sound: this.guest.sound })
+    this.profile = normalizeProfile({ ...data.profile, sound: this.guest.sound, music: this.guest.music })
     this.online?.friends.update(this.profile, () => this.message('好友榜同步失败，请刷新'))
   }
   private async work(label: string, action: () => Promise<void>) {
@@ -284,7 +316,6 @@ export class Game {
     void this.work('连接中', async () => {
       this.accept(await api.connect())
       this.connected = true
-      this.outfit = this.profile.equipped
       if (api.pending) {
         this.recovering = true
         this.show('sync')
@@ -295,7 +326,6 @@ export class Game {
   local(screen: 'login' | 'home' = 'home') {
     this.online?.friends.reset()
     this.profile = this.guest
-    this.outfit = this.profile.equipped
     this.connected = false
     this.problem = ''
     this.show(screen)
@@ -341,7 +371,7 @@ export class Game {
   }
   get income() {
     const s = this.run
-    return flightUnits(s.meters, s.coins, s.track, s.perks)
+    return payout(s.meters, s.coins, s.track, this.loadout)
   }
   get accepting() {
     return !this.busy && this.elapsed >= this.ignoreUntil
@@ -356,6 +386,10 @@ export class Game {
   private save() {
     if (!this.effects.save(this.guest)) this.message('未能保存进度')
   }
+  toggleMusic() {
+    this.guest.music = this.profile.music = !this.profile.music
+    this.save()
+  }
   toggleSound() {
     this.guest.sound = this.profile.sound = !this.profile.sound
     this.save()
@@ -369,40 +403,67 @@ export class Game {
     if (this.screen === 'friends') this.online?.friends.close()
     this.confirmOrder = undefined
     this.building = undefined
+    this.rename = undefined
+    this.expandQuote = undefined
+    this.recycle = undefined
     this.screen = screen
-    this.selection = 0
+    const worn = this.profile.album.worn
+    this.selection =
+      screen === 'album' && worn
+        ? Math.max(
+            0,
+            this.collection.findIndex((s) => combinationKey(s.parts) === worn),
+          )
+        : 0
     if (screen !== 'reveal') this.opened = []
     if (screen === 'result') this.resultAt = this.elapsed
     if (screen === 'gate' || screen === 'result') this.ignoreUntil = this.elapsed + 260
   }
   start() {
+    if (this.busy) return
+    const problem = canLaunch(this.profile, this.track)
+    if (problem) {
+      this.show('home')
+      this.message(problem)
+      return
+    }
     const api = this.online
-    if (!this.connected || !api)
+    if (!this.connected || !api) {
+      const kit = spendKit(this.profile)
+      if (kit.length) this.save()
       return this.launch(
         1 + Math.floor(this.effects.random() * 0x7ffffffe),
-        flightLoadout(this.profile, this.offlineLots),
+        flightLoadout(this.profile, this.offlineLots, kit),
       )
+    }
     void this.work('准备起飞', async () => {
-      const data = await api.send({
-        op: 'start',
-        rules: 'gear',
-        track: this.track,
-        starter: this.starter,
-        version: api.version,
-      })
-      if (!data.ticket?.precision) throw new NetworkError('云端需要升级，请先本机试玩')
+      const launch = this.now.toString(36) + '-' + this.effects.random().toString(36).slice(2)
+      let data: GameReply
+      try {
+        data = await api.send({ op: 'start', rules: 'kit', track: this.track, version: api.version, launch })
+      } catch (error) {
+        if (!(error instanceof NetworkError) || (error.status > 0 && error.status < 500)) throw error
+        data = await api.send({ op: 'profile', launch })
+        if (!data.ticket) {
+          this.accept(data)
+          throw error
+        }
+      }
+      if (!data.ticket?.precision || !data.ticket.loadout?.kit)
+        throw new NetworkError('云端需要升级，请先本机试玩')
       this.accept(data)
       api.begin(data.ticket.id)
       this.launch(data.ticket.seed, data.ticket.loadout)
     })
   }
-  private launch(seed: number, loadout?: Loadout) {
+  private launch(seed: number, loadout: Loadout) {
     this.passedAt = -100
     this.passed = undefined
+    this.nextStation = 0
+    loadout?.buildings.sort(byDistance)
     this.loadout = loadout
     this.recovering = this.settled = false
-    this.run = newRun(seed, undefined, this.track, true, true, loadout?.perks)
-    startPower(this.run, this.starter)
+    this.run = preparedRun(seed, this.track, loadout)
     this.fall = 0
     this.show(this.hidden ? 'paused' : 'flight')
     if (!this.hidden) this.sound('launch')
@@ -506,24 +567,50 @@ export class Game {
       }
     })
   }
-  updateVault(command: VaultAction) {
-    this.change(
-      { kind: 'vault', command },
-      command.action === 'claim' || command.action === 'sell' ? 'clear' : 'find',
-    )
+  changeKit(action: KitChange['action']) {
+    const id = this.supply
+    this.change({ kind: 'supply', id, action }, 'find', () => {
+      if (action === 'buy')
+        this.message(this.profile.kit.packed.includes(id) ? '购买成功 · 已携带' : '已存入仓库')
+    })
   }
-  equip() {
-    this.change({ kind: 'outfit', index: this.outfit }, 'find')
+  useTool(id: string) {
+    if (!this.run.tools.includes(id)) return
+    if (id === 'shield' ? this.run.shield : !!this.run.power)
+      return this.message(id === 'shield' ? '护盾仍有效' : '当前效果结束后使用')
+    this.input.enqueue(['tool', id], this.run.tick)
   }
-  unlock() {
+  updateVault(command: Exhibit) {
+    const before = this.profile.units
+    this.expandQuote = undefined
+    this.change({ kind: 'vault', command }, 'clear', () => {
+      const gain = this.profile.units - before
+      if (gain > 0)
+        this.message((command.action === 'sell' ? '系统回收' : '展柜收益') + '  +' + gain / UNIT + ' 火花')
+      if (command.action === 'best') {
+        this.shelfPage = 0
+        this.message('已按品质和收益展出')
+      }
+      if (command.action === 'expand') this.message('新增 1 个展位')
+    })
+  }
+  removeSet() {
+    this.change({ kind: 'outfit', index: 0 }, 'find', () => this.message('已换回初始装扮'))
+  }
+  selectFamily(model: Chassis) {
+    this.dragon = RIDES.indexOf(activeRide(this.profile, model))
+  }
+  equipRide() {
     const ride = RIDES[this.dragon]
-    if (ride.price && !this.profile.rides.includes(ride.id))
-      this.change({ kind: 'skin', id: ride.id }, 'clear')
+    const buy = ride.price && !this.profile.rides.includes(ride.id)
+    this.change({ kind: buy ? 'skin' : 'ride', id: ride.id }, 'find', () =>
+      this.message(ride.name + ' 已装备'),
+    )
   }
   advanceTime(dt: number) {
     const delta = Math.min(Math.max(dt, 0), 120)
     this.elapsed += delta
-    if (this.screen === 'reveal' && !this.fanfare && this.revealAge > this.revealDuration * 0.68) {
+    if (this.screen === 'reveal' && !this.fanfare && this.revealAge > this.revealDuration * 0.55) {
       this.fanfare = true
       this.sound(this.golden ? 'clear' : 'find')
     }
@@ -539,15 +626,14 @@ export class Game {
       this.remainder -= frame
       const held = this.input.sample(s.pressed)
       const action = this.input.act(s)
+      if (action?.[1] === 'tool') this.sound('charge')
       if (this.connected) this.online!.record(s, held, action)
       const before = s.meters
       advance(s, held)
       if (before !== s.meters && this.loadout) {
-        const passed = this.loadout.buildings.find(
-          (b) => position(b.id)[0] > before && position(b.id)[0] <= s.meters,
-        )
-        if (passed) {
-          this.passed = passed
+        const route = this.loadout.buildings
+        while (this.nextStation < route.length && position(route[this.nextStation].id)[0] <= s.meters) {
+          this.passed = route[this.nextStation++]
           this.passedAt = s.tick
         }
       }

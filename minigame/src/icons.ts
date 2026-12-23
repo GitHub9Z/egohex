@@ -1,3 +1,5 @@
+import { pixels } from '@/components/star-beast/treasureArt'
+import { RELICS, type TreasureId } from '@/lib/treasures'
 import type { CanvasFactory } from '@/components/star-beast/canvas'
 
 // One small hand-drawn sprite sheet for every menu and the HUD.
@@ -16,7 +18,15 @@ const palette: Record<string, string> = {
   s: '#536195',
 }
 const shapes = {
-  port:'.....g....../....ggg...../...gcccg..../...wwwww..../....rwr...../....www...../...rrkrr..../...wwwww..../..rrrkrrr.../..wwwwwww.../.bbbbbbbbb../..ccccccc...',
+  engine:
+    '.....ww...../....wggw..../...wggggw.../..gggwwggg../..ggwccwgg../..ggwccwgg../.bgggwwgggb./bbggggggggbb/bb..oooo..bb/...ogwwgo.../....oggo..../.....oo.....',
+  armor:
+    '.....ww...../..wwwggwww../.wggggggggw./.wggwggwggw./.wgwgwwgwgw./.wggwggwggw./.wgggwwgggw./..wggggggw../..woggggow../...woooow.../....woow..../.....ww.....',
+  music:
+    '..........cc/....cccccccc/....cccccccc/....cc....cc/....cc....cc/....cc....cc/....cc....cc/....cc..wwcc/..wwcc.wwwcc/.wwwcc..ccc./.wwcc......./..cc........',
+  quiet:
+    '..........ll/....llllllll/....llllllll/....ll....ll/....ll....ll/....ll....ll/....ll.r...r/....ll..r.r./..wwll...r../.wwwll..r.r./.wwll..r...r/..ll........',
+  port: '.....g....../....ggg...../...gcccg..../...wwwww..../....rwr...../....www...../...rrkrr..../...wwwww..../..rrrkrrr.../..wwwwwww.../.bbbbbbbbb../..ccccccc...',
   pack: 'kkkkkkkkkkkk/lslslslslsls/kkkkkkkkkkkk/gggggwgggggo/gwggwwwggggo/gggwwwwwgggo/ggwwcvcwwggo/gggwwwwwgggo/ggggwwwggwgo/gggggwgggggo/oooooooooooo/kkkkkkkkkkkk/lslslslslsls',
   spark:
     '......g...../.....gg...../....gwwg..g./.g..gwgg.gg./.gggggggggo./oggggwggggo./ogggwwgggooo/oggwwwwgggoo/ogwwwwwwggoo/.ogwwwwggoo./..ooggggoo../....oooo....',
@@ -62,14 +72,15 @@ const shapes = {
     '...rrr.../.rrrrrrr./rrrrrrrrr/........./.rwrrrwr./.rwrrrwr./.rwrrrwr./.rwrrrwr./.rwrrrwr./..rrrrr..',
 }
 export type Icon = keyof typeof shapes
+type Sprite = Icon | `relic.${TreasureId}`
 const stride = 18
 export function sprites(create: CanvasFactory) {
   const names = Object.keys(shapes) as Icon[]
   const sheet = create()
-  sheet.width = names.length * stride
+  sheet.width = (names.length + RELICS.length) * stride
   sheet.height = stride
   const c = sheet.getContext('2d')!
-  const origins = new Map<Icon, number>()
+  const origins = new Map<Sprite, number>()
   for (const [index, name] of names.entries()) {
     const rows = shapes[name].split('/')
     const origin = index * stride
@@ -86,7 +97,16 @@ export function sprites(create: CanvasFactory) {
         }
       })
   }
-  return (ctx: CanvasRenderingContext2D, name: Icon, x: number, y: number, size: number) => {
+  // Render the collection once. The full cabinet then needs one blit per item.
+  for (const [i, id] of RELICS.entries()) {
+    const origin = (names.length + i) * stride
+    origins.set(`relic.${id}`, origin)
+    for (const [index, color] of pixels(id)) {
+      c.fillStyle = color
+      c.fillRect(origin + (index % stride), Math.floor(index / stride), 1, 1)
+    }
+  }
+  return (ctx: CanvasRenderingContext2D, name: Sprite, x: number, y: number, size: number) => {
     ctx.drawImage(
       sheet,
       origins.get(name)!,

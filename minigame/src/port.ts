@@ -3,6 +3,13 @@ import { METRE } from '@/lib/jetLoot'
 import {
   stations,
   plotId,
+  plotIndex,
+  plotPages,
+  pageOf,
+  defaultName,
+  prefixes,
+  mascots,
+  pilotName,
   positions,
   position,
   stationKind,
@@ -18,146 +25,15 @@ import {
   yieldUnits,
   type Landmark,
 } from '@/lib/miniPort'
+import { uiFont } from './type'
 import { sparks } from '@/lib/miniGame'
 import type { Game } from './game'
 import { blue, cyan, gold, ink, lavender, night, paper, type Paint } from './paint'
 import { landscape } from '@/components/star-beast/landscapes'
 import type { CanvasFactory } from '@/components/star-beast/canvas'
 
-// Shared 64-cell sprites for the construction preview and the parallax layer.
-export function station(
-  c: CanvasRenderingContext2D,
-  i: number,
-  x: number,
-  y: number,
-  scale: number,
-  t: number,
-  level = 1,
-) {
-  const lit = stations[i].color,
-    hull = '#35306a',
-    shade = '#1e2050',
-    steel = '#8a8bd6'
-  c.save()
-  c.translate(Math.round(x), Math.round(y))
-  c.scale(scale, scale)
-  const r = (x: number, y: number, w: number, h: number, color: string) => {
-    c.fillStyle = color
-    c.fillRect(Math.round(x), Math.round(y), w, h)
-  }
-  const tower = (x: number, h: number, w: number) => {
-    r(x, -h, w, h, shade)
-    r(x + 1, 1 - h, w - 3, h - 1, hull)
-    r(x + 1, 1 - h, 1, h - 1, steel)
-    r(x, -h, w, 1, lit)
-    for (let k = 4; k < h - 1; k += 4)
-      for (let a = 3; a < w - 2; a += 3) r(x + a, k - h, 2, 2, (k + a) % 5 === 0 ? steel : lit)
-  }
-  if (level >= 2) {
-    tower(-27, 21, 8)
-    tower(19, 21, 8)
-    r(-24, -25, 2, 4, lit)
-    r(22, -25, 2, 4, lit)
-  }
-  if (level >= 3) {
-    for (let k = 0; k < 30; k++) {
-      const a = (k * Math.PI) / 15 + t / 2400
-      r(Math.cos(a) * 33, Math.sin(a) * 16 - 37, 2, 2, k % 2 ? lit : paper)
-    }
-    for (const x of [-31, 27]) {
-      r(x, -44, 4, 22, shade)
-      r(x, -44, 2, 18, lit)
-      r(x - 1, -46, 6, 3, gold)
-    }
-  }
-  if (level >= 4) {
-    for (const side of [-1, 1]) {
-      const x = side * 33
-      tower(x - 3, 10 + level * 3, 7)
-      r(x - 5, -12 - level * 3, 11, 2, level >= 7 ? gold : lit)
-      if (level >= 5)
-        for (let k = 0; k < 5; k++)
-          r(x - 3 + Math.floor(k / 2), -13 - level * 3 - k, 7 - 2 * Math.floor(k / 2), 1, k % 2 ? lit : paper)
-      if (level >= 6) {
-        r(x, -21 - level * 3, 1, 5, paper)
-        r(x + (side < 0 ? -9 : 0), -21 - level * 3, 9, 3, gold)
-      }
-      if (level >= 7)
-        for (let k = 0; k < level - 4; k++) r(x + side * (3 + k * 2), -6 - k * 2, 4, 3, k % 2 ? lit : gold)
-      if (level >= 8) {
-        const y = -50 + Math.sin(t * 0.004) * 3
-        r(x - 4, y, 9, 4, gold)
-        r(x - 2, y - 3, 5, 10, lit)
-        r(x - 1, y - 2, 3, 6, paper)
-      }
-    }
-  }
-  if (level >= 9)
-    for (let k = 0; k < 48; k++) {
-      const a = (k * Math.PI) / 24 + t * 0.00039
-      r(39 * Math.cos(a), -30 + 30 * Math.sin(a), 2, 2, k % 3 ? gold : paper)
-    }
-  if (level === 10)
-    for (let k = 0; k < 16; k++) {
-      const a = k * 0.618 + t * 0.00125
-      r(Math.sin(k * 9) * 44, -((a % 1) * 60), 2, 3, k % 2 ? gold : paper)
-    }
-  if (i === 0) {
-    for (let k = 0; k < 5; k++) {
-      const w = 10 - k
-      r(-w, -k * 7 - 7, w * 2, 8, shade)
-      r(-w + 1, -k * 7 - 6, w * 2 - 5, 7, k % 2 ? '#f86673' : paper)
-      r(-w + 2, -k * 7 - 6, 2, 7, k % 2 ? '#ffb48a' : '#b2ddff')
-      r(-1, -k * 7 - 5, 2, 3, shade)
-    }
-    r(-12, -36, 24, 3, hull)
-    r(-10, -37, 20, 1, lit)
-    r(-7, -47, 14, 10, shade)
-    r(-5, -46, 10, 8, lit)
-    r(-1, -56, 2, 10, shade)
-    for (let k = 0; k < 5; k++) r(k * 2 - 10, -48 - k, 20 - k * 4, 1, k % 2 ? '#ff9a67' : '#ff6464')
-    r(-1, -57, 2, 3, gold)
-    const sign = Math.sin(t * 0.0018) > 0 ? 1 : -1
-    for (let k = 0; k < 7; k++)
-      r(Math.min(0, sign * (32 - k * 4)), -42 - k, 32 - k * 4, 1 + k * 2, '#d1ffff2a')
-    r(-2, -45, 4, 6, paper)
-    tower(-21, 12, 12)
-    tower(9, 17, 10)
-  } else if (i === 1) {
-    tower(-19, 24, 12)
-    tower(7, 18, 12)
-    r(-1, -53, 2, 53, shade)
-    r(0, -53, 1, 53, paper)
-    for (let k = 0; k < 17; k++) {
-      r(-3 - k, -49 + 2 * k, k + 2, 2, k < 10 ? paper : '#f1bcea')
-      r(2, -42 + 2 * k, Math.min(22, 3 + k), 2, k % 5 === 0 ? paper : lit)
-    }
-    for (let k = 0; k < 7; k++)
-      r(-26 + k * 2, -17 + k * 2, 52 - 4 * k, 2, k === 0 ? gold : k === 2 ? lit : shade)
-    r(1, -53, 11, 3, '#ff527b')
-    r(1, -50, 7, 2, '#ec3367')
-    r(-26, -19, 9, 2, paper)
-  } else {
-    for (let k = 0; k < 40; k++) {
-      const a = (k * Math.PI) / 20
-      r(Math.cos(a) * 21 - 1, Math.sin(a) * 21 - 34, 3, 3, lit)
-      if (k % 5 === 0) r(Math.cos(a + t * 0.0006) * 25 - 1, Math.sin(a + t * 0.0006) * 25 - 34, 3, 3, paper)
-    }
-    tower(-20, 25, 10)
-    tower(10, 25, 10)
-    tower(-13, 36, 9)
-    tower(4, 36, 9)
-    tower(-5, 46, 10)
-    for (let k = 0; k < 9; k++)
-      r(-4 + Math.floor(k / 2), -46 - k, 9 - 2 * Math.floor(k / 2), 1, k % 2 ? paper : lit)
-    r(-1, -60, 2, 9, lit)
-  }
-  for (let k = 0; k < 6; k++)
-    r(-27 + k * 4, k * 2, 54 - k * 8, 2, k === 0 ? lit : k === 1 ? steel : k % 2 ? hull : shade)
-  r(-5, 12, 10, 2, lit)
-  r(-3, 14, 6, Math.floor(4 + 3 * Math.sin(t / 140)), paper)
-  c.restore()
-}
+import { station } from './station'
+
 export function skyline(
   c: CanvasRenderingContext2D,
   w: number,
@@ -167,18 +43,76 @@ export function skyline(
 ) {
   if (!route.length) return
   c.save()
-  c.globalAlpha *= 0.83
-  route.forEach(({ id, level }, i) => {
+  let start = 0,
+    end = route.length
+  // Flights receive a distance-ordered snapshot. Only draw buildings near the camera.
+  if (!lobby) {
+    const left = (offset - (PILOT_X + 83) / 0.62) / METRE
+    while (start < end) {
+      const mid = (start + end) >>> 1
+      if (position(route[mid].id)[0] < left) start = mid + 1
+      else end = mid
+    }
+  }
+  const period = Math.max(w + 120, route.length * 164)
+  for (let i = start; i < route.length; i++) {
+    const { id, level, name, owner } = route[i]
     const delta = position(id)[0] * METRE - offset
-    const period = Math.max(w + 120, route.length * 164)
     const x = lobby
       ? (((period * (i + 0.5)) / route.length - ((offset * 0.21) % period) + period) % period) - 60
       : PILOT_X + delta * 0.62
-    if (x < -83 || x > w + 83) return
-    const y = 178 - (id % 2) * 41
-    station(c, stationKind(id), x, y, 1.08 + level * 0.04, offset * 4, level)
-  })
+    if (!lobby && x > w + 83) break
+    if (x < -83 || x > w + 83) continue
+    const y = 183 - (plotIndex(id) % 2) * 43,
+      kind = stationKind(id)
+    const scale = 1.04 + level * 0.032
+    c.save()
+    c.globalAlpha *= 0.83
+    station(c, kind, x, y, scale, offset * 4, level)
+    c.restore()
+    if (!lobby) {
+      const px = Math.round(x),
+        py = Math.round(y - 63 * scale - 11)
+      c.fillStyle = '#0d1030ef'
+      c.fillRect(px - 29, py - 8, 58, 16)
+      c.fillStyle = stations[kind].color
+      c.fillRect(px - 26, py + 7, 52, 1)
+      c.font = uiFont(12)
+      c.textAlign = 'center'
+      c.textBaseline = 'middle'
+      c.fillStyle = paper
+      c.fillText(name || pilotName(owner), px, py, 55)
+    }
+  }
   c.restore()
+}
+
+export function seekRail(width: number, left: number, right: number) {
+  const span = Math.min(708, width - left - right - 30)
+  return { x: (width + left - right - span) / 2 + 58, w: span - 207 }
+}
+function namePicker(p: Paint, g: Game, cx: number, choice: number) {
+  p.hits.length = 0
+  p.fill(0, 0, p.port.width, 360, '#040620de')
+  p.panel(cx - 193, 57, 386, 241, night, cyan)
+  p.text('飞行员昵称', cx, 88, 18, gold)
+  const a = Math.floor(choice / mascots.length),
+    b = choice % mascots.length
+  const column = (x: number, options: string[], i: number, update: (n: number) => number) => {
+    const pick = (step: number) => {
+      g.rename = update((i + options.length + step) % options.length)
+    }
+    p.button(x - 80, 132, 36, 36, { icon: 'back' }, () => pick(-1))
+    p.text(options[i], x, 150, 23, paper)
+    p.button(x + 44, 132, 36, 36, { icon: 'next' }, () => pick(1))
+  }
+  column(cx - 89, prefixes, a, (n) => n * mascots.length + b)
+  column(cx + 89, mascots, b, (n) => a * mascots.length + n)
+  p.text(g.connected ? '会显示在航站和航线榜' : '本机试玩', cx, 207, 13, lavender)
+  p.button(cx - 166, 237, 150, 36, '取消', () => {
+    g.rename = undefined
+  })
+  p.button(cx + 16, 237, 150, 36, '保存', () => g.saveName(choice), cyan)
 }
 
 export function construction(p: Paint, g: Game, create: CanvasFactory) {
@@ -197,25 +131,36 @@ export function construction(p: Paint, g: Game, create: CanvasFactory) {
   )
   p.text(TRACKS[track].name, l + 83, 72, 14, cyan)
   p.button(l + 130, 57, 33, 28, { icon: 'next' }, () => g.visitLand((track + 1) % TRACKS.length))
-  const used = g.profile.lots.length
+  const mine = buildings.find((b) => b.owner === g.pilot)
   const limit = landRestriction(g.profile.lots, plotId(track, 0))
-  if (g.connected && span >= 505) p.text('持有 ' + used + '/' + lotLimit, l + 210, 73, 12, lavender)
+  p.button(
+    l + 175,
+    57,
+    98,
+    28,
+    g.name + ' · 改名',
+    () => {
+      g.rename = g.profile.callsign ?? defaultName(g.pilot)
+    },
+    blue,
+    12,
+  )
   if (g.connected) {
-    p.button(r - 69, 57, 66, 28, '刷新', () => g.visitLand(track, true), blue, 12)
-    if (amount && span > 665) p.text('每日每人首次计奖', cx + 4, 73, 12, lavender)
+    p.button(r - 61, 57, 58, 28, '刷新', () => g.visitLand(track, true), blue, 12)
     if (amount)
       p.button(
-        r - 219,
+        r - Math.min(200, span - 283),
         57,
-        140,
+        Math.min(130, span - 353),
         28,
         { icon: 'spark', text: '领取 ' + sparks(amount) },
         () => g.collect(),
         gold,
         13,
       )
-    else p.text('其他玩家每日首次经过计奖', r - 81, 73, 12, lavender, 'right', span - 258)
-  } else p.text('本机预览 · 联网后可获得访客奖励', r - 12, 73, 12, lavender, 'right', span - 195)
+    else p.text('每日首次经过计奖', r - 75, 73, 12, lavender, 'right', span - 356)
+  } else p.text('本机试玩 · 无访客奖励', r - 12, 73, 12, lavender, 'right', span - 298)
+  if (span > 578) p.text('持有 ' + g.profile.lots.length + '/' + lotLimit, l + 318, 73, 12, lavender)
   for (let j = 0; j < 3; j++) {
     const i = g.landPage * 3 + j,
       id = plotId(track, i)
@@ -238,15 +183,15 @@ export function construction(p: Paint, g: Game, create: CanvasFactory) {
     p.fill(x0, 102, w, 88, b ? '#0d10305e' : '#090c2a8c')
     station(c, kind, x, 170 + Math.sin(j + g.elapsed / 580) * 2, 0.95, g.elapsed, level || 1)
     c.restore()
-    p.box(x0 + 6, 106, 54, 19, ink)
-    p.text(meters + ' m', x0 + 33, 116, 12, paper)
+    p.box(x0 + 6, 106, 61, 19, ink)
+    p.text(meters + 'm', x0 + 36, 116, 12, paper)
     if (b) {
       p.box(x0 + w - 47, 106, 41, 19, ink)
       p.text('Lv.' + level, x0 + w - 26, 116, 12, color)
     }
     p.text(name, x0 + 10, 202, 14, color, 'left')
     p.text(
-      b ? (own ? '我的' : '#' + b.owner) : '待建',
+      b ? b.name || pilotName(b.owner) : '待建',
       x0 + w - 10,
       202,
       11,
@@ -285,21 +230,50 @@ export function construction(p: Paint, g: Game, create: CanvasFactory) {
       p.text('估价 ' + sparks(estimate), x, 262, 13, lavender, 'center', w - 30)
     }
   }
-  for (let j = 0; j < 3; j++) {
-    const x = l + step * j + 7
-    p.button(
-      x,
-      303,
-      step - 14,
-      31,
-      positions[j * 3][0] + ' – ' + positions[j * 3 + 2][0] + ' m',
-      () => {
-        g.landPage = j
-      },
-      j === g.landPage ? cyan : blue,
-      13,
-    )
+  const bar = seekRail(width, left, right)
+  const move = (step: number) => {
+    g.landPage = (g.landPage + step + plotPages) % plotPages
   }
+  p.button(l + 5, 304, 36, 31, { icon: 'back' }, () => move(-1))
+  p.button(r - 131, 304, 36, 31, { icon: 'next' }, () => move(1))
+  const focus = bar.x + (bar.w * g.landPage) / (plotPages - 1)
+  p.fill(bar.x, 312, bar.w, 4, blue)
+  p.fill(bar.x, 312, focus - bar.x, 4, cyan)
+  for (let i = 0; i <= 10; i++) p.fill(bar.x + (i * bar.w) / 10 - 1, 309, 2, 10, lavender)
+  p.box(focus - 6, 305, 12, 18, gold, 2)
+  p.text('0m', bar.x, 334, 11, lavender, 'left')
+  p.text('10000m', bar.x + bar.w, 334, 11, lavender, 'right')
+  p.text(g.landPage + 1 + ' / ' + plotPages, bar.x + bar.w / 2, 334, 12, cyan)
+  p.button(
+    r - 83,
+    304,
+    78,
+    31,
+    mine ? '我的航站' : '找空地',
+    () => {
+      if (mine) {
+        g.landPage = pageOf(mine.id)
+        return
+      }
+      const occupied = new Set(buildings.map((b) => b.id))
+      let vacant = -1
+      for (let i = 1; i <= positions.length; i++) {
+        const index = (g.landPage * 3 + 2 + i) % positions.length
+        const id = plotId(track, index)
+        if (occupied.has(id)) continue
+        if (vacant < 0) vacant = index
+        if (landValue(id, stats[id]?.week) <= g.profile.units) {
+          vacant = index
+          break
+        }
+      }
+      if (vacant >= 0) g.landPage = Math.floor(vacant / 3)
+      else g.message('本航线已满')
+    },
+    mine ? cyan : blue,
+    13,
+  )
+  if (g.rename !== undefined) return namePicker(p, g, cx, g.rename)
   const order = g.building
   if (!order) return
   const { id, level, target, sell } = order
@@ -312,7 +286,13 @@ export function construction(p: Paint, g: Game, create: CanvasFactory) {
   p.hits.length = 0
   p.fill(0, 0, width, 360, '#040620d9')
   p.panel(cx - 212, 33, 424, 294, night, stations[kind].color)
-  p.text('小喷友  ·  ' + TRACKS[track].name + '  ·  ' + position(id)[0] + ' m  ·  ' + stations[kind].name, cx, 57, 16, paper)
+  p.text(
+    '小喷友  ·  ' + TRACKS[track].name + '  ·  ' + position(id)[0] + 'm  ·  ' + stations[kind].name,
+    cx,
+    57,
+    16,
+    paper,
+  )
   p.fill(cx - 191, 73, 382, 2, blue)
   p.box(cx - 188, 85, 120, 109, ink)
   station(p.ctx, kind, cx - 128, 153, 1, g.elapsed, sell ? level : target)

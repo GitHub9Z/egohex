@@ -1,4 +1,4 @@
-import { TREASURE_IDS, treasure, type TreasureId } from './treasures'
+import { TREASURE_IDS, RELICS, appraisal, treasure, type TreasureId } from './treasures'
 import type { Chassis } from './jetMounts'
 import type { Run } from './jetRun'
 
@@ -25,6 +25,7 @@ export type Cache = {
 }
 export type Hunt = {
   seed: number
+  expanded?: boolean
   exit: number
   exitY: number
   moving: boolean
@@ -72,7 +73,7 @@ export function makeCache(seed: number, i: number, level: number, x: number, cen
   const y = center + (i === 0 || center > 140 || (center > 105 && draw & 1024) ? -34 : 34)
   return { x, y, roll: draw, depth, guard, hp: guard ? 3 : 0, shot: -100, taken: 0 }
 }
-function reveal({ roll: draw, depth, guard }: Cache) {
+function reveal({ roll: draw, depth, guard }: Cache, expanded = false) {
   const ticket = draw % 1000
   const gold = (guard ? 16 : 3) + depth * (guard ? 6 : 2)
   // Upgrade the tail of the lowest tier, preserving all previous gold and purple rolls.
@@ -87,7 +88,7 @@ function reveal({ roll: draw, depth, guard }: Cache) {
           : guard || ticket < 335 + depth * 20
             ? '蓝'
             : '绿'
-  const variants = TREASURE_IDS.filter((id) => treasure(id).tier === tier)
+  const variants = (expanded ? RELICS : TREASURE_IDS).filter((id) => treasure(id).tier === tier)
   return variants[(draw >>> 16) % variants.length]
 }
 
@@ -140,20 +141,21 @@ export function cargoFor(s: Run, extract: boolean): Cargo | undefined {
 }
 function collect(h: Hunt, c: Cache, tick: number) {
   c.taken = tick
-  const id = (c.id = reveal(c))
+  const id = (c.id = reveal(c, h.expanded))
+  const value = h.expanded ? appraisal : treasure
   h.revealed = tick
   h.skipped = null
   h.replaced = h.bag.length === BAG_SIZE
   if (h.replaced) {
     const last = h.bag[h.bag.length - 1]
-    if (treasure(last).price >= treasure(id).price) {
+    if (value(last).price >= value(id).price) {
       h.skipped = id
       return
     }
     h.bag.pop()
   }
   h.bag.push(id)
-  h.bag.sort((a, b) => treasure(b).price - treasure(a).price)
+  h.bag.sort((a, b) => value(b).price - value(a).price)
   h.found = tick
   h.latest = id
 }

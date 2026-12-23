@@ -2,17 +2,17 @@ import type { CanvasFactory } from '@/components/star-beast/canvas'
 import { runArt } from '@/components/star-beast/runArt'
 import { pilotArt } from '@/components/star-beast/pilotArt'
 import { skyway } from '@/components/star-beast/skyway'
-import { dragonSkin, type Ride } from '@/lib/jetMounts'
+import type { Ride } from '@/lib/jetMounts'
 import { HEIGHT as WORLD_HEIGHT, newRun, TRACKS } from '@/lib/jetRun'
 import { skyline } from './port'
 import { HEIGHT } from './host'
 import { chest, rune, type Paint } from './paint'
-import { equippedLook } from '@/lib/miniGame'
+import { activeRide, equippedLook } from '@/lib/miniGame'
 import type { BeastLook } from '@/lib/starBeast'
-import { outfits } from './profile'
 import type { Game } from './game'
 
 export const HUD = 52
+export const CONTROL_HEIGHT = 48
 export class World {
   private background?: ReturnType<typeof skyway>
   private map?: BeastLook['scene']
@@ -41,14 +41,10 @@ export class World {
     c.restore()
   }
   hero(p: Paint, g: Game, x: number, y: number, zoom: number, ride: Ride, mounted = true) {
-    const outfit = g.screen === 'closet' ? g.outfit : (g.profile.album.worn ?? g.profile.equipped)
+    const outfit = g.profile.album.worn ?? 0
     if (!this.actor || this.outfit !== outfit) {
       this.outfit = outfit
-      this.actor = pilotArt(
-        p.ctx,
-        typeof outfit === 'number' ? outfits[outfit].look : equippedLook(g.profile),
-        this.createCanvas,
-      )
+      this.actor = pilotArt(p.ctx, equippedLook(g.profile), this.createCanvas)
     }
     const t = g.elapsed * 0.047 + 1
     const c = p.ctx
@@ -63,10 +59,12 @@ export class World {
   flight(p: Paint, g: Game) {
     const s = g.run
     const { width } = p.port
+    const flightHeight = HEIGHT - HUD - CONTROL_HEIGHT - p.port.bottom
     const key = [
       s.track,
+      flightHeight,
       g.profile.album.scene,
-      g.profile.album.worn ?? g.profile.equipped,
+      g.profile.album.worn ?? 0,
       width,
       p.port.resolution,
     ].join('/')
@@ -84,11 +82,11 @@ export class World {
         card: (x, y, id, t) => rune(ctx, x, y + Math.sin(t / 10) * 2, id),
         bonus: (x, y, t) => chest(ctx, x, y + Math.sin(t / 10) * 2),
       })
-      this.renderer.resize(width, HEIGHT - HUD, Math.min(2.4, Math.max(1.5, p.port.resolution)))
+      this.renderer.resize(width, flightHeight, Math.min(2.4, Math.max(1.5, p.port.resolution)))
       this.key = key
     }
-    const ride = dragonSkin(s.model, g.profile.rides, s.dragonSeed)
+    const ride = activeRide(g.profile, s.model)
     this.renderer.draw(s, g.input.thrust, 0, g.fall, ride, g.alpha)
-    p.ctx.drawImage(this.stage, 0, HUD, width, HEIGHT - HUD)
+    p.ctx.drawImage(this.stage, 0, HUD, width, flightHeight)
   }
 }

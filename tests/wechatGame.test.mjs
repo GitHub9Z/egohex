@@ -17,6 +17,7 @@ const { writeWechatLog, backfillWechatLogs } = await import('../server/minigame/
 const { authorize, login } = await import('../server/minigame/login.ts')
 const { openGame, play } = await import('../server/minigame/store.ts')
 const { advance, newRun, startPower } = await import('../src/lib/jetRun.ts')
+const { pilotName } = await import('../src/lib/miniPort.ts')
 const { SEGMENT_TICKS } = await import('../src/lib/miniGame.ts')
 hooks.deregister()
 
@@ -32,6 +33,7 @@ const edges = [
 const start = { op: 'start', version: 0, track: 0, starter: 'rush' }
 async function launch(db, account) {
   await openGame(db, account)
+  await db.collection('minigame_players').updateOne({ _id: account }, { $set: { 'profile.kit': {stock:{boost:1},packed:['boost']} } })
   const { ticket } = await play(db, account, start, 0)
   assert.ok(ticket.id && ticket.seed > 0)
   await db.collection('minigame_players').updateOne({ _id: account }, { $set: { 'flight.seed': 2 } })
@@ -98,7 +100,7 @@ test('Server rejects invalid flights and settles concurrent exit requests only o
   assert.equal((await gameLogs({source:'web'},new Date(20000))).total,0)
   const other = await openGame(db, 'two')
   const board = await play(db, 'two', { op: 'leaderboard', track: 0 })
-  assert.deepEqual(board.leaders, [{ pilot: a.pilot, meters: 294 }])
+  assert.deepEqual(board.leaders, [{ pilot: a.pilot, name: pilotName(a.pilot), stations: [], meters: 294 }])
   assert.deepEqual(board.profile, other.profile)
   assert.deepEqual((await play(db, 'two', { op: 'leaderboard', track: 1 })).leaders, [])
   await assert.rejects(play(db, 'two', { op: 'segment', segment }), { status: 409 })
@@ -111,14 +113,15 @@ test('Server rejects invalid flights and settles concurrent exit requests only o
   const results = await Promise.allSettled([change(2, sell), change(2, sell)])
   assert.equal(results.filter(r => r.status === 'fulfilled').length, 1)
   assert.equal(results.find(r => r.status === 'rejected').reason.status, 409)
-  const equipped = await change(3, buy)
-  assert.equal(equipped.profile.units, 704)
-  assert.equal(equipped.profile.equipped, 1)
+  await assert.rejects(change(3, buy), { status: 400 })
+  const equipped = await change(3, { kind: 'open', count: 1 })
+  assert.equal(equipped.profile.units, 10704)
+  assert.equal(equipped.profile.album.keys.length, 1)
   assert.equal(equipped.profile.vault.stock.compass, 2)
   await change(4, { kind: 'vault', command: { action: 'display', id: 'bell' } })
   const claim = { kind: 'vault', command: { action: 'claim', now: 1e12 } }
   await assert.rejects(change(5, claim), { status: 400 })
-  assert.equal((await change(5, claim, 30000 + 86400000)).profile.units, 1204)
+  assert.equal((await change(5, claim, 30000 + 86400000)).profile.units, 11124)
 }))
 
 test('Checkpoint replay resumes across Mongo roundtrip and pays only on a real crash', () => withDatabase(async db => {
@@ -157,7 +160,7 @@ test('Checkpoint replay resumes across Mongo roundtrip and pays only on a real c
   assert.equal(audit.rows[0].state,'crash')
   assert.equal(audit.rows[0].meters,s.meters)
   assert.equal(audit.paid,done.profile.units/10000)
-  await play(db, 'long', { ...start, version: done.version })
+  await play(db, 'long', { op:'start',rules:'kit',track:0,version:done.version })
   await assert.rejects(send(SEGMENT_TICKS, s.tick, 'crash'), { status: 409 })
 }))
 

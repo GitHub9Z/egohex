@@ -94,7 +94,7 @@ test('同地 1 到 10 级可直建或补差价，收益严格递增，限制跨�
   const p = fresh()
   const build = (id, level, target = level + 1, quote = buildUnits(id, level, target)) =>
     changeInventory(p, { kind: 'build', id, level, target, quote }, 0)
-  assert.equal(build(36, 0, 1, 0), '无效地块')
+  assert.equal(build(2004, 0, 1, 0), '无效地块')
   assert.equal(build(0, 0), '火花不足')
   assert.equal(build(8, 0, 10, 1), '地价已变化，请刷新')
   assert.equal(maxLevel, 10)
@@ -167,7 +167,7 @@ test('遍历全部可抽款式，固定款号没有碰撞，背景和持有者�
   assert.equal(setId({ ...albumSet(key).parts, scene: 'prism' }), id)
   const p = fresh()
   p.album.keys = ['duck/sprout/solar']
-  p.units = 150000
+  p.units = 300000
   assert.equal(changeInventory(p, { kind: 'buy', key }, 0, undefined, [key]), undefined)
   assert.equal(albumSet(p.album.keys[1]).id, id)
 })
@@ -204,26 +204,28 @@ test('三档回收、穿戴保护、去重、购回和免费包独立，公售�
 test('窄屏回收二次确认、购买、重新载入和航站入口', () => {
   const g = simulate('douyin', {
     width: 568,
-    stored: { units: 200000, album: { keys: ['lion/eclipse/sunwing'] } },
+    stored: { units: 320000, album: { keys: ['lion/eclipse/sunwing'] } },
   })
   g.tap('卡包')
   g.tap('套装')
-  g.tap('回收 +2')
+  g.tap('回收 +5')
   g.tap('取消')
   assert.equal(g.writes, 0)
-  g.tap('回收 +2')
+  g.tap('回收 +5')
   g.tap('确认回收')
-  assert.equal(g.stored.units, 220000)
+  assert.equal(g.stored.units, 370000)
   const h = simulate('douyin', { width: 568, stored: g.stored })
   h.tap('卡包')
   h.tap('商店')
-  h.tap('15 购买')
+  h.tap('30 购买')
   h.tap('确认购买')
   assert.equal(h.stored.units, 70000)
   assert.ok(h.labels.has('#' + albumSet('lion/eclipse/sunwing').id))
   h.tap('穿戴')
   h.tap('航站')
-  h.tap('275 – 480 m')
+  assert.ok(![...h.labels.keys()].some((s) => s.includes('–')))
+  h.tapAt(73 + (331 * 8) / 166, 314)
+  assert.ok(h.labels.has('480m'))
   h.tap('6 建造')
   h.tap('确认建造')
   assert.deepEqual(h.stored.lots, [{ id: 8, level: 1, claimed: 0 }])
@@ -331,9 +333,9 @@ test('部件图鉴直达同款，回收筛选和重置', () => {
   g.tap('部件')
   g.tap('商店找同款')
   assert.ok(g.labels.has('星际猎犬 ×'))
-  assert.ok(!g.labels.has('2 火花'))
+  assert.ok(!g.labels.has('4 火花'))
   g.tap('星际猎犬 ×')
-  assert.ok(g.labels.has('2 火花'))
+  assert.ok(g.labels.has('4 火花'))
   g.tap('我的回收')
   assert.ok(g.labels.has('全部款式'))
 })

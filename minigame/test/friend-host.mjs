@@ -1,5 +1,6 @@
 import { runInNewContext } from 'node:vm'
 import { readFileSync } from 'node:fs'
+import { localFont } from './host.mjs'
 import { createCanvas } from '@napi-rs/canvas'
 
 export function friendHost(profile, friends) {
@@ -20,6 +21,7 @@ export function friendHost(profile, friends) {
   }
   runInNewContext(readFileSync(new URL('../dist/wechat/friends/index.js', import.meta.url), 'utf8'), {
     wx: {
+      loadFont: (path) => localFont('wechat', path),
       getSharedCanvas: () => canvas,
       createCanvas: () => createCanvas(1, 1),
       getFriendCloudStorage(o) {

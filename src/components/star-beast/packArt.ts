@@ -40,13 +40,12 @@ function label(
   y: number,
   size: number,
   color: string,
-  style = '400',
   font = 'EgoPixel, monospace',
 ) {
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillStyle = color
-  ctx.font = style + ' ' + size + 'px ' + font
+  ctx.font = size + 'px ' + font
   ctx.fillText(text, x, y)
 }
 function checks(ctx: Paint, y: number, size: number, color: string) {
@@ -70,7 +69,7 @@ function burst(ctx: Paint, x: number, y: number, color: string) {
   }
   ctx.restore()
 }
-export function wrapper(create: CanvasFactory = browserCanvas) {
+export function wrapper(create: CanvasFactory = browserCanvas, font?: string) {
   const { ctx, canvas } = surface(1200, create)
   block(ctx, 0, 0, 768, 1200, yellow)
   burst(ctx, 384, 698, '#ffea54')
@@ -93,13 +92,13 @@ export function wrapper(create: CanvasFactory = browserCanvas) {
   }
   block(ctx, 0, 117, 768, 82, black)
   for (let x = 12; x < 768; x += 38) block(ctx, x, 171, 22, 4, yellow)
-  label(ctx, '◂  ◂   T E A R     H E R E   ▸  ▸', 384, 146, 29, yellow)
+  label(ctx, '◂  ◂   T E A R     H E R E   ▸  ▸', 384, 146, 29, yellow, font)
   const native = create !== browserCanvas
   const title = native ? '小喷友' : 'EGOHEX'
-  label(ctx, title, 384, 359, 153, '#fffef2', native ? '900' : '400')
-  label(ctx, title, 382, 348, 153, black, native ? '900' : '400')
+  label(ctx, title, 384, 359, 153, '#fffef2', font)
+  label(ctx, title, 382, 348, 153, black, font)
   block(ctx, 190, 428, 388, 45, black)
-  label(ctx, 'J E T   P A L', 384, 452, 25, yellow)
+  label(ctx, 'J E T   P A L', 384, 452, 25, yellow, font)
   for (const [x, y, size] of [
     [151, 535, 9],
     [633, 649, 8],
@@ -115,10 +114,10 @@ export function wrapper(create: CanvasFactory = browserCanvas) {
   ])
     star(ctx, x, y, 7, '#fff')
   printBeast(ctx, EXHIBIT[0], 406, 705, 436)
-  label(ctx, native ? '飞 行 纪 念 包' : '小喷友神秘包', 384, 953, 63, black, '400', 'EgoPixel, monospace')
+  label(ctx, native ? '飞 行 纪 念 包' : '小喷友神秘包', 384, 953, 63, black, font)
   return canvas
 }
-export function cardBack(create: CanvasFactory = browserCanvas) {
+export function cardBack(create: CanvasFactory = browserCanvas, font?: string) {
   const { ctx: c, canvas } = surface(1060, create)
   block(c, 0, 0, 768, 1060, black)
   block(c, 20, 20, 728, 1020, yellow)
@@ -129,10 +128,10 @@ export function cardBack(create: CanvasFactory = browserCanvas) {
     star(c, 56 + ((i * 137) % 648), 157 + ((i * i * 17) % 742), (i % 4) + 1, '#494454')
   star(c, 384, 515, 60, yellow)
   star(c, 384, 515, 31, '#fff0a9')
-  label(c, create === browserCanvas ? 'EGOHEX' : '小喷友', 384, 817, 96, yellow, '400')
+  label(c, create === browserCanvas ? 'EGOHEX' : '小喷友', 384, 817, 96, yellow, font)
   return canvas
 }
-export function face(card: JetSet, create: CanvasFactory = browserCanvas) {
+export function face(card: JetSet, create: CanvasFactory = browserCanvas, font?: string) {
   const { ctx: c, canvas } = surface(1060, create)
   const tint = inks[card.tier]
   block(c, 0, 0, 768, 1060, black)
@@ -146,7 +145,7 @@ export function face(card: JetSet, create: CanvasFactory = browserCanvas) {
   burst(c, 384, 450, '#ffffff39')
   checks(c, 142, 16, black)
   for (const { x, y, w, color } of RANKS[card.tier].runs) block(c, 51 + x * 9, 42 + y * 9, w * 9, 9, color)
-  label(c, create === browserCanvas ? 'EGOHEX' : '小喷友', 575, 97, 48, black, '400')
+  label(c, create === browserCanvas ? 'EGOHEX' : '小喷友', 575, 97, 48, black, font)
   for (const [x, y, z] of [
     [130, 275, 9],
     [604, 351, 12],
@@ -157,9 +156,9 @@ export function face(card: JetSet, create: CanvasFactory = browserCanvas) {
   const look = setLook(card)
   printBeast(c, look, 384, 461, 455)
   block(c, 40, 747, 688, 190, black)
-  label(c, '#' + card.id, 384, 843, Math.min(104, 1040 / (card.id.length + 1)), '#fff')
+  label(c, '#' + card.id, 384, 843, Math.min(104, 1040 / (card.id.length + 1)), '#fff', font)
   for (const x of [94, 674]) star(c, x, 839, 6, tint)
-  label(c, 'J E T   P A L', 384, 980, 36, black)
+  label(c, 'J E T   P A L', 384, 980, 36, black, font)
   c.restore()
   return canvas
 }

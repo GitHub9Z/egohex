@@ -9,8 +9,8 @@ import type { Game } from './game'
 import { blue, cyan, gold, ink, lavender, night, paper, type Paint } from './paint'
 import { AlbumArt, nightSky, rank, tint } from './foil'
 
-const tabs = ['packs', 'album', 'scenes', 'parts', 'shop'] as const
-const labels = ['开包', '套装', '背景', '部件', '商店']
+const tabs = ['packs', 'album', 'scenes', 'parts', 'shop', 'supplies'] as const
+const labels = ['开包', '套装', '背景', '部件', '商店', '道具']
 const perPage = SHOP_PAGE
 function layout(p: Paint) {
   const { left, width, right } = p.port
@@ -46,8 +46,8 @@ export class AlbumView {
     if (!this.grip || id !== this.grip.id || this.g.screen !== 'packs' || !this.g.accepting) return
     this.pull = Math.min(1, Math.max(-1, (x - this.grip.x) / 103))
     if (Math.abs(this.pull) > 0.75) {
+      this.g.open(1, this.pull)
       this.release()
-      this.g.open(1)
     }
   }
   release(id?: number) {
@@ -61,7 +61,7 @@ export class AlbumView {
       { cx, span, l } = layout(p)
     this.zone = undefined
     nightSky(p, g.elapsed)
-    p.text('小喷友', l + 78, 26, 15, gold)
+    p.title('小喷友', l + 78, 25, 16, gold)
     if (g.screen === 'reveal') {
       this.reveal(p)
       return
@@ -98,7 +98,7 @@ export class AlbumView {
       if (g.packs) p.text('横划撕开', this.zone.x, 329, 13, paper)
       p.panel(x - w / 2, 65, w, 259, '#11183bed', '#44559c')
       p.icon('pack', x - 67, 96, 38)
-      p.text('飞行纪念包', x - 43, 98, 19, paper, 'left')
+      p.title('飞行纪念包', x - 43, 97, 20, paper, 0, 'left')
       const margin = w / 2 - 17,
         available = g.packs
       p.text('可开  ' + available + ' 包', x - margin, 135, 14, gold, 'left', margin - 10)
@@ -138,7 +138,7 @@ export class AlbumView {
       const item = order.item,
         sell = order.kind === 'sell',
         rate = tradeRates[item.tier]
-      p.text('小喷友', l + 78, 26, 15, gold)
+      p.title('小喷友', l + 78, 25, 16, gold)
       p.panel(cx - 175, 56, 350, 250, night, tint[item.tier])
       this.art.portrait(p, setLook(item), cx, 122, 109)
       rank(p, item.tier, cx - 120, 77, 1.8)
@@ -221,6 +221,7 @@ export class AlbumView {
         () => (restricted ? g.visitShop() : g.show(shop ? 'album' : 'packs')),
         gold,
       )
+      if (!shop) p.button(cx + 24, 267, 136, 36, '逛商店', () => g.visitShop(), cyan, 14)
       return
     }
     const index = Math.min(n - 1, g.selection),
@@ -306,6 +307,8 @@ export class AlbumView {
     const single = g.screen === 'reveal'
     const shop = g.screen === 'shop'
     if (!single) this.art.portrait(p, setLook(item), x, 134, 96)
+    if (!single && !shop)
+      p.text('价值 ' + tradeRates[item.tier].buy, x + w / 2, 110, 12, gold, 'right', w * 0.31)
     if (shop) p.text('#' + item.id, x + w / 2, 109, 11, lavender, 'right', w * 0.35)
     rank(p, item.tier, x - w * 0.34, 76, 1.5)
     p.text(
@@ -347,8 +350,10 @@ export class AlbumView {
           gold,
           15,
         )
-    } else if (g.profile.album.worn === key) p.text('穿戴中', x, 289, 16, cyan)
-    else if (single) p.button(x - w / 2, 268, w, 40, '穿戴', () => g.wear(item), cyan, 16)
+    } else if (g.profile.album.worn === key) {
+      p.text('穿戴中', x - w * 0.27, 289, 14, cyan)
+      p.button(x - 0.02 * w, 268, 0.52 * w, 40, '换下', () => g.removeSet(), blue, 14)
+    } else if (single) p.button(x - w / 2, 268, w, 40, '穿戴', () => g.wear(item), cyan, 16)
     else {
       p.button(
         x - w / 2,
@@ -365,6 +370,25 @@ export class AlbumView {
       p.button(x + w * 0.05 + 5, 268, w * 0.45 - 5, 40, '穿戴', () => g.wear(item), cyan, 15)
     }
   }
+  private spread(p: Paint, items: JetSet[], progress: number) {
+    const { span, cx } = layout(p)
+    const w = Math.min(105, span / 5)
+    items.forEach((item, i) => {
+      const x = cx + ((i % 5) - 2.5) * w + 4,
+        y = 56 + Math.floor(i / 5) * 111
+      const t = Math.min(1, Math.max(0, (progress - 0.039 * i) / 0.64))
+      if (!t) return
+      const u = 1 - (1 - t) ** 3
+      const c = p.ctx
+      c.save()
+      c.translate(cx + (x + (w - 8) / 2 - cx) * u, 180 + (y + 51 - 180) * u)
+      c.scale(u, u)
+      c.translate(-x - (w - 8) / 2, -y - 51)
+      this.tile(p, item, x, y, w - 8, 103)
+      c.restore()
+      if (progress === 1) p.zone(x, y, w - 8, 103, () => this.g.viewSet(item))
+    })
+  }
   private reveal(p: Paint) {
     const g = this.g,
       { cx, l, span } = layout(p)
@@ -374,9 +398,19 @@ export class AlbumView {
     if (progress < 1) {
       const startX = cx - span * 0.278
       const lift = 1 - (1 - Math.min(1, progress / 0.35)) ** 3
-      const land = result.length === 1 ? Math.max(0, (progress - 0.8) / 0.2) : 0
+      const u = Math.max(0, (progress - 0.78) / 0.22)
+      const land = result.length === 1 ? u : 0
       const x = startX + (cx - startX) * lift - span * 0.26 * land * land * (3 - 2 * land)
-      this.art.draw(p, x, 192 - 12 * lift + 7 * land, g.elapsed, 0, progress, first)
+      p.ctx.save()
+      if (result.length > 1 && u > 0) {
+        const scale = 1 - 0.91 * u * u
+        p.ctx.translate(x, 180)
+        p.ctx.scale(scale, scale)
+        p.ctx.translate(-x, -180)
+      }
+      this.art.draw(p, x, 192 - 12 * lift + 7 * land, g.elapsed, g.tear, progress, first)
+      p.ctx.restore()
+      if (result.length > 1 && u > 0) this.spread(p, result, u)
       p.text('轻触跳过', cx, 325, 12, lavender)
       p.zone(0, 0, p.port.width, 360, () => g.skip())
       return
@@ -392,23 +426,9 @@ export class AlbumView {
       p.panel(x - w / 2, 60, w, 260, night, tint[first.tier])
       this.detail(p, first, x, w - 30)
     } else {
-      const w = Math.min(105, span / 5)
-      result.forEach((item, i) => {
-        const x = cx + ((i % 5) - 2.5) * w + 4,
-          y = 56 + Math.floor(i / 5) * 111
-        this.tile(p, item, x, y, w - 8, 103)
-        p.zone(x, y, w - 8, 103, () => g.viewSet(item))
-      })
+      this.spread(p, result, 1)
     }
-    p.text(
-      heading,
-      cx,
-      27,
-      17,
-      gold,
-      'center',
-      Math.min(span - 222, 2 * (p.port.width - p.port.capsule - cx - 6)),
-    )
+    p.title(heading, cx, 26, 18, gold, Math.min(span - 222, 2 * (p.port.width - p.port.capsule - cx - 6)))
     if (bonus.length)
       p.zone(cx - 100, 5, 200, 41, () => {
         g.dragon = RIDES.findIndex((r) => r.id === bonus[0])

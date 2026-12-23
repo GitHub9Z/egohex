@@ -1,14 +1,17 @@
 import type { CanvasFactory } from '@/components/star-beast/canvas'
 import { PARTS } from '@/lib/jetSets'
 import { ability, type Trait } from '@/lib/miniPerks'
-import { equippedLook } from '@/lib/miniGame'
-import { albumSet } from '@/lib/miniAlbum'
+import { activeRide, equippedLook } from '@/lib/miniGame'
 import { cardById } from '@/lib/starBeast'
-import { TRACKS, HZ, START_POWER, type Starter } from '@/lib/jetRun'
+import { TRACKS } from '@/lib/jetRun'
 import { RIDES } from '@/lib/jetMounts'
-import { construction } from './port'
+import { plotPages, pilotName, position, stationKind, stations } from '@/lib/miniPort'
+import { showStations } from './station'
+import { construction, seekRail } from './port'
 import { wardrobe } from './wardrobe'
-import { treasure, TREASURE_IDS, vaultYield } from '@/lib/treasures'
+import { exhibitOrder } from '@/lib/miniVault'
+import { rewards } from '@/lib/miniKit'
+import { hangar, outfitter, cabinet } from './inventory'
 import { cockpit, interruption } from './cockpit'
 import type { Game, Screen } from './game'
 import { HEIGHT, type Viewport } from './host'
@@ -34,7 +37,6 @@ const statIcon: Record<Trait, Icon> = {
   launch: 'up',
   miles: 'flag',
 }
-const starters: Starter[] = ['rush', 'magnet', 'double']
 const wrap = (index: number, n: number) => (index + n) % n
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -44,6 +46,8 @@ export class View {
   private art: AlbumArt
   private sprite: ReturnType<typeof sprites>
   private hits: Paint['hits'] = []
+  private rail?: { id: number; x: number; w: number }
+  private port?: Viewport
   private rendered?: Screen
   constructor(
     private g: Game,
@@ -55,9 +59,16 @@ export class View {
     this.world = new World(createCanvas)
   }
   move(id: number, x: number) {
+    const g = this.g,
+      bar = this.rail
+    if (bar?.id === id && g.screen === 'port' && !g.building && g.rename === undefined && g.accepting) {
+      g.landPage = Math.round(Math.max(0, Math.min(1, (x - bar.x) / bar.w)) * (plotPages - 1))
+      return
+    }
     this.album.move(id, x)
   }
   release(id?: number) {
+    if (this.rail?.id === id) this.rail = undefined
     this.album.release(id)
   }
   press(x: number, y: number, id = 0) {
@@ -70,9 +81,20 @@ export class View {
         return true
       }
     }
+    const g = this.g
+    if (g.screen === 'port' && this.port && !g.building && g.rename === undefined && y >= 300 && y <= 347) {
+      const { width, left, right } = this.port
+      const bar = seekRail(width, left, right)
+      if (x >= bar.x - 10 && x <= bar.x + bar.w + 10) {
+        this.rail = { ...bar, id }
+        this.move(id, x)
+        return true
+      }
+    }
     return this.album.press(x, y, id)
   }
   render(port: Viewport) {
+    this.port = port
     const p = new Paint(port, this.sprite)
     const g = this.g
     const { width: w, ctx } = port
@@ -104,7 +126,8 @@ export class View {
           p.fill(0, 0, w, HEIGHT, '#090b2c82')
           this.header(p)
           if (g.screen === 'port') construction(p, g, this.createCanvas)
-          else if (g.screen === 'vault') this.vault(p)
+          else if (g.screen === 'vault') cabinet(p, g)
+          else if (g.screen === 'supplies') outfitter(p, g)
           else if (g.screen === 'leaders') this.leaders(p)
           else if (g.screen === 'friends') this.friends(p)
           else if (g.screen === 'help') this.help(p)
@@ -165,7 +188,7 @@ export class View {
     this.world.hero(p, g, hero + 35 * scale, 240, 1.52 * scale, RIDES[2])
     p.panel(x, 64, panelWidth, 238)
     p.icon('trophy', cx - 64, 99, 34)
-    p.text('云存档 · 航线榜', cx + 17, 101, 18, gold)
+    p.title('云存档 · 航线榜', cx + 17, 100, 18, gold)
     p.text('用微信账号同步进度', cx, 137, 14, paper)
     p.text('航线榜 · 好友榜自愿加入', cx, 160, 13, lavender)
     p.button(x + 21, 186, panelWidth - 42, 48, '微信登录', () => g.login(), cyan, 19)
@@ -184,8 +207,8 @@ export class View {
     const rows = [
       '微信登录后，用账号标识保存游戏进度。',
       '飞行记录用于核验成绩、访客人数和奖励。',
-      '航线榜和共享航站展示飞行员编号、纪录或建筑。',
-      '加入好友榜后，向同玩好友展示昵称、纪录和造型。',
+      '航线榜和航站公开游戏昵称、纪录及航站外观。',
+      '好友榜向同玩好友展示昵称、纪录、造型和航站。',
       '试玩进度仅保留在本机，不同步到云端。',
     ]
     rows.forEach((line, i) => {
@@ -250,7 +273,7 @@ export class View {
     } else {
       p.icon('trophy', x, 124, 57)
       p.text('同玩好友可见', x, 166, 18, paper)
-      p.text('微信昵称、各航线纪录、最稀有套装、龙骑和背景', x, 198, 14, lavender, 'center', w - 20)
+      p.text('微信昵称、航线纪录、套装、龙骑、背景及航站外观', x, 198, 14, lavender, 'center', w - 20)
       p.text('数据托管在微信，可随时退出并删除展示', x, 222, 13, lavender, 'center', w - 20)
       if (board.supported) p.button(x - 101, 246, 202, 39, '同意并加入', () => g.syncFriends(), cyan, 16)
       else p.text('请在新版微信中打开', x, 263, 15, gold)
@@ -263,28 +286,82 @@ export class View {
   private leaders(p: Paint) {
     const g = this.g
     const x = (p.port.width + p.port.left - p.port.right) / 2
-    p.panel(x - 206, 61, 412, 264)
-    p.icon('trophy', x - 167, 90, 34)
-    p.text(TRACKS[g.track].name, x - 139, 91, 18, gold, 'left')
-    p.text('TOP 5', x + 52, 91, 16, gold, 'right')
-    p.button(x + 66, 75, 118, 30, '好友榜', () => g.openFriends(), cyan, 14)
+    const w = Math.min(p.port.width - p.port.left - p.port.right - 36, 664)
+    const left = x - w / 2,
+      right = x + w / 2
+    const split = left + w * 0.48
+    p.panel(left, 60, w, 270)
+    p.icon('trophy', left + 26, 85, 30)
+    p.text(TRACKS[g.track].name, left + 50, 87, 16, gold, 'left')
+    p.text('TOP 5', split - 16, 87, 14, gold, 'right')
+    p.button(right - 108, 70, 96, 28, '好友榜', () => g.openFriends(), cyan, 14)
     if (!g.leaders.length) p.text('还没有纪录，抢下第一名', x, 188, 16, paper)
-    g.leaders.forEach(({ pilot, meters }, i) => {
-      const y = 126 + i * 33
-      const mine = pilot === g.online?.pilot
-      p.box(x - 185, y - 14, 370, 28, mine ? blue : ink)
-      p.text(pad(i + 1), x - 158, y, 15, i === 0 ? gold : lavender)
-      p.text(mine ? '我' : '#' + pilot, x - 120, y, 15, mine ? cyan : paper, 'left')
-      p.text(meters + ' m', x + 168, y, 16, mine ? cyan : paper, 'right')
+    g.leaders.forEach(({ pilot, name, meters }, i) => {
+      const y = 124 + i * 34,
+        active = g.selection === i
+      p.box(left + 11, y - 15, split - left - 18, 30, active ? '#29496a' : ink)
+      if (active) p.fill(left + 12, y - 11, 3, 22, cyan)
+      p.text(pad(i + 1), left + 32, y, 13, i === 0 ? gold : lavender)
+      p.text(
+        pilot === g.pilot ? '我' : name || pilotName(pilot),
+        left + 54,
+        y,
+        14,
+        active ? cyan : paper,
+        'left',
+        split - left - 149,
+      )
+      p.score(meters + ' m', split - 18, y, 14, 'distance', 76, 'right')
+      p.zone(left + 10, y - 16, split - left - 15, 32, () => {
+        g.selection = i
+      })
     })
-    p.fill(x - 180, 279, 360, 2, blue)
-    p.text('我  #' + g.online!.pilot, x - 168, 301, 14, cyan, 'left')
-    p.text(g.profile.best[g.track] + ' m', x + 168, 301, 15, cyan, 'right')
+    const leader = g.leaders[g.selection]
+    if (leader) {
+      const styles = leader.stations ?? [],
+        mid = (split + right) / 2,
+        cw = right - split - 20
+      p.box(split + 6, 109, cw + 4, 166, blue)
+      const c = p.ctx
+      c.save()
+      c.beginPath()
+      c.rect(split + 8, 111, cw, 162)
+      c.clip()
+      c.drawImage(
+        landscape(leader.scene ?? TRACKS[g.track].scene, this.createCanvas),
+        mid - 165,
+        100,
+        330,
+        186,
+      )
+      p.fill(split + 8, 111, cw, 162, '#09082842')
+      const offset = styles.length > 1 ? cw * 0.24 : 0
+      showStations(p, styles, mid - offset, mid + offset, 224, Math.min(1.21, cw / 210))
+      p.box(split + 14, 117, cw - 12, 22, ink)
+      p.text(leader.name || pilotName(leader.pilot), split + 23, 129, 13, cyan, 'left')
+      p.text('#' + leader.pilot, right - 28, 129, 11, lavender, 'right', cw - 114)
+      if (styles.length) {
+        styles.forEach(({ id }, i) => {
+          const x = i ? mid + offset : mid - offset
+          const kind = stations[stationKind(id)]
+          p.box(x - 48, 249, 96, 19, ink)
+          p.text(kind.name + ' ' + position(id)[0] + 'm', x, 259, 11, kind.color, 'center', 90)
+        })
+      } else {
+        p.icon('port', mid, 190, 53)
+        p.box(mid - 52, 227, 104, 24, ink)
+        p.text('暂无航站', mid, 240, 13, lavender)
+      }
+      c.restore()
+    }
+    p.fill(left + 13, 286, w - 26, 2, blue)
+    p.text('我  ·  ' + g.name, left + 23, 307, 14, cyan, 'left')
+    p.score(g.profile.best[g.track] + ' m', right - 23, 307, 15, 'distance', 105, 'right')
   }
   private balance(p: Paint, x: number) {
     p.box(x, 12, 122, 34, ink)
     p.icon('spark', x + 19, 29, 28)
-    p.text(sparks(this.g.profile.units), x + 38, 30, 16, gold, 'left', 77)
+    p.score(sparks(this.g.profile.units), x + 38, 28, 17, 'spark', 75)
   }
   private header(p: Paint) {
     const { left, width: w } = p.port
@@ -298,17 +375,17 @@ export class View {
         ? '航站'
         : g.screen === 'leaders' || g.screen === 'friends'
           ? '航线榜'
-          : g.screen === 'vault'
-            ? '展示柜'
-            : g.screen === 'help'
-              ? '玩法'
-              : g.screen === 'dragons'
-                ? '龙骑'
-                : '换装'
+          : g.screen === 'supplies'
+            ? '道具商店'
+            : g.screen === 'vault'
+              ? '展示柜'
+              : g.screen === 'help'
+                ? '玩法'
+                : '龙骑'
     const middle = (left + 200 + w - p.port.capsule) / 2
-    p.text('小喷友', middle - 10, 29, 16, gold, 'right')
+    p.title('小喷友', middle - 12, 28, 18, gold, 0, 'right')
     p.fill(middle, 22, 2, 14, lavender)
-    p.text(title, middle + 12, 29, 16, paper, 'left')
+    p.title(title, middle + 12, 28, 18, paper, w - p.port.capsule - middle - 16, 'left')
   }
   private home(p: Paint) {
     const g = this.g
@@ -323,11 +400,12 @@ export class View {
     this.balance(p, left + 12)
     p.button(left + 144, 13, 40, 31, { icon: g.profile.sound ? 'sound' : 'muted' }, () => g.toggleSound())
     p.button(left + 194, 13, 40, 31, { icon: 'help' }, () => g.show('help'))
+    p.button(left + 244, 13, 40, 31, { icon: g.profile.music ? 'music' : 'quiet' }, () => g.toggleMusic())
     if (g.online) {
       const badge = g.connected ? { icon: 'trophy' as const, text: '航线榜' } : '试玩 · 登录'
-      const bw = Math.min(100, w - p.port.capsule - left - 249)
+      const bw = Math.min(100, w - p.port.capsule - left - 299)
       p.button(
-        left + 244,
+        left + 294,
         13,
         bw,
         31,
@@ -348,30 +426,28 @@ export class View {
       const dy = 166 + i * 14 + Math.sin(t * 3 + i) * 4
       p.star(center + 107 - dx, dy, 3 + (i % 4), i % 2 ? gold : cyan)
     }
-    this.world.hero(p, g, center + 36 * radius, 232, 1.35 * radius, RIDES[2])
+    this.world.hero(
+      p,
+      g,
+      center + 36 * radius,
+      232,
+      1.35 * radius,
+      activeRide(g.profile, RIDES[g.dragon].model),
+    )
     const look = equippedLook(g.profile)
-    let launch = 0
     const step = Math.min(104, (x - left - 14) / 3)
     PARTS.forEach((slot, i) => {
       const card = cardById(slot + '-' + look[slot])!
       const stat = ability(card)
       if (!stat) return
-      if (stat.key === 'launch') launch = stat.value / HZ
       const u = center + (i - 1) * step
       p.box(u - step / 2 + 2, 143, step - 4, 24, ink)
       p.icon(statIcon[stat.key], u - step / 2 + 16, 155, 22)
       p.text(stat.amount, u + 10, 156, 13, tint[card.tier], 'center', step - 33)
-      p.zone(u - step / 2, 139, step, 33, () => {
-        const { worn } = g.profile.album
-        if (worn) g.viewSet(albumSet(worn))
-        else {
-          g.outfit = g.profile.equipped
-          g.show('closet')
-        }
-      })
+      p.zone(u - step / 2, 139, step, 33, () => g.show('album'))
     })
     const size = Math.min(62, (x - left - 46) / 5)
-    const shortcuts = ['closet', 'dragons', 'packs', 'vault', 'port'] as const
+    const shortcuts = ['album', 'dragons', 'packs', 'vault', 'port'] as const
     const icons = ['shirt', 'dragon', 'pack', 'vault', 'port'] as const
     shortcuts.forEach((screen, i) => {
       const at = center + (i - 2) * (size + 7)
@@ -383,9 +459,10 @@ export class View {
         48,
         '',
         () => {
-          g.outfit = g.profile.equipped
+          if (screen === 'dragons') g.selectFamily(RIDES[g.dragon].model)
           if (screen === 'vault') {
-            const first = TREASURE_IDS.findIndex((id) => g.profile.vault.stock[id])
+            g.shelfPage = 0
+            const first = exhibitOrder.findIndex((id) => g.profile.vault.stock[id])
             g.relic = Math.max(first, 0)
           }
           if (screen === 'port') return g.visitLand()
@@ -414,7 +491,7 @@ export class View {
     p.icon('flag', x + 26, 82, 22)
     p.text(pad(g.track + 1) + ' / ' + pad(TRACKS.length), x + 43, 82, 13, cyan, 'left')
     p.icon('trophy', x + pw - 96, 82, 24)
-    p.text(g.profile.best[g.track] + ' m', x + pw - 17, 82, 14, paper, 'right', 64)
+    p.score(g.profile.best[g.track] + ' m', x + pw - 17, 81, 15, 'distance', 62, 'right')
     if (g.connected) p.zone(x + pw - 114, 65, 109, 38, () => g.ranking())
     p.button(x + 16, 108, 36, 38, { icon: 'back' }, () => {
       g.track = wrap(g.track - 1, TRACKS.length)
@@ -422,36 +499,15 @@ export class View {
     p.button(x + pw - 52, 108, 36, 38, { icon: 'next' }, () => {
       g.track = wrap(g.track + 1, TRACKS.length)
     })
-    p.text(track.name, cx + 1, 125, 24, ink, 'center', pw - 118)
-    p.text(track.name, cx, 122, 24, paper, 'center', pw - 118)
+    p.title(track.name, cx, 120, 27, '#fff7b7', pw - 119)
     p.box(cx - 73, 146, 146, 26, ink)
     for (let i = 0; i < TRACKS.length; i++)
       p.fill(cx - 65 + i * 7, 163 - i * 3, 6, 5 + i * 3, i <= g.track ? cyan : blue)
     p.text(track.difficulty, cx - 20, 160, 11, paper)
     p.icon('spark', cx + 12, 159, 24)
-    p.text('×' + track.rate, cx + 25, 160, 14, gold, 'left')
+    p.text('×' + rewards[g.track], cx + 25, 160, 14, gold, 'left')
     p.fill(x + 16, 183, pw - 32, 2, blue)
-    const sw = (pw - 46) / 3
-    starters.forEach((power, i) => {
-      const selected = power === g.starter
-      const tx = x + 16 + i * (sw + 7)
-      p.button(
-        tx,
-        202,
-        sw,
-        45,
-        { icon: power },
-        () => {
-          g.starter = power
-        },
-        selected ? cyan : blue,
-      )
-      if (selected) {
-        p.box(tx + sw - 31, 195, 37, 17, ink, 3)
-        p.text(START_POWER[power] + launch + 's', tx + sw - 13, 204, 11, launch ? gold : cyan)
-      }
-    })
-    p.button(x + 16, b - 72, pw - 32, 49, { icon: 'play', text: '起飞' }, () => g.start(), gold, 21)
+    hangar(p, g, x, pw, b)
   }
   private help(p: Paint) {
     const x = (p.port.width + p.port.left - p.port.right) / 2
@@ -473,77 +529,5 @@ export class View {
       p.icon(icon, u, v, 44)
       p.text(detail, u, v + 29, 14)
     })
-  }
-  private vault(p: Paint) {
-    const g = this.g,
-      { width: w, left, right } = p.port
-    const x = (w + left - right) / 2
-    const v = g.profile.vault
-    const income = vaultYield(v, g.now)
-    p.panel(x - 234, 61, 468, 267)
-    p.icon('spark', x - 199, 94, 31)
-    p.text('+' + sparks(income.daily) + '/天', x - 176, 96, 14, gold, 'left', 99)
-    for (let i = 0; i < 3; i++) {
-      const id = v.shelf[i],
-        at = x - 54 + i * 44
-      p.box(at - 20, 76, 40, 40, ink)
-      if (id) p.relic(id, at, 96, 2)
-      else p.text('+', at, 96, 18, blue)
-    }
-    p.button(
-      x + 83,
-      77,
-      134,
-      35,
-      { icon: 'spark', text: '领取 ' + sparks(income.units) },
-      () => g.updateVault({ action: 'claim' }),
-      income.units ? gold : blue,
-      14,
-    )
-    p.fill(x - 216, 128, 432, 2, blue)
-    TREASURE_IDS.forEach((id, i) => {
-      const tx = x - 215 + (i % 5) * 46,
-        ty = 144 + Math.floor(i / 5) * 56
-      const owned = v.stock[id] ?? 0
-      const color = treasure(id).color
-      p.box(tx, ty, 41, 50, i === g.relic ? color : ink)
-      p.box(tx + 2, ty + 2, 37, 46, i === g.relic ? blue : ink)
-      if (!owned) p.ctx.globalAlpha = 0.38
-      p.relic(id, tx + 21, ty + 19, 1.75)
-      p.ctx.globalAlpha = 1
-      p.text(
-        v.shelf.includes(id) ? '展出' : owned ? '×' + owned : '—',
-        tx + 21,
-        ty + 41,
-        11,
-        owned ? color : lavender,
-      )
-      p.zone(tx, ty, 43, 52, () => {
-        g.relic = i
-      })
-    })
-    const id = TREASURE_IDS[g.relic],
-      item = treasure(id)
-    const active = v.shelf.includes(id),
-      owned = v.stock[id] ?? 0
-    p.text(item.name, x + 117, 162, 20, item.color)
-    p.icon('spark', x + 80, 190, 23)
-    p.text('+' + sparks(item.daily) + '/天', x + 129, 191, 14, gold)
-    if (owned) {
-      p.button(
-        x + 38,
-        216,
-        162,
-        36,
-        active ? '取下' : '展出',
-        () => g.updateVault({ action: active ? 'remove' : 'display', id }),
-        cyan,
-      )
-      p.button(x + 38, 266, 162, 36, '卖出 +' + sparks(item.price), () =>
-        g.updateVault({ action: 'sell', id }),
-      )
-    } else {
-      p.icon('lock', x + 117, 247, 52)
-    }
   }
 }

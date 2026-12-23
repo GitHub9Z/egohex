@@ -1,4 +1,5 @@
 import type { CanvasFactory } from '@/components/star-beast/canvas'
+import { displayFamily } from './type'
 import { wrapper, cardBack, face } from '@/components/star-beast/packArt'
 import { RANKS } from '@/components/star-beast/rarityArt'
 import { printBeast } from '@/components/star-beast/pixelArt'
@@ -74,8 +75,9 @@ function foil(p: Paint, img: HTMLCanvasElement, tilt: number, pull: number, open
   c.restore()
   if (open < 1) {
     c.save()
-    c.translate(195 * open + pull * 7, -95 - open * 150 - 12 * Math.abs(pull))
-    c.rotate(0.19 * pull + 0.64 * open)
+    const dir = pull < 0 ? -1 : 1
+    c.translate(dir * 195 * open + pull * 7, -95 - open * 150 - 12 * Math.abs(pull))
+    c.rotate(0.19 * pull + dir * 0.64 * open)
     c.translate(0, 95)
     layer(0, 0.15)
     c.restore()
@@ -104,10 +106,11 @@ export class AlbumArt {
     const c = p.ctx,
       color = item ? tint[item.tier] : gold
     const peel = ease(progress / 0.4)
-    const flip = clamp((progress - 0.43) / 0.48)
-    const flare = Math.sin(Math.PI * clamp((progress - 0.57) / 0.43))
+    const phase = clamp((progress - 0.3) / 0.48)
+    const flip = phase * phase * (3 - 2 * phase)
+    const flare = Math.sin(Math.PI * clamp((progress - 0.54) / 0.34))
     const isGold = item?.tier === 'SSR'
-    dust(p, t, x, y, progress > 0.61 ? color : gold, flare * (isGold ? 1 : 0.5))
+    dust(p, t, x, y, progress > 0.54 ? color : gold, flare * (isGold ? 1 : 0.5))
     if (flare > 0) {
       c.save()
       c.globalAlpha = flare * 0.45
@@ -122,37 +125,39 @@ export class AlbumArt {
     c.save()
     c.imageSmoothingEnabled = true
     c.translate(x, y + Math.sin(t * 0.003) * 4)
-    if (item) {
-      this.reverse ??= cardBack(this.create)
-      if (this.face?.item !== item) this.face = { item, canvas: face(item, this.create) }
-      const turn = Math.cos(Math.PI * flip)
-      const w = 148 + flip * 16 + flare * (isGold ? 32 : 12)
-      const depth = Math.abs(Math.sin(Math.PI * flip))
-      c.save()
-      c.translate(0, -25 * Math.sin(Math.PI * peel))
-      c.rotate((1 - peel) * -0.07)
-      p.box((-w * Math.abs(turn)) / 2 - 2, -w * 0.69, w * Math.abs(turn) + 4, w * 1.38, color, 1)
-      c.scale(Math.max(0.02, Math.abs(turn)), 1)
+    if (item && peel > 0) {
+      this.reverse ??= cardBack(this.create, displayFamily())
+      if (this.face?.item !== item) this.face = { item, canvas: face(item, this.create, displayFamily()) }
+      // A rigid card crosses edge-on exactly once. Draw the visible side at
+      // positive width so text is upright and the texture never splits into seams.
+      const turn = Math.cos(Math.PI * flip),
+        depth = Math.sin(Math.PI * flip)
+      const w = 139 + 25 * flip + flare * (isGold ? 19 : 10)
+      const h = w * 1.38,
+        span = w * Math.abs(turn),
+        edge = depth * 4
       const img = turn < 0 ? this.face.canvas : this.reverse
-      for (let i = 0; i < 18; i++) {
-        const u = i / 18
-        const height = w * 1.38 * (1 + (u - 0.5) * depth * 0.38 * (turn < 0 ? -1 : 1))
-        c.drawImage(
-          img,
-          u * img.width,
-          0,
-          img.width / 18,
-          img.height,
-          (u - 0.5) * w,
-          -height / 2,
-          w / 18 + 0.6,
-          height,
-        )
+      c.save()
+      c.translate(0, -20 * Math.sin(Math.PI * peel) - 7 * depth)
+      c.rotate((1 - peel) * -0.06 + 0.034 * depth)
+      const side = turn > 0 ? 1 : -1
+      const left = -span / 2 - (side * edge) / 2
+      p.fill(side > 0 ? left + span : left - edge, -h / 2, edge, h, '#ffe990')
+      if (span > 0.75) {
+        c.drawImage(img, left, -h / 2, span, h)
+        c.beginPath()
+        c.rect(left, -h / 2, span, h)
+        c.clip()
+        p.fill(left, -h / 2, span, h, 'rgba(8,10,36,' + depth * 0.29 + ')')
+        c.translate(left + span * (flip * 1.6 - 0.3), 0)
+        c.transform(1, 0, -0.23, 1, 0, 0)
+        p.fill(-18, -h / 2, 31, h, '#ffffff26')
+        p.fill(18, -h / 2, 6, h, '#ffffff51')
       }
       c.restore()
     }
     if (peel < 1) {
-      this.bag ??= wrapper(this.create)
+      this.bag ??= wrapper(this.create, displayFamily())
       c.rotate(-0.06 + Math.sin(t * 0.002) * 0.047)
       foil(p, this.bag, Math.sin(t * 0.0025) * 0.34 + pull * 0.29, pull, peel, ((t % 2500) / 2500) * 3 - 1.5)
     }

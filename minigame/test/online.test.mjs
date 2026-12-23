@@ -90,7 +90,16 @@ test('后台收到起飞凭证时自动暂停，结算失败不会提前入账�
         const ok = (fields) => success({ statusCode: 200, data: { ...base, ...fields } })
         if (data.op === 'login') return ok({ token: 'token-in-memory' })
         if (data.op === 'start') {
-          ticket = () => ok({ ticket: { seed: 4, id: 'server-ticket', precision: true }, version: 4 })
+          ticket = () =>
+            ok({
+              ticket: {
+                seed: 4,
+                id: 'server-ticket',
+                precision: true,
+                loadout: { kit: [], buildings: [], perks: {} },
+              },
+              version: 4,
+            })
           return
         }
         if (data.op === 'segment') {

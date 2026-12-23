@@ -1,3 +1,4 @@
+import type { FontHost } from './type'
 import type { Sound } from './game'
 import type { CanvasFactory } from '@/components/star-beast/canvas'
 
@@ -23,11 +24,13 @@ interface Touch {
 type TouchListener = (e: { changedTouches: Touch[] }) => void
 interface AudioPlayer {
   src: string
+  loop?: boolean
+  pause?(): void
   play(): void
   stop(): void
   volume: number
 }
-export interface Host {
+export interface Host extends FontHost {
   createCanvas: CanvasFactory
   getWindowInfo?: () => WindowInfo
   getSystemInfoSync: () => WindowInfo
@@ -100,8 +103,29 @@ export type Viewport = ReturnType<typeof viewport>
 
 export function audio(host: Host) {
   const sounds = new Map<Sound, AudioPlayer>()
+  let music: AudioPlayer | undefined,
+    playing = false
+  function background(enabled: boolean) {
+    if (!host.createInnerAudioContext || enabled === playing) return
+    try {
+      if (enabled) {
+        if (!music) {
+          music = host.createInnerAudioContext()
+          music.loop = true
+          music.volume = 0.23
+          music.src = 'audio/flight.mp3'
+        }
+        music.play()
+      } else if (music?.pause) music.pause()
+      else music?.stop()
+      playing = enabled
+    } catch {
+      playing = false
+    }
+  }
   let coinAt = -Infinity
   return {
+    background,
     play(name: Sound) {
       if (!host.createInnerAudioContext) return
       if (name === 'coin') {
@@ -122,6 +146,7 @@ export function audio(host: Host) {
       }
     },
     stop() {
+      background(false)
       for (const p of sounds.values()) p.stop()
     },
   }

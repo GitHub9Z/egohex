@@ -6,7 +6,6 @@ import {
   HZ,
   LOT_SIZE,
   START_POWER,
-  flightUnits,
   newRun,
   replaySegment,
   runOdds,
@@ -16,7 +15,8 @@ import {
   type Starter,
 } from '@/lib/jetRun'
 import { buildings, portView, recordPasses, ensureLandIndex, type Passes } from './ports'
-import { pending, trackOf, transactLand, validPlot } from '@/lib/miniPort'
+import { pending, pilotName, stationStyles, trackOf, transactLand, validPlot } from '@/lib/miniPort'
+import { canLaunch, spendKit } from '@/lib/miniKit'
 import { shopPage } from '@/lib/miniAlbum'
 import { canExtract, cargoFor } from '@/lib/jetLoot'
 import { deposit } from '@/lib/treasures'
@@ -28,6 +28,8 @@ import {
   UNIT,
   creditProgress,
   flightLoadout,
+  preparedRun,
+  payout,
   normalizeProfile,
   type Loadout,
   type GameReply,
@@ -38,12 +40,13 @@ import {
 } from '@/lib/miniGame'
 
 type Flight = {
+  launch?: string
   id: string
   loadout?: Loadout
   precision?: boolean
   seed: number
   track: number
-  starter: Starter
+  starter?: Starter
   began: number
   touched: number
   snapshot?: Run
@@ -74,6 +77,8 @@ const reply = (p: Player, now: number): GameReply => ({
   now,
 })
 
+const ticketFor = ({ id, seed, precision, loadout }: Flight) => ({ id, seed, precision, loadout })
+
 export async function openGame(db: Db, account: string, now = Date.now()) {
   const row = await players(db).findOneAndUpdate(
     { _id: account },
@@ -87,7 +92,7 @@ export async function openGame(db: Db, account: string, now = Date.now()) {
       },
       $max: { activeAt: now },
     },
-    { upsert: true, returnDocument: 'after', projection: { flight: 0 } },
+    { upsert: true, returnDocument: 'after', projection: { flight: 0, passes: 0, retired: 0 } },
   )
   return reply(row!, now)
 }
@@ -115,7 +120,9 @@ function validateSegment(row: Player, s: Segment, now: number) {
   if ((now - flight.began + 250) * HZ < s.ticks * 1000) return invalid()
   const run = replaySegment(
     flight.snapshot ??
-      newRun(flight.seed, undefined, flight.track, true, flight.precision, flight.loadout?.perks),
+      (flight.loadout?.kit
+        ? preparedRun(flight.seed, flight.track, flight.loadout)
+        : newRun(flight.seed, undefined, flight.track, true, flight.precision, flight.loadout?.perks)),
     {
       id: flight.id,
       starter: flight.starter,
@@ -142,7 +149,7 @@ function validateSegment(row: Player, s: Segment, now: number) {
   creditProgress(p, meters, flight.loadout)
   if (flight.loadout?.buildings)
     recordPasses((row.passes ??= {}), row.pilot, track, flight.loadout.buildings, meters, now)
-  const units = flightUnits(meters, coins, track, flight.loadout?.perks)
+  const units = payout(meters, coins, track, flight.loadout)
   const bonus =
     run.slotAt <= 0
       ? 0
@@ -180,7 +187,19 @@ export async function play(
   now = Date.now(),
 ): Promise<GameReply> {
   const col = players(db)
-  const row = await col.findOne({ _id: account })
+  const settling = body.op === 'segment' && body.segment?.mode !== 'save'
+  const row = await col.findOne(
+    { _id: account },
+    {
+      projection: {
+        ...(!settling && { passes: 0 }),
+        ...(body.op !== 'start' &&
+          body.op !== 'segment' &&
+          !(body.op === 'profile' && body.launch) && { flight: 0 }),
+        ...((body.op !== 'change' || body.change?.kind !== 'sell') && { retired: 0 }),
+      },
+    },
+  )
   if (!row) fail(401, '请重新登录')
   normalizeProfile(row.profile)
   const catalog = async () =>
@@ -196,35 +215,70 @@ export async function play(
       if (!Number.isSafeInteger(body.page) || body.page < 0 || body.page > 25000) fail(400, '无效页码')
       return { ...reply(row, now), shop: shopPage(await catalog(), body.page, body.part) }
     }
-    case 'profile':
+    case 'profile': {
+      // A lost response after spending supplies can be recovered without another debit.
+      const f = row.flight
+      if (body.launch && f?.launch === body.launch && !f.digest && now - f.began <= 60000)
+        return { ...reply(row, now), ticket: ticketFor(f) }
       return reply(row, now)
+    }
     case 'leaderboard': {
       if (!validTrack(body.track)) fail(400, '无效航线')
       const key = 't' + body.track
       const field = 'scores.' + key
       const leaders = await col
-        .find({ [field]: { $gt: 0 } }, { projection: { pilot: 1, scores: 1, _id: 0 } })
+        .find(
+          { [field]: { $gt: 0 } },
+          {
+            projection: {
+              pilot: 1,
+              scores: 1,
+              _id: 0,
+              'profile.callsign': 1,
+              'profile.album.scene': 1,
+              'profile.lots.id': 1,
+              'profile.lots.level': 1,
+            },
+          },
+        )
         .sort({ [field]: -1, pilot: 1 })
         .limit(5)
         .toArray()
-      return { ...reply(row, now), leaders: leaders.map((r) => ({ pilot: r.pilot, meters: r.scores[key] })) }
+      return {
+        ...reply(row, now),
+        leaders: leaders.map((r) => ({
+          pilot: r.pilot,
+          name: pilotName(r.pilot, r.profile?.callsign),
+          meters: r.scores[key],
+          stations: stationStyles(r.profile?.lots),
+          ...(r.profile?.album?.scene && { scene: r.profile.album.scene }),
+        })),
+      }
     }
     case 'start': {
       if (body.version !== row.version) return conflict()
-      if (
-        !validTrack(body.track) ||
-        typeof body.starter !== 'string' ||
-        !Object.hasOwn(START_POWER, body.starter)
-      )
-        fail(400, '无效航线或道具')
+      const problem = canLaunch(row.profile, body.track)
+      if (problem) fail(400, problem)
+      const modern = body.rules === 'kit'
+      if (modern) {
+        if (body.starter !== undefined) fail(400, '无效开局道具')
+      } else {
+        // A previous client can only activate a matching prepaid single-use item.
+        if (!body.starter || !Object.hasOwn(START_POWER, body.starter)) fail(400, '无效开局道具')
+        const required = body.starter === 'rush' ? 'boost' : body.starter
+        if (row.profile.kit.packed.length !== 1 || row.profile.kit.packed[0] !== required)
+          fail(400, '请更新小游戏并从商店购买道具')
+      }
+      const kit = spendKit(row.profile)
       row.flight = {
-        precision: body.rules === 'precision' || body.rules === 'gear',
-        ...(body.rules === 'gear'
-          ? { loadout: flightLoadout(row.profile, await buildings(db, body.track)) }
+        ...(modern && typeof body.launch === 'string' && body.launch.length <= 64 && { launch: body.launch }),
+        precision: modern || body.rules === 'precision' || body.rules === 'gear',
+        ...(modern || body.rules === 'gear'
+          ? { loadout: flightLoadout(row.profile, await buildings(db, body.track), modern ? kit : undefined) }
           : {}),
         id: randomUUID(),
         seed: randomInt(1, 0x7fffffff),
-        starter: body.starter,
+        ...(body.starter ? { starter: body.starter } : {}),
         track: body.track,
         began: now,
         touched: now,
@@ -308,13 +362,7 @@ export async function play(
   row.version++
   if (body.op === 'start' || body.op === 'segment') await logAccepted(db, row)
   const data = reply(row, now)
-  if (body.op === 'start' && row.flight)
-    data.ticket = {
-      id: row.flight.id,
-      seed: row.flight.seed,
-      precision: row.flight.precision,
-      loadout: row.flight.loadout,
-    }
+  if (body.op === 'start' && row.flight) data.ticket = ticketFor(row.flight)
   if (
     body.op === 'change' &&
     (body.change.kind === 'build' || body.change.kind === 'sellLand' || body.change.kind === 'collect')

@@ -65,7 +65,7 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
             body.ticket.seed = 2
             await players.updateOne(
               { 'flight.id': body.ticket.id },
-              { $set: { 'flight.seed': 2, 'flight.began': Date.now() - 60000 } },
+              { $set: { 'flight.seed': 2, 'flight.began': Date.now() - 30000 } },
             )
           }
           if (data.op === drop) {
@@ -94,6 +94,8 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     await draw(game)
     assert.equal(sent.length, 1)
     assert.ok(game.labels.has('0 m'))
+    await players.updateOne({}, { $set: { 'profile.kit': { stock: { boost: 1 }, packed: ['boost'] } } })
+    drop = 'start'
     game.tap('起飞')
     game.tap('起飞')
     await draw(game)
@@ -114,7 +116,9 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     await draw(game)
     assert.ok(game.labels.has('重试'))
     assert.ok(!game.labels.has('撤离成功'))
-    assert.deepEqual(sent[2].segment.edges, edges)
+    assert.equal(sent.filter((r) => r.op === 'start').length, 1)
+    assert.deepEqual(sent[2], { op: 'profile', launch: sent[1].launch })
+    assert.deepEqual(sent[3].segment.edges, edges)
     assert.equal(storage.size, 1)
     assert.ok(!JSON.stringify([...storage]).includes('token'))
     assert.equal(game.stored.units, 990000)
@@ -137,27 +141,26 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     assert.ok(back.labels.has('TOP 5') && back.labels.has('我'))
     back.tapAt(37, 28)
     back.tap('展柜')
-    back.tap('×3')
+    back.tap('×2')
     drop = 'change'
-    back.tap('卖出 +0.18')
+    back.tap('系统回收 +0.18')
+    back.tap('确认回收')
     await draw(back)
     assert.equal(sent.filter((r) => r.op === 'change').length, 1)
     assert.equal(sent.at(-1).op, 'profile')
     assert.ok(back.labels.has('1.0144'))
     back.tapAt(37, 28)
     back.tap('换装')
-    back.tap('醒狮贺岁')
-    back.tap('1 解锁')
-    await draw(back)
+    assert.ok(back.labels.has('还没有套装'))
+    assert.ok(!back.labels.has('醒狮贺岁'))
     const player = await players.findOne({ 'profile.flights': 1 })
-    assert.equal(player.profile.units, 144)
-    assert.equal(player.profile.equipped, 1)
-    assert.equal(player.profile.vault.stock.compass, 2)
+    assert.equal(player.profile.units, 10144)
+    assert.equal(player.profile.equipped, 0)
+    assert.equal(player.profile.vault.stock.compass, 1)
     assert.equal(back.stored.units, 990000)
     assert.equal(await players.countDocuments({}), 2)
     assert.equal(player.profile.album.meters, 293)
-    back.tapAt(37, 28)
-    back.tap('卡包')
+    back.tap('去开包')
     drop = 'change'
     back.tap('开一包')
     await draw(back)
@@ -169,7 +172,7 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     const latest = await players.findOne({ 'profile.flights': 1 })
     assert.equal(latest.profile.album.keys.length, 1)
     assert.equal(latest.profile.album.worn, latest.profile.album.keys[0])
-    assert.equal(latest.profile.units, 144)
+    assert.equal(latest.profile.units, 10144)
     assert.equal(back.stored.units, 990000)
   }))
 
@@ -189,7 +192,9 @@ test('里程由回放结算，旧档迁移和并发开包不会重复发放', ()
       },
     )
     const current = await openGame(db, id)
-    assert.equal(current.profile.album.keys.length, 0)
+    assert.deepEqual(current.profile.album.keys, ['lion/lion/lion'])
+    assert.equal(current.profile.album.worn, 'lion/lion/lion')
+    assert.equal(current.profile.album.shopCount, 1)
     const open = (version, count) =>
       play(db, id, { op: 'change', version, change: { kind: 'open', count, meters: 2000 } })
     await assert.rejects(open(0, 10), { status: 400 })
@@ -198,8 +203,9 @@ test('里程由回放结算，旧档迁移和并发开包不会重复发放', ()
     assert.equal(parallel.find((s) => s.status === 'rejected').reason.status, 409)
     const stored = await play(db, id, { op: 'profile' })
     assert.equal(stored.profile.units, 400)
-    assert.equal(stored.profile.equipped, 1)
-    assert.equal(stored.profile.album.keys.length, 1)
+    assert.equal(stored.profile.equipped, 0)
+    assert.equal(stored.profile.album.keys.length, 2)
+    assert.equal(stored.profile.album.shopCount, 1)
     await assert.rejects(open(1, 1), { status: 400 })
     await assert.rejects(play(db, id, { op: 'change', version: 1, change: { kind: 'wear', key: 'fake' } }), {
       status: 400,
@@ -221,7 +227,7 @@ test('回收与入账原子完成，跨账号固定价购同款，历史编号�
     for (const id of ['seller', 'buyer']) await openGame(db, id)
     const key = 'eclipse/eclipse/sunwing'
     await col.updateOne({ _id: 'seller' }, { $set: { 'profile.album.keys': [key] } })
-    await col.updateOne({ _id: 'buyer' }, { $set: { 'profile.units': 200000 } })
+    await col.updateOne({ _id: 'buyer' }, { $set: { 'profile.units': 350000 } })
     const change = (id, version, kind) =>
       play(db, id, { op: 'change', version, change: { kind, key, price: -100 } })
     await assert.rejects(change('buyer', 0, 'buy'), { status: 400 })
@@ -239,8 +245,8 @@ test('回收与入账原子完成，跨账号固定价购同款，历史编号�
     const opened = await play(db, 'buyer', { op: 'change', version: 1, change: { kind: 'open', count: 1 } })
     assert.equal(opened.profile.album.keys.length, 2)
     assert.notEqual(opened.profile.album.keys[1], key)
-    assert.equal((await openGame(db, 'seller')).profile.units, 20000)
-    await col.updateOne({ _id: 'seller' }, { $set: { 'profile.units': 150000 } })
+    assert.equal((await openGame(db, 'seller')).profile.units, 50000)
+    await col.updateOne({ _id: 'seller' }, { $set: { 'profile.units': 300000 } })
     const own = await change('seller', 1, 'buy')
     assert.deepEqual(own.profile.album.keys, [key])
     assert.equal(own.profile.album.shopCount, 0)
@@ -257,7 +263,16 @@ test('锁定真实穿戴，忽略自报倍率，飞行中换装不改变回放�
     await openGame(db, id, 0)
     const col = db.collection('minigame_players')
     const key = 'eclipse/eclipse/sunwing'
-    await col.updateOne({ _id: id }, { $set: { 'profile.album.keys': [key], 'profile.album.worn': key } })
+    await col.updateOne(
+      { _id: id },
+      {
+        $set: {
+          'profile.album.keys': [key],
+          'profile.album.worn': key,
+          'profile.kit': { stock: { boost: 1 }, packed: ['boost'] },
+        },
+      },
+    )
     const { ticket } = await play(
       db,
       id,
@@ -296,7 +311,7 @@ test('共享地块全服唯一、跨图隔离，结算访客、去重、升级�
     const hooks = loadServerModules()
     const { openGame, play } = await import('../../server/minigame/store.ts')
     const { ensureLandIndex } = await import('../../server/minigame/ports.ts')
-    const { buildUnits, resale } = await import('../../src/lib/miniPort.ts')
+    const { buildUnits, resale, pilotName } = await import('../../src/lib/miniPort.ts')
     hooks.deregister()
     const col = db.collection('minigame_players')
     await ensureLandIndex(db)
@@ -323,11 +338,17 @@ test('共享地块全服唯一、跨图隔离，结算访客、去重、升级�
     const route = async (track = 0) => (await play(db, visitor, { op: 'port', track }, clock)).port
     const lease = winner.profile.lots[0].lease
     assert.ok(lease)
-    assert.deepEqual((await route()).buildings, [{ id: 3, level: 1, owner: winner.pilot, lease }])
+    assert.deepEqual((await route()).buildings, [
+      { id: 3, level: 1, owner: winner.pilot, name: pilotName(winner.pilot), lease },
+    ])
     assert.equal((await route(1)).buildings.length, 0)
     await assert.rejects(change(visitor, { kind: 'collect', track: 0, units: 123 }), { status: 400 })
     async function fly(id, now, before, landlord = winner.pilot) {
       clock = now
+      await col.updateOne(
+        { _id: id },
+        { $set: { 'profile.kit': { stock: { boost: 1 }, packed: ['boost'] } } },
+      )
       const current = await openGame(db, id)
       const { ticket } = await play(
         db,
@@ -416,4 +437,114 @@ test('共享地块全服唯一、跨图隔离，结算访客、去重、升级�
     await assert.rejects(change('d', { kind: 'build', id: 35, level: 0, target: 1, quote: 60000 }), {
       status: 400,
     })
+  }))
+
+test('最远端交易、皮肤与昵称跨登录留存，排行榜不包含租期或余额', () =>
+  withDatabase(async (db) => {
+    const hooks = loadServerModules()
+    const { openGame, play } = await import('../../server/minigame/store.ts')
+    const { buildUnits, plotId, pilotName } = await import('../../src/lib/miniPort.ts')
+    hooks.deregister()
+    const col = db.collection('minigame_players')
+    const account = 'station-owner'
+    const { pilot } = await openGame(db, account)
+    await openGame(db, 'viewer')
+    await col.updateOne({ _id: account }, { $set: { 'profile.units': 8000000, 'scores.t3': 10002 } })
+    const change = (version, change) => play(db, account, { op: 'change', version, change })
+    await assert.rejects(change(0, { kind: 'outfit', index: 1 }), { status: 400 })
+    await assert.rejects(change(0, { kind: 'ride', id: 'race' }), { status: 400 })
+    await assert.rejects(change(0, { kind: 'callsign', choice: -1 }), { status: 400 })
+    await change(0, { kind: 'skin', id: 'race' })
+    await change(1, { kind: 'callsign', choice: 7 })
+    const id = plotId(3, 500)
+    const bought = await change(2, { kind: 'build', id, level: 0, target: 10, quote: buildUnits(id, 0, 10) })
+    assert.equal(bought.port.buildings[0].name, pilotName(pilot, 7))
+    const { profile } = await openGame(db, account)
+    assert.equal(profile.skins.bike, 'race')
+    assert.equal(profile.callsign, 7)
+    const board = await play(db, 'viewer', { op: 'leaderboard', track: 3 })
+    assert.deepEqual(board.leaders, [
+      { pilot, name: pilotName(pilot, 7), meters: 10002, stations: [{ id, level: 10 }] },
+    ])
+    const key = 'lion/eclipse/sunwing'
+    await col.updateOne(
+      { _id: 'viewer' },
+      { $set: { 'profile.album.keys': [key], 'profile.album.worn': key } },
+    )
+    const { ticket } = await play(db, 'viewer', {
+      op: 'start',
+      track: 3,
+      rules: 'kit',
+      version: 0,
+    })
+    assert.equal(ticket.loadout.buildings[0].id, id)
+    assert.equal(ticket.loadout.buildings[0].name, pilotName(pilot, 7))
+  }))
+
+test('云端校验起飞门槛和道具，重复购买、开局、回收与扩容只生效一次', () =>
+  withDatabase(async (db) => {
+    const hooks = loadServerModules()
+    const { openGame, play } = await import('../../server/minigame/store.ts')
+    hooks.deregister()
+    const col = db.collection('minigame_players'),
+      id = 'shopper'
+    await openGame(db, id, 0)
+    await col.updateOne({ _id: id }, { $set: { 'profile.units': 30000 } })
+    const start = (version, params = {}) =>
+      play(db, id, { op: 'start', version, track: 0, rules: 'kit', ...params }, 200)
+    const buy = (version, change) => play(db, id, { op: 'change', version, change }, 20100)
+    const race = async (fn) => {
+      const both = await Promise.allSettled([fn(), fn()])
+      assert.equal(both.filter((r) => r.status === 'fulfilled').length, 1)
+      assert.equal(both.find((r) => r.status === 'rejected').reason.status, 409)
+      return both.find((r) => r.status === 'fulfilled').value
+    }
+    await assert.rejects(start(0, { starter: 'rush' }), { status: 400 })
+    await assert.rejects(start(0, { rules: 'gear', starter: 'rush' }), { status: 400 })
+    await assert.rejects(start(0, { track: 3, gearValue: 1e12, kit: ['boost'] }), { status: 400 })
+    const first = await race(() => buy(0, { kind: 'supply', action: 'buy', id: 'boost', price: 0 }))
+    assert.equal(first.profile.units, 28200)
+    await buy(1, { kind: 'supply', action: 'buy', id: 'shield' })
+    await assert.rejects(start(2, { track: 2 }), { status: 400 })
+    const launch = await race(() => start(2, { kit: ['wing'], perks: { miles: 900 } }))
+    assert.deepEqual(launch.ticket.loadout.kit, ['boost', 'shield'])
+    assert.deepEqual(launch.ticket.loadout.perks, {})
+    assert.deepEqual(launch.profile.kit, { stock: { boost: 0, shield: 0 }, packed: [] })
+    assert.equal(launch.profile.units, 24700)
+    await col.updateOne({ _id: id }, { $set: { 'flight.seed': 2 } })
+    const end = (actions) =>
+      play(
+        db,
+        id,
+        {
+          op: 'segment',
+          segment: {
+            id: launch.ticket.id,
+            from: 0,
+            ticks: 527,
+            mode: 'extract',
+            edges: edges.filter((e) => e < 527),
+            actions,
+          },
+        },
+        20000,
+      )
+    await assert.rejects(end([[0, 'tool', 'magnet']]), { status: 400 })
+    await assert.rejects(
+      end([
+        [0, 'tool', 'shield'],
+        [10, 'tool', 'shield'],
+      ]),
+      { status: 400 },
+    )
+    const done = await end([[0, 'tool', 'shield']])
+    assert.deepEqual(done.profile.vault.stock, { bell: 1, compass: 1 })
+    const sale = await race(() =>
+      buy(4, { kind: 'vault', command: { action: 'sell', id: 'bell', price: 99999 } }),
+    )
+    assert.equal(sale.profile.units, done.profile.units + 2100)
+    await assert.rejects(buy(5, { kind: 'vault', command: { action: 'expand', quote: 0 } }), { status: 400 })
+    const more = await race(() => buy(5, { kind: 'vault', command: { action: 'expand', quote: 5000 } }))
+    assert.equal(more.profile.vault.slots, 4)
+    assert.equal(more.profile.units, sale.profile.units - 5000)
   }))

@@ -104,7 +104,7 @@ export function owned(a: Album, key: string) {
   return a.keys.includes(key) && !a.sold?.includes(key)
 }
 
-export const tradeRates = { R: { sell: 0.15, buy: 2 }, SR: { sell: 0.6, buy: 6 }, SSR: { sell: 2, buy: 15 } }
+export const tradeRates = { R: { sell: 0.4, buy: 4 }, SR: { sell: 1.5, buy: 12 }, SSR: { sell: 5, buy: 30 } }
 export const SHOP_PAGE = 8
 export function shopPage(keys: string[], page: number, part?: string) {
   if (part) {

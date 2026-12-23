@@ -1,4 +1,4 @@
-import { pixels } from '@/components/star-beast/treasureArt'
+import { uiFont, scoreFont } from './type'
 import type { TreasureId } from '@/lib/treasures'
 import type { Icon, sprites } from './icons'
 import type { Viewport } from './host'
@@ -12,7 +12,12 @@ export const ink = '#0d1030',
   lavender = '#b5c1ed',
   rose = '#ff7680'
 type Hit = { x: number; y: number; w: number; h: number; action: () => void }
-const relics = new Map<TreasureId, ReturnType<typeof pixels>>()
+const counterColors = {
+  distance: ['#cfffff', '#3296d5'],
+  spark: ['#ffe875', '#e6601c'],
+  pickup: ['#ffffff', '#ff9e35'],
+} as const
+type Face = 'body' | 'title' | 'action' | keyof typeof counterColors
 export class Paint {
   readonly ctx: CanvasRenderingContext2D
   readonly hits: Hit[] = []
@@ -51,19 +56,79 @@ export class Paint {
     color = paper,
     align: CanvasTextAlign = 'center',
     limit = 0,
+    face: Face = 'body',
   ) {
     const c = this.ctx
-    c.font = 'bold ' + size + 'px sans-serif'
+    const display = face === 'title' || face === 'action'
+    const score = display || face === 'body' ? null : counterColors[face]
+    c.font = score ? scoreFont(size) : uiFont(size)
     c.textAlign = align
     c.textBaseline = 'middle'
-    c.fillStyle = color
-    if (limit && c.measureText(label).width > limit) {
+    const width = limit ? c.measureText(label).width : 0
+    const scale = limit > 0 && width > limit ? limit / width : 1
+    const skew = score ? 0.158 : display ? 0.075 : 0
+    const transform = scale !== 1 || skew !== 0
+    if (transform) {
       c.save()
-      c.translate(x, y)
-      c.scale(limit / c.measureText(label).width, 1)
-      c.fillText(label, 0, 0)
-      c.restore()
-    } else c.fillText(label, x, y)
+      // Anchor the shear and horizontal fit to the label, not the canvas origin.
+      c.transform(scale, 0, -skew, 1, (1 - scale) * x + skew * y, 0)
+    }
+    if (score) {
+      const edge = Math.max(1, Math.round(size * 0.085))
+      c.fillStyle = '#090720'
+      c.fillText(label, x, y + edge + 1)
+      c.fillStyle = score[1]
+      c.fillText(label, x, y + edge)
+      color = score[0]
+    } else if (display) {
+      const action = face === 'action'
+      const step = size >= 22 ? 2 : 1
+      const accent = action
+        ? '#fff0a4'
+        : color === '#fff7b7'
+          ? '#ff8722'
+          : color === gold
+            ? '#b54c21'
+            : color === cyan
+              ? '#147996'
+              : '#5274b9'
+      if (!action) {
+        c.lineJoin = 'round'
+        c.lineWidth = Math.max(3, size * 0.18)
+        c.strokeStyle = ink
+        c.strokeText(label, x, y + step + 1)
+        c.strokeText(label, x, y)
+      }
+      c.fillStyle = accent
+      c.fillText(label, x, y + step)
+      c.fillStyle = color
+      c.fillText(label, x + size * (action ? 0.045 : 0.032), y)
+    }
+    c.fillStyle = color
+    c.fillText(label, x, y)
+    if (transform) c.restore()
+  }
+  score(
+    label: string,
+    x: number,
+    y: number,
+    size: number,
+    face: keyof typeof counterColors,
+    limit: number,
+    align: CanvasTextAlign = 'left',
+  ) {
+    this.text(label, x, y, size, paper, align, limit, face)
+  }
+  title(
+    label: string,
+    x: number,
+    y: number,
+    size: number,
+    color = gold,
+    limit = 0,
+    align: CanvasTextAlign = 'center',
+  ) {
+    this.text(label, x, y, size, color, align, limit, 'title')
   }
   button(
     x: number,
@@ -88,18 +153,25 @@ export class Paint {
     else if (text) {
       const shift = icon ? iconSize * 0.45 : 0
       if (icon) {
-        this.ctx.font = 'bold ' + size + 'px sans-serif'
+        this.ctx.font = uiFont(size)
         const tw = Math.min(w - 2 * shift - 9, this.ctx.measureText(text).width)
         this.icon(icon, x + w / 2 - tw / 2 - 3, middle, iconSize)
       }
-      this.text(text, x + w / 2 + shift, middle, size, bright ? ink : paper, 'center', w - 2 * shift - 9)
+      this.text(
+        text,
+        x + w / 2 + shift,
+        middle,
+        size,
+        bright ? ink : paper,
+        'center',
+        w - 2 * shift - 9,
+        bright && size >= 16 ? 'action' : 'body',
+      )
     }
     this.zone(x - 2, y - 2, w + 4, h + 6, action)
   }
   relic(id: TreasureId, x: number, y: number, scale = 1) {
-    if (!relics.has(id)) relics.set(id, pixels(id))
-    for (const [i, color] of relics.get(id)!)
-      this.fill(x + ((i % 18) - 9) * scale, y + (Math.floor(i / 18) - 9) * scale, scale, scale, color)
+    this.sprite(this.ctx, `relic.${id}`, x, y, 18 * scale)
   }
   star(x: number, y: number, r: number, color = gold) {
     this.fill(x - r, y - 1, r * 2, 2, color)

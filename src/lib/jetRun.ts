@@ -438,6 +438,8 @@ export function newRun(
     skillUntil: 0,
     cast: -100,
     acted: -100,
+    tools: [] as string[],
+    paidPowerUntil: 0,
     discarded: -100,
     starter: null as Starter | null,
     tapped: -100,
@@ -721,6 +723,10 @@ export function advance(s: Run, thrust: boolean) {
           s.shield = true
           s.pickup = s.tick
         }
+      } else if (p.power && s.power && s.tick < s.paidPowerUntil) {
+        // Field drops cannot replace a purchased effect before it expires.
+        s.coins += 3
+        s.coinAt = s.tick
       } else if (p.power) {
         s.power = p.power
         s.powered = s.tick

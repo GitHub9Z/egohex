@@ -17,6 +17,7 @@ export function activeSkill(s: Run): Chassis | null {
 }
 export type Command =
   | ['skill']
+  | ['tool', string]
   | ['card' | 'item', number, number | string]
   | ['power', string]
   | ['shield']
@@ -29,6 +30,34 @@ export function applyAction(s: Run, action: Action) {
     return false
   const [, type, index, expected] = action
   switch (type) {
+    case 'tool': {
+      if (action.length !== 3 || typeof index !== 'string' || !s.tools?.includes(index)) return false
+      if (index === 'shield') {
+        if (s.shield) return false
+        s.shield = true
+      } else {
+        if (
+          index !== 'rush' &&
+          index !== 'magnet' &&
+          index !== 'double' &&
+          index !== 'slow' &&
+          index !== 'stream'
+        )
+          return false
+        if (s.power && s.tick < s.powerUntil) return false
+        s.power = index
+        s.powerUntil =
+          s.tick +
+          1 +
+          { rush: 180, magnet: 360, double: 360, slow: 300, stream: 360 }[index] +
+          (s.perks?.duration ?? 0)
+        s.paidPowerUntil = s.powerUntil
+        s.powered = s.tick
+        if (index === 'stream') s.streamY = Math.min(170, Math.max(66, Math.round(s.y)))
+      }
+      s.tools.splice(s.tools.indexOf(index), 1)
+      break
+    }
     case 'skill':
       if (action.length !== 2 || !s.mounted || activeSkill(s) || s.energy !== CHARGE) return false
       s.energy = 0
@@ -57,6 +86,7 @@ export function applyAction(s: Run, action: Action) {
       if (action.length !== 3 || !s.power || index !== s.power) return false
       s.power = null
       s.powerUntil = 0
+      s.paidPowerUntil = 0
       break
     case 'shield':
       if (action.length !== 2 || !s.shield) return false
@@ -70,6 +100,6 @@ export function applyAction(s: Run, action: Action) {
       return false
   }
   s.acted = s.tick
-  if (type !== 'skill') s.discarded = s.tick
+  if (type !== 'skill' && type !== 'tool') s.discarded = s.tick
   return true
 }

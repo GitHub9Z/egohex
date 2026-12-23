@@ -1,6 +1,6 @@
 import { writePreview } from './preview.mjs'
 import { build } from 'esbuild'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { writeSounds } from './sounds.mjs'
@@ -41,7 +41,12 @@ for (const { dir, api, appid } of targets) {
       legalComments: 'none',
     })
   }
+  await mkdir(join(dest, 'fonts'), { recursive: true })
+  for (const name of ['EgoPixel.ttf', 'JetScore.ttf'])
+    await copyFile(join(root, 'assets', name), join(dest, 'fonts', name))
+  await copyFile(join(root, '../public/licenses/fusion-pixel.txt'), join(dest, 'fonts/OFL.txt'))
   await writeSounds(dest)
+  await copyFile(join(root, 'assets/flight.mp3'), join(dest, 'audio/flight.mp3'))
   const { metafile } = await build({
     absWorkingDir: root,
     entryPoints: ['src/main.ts'],

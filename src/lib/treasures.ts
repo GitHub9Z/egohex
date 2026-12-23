@@ -6,7 +6,7 @@ export const TREASURE_TIERS = {
   金: { color: '#ffcf32', price: 15000, daily: 2600 },
   红: { color: '#ff4759', price: 30000, daily: 4000 },
 } as const
-export const TREASURES = {
+const originals = {
   leaf: { name: '风向羽', tier: '绿' },
   bottle: { name: '云汽水', tier: '绿' },
   cog: { name: '黄铜齿轮', tier: '绿' },
@@ -23,8 +23,66 @@ export const TREASURES = {
   sword: { name: '赤焰圣剑', tier: '红' },
   eye: { name: '绯月之眼', tier: '红' },
 } as const
+export const TREASURES = {
+  ...originals,
+  acorn: { name: '浮空橡果', tier: '绿' },
+  kite: { name: '纸鸢', tier: '绿' },
+  sprig: { name: '翡翠幼苗', tier: '绿' },
+  anchor: { name: '潮汐锚', tier: '蓝' },
+  pearl: { name: '星海蚌珠', tier: '蓝' },
+  ice: { name: '永冻雪花', tier: '蓝' },
+  moon: { name: '弦月钩', tier: '紫' },
+  mask: { name: '幻影面具', tier: '紫' },
+  potion: { name: '夜雾灵药', tier: '紫' },
+  harp: { name: '晨曦竖琴', tier: '金' },
+  chalice: { name: '曜金圣杯', tier: '金' },
+  key: { name: '天门之钥', tier: '金' },
+  ember: { name: '焚星火种', tier: '红' },
+  trident: { name: '熔岩三叉戟', tier: '红' },
+  rose: { name: '红莲蔷薇', tier: '红' },
+} as const
 export type TreasureId = keyof typeof TREASURES
-export const TREASURE_IDS = Object.keys(TREASURES) as TreasureId[]
+// Keep previously issued web flights on their original loot table.
+export const TREASURE_IDS = Object.keys(originals) as TreasureId[]
+export const RELICS = Object.keys(TREASURES) as TreasureId[]
+const values: Record<TreasureId, readonly [number, number]> = {
+  leaf: [800, 200],
+  bottle: [900, 160],
+  cog: [1100, 180],
+  acorn: [600, 130],
+  kite: [1000, 230],
+  sprig: [700, 250],
+  compass: [1800, 500],
+  crystal: [2400, 580],
+  bell: [2100, 420],
+  anchor: [2700, 370],
+  pearl: [2900, 630],
+  ice: [1600, 540],
+  hourglass: [5500, 950],
+  egg: [4500, 1200],
+  wing: [6100, 1150],
+  moon: [7000, 1350],
+  mask: [8200, 1080],
+  potion: [4200, 1560],
+  crown: [15000, 2600],
+  phoenix: [18500, 3100],
+  planet: [20500, 2400],
+  harp: [13200, 2300],
+  chalice: [17000, 2900],
+  key: [22000, 2100],
+  heart: [30000, 4000],
+  sword: [42000, 4800],
+  eye: [46000, 4500],
+  ember: [38000, 5300],
+  trident: [55000, 3800],
+  rose: [49000, 6200],
+}
+export function appraisal(id: TreasureId) {
+  const [price, daily] = values[id]
+  return { ...treasure(id), price, daily }
+}
+export const cargoValue = (bag: TreasureId[]) => bag.reduce((sum, id) => sum + values[id][0], 0)
+
 export function treasure(id: TreasureId) {
   const item = TREASURES[id]
   return { ...item, ...TREASURE_TIERS[item.tier] }
@@ -36,6 +94,7 @@ export type Vault = {
   version: number
   stock: Partial<Record<TreasureId, number>>
   shelf: TreasureId[]
+  slots?: number
   at: number
   accrued: number
 }
@@ -49,9 +108,12 @@ export function deposit(vault: Vault, items: TreasureId[]): Vault {
 }
 
 // Preserve fractional unit-milliseconds on every change. Only displayed items accrue.
-export function vaultYield(vault: Vault, now: number) {
-  const daily = vault.shelf.reduce((sum, id) => sum + treasure(id).daily, 0)
-  const accrued = Math.min(YIELD_CAP * DAY_MS, vault.accrued + Math.max(0, now - vault.at) * daily)
+export function vaultYield(vault: Vault, now: number, mini = false) {
+  const daily = vault.shelf.reduce((sum, id) => sum + (mini ? values[id][1] : treasure(id).daily), 0)
+  const cap = mini ? Math.max(YIELD_CAP, daily) : YIELD_CAP
+  // Downsizing the display must not destroy unclaimed income earned before the change.
+  const ceiling = mini ? Math.max(cap * DAY_MS, vault.accrued) : cap * DAY_MS
+  const accrued = Math.min(ceiling, vault.accrued + Math.max(0, now - vault.at) * daily)
   return { daily, accrued, units: Math.floor(accrued / DAY_MS) }
 }
 

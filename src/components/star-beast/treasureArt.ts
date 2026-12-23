@@ -2,6 +2,59 @@ import { treasure, type TreasureId } from '@/lib/treasures'
 
 // Each row is a pixel scanline. The same silhouettes are used in flight, on the shelf and in the bag.
 const designs: Record<TreasureId, string[]> = {
+  acorn:
+    '.......b/......bb/....gggggg/..ggyyyyyygg/.gwwgggggggyy/gyyyyyyyyyyyyy/.waaaaaaaaaab/.waaaaaaaaabb/.waaaaaaaaabb/..aaaaaaaaab/..baaaaaaabb/...bbaaaabb/.....bbbc/......c'.split(
+      '/',
+    ),
+  kite: '......w/.....wga/....wwgaa/...wwagaaa/..waaaagaaa/.wgggggggggb/..aaaaagaaa/..baaagaaa/...baagaa/....baga/.....bg/......g/.....g.y/....g..gy/...gy'.split(
+    '/',
+  ),
+  sprig:
+    '..wa......aw/.wwaa....aawa/wwaaab..baaaab/aaabbb..aaabbb/.aaababbaabbb/....baaab/......ab/......ab/..gggggggggg/..gyyyyyyyyg/...ywaaaaay/...ywaaaaay/....yyyyyy/....cccccc'.split(
+      '/',
+    ),
+  anchor:
+    '.....ggg/....gw..g/....g...g/.....ggg/......wa/..wwwwwwwwaa/..bbbaabbbbb/......wa/......wa/.w....wa....w/waa...wa...aaa/abbbaawaawbbba/...baaaaaab/.....baab/......bb'.split(
+      '/',
+    ),
+  pearl:
+    '..aa..ww..aa/.waaawaawaaab/waabaawaabaabb/baabwwwwbaabbb/.bbwwwaaabbbb/..bwwaaaaabb/..bwaaaaaabb/.aaabbbbbbbaa/waawwwwwwwwaab/.bbbaaaaabbbb/...bbbbbbbb/.....gggg'.split(
+      '/',
+    ),
+  ice: '......w/...a..w..a/..wa.awa.aw/...aaaaaaa/.a..bawaa..a/..a..awa..a/wwaaawwwaaaww/..a..awa..a/.a..aawab..a/...aaaaaaa/..wa.bab.aw/...a..a..a/......b'.split(
+    '/',
+  ),
+  moon: '.....wwwwaa/...wwwaa/..wwaaa/.wwaaa/.waaa.....g/wwaaa....gwg/waaaa.....g/waaaab/waaaaab......a/.aaaaaab...abb/.baaaaaaaaabb/..bbaaaaaabb/....bbbbb'.split(
+    '/',
+  ),
+  mask: 'wa........aw/wwaa....aaww/waaaaaaaaaab/.aawaawaaab/.aabaggaaab/aacccaacccab/aabccggccbab/.aaaaggaaab/..baaawaab/...bagagb/....bbb/.....r/....rsr'.split(
+    '/',
+  ),
+  potion:
+    '....yyyyyy/....gggggg/...wwaaaabb/.....waab/.....waab/....wwaaab/...ww....ab/..ww.aaaaaab/.wwaaaaawaaab/.waaaawaaaaab/.waaaaaaaaabb/..baaaaabbcb/...bbbbbbbb'.split(
+      '/',
+    ),
+  harp: 'ggggggggg../gygggggyggg/g..w.w.w.ygg/g..w.w.w..gy/g..a.w.a..gy/g..a.w.a..gy/.g.a.w.a..gy/.g.a.w.a.gy/..gagwga.gy/...ggggggg/.....gyy/....ggggy/...ggggggy'.split(
+    '/',
+  ),
+  chalice:
+    '..wwwwwwwwww/..gaaaaaaagy/wgggwgggwgggyy/g.ggggrggggy.y/g..ggrrrggy..y/.gggggrgggyyy/....gyyygy/.....gggy/......gy/......gy/.....gggy/...wwgggggy/..yyyyyyyyyy'.split(
+      '/',
+    ),
+  key: '.........wwggg/........wg...gy/.......wg.aaa.g/.......wg.a.a.g/........g.aaa.g/.......ggg...gy/......wgy.gggy/.....wgy/....wgy/...wgggy/..wgy.gy/.wgggy/agy.gy/by'.split(
+    '/',
+  ),
+  ember:
+    '.......a/......wa/......waa/....a.waaa/....awwaaa..a/...awwaaaaa.a/..awwagggaaaa/.awwagggggaaaa/.aawggwwgggaaa/.saagwwwggaaa/.ssagggggaaas/..ssaaaaaass/....ssssss'.split(
+      '/',
+    ),
+  trident:
+    '......w/.....waw/.a..waaaa..a/waw...a...waw/aaa...a...aaa/.wa...a...wa/.wa...a...wa/..wa..a..wa/...waaaaaw/.....ggg/......g/......a/......s/......a/......s'.split(
+      '/',
+    ),
+  rose: '...aaaa.aaa/..awaaawaasa/.awsaaaasaaa/.aaswwwasasa/.asaaasasaas/..aaaassaaa/....aaaaa/.....ggg/...g..g/..ggg.g..gg/...gygg.ggg/.....yggy/......g/......y'.split(
+    '/',
+  ),
   leaf: [
     '...........wwaa',
     '........wwaabb',

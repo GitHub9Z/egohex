@@ -1,9 +1,19 @@
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import assert from 'node:assert/strict'
-import { createCanvas } from '@napi-rs/canvas'
+import { GlobalFonts, createCanvas } from '@napi-rs/canvas'
 
 // Execute the actual platform entry point without browser globals, DOM or Path2D.
+const registered = new Set()
+export function localFont(target, path) {
+  const family = path.split('/').at(-1).split('.')[0]
+  if (!registered.has(family)) {
+    const file = new URL('../dist/' + target + '/' + path, import.meta.url)
+    assert.ok(GlobalFonts.register(readFileSync(file), family))
+    registered.add(family)
+  }
+  return family
+}
 export function simulate(
   target,
   { width = 780, height = 360, ratio = 1, seed = 2, stored, safeArea, wx = {}, storage = new Map() } = {},
@@ -30,6 +40,7 @@ export function simulate(
       }
       return c
     },
+    loadFont: (path) => localFont(target, path),
     getSystemInfoSync: info,
     getStorageSync: (key) => structuredClone(key === 'jet.local.v1' ? stored : storage.get(key)),
     removeStorageSync: (key) => storage.delete(key),
@@ -46,7 +57,15 @@ export function simulate(
     }),
   }
   if (target === 'wechat') Object.assign(host, { getWindowInfo: info }, wx)
-  for (const name of ['onHide', 'onShow', 'onTouchStart', 'onTouchMove', 'onTouchEnd', 'onTouchCancel', 'onWindowResize'])
+  for (const name of [
+    'onHide',
+    'onShow',
+    'onTouchStart',
+    'onTouchMove',
+    'onTouchEnd',
+    'onTouchCancel',
+    'onWindowResize',
+  ])
     host[name] = (fn) => {
       events[name] = fn
     }

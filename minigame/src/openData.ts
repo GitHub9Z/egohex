@@ -9,8 +9,10 @@ import { pieceTiers, friendKey, readShowcase, type BoardMessage, type Showcase }
 import { setId } from '@/lib/miniAlbum'
 import { level } from '@/lib/miniPerks'
 import { Paint, ink, blue, cyan, lavender, paper, gold, night } from './paint'
+import { showStations } from './station'
 import { sprites } from './icons'
 import { rank, tint } from './foil'
+import { registerFonts, type FontHost } from './type'
 import type { Viewport } from './host'
 
 type Friend = {
@@ -20,7 +22,7 @@ type Friend = {
   openId?: string
   KVDataList?: { key: string; value: string }[]
 }
-declare const wx: {
+declare const wx: FontHost & {
   getSharedCanvas(): HTMLCanvasElement
   createCanvas(): HTMLCanvasElement
   getFriendCloudStorage(o: { keyList: string[]; success(res: { data: Friend[] }): void; fail(): void }): void
@@ -29,6 +31,7 @@ declare const wx: {
 type Row = { name: string; meters: number; style: Showcase; tier: Rarity }
 const create = () => wx.createCanvas()
 const canvas = wx.getSharedCanvas()
+registerFonts(wx)
 const ctx = canvas.getContext('2d')!
 const p = new Paint({ ctx } as Viewport, sprites(create))
 let rows: Row[] = [],
@@ -58,7 +61,7 @@ function draw(note = '') {
     p.text(String(n + 1).padStart(2, '0'), 24, y + 21, 15, color, 'center', 29)
     p.text(name, 45, y + 21, 14, paper, 'left', 92)
     rank(p, tier, 157, y + 15, 1)
-    p.text(meters + ' m', 256, y + 21, 15, active ? cyan : paper, 'right', 74)
+    p.score(meters + ' m', 256, y + 21, 15, 'distance', 74, 'right')
   })
   p.text(
     1 +
@@ -74,7 +77,7 @@ function draw(note = '') {
     lavender,
   )
   const {
-    style: { look, ride },
+    style: { look, ride, stations },
     tier,
     name,
   } = rows[selected]
@@ -86,6 +89,7 @@ function draw(note = '') {
   ctx.clip()
   ctx.drawImage(landscape(look.scene, create), 281, -5, 275, 155)
   p.fill(281, 4, 275, 136, '#07062a47')
+  showStations(p, stations, 317, 518, 111, 0.76)
   p.box(288, 10, 103, 22, ink)
   p.text(name, 339, 21, 13, paper, 'center', 92)
   p.box(398, 10, 77, 22, ink)
@@ -95,7 +99,8 @@ function draw(note = '') {
   const run = newRun(1, mount.model)
   run.mounted = true
   ctx.translate(mount.model === 'drake' ? 450 : 434, 94)
-  ctx.scale(1.12, 1.12)
+  const zoom = stations?.length ? 0.92 : 1.12
+  ctx.scale(zoom, zoom)
   pilotArt(ctx, look, create).pilot(run, mount, 0, 0, 31, 0, false, 31)
   ctx.restore()
   p.fill(281, 140, 275, 52, night)

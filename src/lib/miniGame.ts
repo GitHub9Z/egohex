@@ -1,8 +1,18 @@
-import { TRACKS, HZ, type Starter, type Trace } from '@/lib/jetRun'
-import { rideById, rollRides, type RideId } from '@/lib/jetMounts'
-import { emptyVault, updateVault, type VaultAction } from '@/lib/treasures'
+import { TRACKS, HZ, newRun, startPower, flightUnits, type Starter, type Trace } from '@/lib/jetRun'
+import { rideById, rollRides, RIDES, type Chassis, type RideId } from '@/lib/jetMounts'
+import { emptyVault } from '@/lib/treasures'
+import { exhibit, type Exhibit } from './miniVault'
+import { emptyKit, enhance, manageKit, manual, rewards, type KitChange, type Supply } from './miniKit'
 import { perksFor, type Perks } from './miniPerks'
-import { transactLand, type LandChange, type Landmark, type Estate, type PortView } from './miniPort'
+import {
+  transactLand,
+  validName,
+  type LandChange,
+  type Landmark,
+  type Estate,
+  type PortView,
+  type StationStyle,
+} from './miniPort'
 import {
   emptyAlbum,
   openPacks,
@@ -13,12 +23,13 @@ import {
   tradeRates,
   type shopPage,
 } from './miniAlbum'
-import { STARTER, THEMES, themeLooks, type DrawCount, type BeastLook } from '@/lib/starBeast'
+import { STARTER, type DrawCount, type BeastLook } from '@/lib/starBeast'
 
-export const outfits = [
-  { look: STARTER, name: '极地先遣', price: 0 },
-  ...themeLooks.map((look, i) => ({ look, name: THEMES[look.head], price: 1 + Math.floor(i / 4) })),
-]
+// Fixed order of the retired preset store. Never derive persisted IDs from the current catalog.
+const legacyThemes =
+  'lion abyss rally witch melon tomb vinyl chef crane lotus samurai peach clock orca scarab pirate comet cactus opera cocoa medusa magma pixel moth clown king reed snow'.split(
+    ' ',
+  )
 export const UNIT = 10000
 export const sparks = (units: number) => String(units / UNIT)
 export function fresh() {
@@ -27,7 +38,11 @@ export function fresh() {
     units: 0,
     vault: emptyVault(),
     sound: true,
+    music: true,
+    kit: emptyKit(),
     rides: [] as RideId[],
+    skins: {} as Partial<Record<Chassis, RideId>>,
+    callsign: undefined as number | undefined,
     outfits: [0],
     equipped: 0,
     flights: 0,
@@ -40,7 +55,7 @@ export type Profile = ReturnType<typeof fresh>
 // The WeChat economy is independent of the website's star ledger.
 export const SEGMENT_TICKS = HZ * 45
 export const equippedLook = (p: Profile): BeastLook => ({
-  ...(p.album.worn ? albumSet(p.album.worn).parts : outfits[p.equipped].look),
+  ...(p.album.worn ? albumSet(p.album.worn).parts : STARTER),
   scene: p.album.scene ?? STARTER.scene,
 })
 export function normalizeProfile(p: Profile) {
@@ -48,14 +63,59 @@ export function normalizeProfile(p: Profile) {
   p.album.sold ??= []
   p.album.shopCount ??= 0
   p.lots ??= []
+  p.skins ??= {}
+  p.kit ??= emptyKit()
+  p.music ??= true
+  // Import purchases once. These are shop items, so they never consume a flight pack.
+  if (p.outfits?.length > 1 || p.equipped) {
+    const a = p.album
+    for (const i of p.outfits ?? []) {
+      const skin = legacyThemes[i - 1]
+      if (!Number.isInteger(i) || !skin) continue
+      const key = [skin, skin, skin].join('/')
+      if (!a.keys.includes(key)) {
+        a.keys.push(key)
+        a.shopCount++
+      }
+      if (p.equipped === i && !a.worn && owned(a, key)) a.worn = key
+    }
+    p.outfits = [0]
+    p.equipped = 0
+  }
   return p
 }
-export function flightLoadout(p: Profile, buildings: Landmark[] = []) {
+export function activeRide(p: Profile, model: Chassis) {
+  const selected = rideById(p.skins?.[model])
+  if (selected?.model === model && (!selected.price || p.rides.includes(selected.id))) return selected
+  return (
+    RIDES.find((r) => r.model === model && p.rides.includes(r.id)) ??
+    RIDES.find((r) => r.model === model && !r.price)!
+  )
+}
+export function flightLoadout(p: Profile, buildings: Landmark[] = [], kit?: Supply[]) {
   const a = p.album
-  if ((a.worn && !owned(a, a.worn)) || !p.outfits.includes(p.equipped)) throw new Error('无效穿戴')
-  return { perks: perksFor(equippedLook(p)), buildings }
+  if (a.worn && !owned(a, a.worn)) throw new Error('无效穿戴')
+  const perks = perksFor(equippedLook(p))
+  return { perks: kit ? enhance(perks, kit) : perks, buildings, ...(kit ? { kit } : {}) }
 }
 export type Loadout = ReturnType<typeof flightLoadout>
+export function preparedRun(seed: number, track: number, loadout: Loadout) {
+  const s = newRun(seed, undefined, track, true, true, loadout.perks)
+  const kit = loadout.kit ?? []
+  s.tools = kit.filter(manual)
+  if (s.hunt) s.hunt.expanded = true
+  if (kit.includes('armor')) s.shield = true
+  if (kit.includes('boost')) {
+    startPower(s, 'rush')
+    s.paidPowerUntil = s.powerUntil
+  }
+  return s
+}
+export function payout(meters: number, coins: number, track: number, loadout?: Loadout) {
+  if (!loadout?.kit) return flightUnits(meters, coins, track, loadout?.perks)
+  const base = flightUnits(meters, coins, 0, loadout.perks)
+  return Math.floor(base * rewards[track])
+}
 export const creditMeters = (meters: number, perks?: Perks) =>
   Math.floor((meters * (100 + (perks?.miles ?? 0))) / 100)
 export function creditProgress(p: Profile, meters: number, loadout?: Loadout) {
@@ -70,8 +130,10 @@ export type Purchase =
   | { kind: 'wear'; key: string }
   | { kind: 'scene'; index: number }
   | { kind: 'outfit'; index: number }
-  | { kind: 'skin'; id: RideId }
-  | { kind: 'vault'; command: VaultAction }
+  | { kind: 'skin' | 'ride'; id: RideId }
+  | { kind: 'callsign'; choice: number }
+  | KitChange
+  | { kind: 'vault'; command: Exhibit }
 
 export type Segment = Pick<Trace, 'id' | 'edges' | 'actions' | 'ticks'> & {
   from: number
@@ -79,16 +141,29 @@ export type Segment = Pick<Trace, 'id' | 'edges' | 'actions' | 'ticks'> & {
 }
 export type RequestBody =
   | { op: 'login'; code: string }
-  | { op: 'profile' }
+  | { op: 'profile'; launch?: string }
   | { op: 'port'; track: number }
   | { op: 'shop'; page: number; part?: string }
   | { op: 'leaderboard'; track: number }
-  | { op: 'start'; track: number; starter: Starter; version: number; rules?: 'precision' | 'gear' }
+  | {
+      op: 'start'
+      track: number
+      launch?: string
+      starter?: Starter
+      version: number
+      rules?: 'precision' | 'gear' | 'kit'
+    }
   | { op: 'change'; change: Purchase; version: number }
   | { op: 'segment'; segment: Segment }
 
 export type Result = { extracted: boolean; units: number; bonus: number; record: boolean }
-export type Rank = { pilot: string; meters: number }
+export type Rank = {
+  pilot: string
+  name?: string
+  meters: number
+  stations?: StationStyle[]
+  scene?: BeastLook['scene']
+}
 export type GameReply = {
   now: number
   pilot: string
@@ -157,17 +232,18 @@ export function changeInventory(
         return '背景尚未解锁'
       album.scene = scenes[change.index].skin
       return
-    case 'outfit': {
-      const index = change.index
-      if (!Number.isInteger(index) || !outfits[index]) return '无效装扮'
-      if (!p.outfits.includes(index)) {
-        const price = outfits[index].price * UNIT
-        if (p.units < price) return '火花不足'
-        p.units -= price
-        p.outfits.push(index)
-      }
+    case 'outfit':
+      if (change.index !== 0) return '套装仅可通过开包或商店获得'
       album.worn = null
-      p.equipped = index
+      return
+    case 'callsign':
+      if (!validName(change.choice)) return '无效昵称'
+      p.callsign = change.choice
+      return
+    case 'ride': {
+      const skin = rideById(change.id)
+      if (!skin || (skin.price && !p.rides.includes(skin.id))) return '未拥有该皮肤'
+      p.skins[skin.model] = skin.id
       return
     }
     case 'skin': {
@@ -178,17 +254,13 @@ export function changeInventory(
       if (p.units < price) return '火花不足'
       p.units -= price
       p.rides.push(skin.id)
+      p.skins[skin.model] = skin.id
       return
     }
-    case 'vault': {
-      const command = change.command
-      if (!['display', 'remove', 'sell', 'claim'].includes(command?.action)) return '无效宝物操作'
-      const result = updateVault(p.vault, command, now)
-      if (!result.vault) return result.error
-      p.vault = result.vault
-      p.units += result.units
-      return
-    }
+    case 'supply':
+      return manageKit(p, change)
+    case 'vault':
+      return exhibit(p, change.command, now)
     default:
       return '无效操作'
   }

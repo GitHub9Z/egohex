@@ -1,4 +1,5 @@
 import { WeChatGame, type WeChat } from './online'
+import { registerFonts } from './type'
 import { Game } from './game'
 import { audio, viewport, type Host } from './host'
 import { restore, storageKey } from './profile'
@@ -9,6 +10,7 @@ declare const MINI_ONLINE: boolean
 function boot(host: Host) {
   // Both SDKs use the first canvas as the display. Offscreen surfaces come later.
   const screen = host.createCanvas()
+  registerFonts(host)
   const sounds = audio(host)
   let stored: unknown
   let readable = true
@@ -39,7 +41,8 @@ function boot(host: Host) {
   let port = viewport(host, screen)
   let last: number | undefined
   let handle: number | undefined
-  let hidden = false
+  let hidden = false,
+    interacted = false
   function draw() {
     if (hidden) return
     const now = Date.now()
@@ -59,6 +62,7 @@ function boot(host: Host) {
   host.onShow(() => {
     if (!hidden) return
     hidden = game.hidden = false
+    if (interacted) sounds.background(game.profile.music)
     draw()
   })
   host.onWindowResize?.(() => {
@@ -70,9 +74,15 @@ function boot(host: Host) {
     if (hidden || !game.accepting) return
     for (const touch of changedTouches) {
       const { x, y } = port.point(touch)
-      if (view.press(x, y, touch.identifier)) break
+      const inFlight = game.screen === 'flight'
+      if (view.press(x, y, touch.identifier)) {
+        if (!inFlight || game.screen !== 'flight') break
+        continue
+      }
       if (game.screen === 'flight') game.input.set(touch.identifier, true, game.run)
     }
+    interacted = true
+    sounds.background(game.profile.music)
   })
   host.onTouchMove?.(({ changedTouches }) => {
     for (const touch of changedTouches) view.move(touch.identifier, port.point(touch).x)

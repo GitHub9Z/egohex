@@ -1,12 +1,13 @@
-import { outfits, type Profile } from '@/lib/miniGame'
+import type { Profile } from '@/lib/miniGame'
+import { stationStyles, lotLimit, maxLevel, validPlot, type StationStyle } from '@/lib/miniPort'
 import { albumSet, scenes, sceneGoal } from '@/lib/miniAlbum'
 import { type Parts, PARTS } from '@/lib/jetSets'
 import { level, rarityScore } from '@/lib/miniPerks'
 import { RIDES, rideById, type RideId } from '@/lib/jetMounts'
-import { cardById, type BeastLook } from '@/lib/starBeast'
+import { cardById, STARTER, type BeastLook } from '@/lib/starBeast'
 
 export const friendKey = 'jetShowcase1'
-export type Showcase = { best: number[]; look: BeastLook; ride: RideId }
+export type Showcase = { best: number[]; look: BeastLook; ride: RideId; stations?: StationStyle[] }
 export type BoardMessage =
   | { op: 'load'; track: number }
   | { op: 'select' | 'page'; index: number }
@@ -14,7 +15,7 @@ export type BoardMessage =
 export const pieceTiers = (look: Parts) => PARTS.map((s) => cardById(s + '-' + look[s])!.tier)
 export function showcase(p: Profile): Showcase {
   let bestScore = -1,
-    parts: Parts = outfits[0].look
+    parts: Parts = STARTER
   const consider = (look: Parts) => {
     const score = rarityScore(pieceTiers(look))
     if (score > bestScore) {
@@ -26,14 +27,18 @@ export function showcase(p: Profile): Showcase {
   p.album.keys.forEach((key) => {
     if (!sold.has(key)) consider(albumSet(key).parts)
   })
-  p.outfits.forEach((i) => consider(outfits[i].look))
   let bg = scenes[0]
   scenes.forEach((c, i) => {
     if (p.album.meters >= sceneGoal(i) && level[c.tier] > level[bg.tier]) bg = c
   })
   const ride = RIDES.filter((r) => !r.price || p.rides.includes(r.id)).sort((a, b) => b.price - a.price)[0]
   const { head, body, back } = parts
-  return { best: p.best.slice(), look: { head, body, back, scene: bg.skin }, ride: ride.id }
+  return {
+    best: p.best.slice(),
+    look: { head, body, back, scene: bg.skin },
+    ride: ride.id,
+    stations: stationStyles(p.lots),
+  }
 }
 export function readShowcase(value: string): Showcase | undefined {
   try {
@@ -50,6 +55,16 @@ export function readShowcase(value: string): Showcase | undefined {
       ![...PARTS, 'scene'].every(
         (k) => typeof data.look?.[k] === 'string' && cardById(k + '-' + data.look[k]),
       )
+    )
+      return
+    if (
+      data.stations !== undefined &&
+      (!Array.isArray(data.stations) ||
+        data.stations.length > lotLimit ||
+        !data.stations.every(
+          (s: StationStyle) =>
+            s && validPlot(s.id) && Number.isInteger(s.level) && s.level >= 1 && s.level <= maxLevel,
+        ))
     )
       return
     return data

@@ -19,10 +19,10 @@ for (const target of ['wechat', 'douyin']) {
       js.replaceAll(endpoint, ''),
       /https?:\/\/|\beval\(|\brequire\(|WECHAT_MINIGAME_SECRET|session_key/,
     )
-    assert.equal(readdirSync(new URL('audio/', base)).length, 7)
+    assert.equal(readdirSync(new URL('audio/', base)).length, 8)
   })
   test(target + ' · 两个撤离门、丢帧、重复点按、重新载入和展柜', () => {
-    const game = simulate(target)
+    const game = simulate(target, { stored: { kit: { stock: { boost: 1 }, packed: ['boost'] } } })
     if (target === 'wechat') game.tap('本机试玩')
     game.tap('起飞')
     let down = false,
@@ -36,23 +36,24 @@ for (const target of ['wechat', 'douyin']) {
         tick = next
       }
       assert.ok(game.labels.has('撤离？'))
-      assert.equal(game.writes, 0)
+      assert.equal(game.writes, 1)
       game.tap('撤离') // Block the old flight touch as the panel opens.
       waitForButtons(game)
-      assert.equal(game.writes, 0)
+      assert.equal(game.writes, 1)
       if (end === 527) {
         assert.ok(game.labels.has('113 m'))
         game.tap('继续飞')
       }
     }
     assert.ok(game.labels.has('293 m'))
+    assert.ok(game.labels.has('撤离估价  0.91 火花'))
     game.events.onHide()
     game.events.onShow()
     game.tap('撤离')
     game.touch(true, 470, 258)
     game.step()
-    assert.equal(game.writes, 1)
-    assert.deepEqual(game.stored.vault.stock, { compass: 3, bell: 1, cog: 1 })
+    assert.equal(game.writes, 2)
+    assert.deepEqual(game.stored.vault.stock, { compass: 2, bell: 1, anchor: 1, sprig: 1 })
     assert.equal(game.stored.units, 8344)
     assert.equal(game.stored.flights, 1)
     assert.deepEqual(game.stored.best, [293, 0, 0, 0])
@@ -61,26 +62,38 @@ for (const target of ['wechat', 'douyin']) {
     if (target === 'wechat') next.tap('本机试玩')
     assert.ok(next.labels.has('293 m'))
     next.tap('展柜')
-    next.tap('×3')
+    next.tap('×2')
     next.tap('展出')
     assert.deepEqual(next.stored.vault.shelf, ['compass'])
-    next.tap('卖出 +0.18')
-    assert.equal(next.stored.vault.stock.compass, 2)
+    next.tap('系统回收 +0.18')
+    next.tap('确认回收')
+    assert.equal(next.stored.vault.stock.compass, 1)
     assert.equal(next.stored.units, 10144)
     next.tapAt(37, 28)
     next.tap('换装')
-    next.tap('醒狮贺岁')
-    next.tap('1 解锁')
-    assert.equal(next.stored.equipped, 1)
-    assert.equal(next.stored.units, 144)
-    next.tapAt(535, 273)
-    assert.equal(next.stored.units, 144)
+    assert.ok(next.labels.has('还没有套装'))
+    assert.ok(!next.labels.has('醒狮贺岁'))
+    next.tap('去开包')
+    next.tap('开一包')
+    next.tap('轻触跳过')
+    next.tap('穿戴')
+    assert.equal(next.stored.album.worn, next.stored.album.keys[0])
+    assert.equal(next.stored.units, 10144)
+    next.tap('换装')
+    next.tap('换下')
+    assert.equal(next.stored.album.worn, null)
+    assert.equal(next.stored.units, 10144)
   })
   test(target + ' · 四张地图、静音、切后台、放弃与坠毁', () => {
     const game = simulate(target, {
       width: 568,
       seed: 4,
-      stored: { vault: { stock: { fake: 1 } }, best: [-3] },
+      stored: {
+        music: false,
+        album: { keys: ['lion/eclipse/sunwing'], worn: 'lion/eclipse/sunwing' },
+        vault: { stock: { fake: 1 } },
+        best: [-3],
+      },
     })
     if (target === 'wechat') game.tap('本机试玩')
     game.tapAt(164, 28)
@@ -89,7 +102,6 @@ for (const target of ['wechat', 'douyin']) {
     for (const map of ['极光雪夜', '霓虹港口', '赤月火山', '浮空原野']) {
       game.tapAt(517, 127)
       assert.ok(game.labels.has(map))
-      game.tapAt(420, 225)
       game.tap('起飞')
       game.touch(true)
       game.step(110)
@@ -127,4 +139,90 @@ test('竖屏启动反算触点，切到横屏时自动暂停', () => {
   game.events.onTouchCancel({ changedTouches: [{ identifier: 1 }] })
   game.step()
   assert.ok(game.labels.has('0 m'))
+})
+
+test('双端本地像素字体、计分字体和授权文件齐全，离线预览无需外部字库', () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url))
+  for (const name of ['EgoPixel', 'JetScore']) {
+    const source = read('../assets/' + name + '.ttf')
+    assert.equal(source.readUInt32BE(0), 0x10000)
+    for (const platform of ['wechat', 'douyin']) {
+      assert.deepEqual(read('../dist/' + platform + '/fonts/' + name + '.ttf'), source)
+      assert.deepEqual(
+        read('../dist/' + platform + '/fonts/OFL.txt'),
+        read('../../public/licenses/fusion-pixel.txt'),
+      )
+    }
+    assert.ok(read('../dist/play.html').includes(source.toString('base64')))
+  }
+})
+
+test('微信不支持本地字体时仍能进入游戏并操作', () => {
+  const attempted = []
+  const g = simulate('wechat', {
+    width: 568,
+    wx: {
+      loadFont(path) {
+        attempted.push(path)
+        throw new Error('unsupported')
+      },
+    },
+  })
+  assert.deepEqual(attempted, ['fonts/EgoPixel.ttf', 'fonts/JetScore.ttf'])
+  g.tap('本机试玩')
+  g.tap('起飞')
+  assert.ok(g.labels.has('0 m') && g.labels.has('0.0000'))
+})
+
+test('计分板的四位火花和里程使用独立数字字形，长余额保持在原区域内', () => {
+  for (const target of ['wechat', 'douyin']) {
+    const g = simulate(target, { width: 568, stored: { units: 1234567890001 } })
+    if (target === 'wechat') g.tap('本机试玩')
+    const c = g.screen.getContext('2d'),
+      original = c.fillText.bind(c)
+    const labels = new Map()
+    c.fillText = (s, x, y) => {
+      const t = c.getTransform()
+      labels.set(s, { font: c.font, width: c.measureText(s).width * t.a, skew: t.c })
+      original(s, x, y)
+    }
+    g.step(0)
+    assert.ok(labels.get('123456789.0001').width <= 75.01)
+    assert.match(labels.get('起飞').font, /EgoPixel/)
+    g.tap('起飞')
+    for (const text of ['0 m', '0.0000']) {
+      assert.match(labels.get(text).font, /JetScore/)
+      assert.ok(labels.get(text).skew < 0)
+    }
+  }
+})
+
+test('吃到金币时火花数字短暂放大提亮，恢复后仍显示四位小数', () => {
+  const g = simulate('douyin', { width: 568, stored: { kit: { stock: { boost: 1 }, packed: ['boost'] } } })
+  const c = g.screen.getContext('2d')
+  const draw = c.fillText.bind(c)
+  let score
+  c.fillText = (text, x, y) => {
+    if (/^\d+\.\d{4}$/.test(text)) {
+      score = {
+        size: parseFloat(c.font),
+        tint: c.fillStyle,
+        width: c.measureText(text).width * c.getTransform().a,
+      }
+    }
+    draw(text, x, y)
+  }
+  g.tap('起飞')
+  const base = score
+  let down = false,
+    picked = false
+  for (let tick = 0; tick < 220; tick++) {
+    if (edges.includes(tick)) g.touch((down = !down))
+    score = undefined
+    g.step()
+    assert.ok(score && score.width <= 76.01)
+    if (score.size > base.size && score.tint !== base.tint) picked = true
+    if (picked && score.size === base.size && score.tint === base.tint) return
+  }
+  assert.fail('计分数字未完成拾取动效')
 })

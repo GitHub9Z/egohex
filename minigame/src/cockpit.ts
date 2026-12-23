@@ -1,14 +1,17 @@
+import { pilotName } from '@/lib/miniPort'
 import { BAG_SIZE, EXIT_ALERT, exitDirection } from '@/lib/jetLoot'
 import { activeSkill, CHARGE, SKILLS } from '@/lib/jetSkills'
 import { handling } from '@/lib/jetMounts'
 import type { Icon } from './icons'
 import { creditMeters } from '@/lib/miniGame'
 import { runeMeters } from '@/lib/jetRun'
-import { treasure } from '@/lib/treasures'
+import { supplies, manual } from '@/lib/miniKit'
+import { appraisal, cargoValue, treasure } from '@/lib/treasures'
 import type { Game } from './game'
 import { blue, cyan, gold, ink, lavender, night, paper, rune, type Paint } from './paint'
-import { UNIT } from './profile'
-import { HUD } from './world'
+import { sparks, UNIT } from './profile'
+import { HEIGHT } from './host'
+import { CONTROL_HEIGHT, HUD } from './world'
 
 function titleWidth(p: Paint) {
   const { width, capsule, left } = p.port
@@ -19,7 +22,7 @@ function gameTitle(p: Paint) {
   const space = titleWidth(p)
   if (space < 52) return
   const x = p.port.width - p.port.capsule - 4 - space / 2
-  p.text('小喷友', x, 26, 17, gold, 'center', space - 6)
+  p.title('小喷友', x, 25, 18, gold, space - 6)
 }
 
 const combos = ['星屑', '星芒', '流光', '辉光', '星河', '极光', '完美共鸣']
@@ -31,9 +34,12 @@ export function cockpit(p: Paint, g: Game) {
   p.fill(0, 0, w, HUD, ink)
   p.fill(0, HUD - 2, w, 2, blue)
   p.button(x, 9, 36, 32, { icon: 'pause' }, () => g.pause(), blue, 18)
-  p.text(s.meters + ' m', x + 48, 17, 20, paper, 'left', 92)
-  p.icon('spark', x + 55, 37, 22)
-  p.text((g.income / UNIT).toFixed(4), x + 70, 38, 14, gold, 'left', 73)
+  p.score(s.meters + ' m', x + 49, 15, 21, 'distance', 94)
+  // Match the website's 170 ms pickup pulse, using the 60 Hz simulation clock.
+  const age = g.screen === 'flight' ? s.tick - s.coinAt : 10
+  const pulse = Math.max(0, 1 - age / 10) ** 2
+  p.icon('spark', x + 55, 37, 22 + 2 * pulse)
+  p.score((g.income / UNIT).toFixed(4), x + 70, 37, 17 + 1.7 * pulse, age < 3 ? 'pickup' : 'spark', 76)
   const end = w - capsule - 6
   const spare = end - x - 157
   const titleSpace = titleWidth(p)
@@ -59,13 +65,18 @@ export function cockpit(p: Paint, g: Game) {
     }
   }
   if (g.screen === 'flight' || g.screen === 'fall') gameTitle(p)
-  let dx = x
+  const sy = HEIGHT - CONTROL_HEIGHT - bottom + 4
+  p.fill(0, sy - 4, w, CONTROL_HEIGHT + bottom, ink)
+  p.fill(0, sy - 4, w, 2, blue)
+  const manualKit = g.loadout?.kit?.filter(manual) ?? []
+  const slot = Math.min(48, (w - x - right - 235) / 6)
+  let dx = x + 106 + slot * manualKit.length
   function powerIcon(icon: Icon, fn: () => void, text = '') {
     const len = text ? 62 : 32
-    p.box(dx, 62, len, 28, night)
-    p.icon(icon, dx + 16, 76, 28)
-    if (text) p.text(text, dx + 44, 77, 12, gold)
-    p.zone(dx, 58, len, 36, fn)
+    p.box(dx, sy + 5, len, 28, night)
+    p.icon(icon, dx + 16, sy + 19, 28)
+    if (text) p.text(text, dx + 44, sy + 20, 12, gold)
+    p.zone(dx, sy, len, 40, fn)
     dx += len + 6
   }
   if (s.power) {
@@ -74,7 +85,11 @@ export function cockpit(p: Paint, g: Game) {
   }
   if (s.shield) powerIcon('shield', () => g.discard(['shield']))
   if (s.slotAt > 0) powerIcon('vault', () => g.discard(['slot']))
-  const middle = Math.max(w / 2, dx + 87)
+  if (h?.bag.length && dx < w - right - 112) {
+    p.icon('vault', w - right - 98, sy + 18, 28)
+    p.text('≈ ' + sparks(cargoValue(h.bag)), w - right - 14, sy + 19, 14, gold, 'right', 66)
+  }
+  const middle = w / 2
   const note = (icon: Icon, msg: string, color = paper) => {
     p.box(middle - 82, 62, 164, 28, ink)
     p.icon(icon, middle - 60, 76, 28)
@@ -94,32 +109,51 @@ export function cockpit(p: Paint, g: Game) {
   else if (s.mounted && s.tick - s.boarded < 120)
     note('dragon', handling[s.model].action + ' · ' + handling[s.model].hold, cyan)
   else if (s.tick < 124 && g.profile.flights < 3) note('up', '按住升，松开降')
-  const age = s.tick - g.passedAt
-  if (g.passed && age >= 0 && age < 65) {
+  const elapsed = s.tick - g.passedAt
+  if (g.passed && elapsed >= 0 && elapsed < 65) {
     const at = w - right - 67,
-      y = 85 - Math.floor(age / 5)
+      y = 85 - Math.floor(elapsed / 5)
     p.box(at - 90, y - 14, 146, 29, ink)
     p.icon('port', at - 74, y, 24)
-    p.text(g.passed.owner === g.pilot ? '我的航站' : '#' + g.passed.owner, at - 59, y, 12, paper, 'left', 80)
+    p.text(g.passed.name || pilotName(g.passed.owner), at - 59, y, 12, paper, 'left', 80)
     p.text('Lv.' + g.passed.level, at + 37, y, 12, gold)
   }
-  if (!s.mounted) return
+  // Reserve each tool's spot for the full flight so another control never
+  // moves under the player's finger after a cast or a dismount.
+
+  manualKit.forEach((id, i) => {
+    const at = x + 103 + i * slot
+    if (!s.tools.includes(id)) {
+      p.box(at, sy + 3, slot - 6, 32, night)
+      p.icon('check', at + slot / 2 - 3, sy + 19, 15)
+      return
+    }
+    const available = id === 'shield' ? !s.shield : !s.power
+    p.button(at, sy, slot - 6, 37, { icon: supplies[id].icon }, () => g.useTool(id), available ? blue : night)
+    if (!available) p.box(at, sy, slot - 6, 37, '#08092480')
+    else p.fill(at + 5, sy + 32, slot - 16, 2, cyan)
+  })
+  if (!s.mounted) {
+    p.box(x, sy + 2, 93, 34, night)
+    p.icon('dragon', x + 19, sy + 19, 26)
+    p.text('未骑乘', x + 60, sy + 20, 12, lavender)
+    return
+  }
   const skill = SKILLS[s.model]
   const ready = s.energy === CHARGE
-  const sx = w - right - 126,
-    sy = 298 - bottom
+  const sx = x
   p.button(
     sx,
     sy,
-    112,
-    42,
+    94,
+    37,
     { icon: 'rush', text: activeSkill(s) ? '释放中' : skill.name },
     () => g.input.enqueue(['skill'], s.tick),
     ready ? gold : night,
-    15,
+    13,
   )
-  p.fill(sx + 6, sy + 32, 100, 4, ink)
-  p.fill(sx + 6, sy + 32, (s.energy / CHARGE) * 100, 4, ready ? paper : skill.color)
+  p.fill(sx + 6, sy + 30, 82, 4, ink)
+  p.fill(sx + 6, sy + 30, (s.energy / CHARGE) * 82, 4, ready ? paper : skill.color)
 }
 
 export function interruption(p: Paint, g: Game) {
@@ -133,7 +167,7 @@ export function interruption(p: Paint, g: Game) {
   p.panel(x - 185, 58, 370, 240, night, success || gate ? cyan : blue)
   const title = gate ? '撤离？' : !result ? '暂停' : success ? '撤离成功' : '飞行结束'
   gameTitle(p)
-  p.text(title, x, result ? 81 : 89, 23, success || gate ? cyan : paper)
+  p.title(title, x, result ? 81 : 87, 24, success || gate ? cyan : paper)
   if (result && g.receipt.record) p.icon('trophy', x + 72, 88, 34)
   if (result) {
     const u = Math.min(1, (g.elapsed - g.resultAt) / 970)
@@ -150,12 +184,12 @@ export function interruption(p: Paint, g: Game) {
     }
   }
   p.icon('flag', x - 140, 126, 26)
-  p.text(s.meters + ' m', x - 123, 127, 15, paper, 'left', 65)
+  p.score(s.meters + ' m', x - 123, 125, 16, 'distance', 65)
   p.icon('coin', x - 43, 126, 26)
   p.text(String(s.coins), x - 25, 127, 15, paper, 'left', 55)
   p.icon('spark', x + 54, 126, 28)
   const units = result ? g.receipt.units + g.receipt.bonus * UNIT : g.income
-  p.text('+' + (units / UNIT).toFixed(4), x + 71, 127, 15, gold, 'left', 83)
+  p.score('+' + (units / UNIT).toFixed(4), x + 71, 125, 16, 'spark', 86)
   if (result && g.lastPacks > 0) {
     p.box(x - 101, 303, 202, 33, ink)
     p.icon('pack', x - 70, 319, 28)
@@ -169,26 +203,20 @@ export function interruption(p: Paint, g: Game) {
   }
   if (bag.length) {
     bag.forEach((id, i) => {
-      const at = x + (i - (bag.length - 1) / 2) * 45
-      p.box(at - 20, 148, 40, 40, ink)
-      p.relic(id, at, 168, 2)
+      const at = x + (i - (bag.length - 1) / 2) * 53,
+        item = appraisal(id)
+      p.box(at - 24, 144, 48, 52, ink)
+      p.relic(id, at, 160, 1.65)
+      p.text(sparks(item.price), at, 185, 12, item.color)
     })
-  } else p.icon('bubble', x, 166, 37)
-  if (result) {
-    const at = x - (s.slotAt > 0 ? 40 : 0) - (g.lastPacks ? 38 : 0)
-    p.icon(success ? 'vault' : bag.length ? 'discard' : 'check', at - 17, 210, 24)
-    p.text(success ? '+' + bag.length : bag.length ? '−' + bag.length : '已到账', at + 11, 211, 14, lavender)
-    if (s.slotAt > 0) {
-      p.icon('vault', at + 70, 210, 24)
-      p.text('+' + g.receipt.bonus, at + 99, 211, 14, gold)
-    }
-    if (g.lastPacks) {
-      const px = at + (s.slotAt > 0 ? 149 : 70)
-      p.icon('pack', px, 210, 26)
-      p.text('+' + g.lastPacks, px + 30, 211, 14, cyan)
-      p.zone(px - 16, 192, 67, 40, () => g.show('packs'))
-    }
-  } else p.text(gate ? '撤离可带走宝物' : '放弃不结算', x, 210, 14, lavender)
+    const lost = result && !success
+    const label = gate ? '撤离估价' : lost ? '遗失估价' : success ? '入库估价' : '背包估价'
+    p.text(label + '  ' + sparks(cargoValue(bag)) + ' 火花', x, 214, 16, lost ? lavender : gold)
+  } else {
+    p.icon('bubble', x, 165, 38)
+    p.text(result ? '已到账' : '放弃不结算', x, 211, 14, lavender)
+  }
+  if (result && s.slotAt > 0) p.text('含宝箱 +' + g.receipt.bonus, x + 97, 108, 11, gold)
   p.button(x - 158, 239, 146, 38, gate ? '继续飞' : result ? { icon: 'home' } : '放弃', () =>
     gate ? g.show('flight') : result ? g.show('home') : g.abandon(),
   )
