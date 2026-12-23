@@ -1,0 +1,19 @@
+minigame/scripts/synth-sfx.py
+  s_d8fcfc25bc7776::t_c553d6d73d02aa 1-159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "c275eebbb629eafdbe01c18ad356d2987e8c5e0f",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
