@@ -26,7 +26,7 @@ export function BeastArt({ look, part, animate = false }: { look: BeastLook; par
       {(!part || part === 'back') && (
         <g className="sb-plume">
           {jetPaths(look.back, 1, 0.46).map((d, i) => (
-            <path key={i} fill={JETS[look.back].colors[i]} d={d} />
+            <path key={i} fill={JETS[look.back].inks[i]} d={d} />
           ))}
         </g>
       )}

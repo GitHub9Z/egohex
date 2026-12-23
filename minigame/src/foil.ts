@@ -1,8 +1,9 @@
-import type { CanvasFactory } from '@/components/star-beast/canvas'
+import { JETS, jetRects } from '@/components/star-beast/jets'
+import { pixelPath, type CanvasFactory } from '@/components/star-beast/canvas'
 import { displayFamily } from './type'
 import { wrapper, cardBack, face } from '@/components/star-beast/packArt'
 import { RANKS } from '@/components/star-beast/rarityArt'
-import { printBeast } from '@/components/star-beast/pixelArt'
+import { layers, printBeast } from '@/components/star-beast/pixelArt'
 import type { BeastLook, Rarity } from '@/lib/starBeast'
 import type { JetSet } from '@/lib/jetSets'
 import { type Paint, gold, paper, ink } from './paint'
@@ -88,6 +89,7 @@ export class AlbumArt {
   private bag?: HTMLCanvasElement
   private reverse?: HTMLCanvasElement
   private face?: { item: JetSet; canvas: HTMLCanvasElement }
+  private preview?: { key: string; paint: (c: CanvasRenderingContext2D, frame: number) => void }
   private portraits = new Map<string, HTMLCanvasElement>()
   constructor(readonly create: CanvasFactory) {}
   portrait(p: Paint, look: BeastLook, x: number, y: number, size: number, part?: 'head' | 'body' | 'back') {
@@ -101,6 +103,50 @@ export class AlbumArt {
       this.portraits.set(key, img)
     }
     p.ctx.drawImage(img, x - size / 2, y - size / 2, size, size)
+  }
+  // Only the focused item animates. The small grid cells stay cached.
+  testFire(p: Paint, look: BeastLook, x: number, y: number, width: number, ms: number, backOnly = false) {
+    const key = backOnly ? look.back : [look.head, look.body, look.back].join('/')
+    if (this.preview?.key !== key) {
+      const parts = layers(look, backOnly ? 'back' : undefined).flatMap((l) =>
+        l.runs.map((r) => ({ color: r.color, draw: pixelPath(r.rects) })),
+      )
+      const jet = JETS[look.back]
+      const origin = (jet.ports[0] + jet.ports[jet.ports.length - 1]) / 2
+      let last = -1,
+        flame: ReturnType<typeof pixelPath>[] = []
+      this.preview = {
+        key,
+        paint(c, frame) {
+          if (frame !== last) {
+            const power = 0.79 + 0.21 * Math.sin(frame * 0.053)
+            flame = jetRects(look.back, frame, power, backOnly ? 0 : 0.5, backOnly ? 1.77 : 1.08).map(
+              pixelPath,
+            )
+            last = frame
+          }
+          c.save()
+          c.translate(-origin, -35)
+          for (const [i, path] of flame.entries()) {
+            c.fillStyle = jet.inks[i]
+            path(c)
+          }
+          for (const part of parts) {
+            c.fillStyle = part.color
+            part.draw(c)
+          }
+          c.restore()
+        },
+      }
+    }
+    const c = p.ctx
+    c.save()
+    const scale = Math.min(backOnly ? 1.45 : 1.3, width / 143)
+    c.translate(x - (backOnly ? 28 : 10) * scale, y + (backOnly ? 0 : 2))
+    c.scale(scale, scale)
+    c.rotate(backOnly ? -1.25 : -0.53)
+    this.preview.paint(c, Math.floor(ms * 0.03) * 2)
+    c.restore()
   }
   draw(p: Paint, x: number, y: number, t: number, pull: number, progress = 0, item?: JetSet) {
     const c = p.ctx,

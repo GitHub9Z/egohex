@@ -309,7 +309,8 @@ export class AlbumView {
       const { card, rank: order, chance } = parts[index]
       const owned = this.found.has(card.id)
       rank(p, card.tier, x, 81, 2)
-      this.art.portrait(p, wear(STARTER, card), x, 147, 81, card.slot)
+      if (card.slot === 'back') this.art.testFire(p, wear(STARTER, card), x, 145, inner, g.elapsed, true)
+      else this.art.portrait(p, wear(STARTER, card), x, 147, 81, card.slot)
       p.text(card.name, x, 196, 17, tint[card.tier])
       p.text(SLOT_NAME[card.slot] + '  /  排名 ' + order, x, 217, 12, paper)
       p.text('初始概率 ' + chance.toFixed(3) + '%', x, 237, 12, lavender)
@@ -321,7 +322,7 @@ export class AlbumView {
     const g = this.g
     const single = g.screen === 'reveal'
     const shop = g.screen === 'shop'
-    if (!single) this.art.portrait(p, setLook(item), x, 134, 96)
+    if (!single) this.art.testFire(p, setLook(item), x, 129, w, g.elapsed)
     if (!single && !shop)
       p.text('价值 ' + tradeRates[item.tier].buy, x + w / 2, 110, 12, gold, 'right', w * 0.31)
     if (shop) p.text('#' + item.id, x + w / 2, 109, 11, lavender, 'right', w * 0.35)

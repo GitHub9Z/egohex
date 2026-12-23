@@ -724,7 +724,7 @@ export function printBeast(
   ctx.translate(-left - width / 2, -top - height / 2)
   if (!part || part === 'back') {
     jetRects(look.back, 1, 0.46).forEach((rects, i) => {
-      ctx.fillStyle = JETS[look.back].colors[i]
+      ctx.fillStyle = JETS[look.back].inks[i]
       pixelPath(rects)(ctx)
     })
   }

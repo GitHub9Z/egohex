@@ -82,63 +82,67 @@ export const ENGINES = {
   ink: engine('plasma', 2, 92, 16, [7, 3, 0, -5], 11, 3),
 } satisfies Record<Jet, ReturnType<typeof engine>>
 
-export function wake(
-  skin: Jet,
-  tick: number,
-  power: number,
-  draw: (x: number, y: number, w: number, h: number, color: number) => void,
-) {
+// Each nozzle has its own local axis. x is the centre of a horizontal span,
+// y is distance down the 48-unit plume. The renderer supplies the final scale.
+export type JetSpan = (x: number, y: number, w: number, h: number, ink: number) => void
+export function wake(skin: Jet, tick: number, power: number, draw: JetSpan, side = 0, compact = false) {
   const { wake: kind, beat, width, cycles } = ENGINES[skin]
-  const clock = tick / beat
-  const length = (23 + power * 41) * (1 + 0.08 * Math.cos(2 * Math.PI * clock))
-  for (let i = 0; i < 36; i++) {
-    const u = i / 36
-    const a = 2 * Math.PI * (u * cycles - clock)
-    const x = length * u,
-      y = x * (0.18 + power * 0.19)
-    const w = width * (u + 0.08) * (0.55 + 0.45 * power)
-    const color = i < 5 ? 3 : Math.sin(a) > 0.3 ? 2 : i < 26 ? 1 : 0
-    const size = i < 16 ? 3 : 2
+  const hot = skin === 'crane' || skin === 'snow' ? 2 : 3
+  const phase = tick * (Math.PI / beat)
+  const offset = side * 0.74
+  const length = 39 + 2.1 * Math.sin(phase + offset) + 1.6 * Math.sin(0.37 * phase + offset) + 2 * power
+  const step = compact ? 2 : 1
+  const spread = (side ? 3.45 : 5.5) + width * (side ? 0.14 : 0.26)
+  // A pressure wave travels out of the nozzle. Its slower envelope moves the tip.
+  for (let y = 0; y < length; y += step) {
+    const u = y / length
+    const wave = u * (8 + cycles * 1.7) - phase + offset
+    const pulse = Math.sin(wave)
+    const bloom = Math.min(1, y / 7)
+    let radius = (3 + (spread - 3) * bloom) * (1 - u * u) * (1 - 0.52 * u)
+    let x = side * u * (2 + width * 0.23)
     switch (kind) {
-      case 'ribbon':
-        draw(x, y + w * Math.sin(a * 0.5), 3, size, color)
-        draw(x, y - w * Math.sin(a * 0.5), 2, 2, 1)
+      case 'plasma':
+        x += u * (3 * pulse + 1.5 * Math.sin(1.7 * wave))
+        radius *= 1 + bloom * (0.2 * pulse + 0.12 * Math.cos(2.4 * wave))
         break
-      case 'halo': {
-        const r = Math.round(w)
-        if (Math.cos(a) > 0.8) {
-          draw(x, y - r, 2, 2 * r + 1, color)
-          draw(x - 2, y - r, 5, 2, 2)
-          draw(x - 2, y + r, 5, 2, 2)
-        }
-        break
-      }
       case 'fork':
-        for (const d of [-1, 1]) draw(x, y + d * w * (0.8 + 0.26 * Math.sin(a)), 3, size, color)
+        x += u * (skin === 'prism' ? -side * 19 : 4 * Math.asin(pulse))
+        radius *= 0.9 + 0.14 * Math.cos(wave)
         break
-      case 'spray':
-        for (let j = 0; j < 2; j++) {
-          const f = ((i * 17 + j * 5) % 31) / 31
-          if (Math.sin(a + j) > -0.1) draw(x, y + (f * 2 - 1) * w * 1.7, size, size, color)
-        }
+      case 'shards':
+        radius *= 0.65 + 0.38 * Math.abs(pulse)
+        x += 1.2 * pulse * u
         break
-      case 'pulse':
-        if (Math.sin(a) > 0.1) draw(x, y - w / 2, 3, 1 + Math.round(w), color)
+      case 'ribbon':
+        x += Math.sin(u * 8 - phase * 0.64 + offset) * Math.min(1, u * 4) * width * 0.46
+        radius *= 0.92 + 0.18 * pulse
         break
       case 'whirl':
-        for (const d of [-1, 1])
-          draw(x, y + d * w * Math.cos(a), size, 1 + Math.round(1.4 + d * Math.sin(a)), d > 0 ? color : 1)
+        x += 0.36 * width * Math.sin(u * 11 - phase * 0.75 + offset) * Math.min(1, u * 3)
+        radius *= 0.78 + 0.24 * Math.cos(wave)
         break
-      case 'plasma': {
-        const r = Math.max(0, Math.round((1 - u) * width * (0.48 + 0.22 * Math.sin(a))))
-        draw(x, y - r, 3, 2 * r + 1, i < 13 ? 1 : 0)
-        if (r > 1) draw(x, y - 1, 3, 3, color)
+      case 'halo':
+        radius *= 0.64 + 0.39 * Math.max(0, pulse)
+        x += u * 1.9 * Math.sin(wave * 0.6)
         break
-      }
-      case 'shards':
-        if (Math.cos(a) > 0) draw(x, y + Math.sign(Math.sin(i * 3)) * w, 6, 2, color)
-        if (i % 3 === 0) draw(x, y, 4, 1, 2)
+      case 'spray':
+        x += u * Math.sin(wave * 0.53) * 4
+        radius *= (1.06 - u * 0.54) * (1 + 0.2 * pulse)
+        break
+      case 'pulse':
+        radius *= 0.72 + 0.31 * pulse
+        if (pulse < -0.82 && u > 0.33) radius *= 0.36
         break
     }
+    // A few engines need an uninterrupted, colour-separated centre.
+    if (skin === 'rainbow') x -= 2 * pulse * u
+    const r = Math.max(0.45, radius)
+    const h = step + 0.32
+    draw(x, y, 2 * r + (1 - u) * 9, h, 0)
+    draw(x, y, 2 * r + 1, h, 1)
+    if (u < 0.93) draw(x, y, 1.48 * r, h, 2)
+    if (u < 0.73 + pulse * 0.09) draw(x - 0.17 * r, y, 0.91 * r, h, hot)
+    if (u < 0.36 + pulse * 0.06) draw(x, y, r * (0.77 - 1.5 * u), h, 4)
   }
 }

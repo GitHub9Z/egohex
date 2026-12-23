@@ -107,10 +107,10 @@ export function Flight({ look, reaction = 0 }: Props) {
       if (shadow)
         shadow.style.transform =
           'translateX(' + x + 'px) translateX(-50%) scaleX(' + (1 - ((height - y) / height) * 0.67) + ')'
-      const tick = Math.floor(time * 14)
+      const tick = Math.floor(time * 24)
       if (burn !== tick) {
         burn = tick
-        const paths = jetPaths(look.back, tick, power, wind, 1.55)
+        const paths = jetPaths(look.back, tick * 2.5, power, wind, 1)
         plumes.forEach((path, i) => path.setAttribute('d', paths[i]))
       }
       boost = Math.max(0, boost - dt / 1.1)

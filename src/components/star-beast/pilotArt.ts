@@ -3,7 +3,6 @@ import { FLOOR, rushing, type Run } from '@/lib/jetRun'
 import type { BeastLook } from '@/lib/starBeast'
 import type { Ride } from '@/lib/jetMounts'
 import { JETS, jetRects } from './jets'
-import { wake } from './jetEngines'
 import { layers } from './pixelArt'
 import { mountFrame, NOSE, SADDLE_Y } from './mountArt'
 
@@ -61,7 +60,9 @@ export function pilotArt(ctx: CanvasRenderingContext2D, look: BeastLook, createC
       rect(x + d * Math.cos(angle), y + d * Math.sin(angle), size, size, i % 2 ? color : white)
     }
   }
-  let lastFlame = ''
+  let lastFrame = -1,
+    lastPower = -1,
+    lastSpeed = 0
   let plume: ReturnType<typeof pixelPath>[] = []
   // Motion is visual only. The fixed-step replay never depends on a render frame.
   let pitch = 0,
@@ -100,7 +101,7 @@ export function pilotArt(ctx: CanvasRenderingContext2D, look: BeastLook, createC
     pitch += (tilt - pitch) * (1 - Math.exp(-0.46 * dt))
     lean += (tilt * 1.35 - impulse * 0.23 - lean) * (1 - Math.exp(-0.26 * dt))
     spool += ((thrust ? 1 : 0) - spool) * (1 - Math.exp(-(thrust ? 0.65 : 0.28) * dt))
-    const power = rushing(s) ? 1.18 : idle ? 0.82 : Math.round((0.16 + 0.84 * spool) * 10) / 10
+    const power = rushing(s) ? 1.18 : idle ? 0.82 : 0.09 + 0.91 * spool
     const flipped = riding && ride.model === 'gravity' && s.flipped
     const target = flipped ? Math.PI : 0
     roll = riding ? roll + (target - roll) * (1 - Math.exp(-0.38 * dt)) : 0
@@ -171,26 +172,18 @@ export function pilotArt(ctx: CanvasRenderingContext2D, look: BeastLook, createC
     ctx.scale(-scale, scale)
     ctx.translate(-18, -22)
     if (!s.crashed && !riding && (idle || thrust || rushing(s) || s.y < FLOOR)) {
-      const origin = (jet.ports[0] + jet.ports[jet.ports.length - 1]) / 2
-      wake(look.back, t, power, (dx, dy, w, h, c) => {
-        rect(origin + dx * 0.67 - dy * 0.5, 35 + dx * 1.18 + dy * 0.58, w, h, jet.colors[c])
-      })
-      const key = Math.floor(t / 2) + '-' + power
-      if (lastFlame !== key) {
-        plume = jetRects(look.back, Math.floor(t / 2), power, 0.06, 2.6).map(pixelPath)
-        lastFlame = key
+      const frame = Math.floor(t)
+      const fuel = Math.round(power * 50) / 50
+      if (lastFrame !== frame || lastPower !== fuel || lastSpeed !== speed) {
+        plume = jetRects(look.back, frame, fuel, 0.05 + speed * 0.08, 2.14).map(pixelPath)
+        lastFrame = frame
+        lastPower = fuel
+        lastSpeed = speed
       }
-      // Widen around the plume axis, keeping the same ports and angle.
-      ctx.save()
-      ctx.translate(origin, 35)
-      const width = 1.42 + 0.8 * power
-      ctx.transform(width, 0, 0.38 * (1 - width), 1, 0, 0)
-      ctx.translate(-origin, -35)
       plume.forEach((path, i) => {
-        ctx.fillStyle = jet.colors[i]
+        ctx.fillStyle = jet.inks[i]
         path(ctx)
       })
-      ctx.restore()
     }
     for (const { layer, paths } of parts) {
       ctx.save()
