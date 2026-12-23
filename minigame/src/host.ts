@@ -54,7 +54,7 @@ export interface Host extends FontHost {
 }
 
 export const HEIGHT = 360
-export function viewport(host: Host, screen: HTMLCanvasElement) {
+export function viewport(host: Host, screen: HTMLCanvasElement, samples = 2) {
   const info = host.getWindowInfo?.() ?? host.getSystemInfoSync()
   const { windowWidth: w, windowHeight: h, safeArea: safe } = info
   const rotate = w < h
@@ -66,7 +66,7 @@ export function viewport(host: Host, screen: HTMLCanvasElement) {
     y = (height - HEIGHT * scale) / 2
   // Two samples per logical pixel keep the pixel art and score sharp on
   // high-DPI phones. The touch and native-button transforms stay in CSS units.
-  const dpr = Math.min(3, info.pixelRatio || 1, 2 / scale, 1600 / width)
+  const dpr = Math.min(3, info.pixelRatio || 1, samples / scale, 1600 / width)
   screen.width = Math.round(w * dpr)
   screen.height = Math.round(h * dpr)
   const ctx = screen.getContext('2d')!

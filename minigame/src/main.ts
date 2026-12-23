@@ -46,6 +46,36 @@ function boot(host: Host) {
   }
   const view = new View(game, () => host.createCanvas())
   let port = viewport(host, screen)
+  let lastFlightFrame: number | undefined
+  let frames = 0,
+    missed = 0,
+    reduced = false
+  // Sample display callbacks only. Input handlers advance the simulation too,
+  // so the simulation delta cannot tell whether the screen is keeping up.
+  function fitFlight(now: number) {
+    if (game.screen !== 'flight') {
+      lastFlightFrame = undefined
+      frames = missed = 0
+      if (reduced && game.screen !== 'paused' && game.screen !== 'gate' && game.screen !== 'fall') {
+        reduced = false
+        port = viewport(host, screen)
+      }
+      return
+    }
+    if (reduced || port.resolution <= 1.5) return
+    const previous = lastFlightFrame
+    lastFlightFrame = now
+    if (previous === undefined || now <= previous) return
+    if (now - previous > 24) missed++
+    // Downshift once per run, never in response to a single load or GC spike.
+    if (++frames === 16) {
+      if (missed >= 10) {
+        reduced = true
+        port = viewport(host, screen, 1.5)
+      }
+      frames = missed = 0
+    }
+  }
   let last: number | undefined
   let handle: number | undefined
   let hidden = false,
@@ -66,6 +96,7 @@ function boot(host: Host) {
     if (MINI_ONLINE && game.apprenticeCode && game.connected && game.screen === 'home' && !game.busy)
       game.reviewInvitation()
     advanceTo(now)
+    fitFlight(now)
     view.render(port)
     handle = requestAnimationFrame(draw)
   }
@@ -89,7 +120,9 @@ function boot(host: Host) {
   host.onWindowResize?.(() => {
     game.pause()
     view.consent?.cancel()
-    port = viewport(host, screen)
+    lastFlightFrame = undefined
+    frames = missed = 0
+    port = viewport(host, screen, reduced ? 1.5 : 2)
     view.render(port)
   })
   host.onTouchStart(({ changedTouches }) => {
@@ -119,7 +152,7 @@ function boot(host: Host) {
     sounds.background(game.profile.music)
   })
   host.onTouchMove?.(({ changedTouches }) => {
-    if (view.consent?.active) return
+    if (game.screen === 'flight' || view.consent?.active) return
     for (const touch of changedTouches) view.move(touch.identifier, port.point(touch).x)
   })
   const release: Parameters<Host['onTouchEnd']>[0] = ({ changedTouches }) => {

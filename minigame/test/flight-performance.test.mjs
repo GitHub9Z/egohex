@@ -12,6 +12,8 @@ const { mountFrame, paintMount, SADDLE_Y, NOSE, dragonWidth, MH } = await import
 )
 const { plumeBrush } = await import('../../src/components/star-beast/plumeBrush.ts')
 const { JETS } = await import('../../src/components/star-beast/jets.ts')
+const { ENGINES } = await import('../../src/components/star-beast/jetEngines.ts')
+const { flightPlume } = await import('../src/flightPlume.ts')
 const { station, stationSprites } = await import('../src/station.ts')
 hooks.deregister()
 
@@ -69,6 +71,44 @@ test('64 款尾焰复用像素缓冲，兼容不支持 ImageData 的客户端', 
   }
   assert.equal(uploads, Object.keys(JETS).length * 3)
 })
+test('全系飞行尾焰预热后不再写像素，满推力每个缓存姿态仍与原画相同', () => {
+  const target = createCanvas(128, 180)
+  const compare = createCanvas(128, 180)
+  const ctx = target.getContext('2d')
+  const ref = compare.getContext('2d')
+  for (const skin of Object.keys(JETS)) {
+    let sheets = 0, strokes = 0
+    const cached = flightPlume(skin, () => {
+      sheets++
+      const canvas = factory()
+      const pen = canvas.getContext('2d')
+      pen.putImageData = () => assert.fail('飞行尾焰不应逐帧上传像素')
+      const fill = pen.fill.bind(pen)
+      pen.fill = (...args) => {
+        strokes++
+        fill(...args)
+      }
+      return canvas
+    })
+    const original = plumeBrush(skin, factory)
+    const period = ENGINES[skin].beat + 25
+    // Immediate takeoff before the lobby finishes warming the cache.
+    cached.draw(ctx, 2, 0.1, -0.03)
+    for (let i = 0; i < period; i++) cached.warm()
+    const painted = strokes
+    for (let t = 0; t < period; t += 2) {
+      ctx.clearRect(0, 0, 128, 180)
+      ref.clearRect(0, 0, 128, 180)
+      cached.draw(ctx, t, 1, 0.05)
+      original(ref, t, 1, 0.05, 2.14)
+      assert.ok(target.data().equals(compare.data()), skin + ' ' + t)
+      cached.draw(ctx, t + period, 1.18, 0.13)
+    }
+    assert.equal(sheets, 1)
+    assert.equal(strokes, painted)
+  }
+})
+
 test('三个航站类型与各等级复用同一画布，灯光仍然运动', () => {
   let count = 0
   const cached = stationSprites(() => {
@@ -136,4 +176,27 @@ test('高分屏直接绘制赛道，避免整屏中间画布，常规飞行控�
   }
   assert.ok(g.screen.width <= 1600)
   assert.equal(g.screen.height, 720)
+})
+
+test('高分屏只在持续掉帧时降低内部分辨率，触控和暂停仍生效，离开后恢复', () => {
+  const g = simulate('wechat', { width: 780, height: 360, ratio: 3 })
+  g.tap('本机试玩')
+  g.tap('起飞')
+  g.step(80)
+  for (let i = 1; i < 16; i++) g.step()
+  assert.equal(g.screen.height, 720)
+  for (let i = 0; i < 16; i++) {
+    g.elapse(16)
+    g.touch(i % 2 === 0)
+    g.step(17)
+  }
+  assert.equal(g.screen.height, 540)
+  g.tapAt(28, 25)
+  assert.ok(g.labels.has('暂停'))
+  g.tap('继续飞')
+  assert.equal(g.screen.height, 540)
+  g.tapAt(28, 25)
+  g.tap('放弃')
+  assert.equal(g.screen.height, 720)
+  assert.ok(g.labels.has('起飞'))
 })

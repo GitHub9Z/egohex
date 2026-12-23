@@ -6,9 +6,10 @@ import type { Ride } from '@/lib/jetMounts'
 import { HEIGHT as WORLD_HEIGHT, newRun, TRACKS } from '@/lib/jetRun'
 import type { Portraits } from './avatar'
 import { stationSprites } from './station'
+import { flightPlume } from './flightPlume'
 import { skyline } from './port'
 import { HEIGHT } from './host'
-import { chest, rune, type Paint } from './paint'
+import { chest, runeSprites, type Paint } from './paint'
 import { activeRide, equippedLook } from '@/lib/miniGame'
 import type { BeastLook } from '@/lib/starBeast'
 import type { Game } from './game'
@@ -22,13 +23,24 @@ export class World {
   private outfit: string | number = -1
   private preview = newRun(1)
   private renderer?: ReturnType<typeof runArt>
+  private target?: CanvasRenderingContext2D
+  private plume?: ReturnType<typeof flightPlume>
   private key = ''
   private drawStation: ReturnType<typeof stationSprites>
+  readonly rune: ReturnType<typeof runeSprites>
   constructor(
     private createCanvas: CanvasFactory,
     private portraits: Portraits,
   ) {
     this.drawStation = stationSprites(createCanvas)
+    this.rune = runeSprites(createCanvas)
+  }
+  private exhaust(skin: BeastLook['back']) {
+    if (this.plume?.skin !== skin) {
+      this.renderer = undefined
+      this.plume = flightPlume(skin, this.createCanvas)
+    }
+    return this.plume
   }
   sky(p: Paint, g: Game) {
     const scene = g.screen === 'login' ? 'prism' : (g.profile.album.scene ?? TRACKS[g.track].scene)
@@ -57,8 +69,10 @@ export class World {
     const outfit = g.profile.album.worn ?? 0
     if (!this.actor || this.outfit !== outfit) {
       this.outfit = outfit
-      this.actor = pilotArt(p.ctx, equippedLook(g.profile), this.createCanvas)
+      const look = equippedLook(g.profile)
+      this.actor = pilotArt(p.ctx, look, this.createCanvas, this.exhaust(look.back).draw)
     }
+    if (g.screen === 'home' || g.screen === 'login') this.plume?.warm()
     const t = g.elapsed * 0.047 + 1
     const c = p.ctx
     c.save()
@@ -75,27 +89,22 @@ export class World {
     const flightHeight = HEIGHT - HUD - CONTROL_HEIGHT - p.port.bottom
     const ctx = p.ctx
     const worldWidth = Math.round((width * WORLD_HEIGHT) / flightHeight)
-    const key = [
-      s.track,
-      flightHeight,
-      g.profile.album.scene,
-      g.profile.album.worn ?? 0,
-      width,
-      p.port.resolution,
-    ].join('/')
-    if (!this.renderer || this.key !== key) {
+    const key = [s.track, flightHeight, g.profile.album.scene, g.profile.album.worn ?? 0, width].join('/')
+    if (!this.renderer || this.target !== ctx || this.key !== key) {
       const look = { ...equippedLook(g.profile), scene: g.profile.album.scene ?? TRACKS[s.track].scene }
       const sky =
         this.map === look.scene && this.background ? this.background : skyway(look.scene, this.createCanvas)
       this.renderer = runArt({ ctx, worldWidth }, look, {
         createCanvas: this.createCanvas,
+        plume: this.exhaust(look.back).draw,
         sky: (c, w, offset) => {
           sky(c, w, offset)
           if (g.loadout) skyline(c, w, offset, g.loadout.buildings, false, this.portraits, this.drawStation)
         },
-        card: (x, y, id, t) => rune(ctx, x, y + Math.sin(t / 10) * 2, id),
+        card: (x, y, id, t) => this.rune(ctx, x, y + Math.sin(t / 10) * 2, id),
         bonus: (x, y, t) => chest(ctx, x, y + Math.sin(t / 10) * 2),
       })
+      this.target = ctx
       this.key = key
     }
     const ride = activeRide(g.profile, s.model)

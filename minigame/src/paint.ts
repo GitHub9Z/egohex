@@ -1,4 +1,5 @@
 import { uiFont, scoreFont } from './type'
+import type { CanvasFactory } from '@/components/star-beast/canvas'
 import type { TreasureId } from '@/lib/treasures'
 import type { Icon, sprites } from './icons'
 import type { Viewport } from './host'
@@ -180,7 +181,17 @@ export class Paint {
   }
 }
 
-export function rune(c: CanvasRenderingContext2D, x: number, y: number, quality: number | null) {
+export function runeSprites(create: CanvasFactory) {
+  const sheet = create()
+  sheet.width = 112
+  sheet.height = 28
+  const pen = sheet.getContext('2d')!
+  for (let i = 0; i < 4; i++) rune(pen, i * 28 + 14, 14, i === 3 ? null : i)
+  return (ctx: CanvasRenderingContext2D, x: number, y: number, quality: number | null) =>
+    ctx.drawImage(sheet, (quality ?? 3) * 28, 0, 28, 28, Math.round(x) - 14, Math.round(y) - 14, 28, 28)
+}
+
+function rune(c: CanvasRenderingContext2D, x: number, y: number, quality: number | null) {
   const tint = quality === null ? '#9dfff7' : [lavender, cyan, gold][quality]
   const rect = (dx: number, dy: number, w: number, h: number, fill: string) => {
     c.fillStyle = fill

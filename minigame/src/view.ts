@@ -141,7 +141,7 @@ export class View {
       case 'fall':
       case 'result':
         this.world.flight(p, g)
-        cockpit(p, g, this.identity.portraits)
+        cockpit(p, g, this.identity.portraits, this.world.rune)
         if (g.screen !== 'flight') {
           p.hits.length = 0
           if (g.screen !== 'fall') interruption(p, g)

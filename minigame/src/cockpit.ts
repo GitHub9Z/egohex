@@ -10,10 +10,10 @@ import { runeMeters } from '@/lib/jetRun'
 import { supplies, manual } from '@/lib/miniKit'
 import { appraisal, cargoValue, treasure } from '@/lib/treasures'
 import type { Game } from './game'
-import { blue, cyan, gold, ink, lavender, night, paper, rune, type Paint } from './paint'
+import { blue, cyan, gold, ink, lavender, night, paper, type Paint } from './paint'
 import { sparks, UNIT } from './profile'
 import { HEIGHT } from './host'
-import { CONTROL_HEIGHT, HUD } from './world'
+import { CONTROL_HEIGHT, HUD, type World } from './world'
 
 function titleWidth(p: Paint) {
   const { width, capsule, left } = p.port
@@ -28,7 +28,7 @@ function gameTitle(p: Paint) {
 }
 
 const combos = ['星屑', '星芒', '流光', '辉光', '星河', '极光', '完美共鸣']
-export function cockpit(p: Paint, g: Game, portraits: Portraits) {
+export function cockpit(p: Paint, g: Game, portraits: Portraits, rune: World['rune']) {
   const { width: w, left, right, bottom, capsule } = p.port
   const s = g.run,
     h = s.hunt

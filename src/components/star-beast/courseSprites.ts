@@ -9,7 +9,8 @@ const ink = '#1b193b',
 export function courseSprites(ctx: CanvasRenderingContext2D, create: CanvasFactory) {
   const sheet = create()
   sheet.width = 96
-  sheet.height = 272
+  const railY = 276
+  sheet.height = railY + 11
   const pen = sheet.getContext('2d')!
   function rect(x: number, y: number, w: number, h: number, color: string) {
     pen.fillStyle = color
@@ -50,12 +51,25 @@ export function courseSprites(ctx: CanvasRenderingContext2D, create: CanvasFacto
     pen.restore()
   }
   const period = 14
-  for (let y = 0; y < sheet.height; y++) {
+  for (let y = 0; y < 272; y++) {
     const x = 88 + Math.round(Math.sin((y * 2 * Math.PI) / period) * 1.9)
     rect(x - 1, y, 3, 3, '#ffef6a')
     rect(x, y, 2, 2, white)
   }
+  // The rail repeats every 44 world units. Keep two repeats below the arc.
+  rect(0, railY, 88, 11, ink)
+  rect(0, railY + 1, 88, 2, '#efecff')
+  rect(0, railY + 3, 88, 3, '#9382cb')
+  for (const x of [0, 44]) {
+    rect(x, railY + 1, 3, 5, '#4a3e76')
+    rect(x + 6, railY + 8, 17, 2, '#51497e')
+    for (let n = 0; n < 3; n++) rect(x + 28 + 4 * n, railY + 7, 2, 3, '#41fffc')
+  }
   return {
+    rail(offset: number, width: number) {
+      for (let x = -Math.round(offset % 44); x < width; x += 88)
+        ctx.drawImage(sheet, 0, railY, 88, 11, x, 229, 88, 11)
+    },
     coin(x: number, y: number, w: number) {
       ctx.drawImage(sheet, (w - 1) * 16, 0, 16, 16, Math.round(x) - 8, Math.round(y) - 8, 16, 16)
     },

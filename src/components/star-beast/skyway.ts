@@ -177,22 +177,34 @@ export function skyway(scene: BeastLook['scene'], createCanvas = browserCanvas) 
     img: HTMLCanvasElement,
     offset: number,
     width: number,
+    top: number,
+    height: number,
     mirror = false,
   ) {
     const w = img.width / 2
     for (let i = Math.floor(offset / w); i * w - offset < width; i++) {
-      c.save()
+      // Crop in whole world cells. Preserve the fractional camera translation,
+      // but avoid blending the transparent margins and offscreen tile repeats.
+      const x = i * w - offset
+      const left = Math.max(0, Math.floor(-x))
+      const right = Math.min(w, Math.ceil(width - x))
+      const span = right - left
+      if (span <= 0) continue
       const flip = mirror && i % 2
-      c.translate(i * w - offset + (flip ? w : 0), 0)
-      if (flip) c.scale(-1, 1)
-      c.drawImage(img, 0, 0, w, 240)
-      c.restore()
+      if (flip) {
+        c.save()
+        c.translate(x + w, 0)
+        c.scale(-1, 1)
+      }
+      const start = flip ? w - right : left
+      c.drawImage(img, start * 2, top * 2, span * 2, height * 2, flip ? start : x + start, top, span, height)
+      if (flip) c.restore()
     }
   }
   return (c: CanvasRenderingContext2D, width: number, offset: number) => {
-    strip(c, sky, offset * 0.036, width, true)
+    strip(c, sky, offset * 0.036, width, 0, 240, true)
     if (foreground) {
-      strip(c, foreground, offset * 0.3, width)
+      strip(c, foreground, offset * 0.3, width, 160, 80)
       for (let i = 0; i < 28; i++) {
         const span = width + 18
         const x = (((i * 79 - offset * (0.16 + (i % 3) * 0.1)) % span) + span) % span
@@ -201,12 +213,12 @@ export function skyway(scene: BeastLook['scene'], createCanvas = browserCanvas) 
       }
     }
     if (sun && clouds && hills && islands) {
-      c.drawImage(sun, Math.round(width * 0.68) - 44, -14, 88, 240)
+      c.drawImage(sun, 0, 88, 176, 174, Math.round(width * 0.68) - 44, 30, 88, 87)
       c.globalAlpha = 0.87
-      strip(c, clouds, offset * 0.095, width)
+      strip(c, clouds, offset * 0.095, width, 0, 174)
       c.globalAlpha = 1
-      strip(c, hills, offset * 0.18, width)
-      strip(c, islands, offset * 0.32, width)
+      strip(c, hills, offset * 0.18, width, 90, 150)
+      strip(c, islands, offset * 0.32, width, 56, 184)
     }
   }
 }

@@ -40,6 +40,7 @@ export function runArt(
   look: BeastLook,
   options: {
     createCanvas?: typeof browserCanvas
+    plume?: Parameters<typeof pilotArt>[3]
     sky?: ReturnType<typeof skyway>
     card?: (x: number, y: number, id: number | null, t: number) => void
     bonus?: (x: number, y: number, t: number) => void
@@ -48,7 +49,7 @@ export function runArt(
   const { createCanvas = browserCanvas } = options
   const ctx = 'worldWidth' in target ? target.ctx : target.getContext('2d')!
   const sprites = courseSprites(ctx, createCanvas)
-  const brushes = pilotArt(ctx, look, createCanvas)
+  const brushes = pilotArt(ctx, look, createCanvas, options.plume)
   const { pilot, rect, glint, ring, burst } = brushes
   const defaults = typeof RUNES_ONLY !== 'undefined' && RUNES_ONLY ? undefined : webPickups(ctx, brushes)
   const card = options.card ?? defaults!.playingCard
@@ -169,15 +170,7 @@ export function runArt(
       if (i % 3) rect(x, y, 4 + (i % 10), 1, '#ffffff66')
       else glint(x, y, '#fffee9bb', Math.round(1 + Math.sin(t * 0.05 + i)))
     }
-    // Rail with scrolling vents and running lights.
-    rect(0, 229, width, 11, ink)
-    rect(0, 230, width, 2, '#efecff')
-    rect(0, 232, width, 3, '#9382cb')
-    for (let x = -Math.round(offset % 44); x < width; x += 44) {
-      rect(x, 230, 3, 5, '#4a3e76')
-      rect(x + 6, 237, 17, 2, '#51497e')
-      for (let n = 0; n < 3; n++) rect(x + 28 + 4 * n, 236, 2, 3, cyan)
-    }
+    sprites.rail(offset, width)
   }
 
   const emitter = sprites.emitter

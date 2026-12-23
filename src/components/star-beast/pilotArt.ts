@@ -9,8 +9,12 @@ import { paintMount } from './mountArt'
 const white = '#fffde1'
 
 // One clock and one renderer for the runner in the feed and on the course.
-export function pilotArt(ctx: CanvasRenderingContext2D, look: BeastLook, createCanvas = browserCanvas) {
-  const plume = plumeBrush(look.back, createCanvas)
+export function pilotArt(
+  ctx: CanvasRenderingContext2D,
+  look: BeastLook,
+  createCanvas = browserCanvas,
+  plume = plumeBrush(look.back, createCanvas),
+) {
   const art = layers(look)
   const sheet = createCanvas === browserCanvas ? undefined : createCanvas()
   const cell = 48
