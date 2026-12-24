@@ -1,0 +1,36 @@
+src/components/star-beast/mountGravity.ts
+  s_046e13fa6c6d02::t_b04a7b1379ff94 171,199,222,295,315
+  s_046e13fa6c6d02::t_b0960b471b6d1b 293,338,349
+src/components/star-beast/mountMech.ts
+  s_046e13fa6c6d02::t_b0960b471b6d1b 414,482,549
+  s_046e13fa6c6d02::t_b04a7b1379ff94 543,579
+src/components/star-beast/mountDrake.ts
+  s_046e13fa6c6d02::t_b0960b471b6d1b 141,188,213,230,244,269,324,337
+src/components/star-beast/mountRay.ts
+  s_046e13fa6c6d02::t_b04a7b1379ff94 212,225,259,293,329,334
+  s_046e13fa6c6d02::t_b0960b471b6d1b 196,245,349,353,356
+tests/petShop.test.mjs
+  s_046e13fa6c6d02::t_320952dbc35b53 1532-1535
+src/components/star-beast/mountBike.ts
+  s_046e13fa6c6d02::t_b0960b471b6d1b 230,233-234,240,245,338,434
+  s_046e13fa6c6d02::t_b04a7b1379ff94 260
+src/components/star-beast/mountBlink.ts
+  s_046e13fa6c6d02::t_b0960b471b6d1b 183,223,243,288
+  s_046e13fa6c6d02::t_b04a7b1379ff94 145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "e2bd72846b0aab57fdf0b6d89b316d3885d9c42a",
+  "prompts": {},
+  "sessions": {
+    "s_046e13fa6c6d02": {
+      "agent_id": {
+        "tool": "kiro-desktop",
+        "id": "sess_7c915c63-90b5-4748-9b53-f9841b69d1f7",
+        "model": "claude-opus-5.5"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
