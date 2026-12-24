@@ -430,28 +430,28 @@ test('共享地块全服唯一、跨图隔离，结算访客、去重、升级�
     await fly(owner, 1000)
     assert.equal((await route()).stats[3].visits, 0)
     await fly(visitor, 10000, () => buy(owner, 1))
-    assert.deepEqual((await route()).stats[3], { visits: 1, units: 80, week: 0 })
+    assert.deepEqual((await route()).stats[3], { visits: 1, units: 240, week: 0 })
     await fly(visitor, 60000)
     await fly('c', 100000)
     const snapshot = await route()
-    assert.deepEqual(snapshot.stats[3], { visits: 2, units: 280, week: 0 })
+    assert.deepEqual(snapshot.stats[3], { visits: 2, units: 840, week: 0 })
     assert.equal(snapshot.buildings[0].level, 2)
     const claimOwner = await openGame(db, owner)
     const claim = () => change(owner, { kind: 'collect', track: 0 }, claimOwner.version)
     const attempts = await Promise.allSettled([claim(), claim()])
     assert.equal(attempts.filter((a) => a.status === 'fulfilled').length, 1)
-    assert.equal((await openGame(db, owner)).profile.units, claimOwner.profile.units + 280)
+    assert.equal((await openGame(db, owner)).profile.units, claimOwner.profile.units + 840)
     await assert.rejects(change(owner, { kind: 'collect', track: 0 }), { status: 400 })
     await fly(visitor, 86401000)
     const second = await route()
-    assert.deepEqual(second.stats[3], { visits: 3, units: 480, week: 2 })
+    assert.deepEqual(second.stats[3], { visits: 3, units: 1440, week: 2 })
     assert.deepEqual(second.stats[0], { visits: 0, units: 0, week: 3 })
     assert.equal(second.buildings[0].lease, lease)
     const { version, profile } = await openGame(db, owner)
     const quote = resale(profile.lots[0], second.stats[3]).total
     const sell = { kind: 'sellLand', id: 3, level: 2, quote }
     const stale = resale(claimOwner.profile.lots[0], second.stats[3]).total
-    assert.equal(stale - quote, 280)
+    assert.equal(stale - quote, 840)
     await assert.rejects(change(owner, { ...sell, quote: stale }), { status: 400 })
     const sold = await Promise.allSettled([change(owner, sell, version), change(owner, sell, version)])
     assert.equal(sold.filter((s) => s.status === 'fulfilled').length, 1)
@@ -459,7 +459,7 @@ test('共享地块全服唯一、跨图隔离，结算访客、去重、升级�
     assert.deepEqual(cleared.profile.lots, [])
     assert.equal(
       cleared.profile.units,
-      claimOwner.profile.units + 2.5 * 10000 + 480 + Math.floor(buildUnits(3, 0, 1, 2) * 0.75),
+      claimOwner.profile.units + 2.5 * 10000 + 1440 + Math.floor(buildUnits(3, 0, 1, 2) * 0.75),
     )
     assert.deepEqual((await route()).stats[3], { week: 2, visits: 0, units: 0 })
     await assert.rejects(buy('d'), { status: 400 })
@@ -470,11 +470,11 @@ test('共享地块全服唯一、跨图隔离，结算访客、去重、升级�
     await fly(visitor, 86501000, null, next.pilot)
     assert.equal((await route()).stats[3].visits, 0)
     await fly(visitor, 2 * 86400000 + 1000, null, next.pilot)
-    assert.deepEqual((await route()).stats[3], { week: 3, visits: 1, units: 80 })
+    assert.deepEqual((await route()).stats[3], { week: 3, visits: 1, units: 240 })
     clock = 10 * 86400000
-    assert.deepEqual((await route()).stats[3], { week: 0, visits: 1, units: 80 })
+    assert.deepEqual((await route()).stats[3], { week: 0, visits: 1, units: 240 })
     const collected = await change('d', { kind: 'collect', track: 0 })
-    assert.equal(collected.profile.units, next.profile.units + 80)
+    assert.equal(collected.profile.units, next.profile.units + 240)
     const build = (id) =>
       change(
         'd',
@@ -691,7 +691,7 @@ test('调参接口校验后台登录、独立发布权限、完整数值和版�
           old.values.reward0,
           old.values.buySSR,
         ],
-        [0.008, 2, 0.032, 0.008, 0.4, 30],
+        [0.024, 2, 0.032, 0.024, 0.4, 30],
       )
       assert.equal(JSON.stringify(data).includes(key), false)
       assert.equal(JSON.stringify(data).includes('临时库测试'), false)

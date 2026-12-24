@@ -20,8 +20,8 @@ const { openGame, play } = await import('../server/minigame/store.ts')
 const { advance, newRun, startPower, HZ } = await import('../src/lib/jetRun.ts')
 const { pilotName } = await import('../src/lib/miniPort.ts')
 const { SEGMENT_TICKS } = await import('../src/lib/miniGame.ts')
-const {publish,history}=await import('../server/minigame/balance.ts')
-const {withBalance}=await import('../src/lib/miniBalance.ts')
+const {publish,history,ensureIncomeRevision,ensureRetunedDefaults}=await import('../server/minigame/balance.ts')
+const {withBalance,baseline}=await import('../src/lib/miniBalance.ts')
 const {preparedRun,payout}=await import('../src/lib/miniGame.ts')
 hooks.deregister()
 
@@ -118,7 +118,8 @@ test('Server rejects invalid flights and settles concurrent exit requests only o
   await change(4, { kind: 'vault', command: { action: 'display', id: 'bell' } })
   const claim = { kind: 'vault', command: { action: 'claim', now: 1e12 } }
   await assert.rejects(change(5, claim), { status: 400 })
-  assert.equal((await change(5, claim, 30000 + 86400000)).profile.units, 3672)
+  // One day of the displayed bell: 0.126 at the 40% payout ratio.
+  assert.equal((await change(5, claim, 30000 + 86400000)).profile.units, 3504 + 504)
 }))
 
 test('Checkpoint replay resumes across Mongo roundtrip and pays only on a real crash', () => withDatabase(async db => {
@@ -272,13 +273,49 @@ test('展柜按新旧日收益分段累计，降低携带上限不吞库存，�
  await publish(db,{expected:1,values:{daily_leaf:0.04,capacity:1,pack:500},note:'第一档'},day)
  await publish(db,{expected:2,values:{daily_leaf:0.08,capacity:1,pack:500},note:'第二档'},day*2)
  const claimed=await play(db,id,{op:'change',balanceRevision:3,version:0,change:{kind:'vault',command:{action:'claim'}}},day*3)
- assert.equal(claimed.profile.units,560)
+ // A day each at the default 0.06, then 0.04 and 0.08, after the 40% payout ratio.
+ assert.equal(claimed.profile.units,240+160+320)
  assert.equal(claimed.profile.album.guaranteed,5)
  assert.deepEqual(claimed.profile.kit.packed,['boost'])
  assert.equal(claimed.profile.kit.stock.armor,1)
  await assert.rejects(publish(db,{expected:3,values:{oddsR:1},note:'错误概率'}),{status:400})
  await assert.rejects(publish(db,{expected:3,values:{coin:-1},note:'负数'}),{status:400})
 }))
+
+test('1.8.9 默认值只发布一次：仍是旧默认的线上参数跟随，后台调过的保留，展柜按发布时间分段计息', async () => {
+  await withDatabase(async db => {
+    useDb(db)
+    const day = 86400000
+    // A live revision from 1.8.8 defaults, with one yield and one duration tuned in the console.
+    const legacy = { ...baseline, daily_leaf: 0.02, pass10: 0.32, manual_magnet: 6, skill_ray: 228, daily_rose: 0.7, manual_rush: 3.5 }
+    await db.collection('minigame_balance').insertOne({ _id: 1, revision: 1, values: legacy, incomeMigration: true, changes: 1, note: '1.8.0', publishedAt: 0 })
+    await openGame(db, 'shelf', 0)
+    await db.collection('minigame_players').updateOne({ _id: 'shelf' }, { $set: { 'profile.vault.shelf': ['leaf'], 'profile.vault.stock.leaf': 1 } })
+    await Promise.all([ensureRetunedDefaults(db, day), ensureRetunedDefaults(db, day)])
+    await ensureRetunedDefaults(db, day * 2)
+    const rows = await history(db)
+    assert.deepEqual(rows.map(r => r.revision), [2, 1, 0])
+    const live = rows[0]
+    assert.equal(live.publishedAt, day)
+    assert.equal(live.changes, 4)
+    assert.deepEqual([live.values.daily_leaf, live.values.pass10, live.values.manual_magnet, live.values.skill_ray], [0.06, 0.96, 9, 330])
+    assert.deepEqual([live.values.daily_rose, live.values.manual_rush], [0.7, 3.5])
+    // One day at the old yield before the publication, one at the new yield after it.
+    const claim = { op: 'change', balanceRevision: 2, version: 0, change: { kind: 'vault', command: { action: 'claim' } } }
+    assert.equal((await play(db, 'shelf', claim, day * 2)).profile.units, 80 + 240)
+    // Setting an old value again in the console is not undone on the next start.
+    await publish(db, { expected: 2, values: { ...live.values, daily_leaf: 0.02 }, note: '恢复风向羽' }, day * 3)
+    await ensureRetunedDefaults(db, day * 4)
+    assert.deepEqual((await history(db)).map(r => [r.revision, r.values.daily_leaf]), [[3, 0.02], [2, 0.06], [1, 0.02], [0, undefined]])
+  })
+  // A database that starts on 1.8.9 already has the new values and gets no extra revision.
+  await withDatabase(async db => {
+    await ensureIncomeRevision(db)
+    await ensureRetunedDefaults(db)
+    assert.deepEqual((await history(db)).map(r => r.revision), [1, 0])
+    assert.equal((await history(db))[0].values.daily_leaf, 0.06)
+  })
+})
 
 test('火花卡包按服务端定价，并发购买和开包只扣一次，免费包次数独立', () => withDatabase(async db => {
   const id = 'pack-buyer'

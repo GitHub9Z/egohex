@@ -177,7 +177,7 @@ test('按北京时间零点去重，空地保留客流，过路天数有界，�
   const passes = {}
   for (const t of [start, start + 1000, start + 2000, start + 9 * 86400000])
     recordPasses(passes, 'b', 0, route, 70, t)
-  assert.equal(passes.p1.units, 3840)
+  assert.equal(passes.p1.units, 11520)
   assert.equal(passes.p1.days.length, 1)
   assert.equal(passes.p0.units, 0)
   assert.deepEqual(passes.p0.days, passes.p1.days)
@@ -261,7 +261,7 @@ test('窄屏回收二次确认、购买、重新载入和航站入口', () => {
   assert.equal(h.stored.units, 10000)
   h.tap('升级')
   h.tap('10')
-  assert.ok(h.labels.has('+0.128'))
+  assert.ok(h.labels.has('+0.384'))
   h.tap('取消')
   h.tap('卖地')
   h.tap('取消')

@@ -7,6 +7,8 @@ import type { Profile } from '@/lib/miniGame'
 
 type Publication = Balance & {
   incomeMigration?: boolean
+  // Set on a revision the server published to adopt new code defaults.
+  migration?: string
   _id: number
   publishedAt: number
   note: string
@@ -32,6 +34,59 @@ export async function ensureIncomeRevision(db: Db) {
     })
   } catch (error) {
     if ((error as { code?: number }).code !== 11000) throw error
+  }
+}
+// 1.8.9 tripled exhibit yields and station visitor rewards and lengthened tools
+// and ultimates, and tripled the minimum unclaimed exhibit cap so the number of
+// days a shelf can accrue stays the same. These are the 1.8.8 defaults of every
+// value it changed.
+const RETUNE = 'minigame-balance-1.8.9'
+const before: Record<string, number> = {
+  manual_rush: 3, manual_magnet: 6, drop_magnet: 4.3, manual_double: 6, drop_double: 4.3,
+  manual_slow: 5, drop_slow: 3.2, manual_stream: 6, drop_stream: 3.4,
+  skill_bike: 108, skill_ray: 228, skill_drake: 150, skill_mech: 144, skill_gravity: 216, skill_blink: 156,
+  pass1: 0.02, pass2: 0.05, pass3: 0.1, pass4: 0.13, pass5: 0.16, pass6: 0.19, pass7: 0.22, pass8: 0.25, pass9: 0.28, pass10: 0.32,
+  daily_leaf: 0.02, daily_bottle: 0.016, daily_cog: 0.018, daily_acorn: 0.013, daily_kite: 0.023, daily_sprig: 0.025,
+  daily_compass: 0.05, daily_crystal: 0.058, daily_bell: 0.042, daily_anchor: 0.037, daily_pearl: 0.063, daily_ice: 0.054,
+  daily_hourglass: 0.095, daily_egg: 0.12, daily_wing: 0.115, daily_moon: 0.135, daily_mask: 0.108, daily_potion: 0.156,
+  daily_crown: 0.26, daily_phoenix: 0.31, daily_planet: 0.24, daily_harp: 0.23, daily_chalice: 0.29, daily_key: 0.21,
+  daily_heart: 0.4, daily_sword: 0.48, daily_eye: 0.45, daily_ember: 0.53, daily_trident: 0.38, daily_rose: 0.62,
+  yieldCap: 1,
+}
+// Publish once on top of the live revision. A value still at its 1.8.8 default
+// moves to the new default. A value tuned in the console stays as it is.
+export async function ensureRetunedDefaults(db: Db, now = Date.now()) {
+  const done = db.collection<{ _id: string; completedAt: Date }>('schema_migrations')
+  if (await done.findOne({ _id: RETUNE })) return
+  // A concurrent publication takes the revision number first. Rebase on it.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (!(await versions(db).findOne({ migration: RETUNE }, { projection: { _id: 1 } }))) {
+      const prev = await latest(db)
+      const values: Record<string, number> = { ...baseline, ...prev.values }
+      const keys = Object.keys(before).filter((key) => values[key] === before[key])
+      // A database created from 1.8.9 defaults has nothing to adopt.
+      if (keys.length) {
+        for (const key of keys) values[key] = baseline[key]
+        const revision = prev.revision + 1
+        try {
+          await versions(db).insertOne({
+            _id: revision,
+            revision,
+            values,
+            migration: RETUNE,
+            changes: keys.length,
+            publishedAt: Math.max(now, prev.publishedAt + 1),
+            note: '1.8.9 · 展品日收益与航站访客奖励提高到 3 倍，道具与大招持续时间加长',
+          })
+        } catch (error) {
+          if ((error as { code?: number }).code === 11000) continue
+          throw error
+        }
+      }
+    }
+    // Later console edits back to an old value must not be adopted again.
+    await done.updateOne({ _id: RETUNE }, { $setOnInsert: { completedAt: new Date(now) } }, { upsert: true })
+    return
   }
 }
 export function flightBalance(balance?: Balance): Balance {

@@ -187,7 +187,7 @@ scenario('上线分界保留旧展柜与存量余额，后台调参后按新比�
     { op: 'change', version: 0, balanceRevision: 1, change: { kind: 'vault', command: { action: 'claim' } } },
     config.publishedAt + day,
   )
-  assert.equal(claim.profile.units, 32100 + 200 + 80)
+  assert.equal(claim.profile.units, 32100 + 600 + 240)
   const next = await publish(db, { expected: 1, values: { incomePct: 60, mentorPct: 7 }, note: '调参' })
   withBalance(next, () => {
     assert.equal(payout(100, 50, 0, flightLoadout(fresh(), [], [])), 1200)

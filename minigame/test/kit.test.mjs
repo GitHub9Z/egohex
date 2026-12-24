@@ -93,7 +93,7 @@ test('五色各六种，估价和日收益按单品区分，旧收益在换展�
   p.vault.shelf = ['leaf']
   assert.equal(exhibit(p, { action: 'best' }, day), undefined)
   assert.deepEqual(p.vault.shelf, ['rose', 'rose', 'sword'])
-  assert.equal(vaultYield(p.vault, day, true).units, 80)
+  assert.equal(vaultYield(p.vault, day, true).units, 240)
   assert.equal(exhibit(p, { action: 'sell', id: 'rose' }, day), '请先取下展品')
   assert.equal(exhibit(p, { action: 'remove', id: 'rose' }, day * 2), undefined)
   assert.equal(exhibit(p, { action: 'sell', id: 'rose' }, day * 2), undefined)
@@ -101,7 +101,7 @@ test('五色各六种，估价和日收益按单品区分，旧收益在换展�
   assert.equal(p.vault.stock.rose, 1)
   assert.equal(exhibit(p, { action: 'remove', id: 'rose' }, day * 2), undefined)
   assert.equal(exhibit(p, { action: 'claim' }, day * 2), undefined)
-  assert.equal(p.units, 19600 + 80 + 6880)
+  assert.equal(p.units, 19600 + 240 + 20640)
   assert.equal(exhibit(p, { action: 'claim' }, day * 2), '暂无收益')
   assert.equal(cargoValue(['rose', 'sword', 'sword']), 53200)
 })
@@ -122,7 +122,7 @@ test('展示格逐格涨价，拒绝过期报价，扩容超过图鉴数量仍�
   }
   assert.equal(exhibit(p, { action: 'best' }, 100), undefined)
   assert.equal(p.vault.shelf.length, 101)
-  assert.equal(vaultYield(p.vault, 100, true).daily, 250480)
+  assert.equal(vaultYield(p.vault, 100, true).daily, 751440)
 })
 
 for (const target of ['wechat', 'douyin'])
