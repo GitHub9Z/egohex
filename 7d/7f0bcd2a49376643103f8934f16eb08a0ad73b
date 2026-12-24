@@ -1,0 +1,45 @@
+minigame/test/mentors.mjs
+  s_046e13fa6c6d02::t_b3cd9f0ee89365 190
+minigame/test/stations.test.mjs
+  s_046e13fa6c6d02::t_84eedcd8604619 51
+  s_046e13fa6c6d02::t_258207e9f25d77 52
+  s_046e13fa6c6d02::t_c1a510745b0a4d 47
+tests/wechatGame.test.mjs
+  s_046e13fa6c6d02::t_1911d0a2d72bdd 121-122
+  s_046e13fa6c6d02::t_6ed763efa7de98 23-24,276-277
+  s_046e13fa6c6d02::t_e19561c2ff778d 285-319
+src/lib/miniBalance.ts
+  s_046e13fa6c6d02::t_258207e9f25d77 100
+  s_046e13fa6c6d02::t_edd31aea884b3a 128,331,333,335,337,339,341,343,345,347,349,351,353,355,357,359,361,363,365,367,369,371,373,375,377,379,381,383,385,387,389
+server/minigame/balance.ts
+  s_046e13fa6c6d02::t_9f97fcd3d1ca7e 39,43-53,55-91
+  s_046e13fa6c6d02::t_258207e9f25d77 40-42,54
+  s_046e13fa6c6d02::t_e74cb411d50878 10-11
+minigame/test/gear.test.mjs
+  s_046e13fa6c6d02::t_c1a510745b0a4d 180,264
+minigame/test/kit.test.mjs
+  s_046e13fa6c6d02::t_258207e9f25d77 104
+  s_046e13fa6c6d02::t_c1a510745b0a4d 96,125
+minigame/test/integration.mjs
+  s_046e13fa6c6d02::t_14d2fbddbaeac0 437,443,447,454,462,473,475,477
+  s_046e13fa6c6d02::t_5e757cc289f15a 694
+  s_046e13fa6c6d02::t_84eedcd8604619 433
+server/db/indexes.ts
+  s_046e13fa6c6d02::t_c294615c8f72a3 2,76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "7d7f0bcd2a49376643103f8934f16eb08a0ad73b",
+  "prompts": {},
+  "sessions": {
+    "s_046e13fa6c6d02": {
+      "agent_id": {
+        "tool": "kiro-desktop",
+        "id": "sess_7c915c63-90b5-4748-9b53-f9841b69d1f7",
+        "model": "claude-opus-5.5"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
