@@ -16,6 +16,7 @@ import {
   HZ,
   LOT_SIZE,
   START_POWER,
+  START_HOVER,
   newRun,
   replaySegment,
   runOdds,
@@ -386,7 +387,11 @@ export async function play(
         ...(modern && typeof body.launch === 'string' && body.launch.length <= 64 && { launch: body.launch }),
         precision: modern || body.rules === 'precision' || body.rules === 'gear',
         ...(modern || body.rules === 'gear'
-          ? { loadout: run(() => flightLoadout(row.profile, route, modern ? kit : undefined)) }
+          ? {
+              loadout: run(() =>
+                flightLoadout(row.profile, route, modern ? kit : undefined, modern && body.assist === 'hover' ? START_HOVER : undefined),
+              ),
+            }
           : {}),
         id: randomUUID(),
         seed: randomInt(1, 0x7fffffff),

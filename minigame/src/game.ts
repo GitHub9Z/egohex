@@ -6,7 +6,7 @@ import {
   type Connection,
 } from '@/lib/miniMentor'
 import { setClientBalance, currentBalance } from '@/lib/miniBalance'
-import { advance, HZ, newRun } from '@/lib/jetRun'
+import { advance, HZ, newRun, START_HOVER } from '@/lib/jetRun'
 import { canExtract, cargoFor } from '@/lib/jetLoot'
 import { createJetInput } from '@/lib/jetInput'
 import type { Command } from '@/lib/jetSkills'
@@ -615,7 +615,7 @@ export class Game {
       if (kit.length) this.save()
       return this.launch(
         1 + Math.floor(this.effects.random() * 0x7ffffffe),
-        flightLoadout(this.profile, this.offlineLots, kit),
+        flightLoadout(this.profile, this.offlineLots, kit, START_HOVER),
       )
     }
     void this.work('准备起飞', async () => {
@@ -626,6 +626,8 @@ export class Game {
           op: 'start',
           balanceRevision: currentBalance().revision,
           rules: 'kit',
+          // This client hovers at launch until the first touch.
+          assist: 'hover',
           track: this.track,
           version: api.version,
           launch,

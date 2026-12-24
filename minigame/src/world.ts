@@ -3,7 +3,8 @@ import { runArt } from '@/components/star-beast/runArt'
 import { pilotArt } from '@/components/star-beast/pilotArt'
 import { skyway } from '@/components/star-beast/skyway'
 import type { Ride } from '@/lib/jetMounts'
-import { HEIGHT as WORLD_HEIGHT, newRun, TRACKS } from '@/lib/jetRun'
+import { HEIGHT as WORLD_HEIGHT, canMount, newRun, nextDragon, TRACKS } from '@/lib/jetRun'
+import { prewarmMount } from '@/components/star-beast/mountArt'
 import type { Portraits } from './avatar'
 import { stationSprites } from './station'
 import { flightPlume } from './flightPlume'
@@ -83,6 +84,35 @@ export class World {
     this.actor.pilot(this.preview, ride, 0, 0, t, 0, false, t)
     c.restore()
   }
+  // Paint mount poses ahead of need, one every third frame: the species the
+  // next pickup will roll while on foot, then the ridden one's other moves.
+  private warmTick = 0
+  private prepareMount(s: Game['run'], ride: Ride, g: Game) {
+    if (s.ended || s.crashed || this.warmTick++ % 3) return
+    const create = this.createCanvas
+    if (!s.mounted) {
+      // Only once a mount pod is on its way, so plain flight stays cheap.
+      for (let i = s.first; i < s.pickups.length; i++) {
+        const p = s.pickups[i]
+        if (p.x > s.scroll + 900) return
+        if (p.mount && !p.taken && canMount(s, p.x)) {
+          this.warmRide(activeRide(g.profile, nextDragon(s)), 1)
+          return
+        }
+      }
+      return
+    }
+    // The ridden pose sheet fills itself while it is drawn. Then the others.
+    if (prewarmMount(ride, false, false, create, 0)) this.warmRide(ride, 1)
+  }
+  // Flight poses first, then the held action, then the ground run.
+  private warmRide(ride: Ride, budget: number) {
+    const create = this.createCanvas,
+      m = ride.model
+    if (!prewarmMount(ride, false, false, create, budget)) return
+    if ((m === 'drake' || m === 'ray' || m === 'mech') && !prewarmMount(ride, false, true, create, budget)) return
+    if (m === 'bike' || m === 'mech') prewarmMount(ride, true, false, create, budget)
+  }
   flight(p: Paint, g: Game) {
     const s = g.run
     const { width } = p.port
@@ -108,6 +138,7 @@ export class World {
       this.key = key
     }
     const ride = activeRide(g.profile, s.model)
+    this.prepareMount(s, ride, g)
     // Match the original world-to-screen transform without the full-frame
     // offscreen pass and texture copy. Do not let particles bleed into the HUD.
     ctx.save()

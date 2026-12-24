@@ -204,6 +204,14 @@ export const MOUNT_GUARD = baseline.guard
 export { METRE }
 export const guarding = (s: Run) => s.mounted && s.tick - s.boarded < rule('guard') + (s.perks?.guard ?? 0)
 export const canMount = (s: Run, worldX: number) => !s.mounted && worldX >= s.nextMount
+// Launch assist: a fresh pilot, or a dragon boarded on the way, holds its
+// altitude until the first touch, at most this long, so a new player has
+// time to learn the controls.
+export const START_HOVER = 4 * HZ
+export const hovering = (s: Run) => s.tapped < 0 && s.tick < s.hoverUntil
+const nextSeed = (seed: number) => (Math.imul(seed, 1664525) + 1013904223) >>> 0
+// The species the next mount pickup will roll. Renderers prepare its art early.
+export const nextDragon = (s: Run): Chassis => weights(DRAGONS, 'weight_', nextSeed(s.dragonSeed) / 2 ** 32)
 export const rushing = (s: Run) => s.scroll < s.rushEnd
 
 export type TrackRecord = { name: string; meters: number; mine: boolean }
@@ -480,6 +488,8 @@ export function newRun(
     powerUntil: 0,
     streamY: 127,
     powered: -100,
+    // Set from the flight's loadout. Zero for flights of older clients.
+    hoverUntil: 0,
     near: 0,
     nearAt: -100,
     nearBonus: -100,
@@ -562,7 +572,8 @@ export function steer(s: Run, down: boolean) {
   if (tap) s.tapped = s.tick
   if (!down && s.pressed) s.released = s.tick
   s.pressed = down
-  if (!s.mounted) {
+  if (hovering(s)) s.vy = 0
+  else if (!s.mounted) {
     if (down && s.y === FLOOR) s.vy = -rule('lift')
     // A short squeeze brakes a fall immediately. It cannot stack upward
     // velocity by rapid tapping or increase the maximum ascent speed.
@@ -742,7 +753,7 @@ export function advance(s: Run, thrust: boolean) {
     if (!p.taken && dx * dx + (p.y - s.y) ** 2 <= radius * radius) {
       p.taken = s.tick
       if (p.mount && canMount(s, p.x)) {
-        s.dragonSeed = (Math.imul(s.dragonSeed, 1664525) + 1013904223) >>> 0
+        s.dragonSeed = nextSeed(s.dragonSeed)
         s.model = weights(DRAGONS, 'weight_', s.dragonSeed / 2 ** 32)
         s.energy = Math.round((rule('charge') * (s.perks?.charge ?? 0)) / 100)
         s.rides++

@@ -120,20 +120,41 @@ export function runArt(
     ctx.restore()
   }
   function summon(x: number, y: number, age: number, ride: Ride) {
-    if (age < 0 || age > 31) return
-    const u = age / 31
+    if (age < 0 || age > 34) return
+    const u = age / 34
     ctx.save()
     ctx.globalAlpha = 1 - u * u
+    // A pillar of light where the mount steps out of the die.
+    const pillar = Math.max(0, 1 - age / 20)
+    if (pillar > 0) {
+      rect(x - 10 * pillar, 0, 20 * pillar, 229, ride.paint[3] + '55')
+      rect(x - 4 * pillar, 0, 8 * pillar, 229, '#ffffff88')
+    }
+    // Two magic circles turning against each other, runes on the outer one.
+    const r1 = 16 + Math.sqrt(u) * 40,
+      r2 = 10 + Math.sqrt(u) * 28
+    for (let i = 0; i < 40; i++) {
+      const a = (i * Math.PI) / 20 + u * 2.4
+      rect(x + Math.cos(a) * r1 - 1, y + Math.sin(a) * r1 * 0.5 - 1, 2, 2, i % 5 ? ride.paint[3] : white)
+    }
+    for (let i = 0; i < 28; i++) {
+      if (i % 4 === 3) continue
+      const a = (i * Math.PI) / 14 - u * 3.2
+      rect(x + Math.cos(a) * r2 - 1, y + Math.sin(a) * r2 * 0.5 - 1, 2, 2, i % 2 ? ride.paint[2] : white)
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3 + u * 2.4
+      glint(x + Math.cos(a) * r1, y + Math.sin(a) * r1 * 0.5, i % 2 ? white : ride.paint[3], 3)
+    }
     for (let i = 0; i < 18; i++) {
       const a = i * 2.4 + u * 1.6
       const radius = 16 + Math.sqrt(u) * (30 + 13 * (i % 3))
       const cx = x + Math.cos(a) * radius
-      const cy = y + Math.sin(a) * radius * 0.82
+      const cy = y + Math.sin(a) * radius * 0.82 - u * 10
       const tone = i % 2 ? ride.paint[2] : ride.paint[3]
       if (i % 3 === 0) glint(cx, cy, tone, 3)
-      else rect(cx, cy, 3, 6, tone)
+      else rect(cx, cy, 2, 5, tone)
     }
-    ring(x, y, 12 + Math.sqrt(u) * 44, ride.paint[3])
     if (age < 12) {
       ctx.translate(x, y)
       ctx.rotate(u * Math.PI * 2)
@@ -321,6 +342,16 @@ export function runArt(
       }
       ring(x, y, riding ? 42 : 30, amber)
       ring(x, y, (riding ? 46 : 34) + Math.sin(t * 0.3) * 2, white)
+      // A bow shock of chevrons ahead of the nose.
+      for (let k = 0; k < 3; k++) {
+        const cx = x + (riding ? 58 : 34) + k * 7 - ((t * 2) % 7)
+        for (let j = 0; j < 9; j++) {
+          const d = j * 3
+          const tone = k === 0 ? white : k === 1 ? amber : '#ff6622'
+          rect(cx - d * 0.55, y - d, 3, 2, tone)
+          rect(cx - d * 0.55, y + d, 3, 2, tone)
+        }
+      }
     }
     if (!idle && s.power && !s.crashed) {
       const tint = effects[s.power]
@@ -335,9 +366,42 @@ export function runArt(
         }
       } else if (s.power === 'slow') {
         rect(0, 0, width, 229, '#6729c429')
+        // A clock face: twelve ticks, two hands crawling round, and ripples
+        // of slowed time spreading out.
         for (let i = 0; i < 12; i++) {
           const a = (i * Math.PI) / 6
-          rect(x + 37 * Math.cos(a), y + 37 * Math.sin(a), 2, 2, white)
+          rect(x + 37 * Math.cos(a) - 1, y + 37 * Math.sin(a) - 1, i % 3 ? 2 : 4, i % 3 ? 2 : 4, white)
+        }
+        for (const [len, speed, tone] of [
+          [30, 0.02, white],
+          [20, 0.0017, tint],
+        ] as [number, number, string][]) {
+          const a = t * speed - Math.PI / 2
+          for (let d = 4; d < len; d += 2) rect(x + Math.cos(a) * d - 1, y + Math.sin(a) * d - 1, 2, 2, tone)
+        }
+        const ripple = (t - s.powered) % 40
+        ring(x, y, 40 + ripple * 2.2, ripple < 20 ? tint : '#d6a4ff66')
+      } else if (s.power === 'magnet') {
+        // Field lines curving into the pilot from ahead, flowing inward.
+        for (let k = 0; k < 4; k++) {
+          const bend = (k - 1.5) * 34
+          for (let j = 0; j < 12; j++) {
+            const u = (j / 12 + t * 0.03) % 1
+            const px = x + 18 + (1 - u) * 130,
+              py = y + bend * (1 - u) * Math.sin(Math.PI * (1 - u) * 0.9)
+            rect(px, py, u > 0.7 ? 3 : 2, 2, j % 3 ? tint : white)
+          }
+        }
+      } else if (s.power === 'double') {
+        // Gold coins circling the pilot, flashing in turn.
+        for (let k = 0; k < 4; k++) {
+          const a = t * 0.08 + (k * Math.PI) / 2
+          const px = x + Math.cos(a) * 34,
+            py = y + Math.sin(a) * 22
+          const w = 2 + Math.round(Math.abs(Math.cos(t * 0.12 + k)) * 3)
+          rect(px - w, py - 4, w * 2, 8, ink)
+          rect(px - w + 1, py - 3, w * 2 - 2, 6, amber)
+          rect(px - w + 1, py - 3, Math.max(1, w - 1), 2, white)
         }
       }
       for (let j = 0; j < 17; j++) {
@@ -471,8 +535,17 @@ export function runArt(
     }
     const sinceBail = s.tick - s.bailed + aftermath
     if (!s.crashed && guarding(s)) ring(x, y, 41 + Math.sin(t * 0.23) * 3, white)
-    if (!s.crashed && (s.shield || sinceBail < 36))
-      ring(x, y, (riding ? 32 : 23) + Math.round(Math.sin(t * 0.12)), sinceBail < 36 ? white : cyan)
+    if (!s.crashed && (s.shield || sinceBail < 36)) {
+      const radius = (riding ? 32 : 23) + Math.round(Math.sin(t * 0.12))
+      ring(x, y, radius, sinceBail < 36 ? white : cyan)
+      // A bubble shine on the upper left and a glint running round it.
+      for (let j = 0; j < 7; j++) {
+        const a = Math.PI * 1.08 + j * 0.13
+        rect(x + Math.cos(a) * (radius - 5), y + Math.sin(a) * (radius - 5), 2, 2, white)
+      }
+      const a = t * 0.07
+      glint(x + Math.cos(a) * radius, y + Math.sin(a) * radius, white, 3)
+    }
     if (!idle && y > 157) {
       const w = (y - 152) * 0.25 * (riding ? 2.3 : 1)
       rect(x - w, 227, w * 2, 2, '#1a235b88')

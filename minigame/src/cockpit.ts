@@ -6,7 +6,7 @@ import { activeSkill, SKILLS } from '@/lib/jetSkills'
 import { handling } from '@/lib/jetMounts'
 import type { Icon } from './icons'
 import { creditMeters } from '@/lib/miniGame'
-import { runeMeters } from '@/lib/jetRun'
+import { HZ, hovering, runeMeters } from '@/lib/jetRun'
 import { supplies, manual } from '@/lib/miniKit'
 import { appraisal, cargoValue, treasure } from '@/lib/treasures'
 import type { Game } from './game'
@@ -108,7 +108,14 @@ export function cockpit(p: Paint, g: Game, portraits: Portraits, rune: World['ru
     note('bubble', item.name + '  ' + h.bag.length + '/' + rule('bag'), item.color)
   } else if (s.tick - s.dealt < 72 && s.handRank >= 0)
     note('rush', combos[s.handRank] + '  +' + runeMeters(s, s.handRank) + ' m', gold)
-  else if (s.mounted && s.tick - s.boarded < 120)
+  else if (hovering(s)) {
+    // Launch assist: the pilot holds altitude until the first touch.
+    const left = Math.ceil((s.hoverUntil - s.tick) / HZ)
+    const blink = Math.floor(s.tick / 20) % 2 ? cyan : paper
+    if (s.mounted) note('dragon', handling[s.model].action + ' · ' + handling[s.model].hold, blink)
+    else note('up', '按住上升 · 松开下降', blink)
+    p.text('悬停 ' + left + ' 秒后开始下落', middle, 102, 12, lavender, 'center', 200)
+  } else if (s.mounted && s.tick - s.boarded < 120)
     note('dragon', handling[s.model].action + ' · ' + handling[s.model].hold, cyan)
   else if (s.tick < 124 && g.profile.flights < 3) note('up', '按住升，松开降')
   const elapsed = s.tick - g.passedAt

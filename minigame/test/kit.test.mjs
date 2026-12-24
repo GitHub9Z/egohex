@@ -14,6 +14,7 @@ const { capacity, slotCost, exhibit } = await import('../../src/lib/miniVault.ts
 const { RELICS, appraisal, cargoValue, vaultYield } = await import('../../src/lib/treasures.ts')
 const { replaySegment, advance, PILOT_X } = await import('../../src/lib/jetRun.ts')
 const { applyAction } = await import('../../src/lib/jetSkills.ts')
+const { rule } = await import('../../src/lib/miniBalance.ts')
 hooks.deregister()
 
 test('购买按目录扣费，携带上限六件，仓库存货与航线准入分开核对', () => {
@@ -178,6 +179,6 @@ for (const target of ['wechat', 'douyin'])
       ],
     })
     g.step()
-    assert.ok(g.labels.has('6s'))
+    assert.ok(g.labels.has(rule('manual_magnet') + 's'))
     assert.ok(g.audio.includes('audio/charge.wav'))
   })

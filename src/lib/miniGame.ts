@@ -1,5 +1,5 @@
 import { scaledIncome, rule, sparkUnits } from '@/lib/miniBalance'
-import { TRACKS, HZ, newRun, startPower, flightUnits, type Starter, type Trace } from '@/lib/jetRun'
+import { TRACKS, HZ, START_HOVER, newRun, startPower, flightUnits, type Starter, type Trace } from '@/lib/jetRun'
 import { rideById, rollRides, RIDES, type Chassis, type RideId } from '@/lib/jetMounts'
 import { emptyVault } from '@/lib/treasures'
 import { exhibit, type Exhibit } from './miniVault'
@@ -101,15 +101,17 @@ export function activeRide(p: Profile, model: Chassis) {
     RIDES.find((r) => r.model === model && !r.price)!
   )
 }
-export function flightLoadout(p: Profile, buildings: Landmark[] = [], kit?: Supply[]) {
+export function flightLoadout(p: Profile, buildings: Landmark[] = [], kit?: Supply[], hover?: number) {
   const a = p.album
   if (a.worn && !owned(a, a.worn)) throw new Error('无效穿戴')
   const perks = perksFor(equippedLook(p))
-  return { perks: kit ? enhance(perks, kit) : perks, buildings, ...(kit ? { kit } : {}) }
+  // `hover` ticks of launch assist. Omitted for clients that do not ask for it.
+  return { perks: kit ? enhance(perks, kit) : perks, buildings, ...(kit ? { kit } : {}), ...(hover ? { hover } : {}) }
 }
 export type Loadout = ReturnType<typeof flightLoadout>
 export function preparedRun(seed: number, track: number, loadout: Loadout) {
   const s = newRun(seed, undefined, track, true, true, loadout.perks)
+  if (typeof loadout.hover === 'number') s.hoverUntil = Math.max(0, Math.min(START_HOVER, loadout.hover))
   const kit = loadout.kit ?? []
   s.tools = kit.filter(manual)
   if (s.hunt) s.hunt.expanded = true
@@ -178,6 +180,8 @@ export type RequestBody = { balanceRevision?: number } & (
       starter?: Starter
       version: number
       rules?: 'precision' | 'gear' | 'kit'
+      // Clients from 1.8.9 hover at launch. Older ones never send it.
+      assist?: 'hover'
     }
   | { op: 'change'; change: Purchase; version: number }
   | { op: 'segment'; segment: Segment }

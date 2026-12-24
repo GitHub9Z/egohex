@@ -7,7 +7,7 @@ import { edges } from './route.mjs'
 
 const hooks = loadServerModules()
 const { RIDES } = await import('../../src/lib/jetMounts.ts')
-const { mountFrame, paintMount, SADDLE_Y, NOSE, dragonWidth, MH } = await import(
+const { mountFrame, paintMount, SADDLE_Y, NOSE, dragonWidth, MH, POSES } = await import(
   '../../src/components/star-beast/mountArt.ts'
 )
 const { plumeBrush } = await import('../../src/components/star-beast/plumeBrush.ts')
@@ -50,10 +50,13 @@ test('龙骑姿势画进同一张图集，首次生成和命中缓存均与单�
       assert.ok(canvas.data().equals(mountFrame(...args, factory).data()), ride.id + ' ' + t)
     }
   }
-  // Still, walking and breathing: one 6 x 6 sheet each, no per-pose canvases.
+  // Still, walking and breathing: one 6 x 3 sheet each, no per-pose canvases.
   assert.deepEqual(attempts, [])
   assert.equal(sheets.length, RIDES.length * 3)
-  for (const c of sheets) assert.equal(c.height, MH * 6)
+  for (const c of sheets) assert.equal(c.height, (MH * POSES) / 6)
+  // Odd ticks reuse the even pose: 18 poses per cycle.
+  const ride = RIDES[0]
+  assert.equal(mountFrame(ride, 16, false, false, factory), mountFrame(ride, 17, false, false, factory))
 })
 
 test('64 款尾焰每两帧重绘一张离屏小图，与矢量绘制逐像素一致，不上传像素', () => {

@@ -80,11 +80,12 @@ kit('lens', '聚焦镜 · 瞄准容差', 3, 'px', 0, 40)
 kit('wing', '远航翼 · 里程加成', 20, '%', 0, 300)
 kit('boost', '弹射引擎 · 起飞冲刺', 3, '秒', 0.1, 60, 0.1)
 const durations: Record<string, [string, number, number]> = {
-  rush: ['破障冲刺', 3, 2.6],
-  magnet: ['强力磁场', 6, 4.3],
-  double: ['双倍金币', 6, 4.3],
-  slow: ['时空缓流', 5, 3.2],
-  stream: ['星屑航道', 6, 3.4],
+  // The in-flight rush keeps its length: it sets the pace of precision routes.
+  rush: ['破障冲刺', 4.5, 2.6],
+  magnet: ['强力磁场', 9, 6.5],
+  double: ['双倍金币', 9, 6.5],
+  slow: ['时空缓流', 7, 4.8],
+  stream: ['星屑航道', 8, 5],
 }
 for (const [id, [name, manual, drop]] of Object.entries(durations)) {
   const duration = section('起飞道具', '持续时间')
@@ -314,12 +315,12 @@ section('部件加成', '大招时长')('perk_skill_SSR', 'SSR', 36, '帧', 0, 6
 section('部件加成', '起飞时长')('perk_launch_R', 'R', 18, '帧', 0, 600)
 section('部件加成', '起飞时长')('perk_launch_SR', 'SR', 36, '帧', 0, 600)
 section('部件加成', '起飞时长')('perk_launch_SSR', 'SSR', 54, '帧', 0, 600)
-section('龙骑技能', '大招时长')('skill_bike', '雷霆突进', 108, '帧', 1, 1800)
-section('龙骑技能', '大招时长')('skill_ray', '风卷万物', 228, '帧', 1, 1800)
-section('龙骑技能', '大招时长')('skill_drake', '焚天龙息', 150, '帧', 1, 1800)
-section('龙骑技能', '大招时长')('skill_mech', '山岳壁垒', 144, '帧', 1, 1800)
-section('龙骑技能', '大招时长')('skill_gravity', '引力奇点', 216, '帧', 1, 1800)
-section('龙骑技能', '大招时长')('skill_blink', '幻月穿梭', 156, '帧', 1, 1800)
+section('龙骑技能', '大招时长')('skill_bike', '雷霆突进', 168, '帧', 1, 1800)
+section('龙骑技能', '大招时长')('skill_ray', '风卷万物', 330, '帧', 1, 1800)
+section('龙骑技能', '大招时长')('skill_drake', '焚天龙息', 228, '帧', 1, 1800)
+section('龙骑技能', '大招时长')('skill_mech', '山岳壁垒', 216, '帧', 1, 1800)
+section('龙骑技能', '大招时长')('skill_gravity', '引力奇点', 312, '帧', 1, 1800)
+section('龙骑技能', '大招时长')('skill_blink', '幻月穿梭', 240, '帧', 1, 1800)
 section('龙骑技能', '金币拾取半径')('range_bike', '迅雷龙', 68, 'px', 5, 150)
 section('龙骑技能', '金币拾取半径')('range_mech', '岩甲龙', 60, 'px', 5, 150)
 section('龙骑技能', '金币拾取半径')('range_blink', '幻月龙', 56, 'px', 5, 150)

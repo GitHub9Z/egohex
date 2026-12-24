@@ -12,10 +12,12 @@ const { fresh, changeInventory, creditProgress, flightLoadout, creditMeters } = 
 const { setId, albumSet, tradeRates, availablePacks, openPacks, restoreAlbum } = await import(
   '../../src/lib/miniAlbum.ts'
 )
-const { newRun, advance, flightUnits, guarding, PILOT_X, runeMeters, startPower } = await import(
+const { newRun, advance, flightUnits, guarding, PILOT_X, runeMeters, startPower, START_HOVER, hovering } = await import(
   '../../src/lib/jetRun.ts'
 )
+const { preparedRun } = await import('../../src/lib/miniGame.ts')
 const { applyAction, CHARGE, SKILLS } = await import('../../src/lib/jetSkills.ts')
+const { rule } = await import('../../src/lib/miniBalance.ts')
 const { buildUnits, landValue, resale, transactLand, yieldUnits, maxLevel } = await import(
   '../../src/lib/miniPort.ts'
 )
@@ -56,7 +58,7 @@ test('模拟拾取、磁铁扫描边界、计时、上龙保护、开局能量�
   assert.equal(grab({ magnet: 12 }, 97, {}, 'magnet').coins, 1)
   assert.equal(grab({ pickup: 12 }, 46, { power: 'shield' }).shield, true)
   assert.equal(grab({}, 46, { power: 'shield' }).shield, false)
-  assert.equal(grab({ duration: 54 }, 5, { power: 'double' }).powerUntil, 313)
+  assert.equal(grab({ duration: 54 }, 5, { power: 'double' }).powerUntil, 1 + Math.round(60 * rule('drop_double')) + 54)
   assert.equal(grab({ launch: 54 }, 300, {}, 'magnet').powerUntil, 294)
   const mount = grab({ charge: 25, guard: 36, skill: 24 }, 2, { mount: true })
   assert.equal(mount.energy, CHARGE / 4 + 1)
@@ -67,6 +69,33 @@ test('模拟拾取、磁铁扫描边界、计时、上龙保护、开局能量�
   mount.energy = CHARGE
   assert.ok(applyAction(mount, [mount.tick, 'skill']))
   assert.equal(mount.skillUntil - mount.tick, SKILLS[mount.model].duration + 25)
+})
+test('开局不点屏时悬停至多四秒，第一次按下即恢复操控，旧客户端的航班不悬停', () => {
+  const loadout = (hover) => ({ perks: {}, buildings: [], kit: [], ...(hover ? { hover } : {}) })
+  const idle = preparedRun(9, 0, loadout(START_HOVER))
+  for (let i = 0; i < START_HOVER - 1; i++) advance(idle, false)
+  // Still level, even after boarding the dragon floating in its way.
+  assert.ok(hovering(idle) && idle.mounted)
+  assert.equal(idle.y, 127)
+  for (let i = 0; i < 6; i++) advance(idle, false)
+  // The assist runs out: the dragon flies on its own handling again.
+  assert.ok(!hovering(idle) && idle.y !== 127)
+  // The first press hands control back at once, and the hover never returns.
+  const tapped = preparedRun(9, 0, loadout(START_HOVER))
+  for (let i = 0; i < 30; i++) advance(tapped, false)
+  advance(tapped, true)
+  assert.ok(!hovering(tapped) && tapped.y < 127)
+  for (let i = 0; i < 20; i++) advance(tapped, false)
+  assert.ok(!hovering(tapped) && tapped.y > 127)
+  // A loadout without the assist, as issued to older clients, falls at once
+  // and replays exactly as before.
+  const legacy = preparedRun(9, 0, loadout())
+  advance(legacy, false)
+  assert.ok(legacy.y > 127)
+  assert.equal(flightLoadout(fresh(), [], []).hover, undefined)
+  assert.equal(flightLoadout(fresh(), [], [], START_HOVER).hover, START_HOVER)
+  // It cannot be stretched beyond the limit by a forged loadout.
+  assert.equal(preparedRun(9, 0, loadout(99999)).hoverUntil, START_HOVER)
 })
 test('符文精度、冲刺长度、彩泡碰撞使用穿戴值', () => {
   const trigger = (perks) => {
