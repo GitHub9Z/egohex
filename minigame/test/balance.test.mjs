@@ -261,7 +261,10 @@ test('单件部件、背景、宝物权重、龙骑操控独立生效，调高�
   const previous = ability(card)
   const a = fresh().album
   const green = { variant_leaf: 0, variant_bottle: 0, variant_cog: 0, variant_acorn: 0, variant_kite: 0 }
-  assert.ok(validateBalance({ ...green, variant_sprig: 0 }))
+  // Green also holds three gear relics. All nine must not be switched off together.
+  const gear = { variant_crest1: 0, variant_mail1: 0, variant_sack1: 0 }
+  assert.equal(validateBalance({ ...green, variant_sprig: 0 }), undefined)
+  assert.ok(validateBalance({ ...green, ...gear, variant_sprig: 0 }))
   const values = {
     ...green,
     ['scene_' + scenes[scene].skin]: 0,

@@ -3,8 +3,13 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { effects } from '../sounds.mjs'
 import { simulate } from './host.mjs'
+import { loadServerModules } from '../../scripts/load-server-modules.mjs'
+const hooks = loadServerModules()
+const { CARDS } = await import('../../src/lib/jetCards.ts')
+hooks.deregister()
+const cardNames = Object.values(CARDS).map((c) => c.name)
 
-import { edges, waitForButtons } from './route.mjs'
+import { edges, flyRogue, rogue, seenTips, waitForButtons, waitForCard } from './route.mjs'
 
 for (const target of ['wechat', 'douyin']) {
   test(target + ' · 独立小游戏目录只包含本地资源', () => {
@@ -33,54 +38,42 @@ for (const target of ['wechat', 'douyin']) {
       ['flight.mp3', ...effects.map((f) => f + '.wav')].sort(),
     )
   })
-  test(target + ' · 两个撤离门、丢帧、重复点按、重新载入和展柜', () => {
-    const game = simulate(target, { stored: { kit: { stock: { boost: 1 }, packed: ['boost'] } } })
+  test(target + ' · 两个撤离门、卡牌、丢帧、重复点按、重新载入和展柜', () => {
+    const game = simulate(target, { stored: { kit: { stock: { boost: 1 }, packed: ['boost'] }, tips: seenTips } })
     if (target === 'wechat') game.tap('本机试玩')
     game.tap('起飞')
-    let down = false,
-      tick = 0
-    // Vary frame length while preserving input timestamps.
-    for (const end of [527, 1256]) {
-      while (tick < end) {
-        if (edges.includes(tick)) game.touch((down = !down))
-        const next = Math.min(end, edges.find((e) => e > tick) ?? end, tick + 6)
-        game.step(((next - tick) * 1000) / 60)
-        tick = next
-      }
+    // Vary frame length while preserving input timestamps. A card offer pauses the flight.
+    let tick = 0
+    for (const [end, meters] of rogue.gates) {
+      flyRogue(game, tick, end)
+      tick = end
       assert.ok(game.labels.has('撤离？'))
+      assert.ok(game.labels.has(meters + ' m'))
       assert.equal(game.writes, 1)
       game.tap('撤离') // Block the old flight touch as the panel opens.
       waitForButtons(game)
       assert.equal(game.writes, 1)
-      if (end === 527) {
-        assert.ok(game.labels.has('113 m'))
-        game.tap('继续飞')
-      }
+      if (end === rogue.gates[0][0]) game.tap('继续飞')
     }
-    assert.ok(game.labels.has('294 m'))
-    assert.ok(game.labels.has('撤离估价  0.364 火花'))
+    assert.ok(game.labels.has('撤离估价  0.196 火花'))
     game.events.onHide()
     game.events.onShow()
     game.tap('撤离')
     game.touch(true, 470, 258)
     game.step()
     assert.equal(game.writes, 2)
-    assert.deepEqual(game.stored.vault.stock, { compass: 2, bell: 1, anchor: 1, sprig: 1 })
-    assert.equal(game.stored.units, 2784)
+    assert.deepEqual(game.stored.vault.stock, { anchor: 1, crest2: 1 })
+    // Distance and coins at the 40% payout ratio, plus the flight's spark chest.
+    assert.equal(game.stored.units, 4147 + 4000)
     assert.equal(game.stored.flights, 1)
-    assert.deepEqual(game.stored.best, [294, 0, 0, 0])
+    assert.deepEqual(game.stored.best, [444, 0, 0, 0])
     assert.ok(game.audio.includes('audio/coin.wav'))
     const next = simulate(target, { stored: game.stored })
     if (target === 'wechat') next.tap('本机试玩')
-    assert.ok(next.labels.has('294 m'))
+    assert.ok(next.labels.has('444 m'))
     next.tap('展柜')
-    next.tap('×2')
-    next.tap('展出')
-    assert.deepEqual(next.stored.vault.shelf, ['compass'])
-    next.tap('系统回收 +0.072')
-    next.tap('确认回收')
-    assert.equal(next.stored.vault.stock.compass, 1)
-    assert.equal(next.stored.units, 3504)
+    next.tap('一键展出')
+    assert.deepEqual(next.stored.vault.shelf, ['crest2', 'anchor'])
     next.tapAt(37, 28)
     next.tap('换装')
     assert.ok(next.labels.has('还没有套装'))
@@ -90,11 +83,9 @@ for (const target of ['wechat', 'douyin']) {
     next.tap('轻触跳过')
     next.tap('穿戴')
     assert.equal(next.stored.album.worn, next.stored.album.keys[0])
-    assert.equal(next.stored.units, 3504)
     next.tap('换装')
     next.tap('换下')
     assert.equal(next.stored.album.worn, null)
-    assert.equal(next.stored.units, 3504)
   })
   test(target + ' · 四张地图、静音、切后台、放弃与坠毁', () => {
     const game = simulate(target, {
@@ -105,6 +96,7 @@ for (const target of ['wechat', 'douyin']) {
         album: { keys: ['lion/eclipse/sunwing'], worn: 'lion/eclipse/sunwing' },
         vault: { stock: { fake: 1 } },
         best: [-3],
+        tips: seenTips,
       },
     })
     if (target === 'wechat') game.tap('本机试玩')
@@ -129,7 +121,14 @@ for (const target of ['wechat', 'douyin']) {
     assert.equal(game.stored.flights, 0)
     assert.equal(game.audio.length, played)
     game.tap('起飞')
-    for (let i = 0; i < 500 && !game.labels.has('飞行结束'); i++) game.step(100)
+    for (let i = 0; i < 500 && !game.labels.has('飞行结束'); i++) {
+      game.step(100)
+      const card = cardNames.find((name) => game.labels.has(name))
+      if (game.labels.has('选择一张卡牌') && card) {
+        waitForCard(game)
+        game.tap(card)
+      }
+    }
     assert.ok(game.labels.has('飞行结束'))
     assert.ok(game.stored.units > 0)
     assert.deepEqual(game.stored.vault.stock, {})
@@ -210,7 +209,7 @@ test('计分板的四位火花和里程使用独立数字字形，长余额保�
 })
 
 test('吃到金币时火花数字短暂放大提亮，恢复后仍显示四位小数', () => {
-  const g = simulate('douyin', { width: 568, stored: { kit: { stock: { boost: 1 }, packed: ['boost'] } } })
+  const g = simulate('douyin', { width: 568, stored: { kit: { stock: { boost: 1 }, packed: ['boost'] }, tips: seenTips } })
   const c = g.screen.getContext('2d')
   const draw = c.fillText.bind(c)
   let score

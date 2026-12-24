@@ -1,7 +1,7 @@
 import { restoreLots, validName } from '@/lib/miniPort'
 import { restoreAlbum } from '@/lib/miniAlbum'
 import { rideById } from '@/lib/jetMounts'
-import { capacity, supplyIds } from '@/lib/miniKit'
+import { capacity, RETIRED, supplyIds } from '@/lib/miniKit'
 import { emptyVault, RELICS, SHELF_SIZE, type Vault } from '@/lib/treasures'
 import { fresh, normalizeProfile, type Profile } from '@/lib/miniGame'
 export { fresh, sparks, UNIT, type Profile } from '@/lib/miniGame'
@@ -29,7 +29,7 @@ function readVault(value: Vault): Vault {
   return v
 }
 export function restore(raw: unknown): Profile {
-  const data = fresh()
+  const data: Profile = fresh()
   if (!raw || typeof raw !== 'object') return data
   const p = raw as Partial<Profile>
   data.album = restoreAlbum(p.album)
@@ -37,10 +37,17 @@ export function restore(raw: unknown): Profile {
   if (count(p.units)) data.units = p.units
   if (count(p.flights)) data.flights = p.flights
   data.sound = p.sound !== false
+  if (Array.isArray(p.tips))
+    data.tips = [...new Set(p.tips.filter((t) => typeof t === 'string' && t.length <= 16))].slice(0, 64)
   data.music = p.music !== false
   for (const id of supplyIds) {
     const n = p.kit?.stock?.[id]
     if (count(n)) data.kit.stock[id] = n
+  }
+  // Keep retired tools for one refund in normalizeProfile.
+  for (const id of RETIRED) {
+    const n = (p.kit?.stock as Record<string, unknown> | undefined)?.[id]
+    if (count(n)) (data.kit.stock as Record<string, number>)[id] = n
   }
   if (Array.isArray(p.kit?.packed))
     data.kit.packed = [

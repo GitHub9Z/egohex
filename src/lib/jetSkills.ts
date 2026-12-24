@@ -1,6 +1,8 @@
 import { rule, baseline } from '@/lib/miniBalance'
 import type { Run } from './jetRun'
 import type { Chassis } from './jetMounts'
+import { pickCard } from './jetCards'
+import { METRE } from './jetLoot'
 
 export const CHARGE = baseline.charge
 export const ACTION_INTERVAL = 5
@@ -57,7 +59,11 @@ export const SKILLS = {
   },
 } as const satisfies Record<Chassis, { name: string; hint: string; color: string; duration: number }>
 
+// The new rules have one ultimate for every mount, an invincible dash measured
+// in distance, so no species-specific skill is ever active.
+export const DASH = { name: '无敌冲刺', hint: '破除一切障碍，高速前冲', color: '#ffe066' } as const
 export function activeSkill(s: Run): Chassis | null {
+  if (s.rogue) return null
   return s.mounted && s.tick < s.skillUntil ? s.model : null
 }
 export type Command =
@@ -67,13 +73,30 @@ export type Command =
   | ['power', string]
   | ['shield']
   | ['slot']
+  | ['pick', number, string]
 export type Action = [number, ...Command]
 
 // Inputs refer to an exact slot AND its previous contents, never to a client-supplied reward.
 export function applyAction(s: Run, action: Action) {
-  if (!Array.isArray(action) || s.ended || action[0] !== s.tick || s.tick - s.acted < ACTION_INTERVAL)
-    return false
+  if (!Array.isArray(action) || s.ended || action[0] !== s.tick) return false
   const [, type, index, expected] = action
+  // A card is chosen while the flight is paused. It never waits for or delays another input.
+  if (type === 'pick') {
+    if (
+      !s.rogue ||
+      action.length !== 4 ||
+      !s.offer ||
+      typeof index !== 'number' ||
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= s.offer.length ||
+      s.offer[index] !== expected
+    )
+      return false
+    pickCard(s, index)
+    return true
+  }
+  if (s.tick - s.acted < ACTION_INTERVAL) return false
   switch (type) {
     case 'tool': {
       if (action.length !== 3 || typeof index !== 'string' || !s.tools?.includes(index)) return false
@@ -100,6 +123,15 @@ export function applyAction(s: Run, action: Action) {
       break
     }
     case 'skill':
+      if (s.rogue) {
+        if (action.length !== 2 || !s.mounted || s.scroll < s.rushEnd || s.energy < rule('ultCharge'))
+          return false
+        s.energy = 0
+        s.cast = s.tick
+        s.dashFrom = s.scroll
+        s.rushEnd = s.scroll + (rule('dash') + (s.perks?.skill ?? 0) / 2) * METRE
+        break
+      }
       if (action.length !== 2 || !s.mounted || activeSkill(s) || s.energy !== rule('charge')) return false
       s.energy = 0
       s.cast = s.tick

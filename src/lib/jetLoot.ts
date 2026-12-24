@@ -1,5 +1,5 @@
 import { rule, distribution, baseline, weights } from '@/lib/miniBalance'
-import { TREASURE_IDS, RELICS, appraisal, treasure, type TreasureId } from './treasures'
+import { TREASURE_IDS, RELICS, CLASSIC_RELICS, appraisal, treasure, type TreasureId } from './treasures'
 import type { Chassis } from './jetMounts'
 import type { Run } from './jetRun'
 
@@ -39,6 +39,12 @@ export type Hunt = {
   kills: number
   opened: number
   replaced: boolean
+  // New rules: wider exit spacing, gear relics, a backpack-sized bag, and an
+  // exit that also opens to save worn gear with an empty bag.
+  rogue?: boolean
+  gear?: boolean
+  cap?: number
+  keep?: number
 }
 
 // Independent streams keep obstacles, mounts, cards, coins and slot rolls unchanged.
@@ -47,11 +53,12 @@ function mix(seed: number) {
   x = Math.imul(x ^ (x >>> 15), 0x846ca68b)
   return (x ^ (x >>> 16)) >>> 0
 }
-export function newHunt(seed: number, level: number): Hunt {
+export function newHunt(seed: number, level: number, rogue = false): Hunt {
   const roll = mix(seed ^ ((level + 1) * 0x9e3779b1))
   return {
+    ...(rogue ? { rogue } : {}),
     seed: roll,
-    exit: rule('firstExit') + (roll % rule('firstRandom')),
+    exit: rule(rogue ? 'rogueFirstExit' : 'firstExit') + (roll % rule('firstRandom')),
     exitY: 0,
     moving: rule('swingEvery') === 1,
     entered: 0,
@@ -75,7 +82,7 @@ export function makeCache(seed: number, i: number, level: number, x: number, cen
     (i === 0 || center > 140 || (center > 105 && draw & 1024) ? -rule('cacheOffset') : rule('cacheOffset'))
   return { x, y, roll: draw, depth, guard, hp: guard ? rule('guardHP') : 0, shot: -100, taken: 0 }
 }
-function reveal({ roll: draw, depth, guard }: Cache, expanded = false) {
+function reveal({ roll: draw, depth, guard }: Cache, expanded = false, gear = false) {
   const ticket = draw % 1000
   const { red, gold, purple, blue } = distribution(guard, depth)
   const tier =
@@ -88,7 +95,9 @@ function reveal({ roll: draw, depth, guard }: Cache, expanded = false) {
           : ticket < gold + purple + blue
             ? '蓝'
             : '绿'
-  const variants = (expanded ? RELICS : TREASURE_IDS).filter((id) => treasure(id).tier === tier)
+  const variants = (gear ? RELICS : expanded ? CLASSIC_RELICS : TREASURE_IDS).filter(
+    (id) => treasure(id).tier === tier,
+  )
   if (!expanded) return variants[(draw >>> 16) % variants.length]
   const total = variants.reduce((n, id) => n + rule('variant_' + id), 0)
   return weights(variants, 'variant_', (((draw >>> 16) % total) + 0.5) / total)
@@ -126,10 +135,11 @@ export function exitDirection(h: Hunt, y: number, tick: number) {
 export function exitOpen(hunt: Hunt, meters: number) {
   return meters >= hunt.exit && meters < hunt.exit + rule('exitWidth')
 }
+export const bagSize = (h: Hunt) => h.cap ?? rule('bag')
 export function canExtract(s: Run) {
   const h = s.hunt
   return (
-    !!h?.bag.length &&
+    !!(h?.bag.length || h?.keep) &&
     h.exitY > 0 &&
     !s.crashed &&
     (!h.entered || h.entered === s.tick) &&
@@ -143,11 +153,11 @@ export function cargoFor(s: Run, extract: boolean): Cargo | undefined {
 }
 function collect(h: Hunt, c: Cache, tick: number) {
   c.taken = tick
-  const id = (c.id = reveal(c, h.expanded))
+  const id = (c.id = reveal(c, h.expanded, h.gear))
   const value = h.expanded ? appraisal : treasure
   h.revealed = tick
   h.skipped = null
-  h.replaced = h.bag.length === rule('bag')
+  h.replaced = h.cap === undefined ? h.bag.length === rule('bag') : h.bag.length >= h.cap
   if (h.replaced) {
     const last = h.bag[h.bag.length - 1]
     if (value(last).price >= value(id).price) {
@@ -171,7 +181,7 @@ export function advanceHunt(s: Run, pilotX: number, charging: boolean, skill: Ch
     h.exits = (h.exits ?? (h.moving ? 1 : 0)) + 1
     h.moving = (h.exits + 1) % rule('swingEvery') === 0
     h.seed = mix(h.seed + 0x9e3779b1)
-    h.exit += rule('exitGap') + (h.seed % rule('exitRandom'))
+    h.exit += rule(h.rogue ? 'rogueExitGap' : 'exitGap') + (h.seed % rule(h.rogue ? 'rogueExitRandom' : 'exitRandom'))
   }
   if (!h.exitY) placeExit(h, s.gates, pilotX)
   if (s.meters < h.exit) h.opened = -100
@@ -207,7 +217,8 @@ export function advanceHunt(s: Run, pilotX: number, charging: boolean, skill: Ch
         s.tick - cache.shot >= rule('shotInterval')
       ) {
         cache.shot = s.tick
-        cache.hp--
+        // The focusing lens doubles each shot in the new rules.
+        cache.hp -= h.rogue && s.perks?.aim ? 2 : 1
       }
       if (
         (skill === 'drake' && dx < rule('burn')) ||

@@ -15,7 +15,7 @@ import { wardrobe } from './wardrobe'
 import { exhibitOrder } from '@/lib/miniVault'
 import { reward } from '@/lib/miniKit'
 import { hangar, outfitter, cabinet } from './inventory'
-import { cockpit, interruption } from './cockpit'
+import { cardChoice, cockpit, interruption, tipPanel } from './cockpit'
 import type { Game, Screen } from './game'
 import { HEIGHT, type Viewport } from './host'
 import { sprites, type Icon } from './icons'
@@ -49,6 +49,8 @@ const statIcon: Record<Trait, Icon> = {
   skill: 'dragon',
   launch: 'up',
   miles: 'flag',
+  defense: 'vest',
+  vitality: 'heart',
 }
 const wrap = (index: number, n: number) => (index + n) % n
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -136,13 +138,17 @@ export class View {
     if (!g.connected && this.rendered !== g.screen) this.identity.portraits.clear()
     switch (g.screen) {
       case 'flight':
+      case 'card':
+      case 'tip':
       case 'gate':
       case 'paused':
       case 'fall':
       case 'result':
         this.world.flight(p, g)
-        cockpit(p, g, this.identity.portraits, this.world.rune)
-        if (g.screen !== 'flight') {
+        cockpit(p, g, this.identity.portraits)
+        if (g.screen === 'card') cardChoice(p, g)
+        else if (g.screen === 'tip') tipPanel(p, g)
+        else if (g.screen !== 'flight') {
           p.hits.length = 0
           if (g.screen !== 'fall') interruption(p, g)
         }
@@ -607,7 +613,7 @@ export class View {
     const step = Math.min(104, (x - left - 14) / 3)
     PARTS.forEach((slot, i) => {
       const card = cardById(slot + '-' + look[slot])!
-      const stat = ability(card)
+      const stat = ability(card, true)
       if (!stat) return
       const u = center + (i - 1) * step
       p.box(u - step / 2 + 2, 143, step - 4, 24, ink)

@@ -29,7 +29,7 @@ import { buildings, portView, recordPasses, ensureLandIndex, type Passes } from 
 import { flightBalance, latest, snapshot, syncProfile } from './balance'
 import { pending, pilotName, stationStyles, trackOf, transactLand, validPlot } from '@/lib/miniPort'
 import { signatureStyle } from '@/lib/miniShowcase'
-import { canLaunch, spendKit } from '@/lib/miniKit'
+import { canLaunch, returnGear, spendKit } from '@/lib/miniKit'
 import { shopPage } from '@/lib/miniAlbum'
 import { canExtract, cargoFor } from '@/lib/jetLoot'
 import { deposit } from '@/lib/treasures'
@@ -230,6 +230,8 @@ function validateSegment(row: Player, s: Segment, now: number) {
   const record = meters > p.best[track]
   const cargo = cargoFor(run, extracted)
   if (cargo?.extracted) p.vault = deposit(p.vault, cargo.items)
+  // Worn gear comes back only with a pilot who extracted.
+  if (extracted && flight.loadout?.rogue) returnGear(p, flight.loadout.kit)
   p.units += units + Math.round(bonus * UNIT)
   p.flights++
   if (record) row.scores['t' + track] = p.best[track] = meters
@@ -369,7 +371,9 @@ export async function play(
       if (body.version !== row.version) return conflict()
       const problem = run(() => canLaunch(row.profile, body.track))
       if (problem) fail(400, problem)
-      const modern = body.rules === 'kit'
+      // 1.9 clients play the new rules. Older ones keep their own.
+      const rogue = body.rules === 'rogue'
+      const modern = body.rules === 'kit' || rogue
       if (modern) {
         if (body.starter !== undefined) fail(400, '无效开局道具')
       } else {
@@ -389,7 +393,13 @@ export async function play(
         ...(modern || body.rules === 'gear'
           ? {
               loadout: run(() =>
-                flightLoadout(row.profile, route, modern ? kit : undefined, modern && body.assist === 'hover' ? START_HOVER : undefined),
+                flightLoadout(
+                  row.profile,
+                  route,
+                  modern ? kit : undefined,
+                  modern && body.assist === 'hover' ? START_HOVER : undefined,
+                  rogue,
+                ),
               ),
             }
           : {}),

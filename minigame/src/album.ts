@@ -356,7 +356,7 @@ export class AlbumView {
       p.text(card.name, x, 196, 17, tint[card.tier])
       p.text(SLOT_NAME[card.slot] + '  /  排名 ' + order, x, 217, 12, paper)
       p.text('初始概率 ' + chance.toFixed(3) + '%', x, 237, 12, lavender)
-      p.text(ability(card)?.label ?? '基础款', x, 258, 14, owned ? cyan : gold)
+      p.text(ability(card, true)?.label ?? '基础款', x, 258, 14, owned ? cyan : gold)
       p.button(start + 14, 279, inner, 32, '商店找同款', () => g.visitShop(0, card.id), blue, 13)
     } else this.detail(p, list[index], x, inner)
   }
@@ -385,12 +385,12 @@ export class AlbumView {
         p.box(x - w / 2, y - 19, w, 38, ink)
         this.art.portrait(p, setLook(item), x - w / 2 + 24, y, 41, slot)
         p.text(c.name, x - w / 2 + 51, y - 7, 13, tint[c.tier], 'left', w - 102)
-        p.text(ability(c)?.label ?? '', x - w / 2 + 51, y + 8, 11, paper, 'left', w - 97)
+        p.text(ability(c, true)?.label ?? '', x - w / 2 + 51, y + 8, 11, paper, 'left', w - 97)
         rank(p, c.tier, x + w / 2 - 24, y - 7, 1.3)
         return
       }
       p.text(c.name, x - w / 2, y, 12, tint[c.tier], 'left', w * 0.41)
-      p.text(ability(c)?.label ?? '', x + w / 2, y, 12, paper, 'right', w * 0.56)
+      p.text(ability(c, true)?.label ?? '', x + w / 2, y, 12, paper, 'right', w * 0.56)
     })
     const key = combinationKey(item.parts)
     if (shop) {

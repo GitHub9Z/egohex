@@ -56,7 +56,7 @@ function boot(host: Host) {
     if (game.screen !== 'flight') {
       lastFlightFrame = undefined
       frames = missed = 0
-      if (reduced && game.screen !== 'paused' && game.screen !== 'gate' && game.screen !== 'fall') {
+      if (reduced && !['paused', 'gate', 'fall', 'card', 'tip'].includes(game.screen)) {
         reduced = false
         port = viewport(host, screen)
       }

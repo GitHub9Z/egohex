@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createCanvas } from '@napi-rs/canvas'
 import { loadServerModules } from '../../scripts/load-server-modules.mjs'
 import { simulate } from './host.mjs'
-import { edges } from './route.mjs'
+import { rogue, seenTips } from './route.mjs'
 
 const hooks = loadServerModules()
 const { RIDES } = await import('../../src/lib/jetMounts.ts')
@@ -185,18 +185,22 @@ test('三个航站类型与各等级复用同一画布，灯光仍然运动', ()
 })
 for (const target of ['wechat', 'douyin']) {
   test(target + ' · 掉帧时按下松开仍按原时刻生效，连续操作到达同一撤离门', () => {
-    const g = simulate(target, { stored: { kit: { stock: { boost: 1 }, packed: ['boost'] } } })
+    const g = simulate(target, { stored: { kit: { stock: { boost: 1 }, packed: ['boost'] }, tips: seenTips } })
     if (target === 'wechat') g.tap('本机试玩')
     g.tap('起飞')
-    let down = false
-    for (let tick = 0; tick < 527; tick++) {
-      if (edges.includes(tick)) g.touch((down = !down))
+    const events = new Map()
+    for (let i = 0; i < rogue.touches.length; i += 2) events.set(rogue.touches[i], rogue.touches[i + 1] === 1)
+    const [pick] = rogue.picks[0]
+    for (let tick = 0; tick < pick; tick++) {
+      if (events.has(tick)) g.touch(events.get(tick))
       // Multiple complete presses can occur between two display callbacks.
-      if (tick % 6 === 5 || tick === 526) g.step(1000 / 60)
+      if (tick % 6 === 5 || tick === pick - 1) g.step(1000 / 60)
       else g.elapse(1000 / 60)
     }
-    assert.ok(g.labels.has('撤离？'))
-    assert.ok(g.labels.has('113 m'))
+    // The same flight reaches the same card offer at the same distance.
+    assert.ok(g.labels.has('选择一张卡牌'))
+    assert.ok(g.labels.has(rogue.picks[0][1]))
+    assert.ok(g.labels.has(rogue.pickMeters + ' m'))
     assert.equal(g.writes, 1)
   })
 }
@@ -232,7 +236,7 @@ test('高分屏直接绘制赛道，避免整屏中间画布，常规飞行控�
 })
 
 test('高分屏只在持续掉帧时降低内部分辨率，触控和暂停仍生效，离开后恢复', () => {
-  const g = simulate('wechat', { width: 780, height: 360, ratio: 3 })
+  const g = simulate('wechat', { width: 780, height: 360, ratio: 3, stored: { tips: seenTips } })
   g.tap('本机试玩')
   g.tap('起飞')
   g.step(80)

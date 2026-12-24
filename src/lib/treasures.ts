@@ -41,11 +41,30 @@ export const TREASURES = {
   ember: { name: '焚星火种', tier: '红' },
   trident: { name: '熔岩三叉戟', tier: '红' },
   rose: { name: '红莲蔷薇', tier: '红' },
+  // Worn gear found in bubbles. Shelved or sold like any relic, never worn.
+  crest1: { name: '旧飞行盔', tier: '绿' },
+  mail1: { name: '帆布马甲', tier: '绿' },
+  sack1: { name: '帆布背囊', tier: '绿' },
+  crest2: { name: '巡逻头盔', tier: '蓝' },
+  mail2: { name: '巡逻护甲', tier: '蓝' },
+  sack2: { name: '巡逻背囊', tier: '蓝' },
+  crest3: { name: '星纹战盔', tier: '紫' },
+  mail3: { name: '星纹战甲', tier: '紫' },
+  sack3: { name: '星纹行囊', tier: '紫' },
+  crest4: { name: '鎏金龙盔', tier: '金' },
+  mail4: { name: '鎏金鳞甲', tier: '金' },
+  sack4: { name: '鎏金宝囊', tier: '金' },
+  crest5: { name: '炽焰神盔', tier: '红' },
+  mail5: { name: '炽焰神甲', tier: '红' },
+  sack5: { name: '炽焰神囊', tier: '红' },
 } as const
 export type TreasureId = keyof typeof TREASURES
 // Keep previously issued web flights on their original loot table.
 export const TREASURE_IDS = Object.keys(originals) as TreasureId[]
 export const RELICS = Object.keys(TREASURES) as TreasureId[]
+export const GEAR_RELICS = RELICS.filter((id) => /^(crest|mail|sack)\d$/.test(id))
+// Flights from 1.8 clients replay with the thirty relics they were issued with.
+export const CLASSIC_RELICS = RELICS.filter((id) => !GEAR_RELICS.includes(id))
 export function appraisal(id: TreasureId) {
   const price = scaledIncome(sparkUnits('price_' + id)),
     daily = scaledIncome(sparkUnits('daily_' + id))

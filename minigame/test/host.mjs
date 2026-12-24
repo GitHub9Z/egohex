@@ -116,7 +116,8 @@ export function simulate(
     labels.clear()
     frame(now)
   }
-  function touch(down, x = 350, y = 174, identifier = 1) {
+  // The right half of the flight screen is the jet. The left half casts the ultimate.
+  function touch(down, x = Math.round(width * 0.75), y = 174, identifier = 1) {
     const point = target === 'wechat' ? { clientX: x, clientY: y } : { pageX: x, pageY: y }
     events[down ? 'onTouchStart' : 'onTouchEnd']({ changedTouches: [{ identifier, ...point }] })
   }

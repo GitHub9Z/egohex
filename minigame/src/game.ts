@@ -6,14 +6,15 @@ import {
   type Connection,
 } from '@/lib/miniMentor'
 import { setClientBalance, currentBalance } from '@/lib/miniBalance'
-import { advance, HZ, newRun, START_HOVER } from '@/lib/jetRun'
+import { advance, HZ, newRun, START_HOVER, ultimateReady } from '@/lib/jetRun'
 import { canExtract, cargoFor } from '@/lib/jetLoot'
 import { createJetInput } from '@/lib/jetInput'
-import type { Command } from '@/lib/jetSkills'
+import { applyAction, type Action, type Command } from '@/lib/jetSkills'
 import { RIDES, type Chassis } from '@/lib/jetMounts'
 import { deposit, type TreasureId } from '@/lib/treasures'
 import type { Exhibit } from '@/lib/miniVault'
-import { canLaunch, spendKit, type KitChange, type Supply } from '@/lib/miniKit'
+import { canLaunch, returnGear, spendKit, type KitChange, type Supply } from '@/lib/miniKit'
+import { tipsAt, type TipKind } from './tips'
 import { type DrawCount } from '@/lib/starBeast'
 import { type JetSet, combinationKey, compareSets } from '@/lib/jetSets'
 import {
@@ -72,6 +73,8 @@ export type Screen =
   | 'mentors'
   | 'supplies'
   | 'flight'
+  | 'card'
+  | 'tip'
   | 'gate'
   | 'paused'
   | 'fall'
@@ -91,6 +94,11 @@ export class Game {
   run = newRun(1)
   track = 0
   supply: Supply = 'boost'
+  tip?: TipKind
+  // Gear brought home by the last offline extraction.
+  returned: string[] = []
+  ultPressAt = -1000
+  private pick?: [number, string]
   shelfPage = 0
   expandQuote?: number
   recycle?: TreasureId
@@ -600,6 +608,8 @@ export class Game {
     if (screen !== 'reveal') this.opened = []
     if (screen === 'result') this.resultAt = this.elapsed
     if (screen === 'gate' || screen === 'result') this.ignoreUntil = this.elapsed + 260
+    // A finger that was flying must not dismiss an explanation or choose a card by accident.
+    else if (screen === 'card' || screen === 'tip') this.ignoreUntil = this.elapsed + 360
   }
   start() {
     if (this.busy) return
@@ -615,7 +625,7 @@ export class Game {
       if (kit.length) this.save()
       return this.launch(
         1 + Math.floor(this.effects.random() * 0x7ffffffe),
-        flightLoadout(this.profile, this.offlineLots, kit, START_HOVER),
+        flightLoadout(this.profile, this.offlineLots, kit, START_HOVER, true),
       )
     }
     void this.work('准备起飞', async () => {
@@ -625,8 +635,8 @@ export class Game {
         data = await api.send({
           op: 'start',
           balanceRevision: currentBalance().revision,
-          rules: 'kit',
-          // This client hovers at launch until the first touch.
+          // Health, cards and the dash ultimate. The client hovers at launch until the first touch.
+          rules: 'rogue',
           assist: 'hover',
           track: this.track,
           version: api.version,
@@ -654,6 +664,8 @@ export class Game {
     loadout?.buildings.sort(byDistance)
     this.loadout = loadout
     this.recovering = this.settled = false
+    this.returned = []
+    this.pick = undefined
     this.run = preparedRun(seed, this.track, loadout)
     this.fall = 0
     this.show(this.hidden ? 'paused' : 'flight')
@@ -703,6 +715,7 @@ export class Game {
     p.flights++
     p.units += this.income + Math.round(bonus * UNIT)
     if (cargo?.extracted) p.vault = deposit(p.vault, cargo.items)
+    if (extract && this.loadout?.rogue) this.returned = returnGear(p, this.loadout.kit)
     this.show(extract ? 'result' : 'fall')
     this.save()
     this.sound(extract ? 'clear' : 'crash')
@@ -772,11 +785,36 @@ export class Game {
         this.message(this.profile.kit.packed.includes(id) ? '购买成功 · 已携带' : '已存入仓库')
     })
   }
-  useTool(id: string) {
-    if (!this.run.tools.includes(id)) return
-    if (id === 'shield' ? this.run.shield : !!this.run.power)
-      return this.message(id === 'shield' ? '护盾仍有效' : '当前效果结束后使用')
-    this.input.enqueue(['tool', id], this.run.tick)
+  // The whole left half of the flight screen casts the ultimate.
+  castUltimate() {
+    const s = this.run
+    this.ultPressAt = this.elapsed
+    if (ultimateReady(s)) {
+      this.input.enqueue(['skill'], s.tick)
+      return
+    }
+    if (!s.mounted) this.message('骑上坐骑后才能释放大招')
+  }
+  chooseCard(index: number) {
+    const id = this.run.offer?.[index]
+    if (!id || this.screen !== 'card') return
+    this.pick = [index, id]
+    this.sound('charge')
+    this.show('flight')
+  }
+  closeTip() {
+    if (this.screen !== 'tip') return
+    const kind = this.tip
+    this.tip = undefined
+    if (kind) {
+      this.guest.tips = [...new Set([...(this.guest.tips ?? []), kind])]
+      this.save()
+    }
+    this.show('flight')
+  }
+  private nextTip() {
+    const seen = this.guest.tips ?? []
+    return tipsAt(this.run).find((kind) => !seen.includes(kind))
   }
   updateVault(command: Exhibit) {
     const before = this.profile.units
@@ -822,9 +860,19 @@ export class Game {
     this.remainder += delta
     let coins = 0
     while (this.remainder + 1e-7 >= frame) {
+      // A pending card waits for the player, even after a pause or an exit prompt.
+      if (s.offer && !this.pick) {
+        this.show('card')
+        return
+      }
       this.remainder -= frame
       const held = this.input.sample(s.pressed)
-      const action = this.input.act(s)
+      let action: Action | undefined
+      if (this.pick) {
+        const choice: Action = [s.tick, 'pick', ...this.pick]
+        this.pick = undefined
+        if (applyAction(s, choice)) action = choice
+      } else action = this.input.act(s)
       if (action?.[1] === 'tool') this.sound('charge')
       if (this.connected) this.online!.record(s, held, action)
       const before = s.meters
@@ -845,6 +893,18 @@ export class Game {
       if (s.ended) return this.settle(false)
       if (s.hunt?.entered === s.tick) {
         this.show('gate')
+        this.sound('find')
+        return
+      }
+      const tip = this.nextTip()
+      if (tip) {
+        this.tip = tip
+        this.show('tip')
+        this.sound('find')
+        return
+      }
+      if (s.offer) {
+        this.show('card')
         this.sound('find')
         return
       }

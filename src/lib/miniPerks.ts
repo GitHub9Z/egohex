@@ -18,6 +18,8 @@ const specs = {
   rush: ['符文冲刺', '%'],
   skill: ['大招时长', 's'],
   launch: ['起飞时长', 's'],
+  defense: ['伤害减免', '%'],
+  vitality: ['生命上限', '点'],
 } as const
 export type Trait = keyof typeof specs
 export type Perks = Partial<Record<Trait, number>>
@@ -47,22 +49,28 @@ for (const slot of PARTS)
   for (const [key, names] of Object.entries(styles[slot])) {
     for (const skin of names.split(' ')) byPart.set(slot + '-' + skin, key as Trait)
   }
-export function ability(card: Card) {
-  const key = byPart.get(card.id)
-  if (!key || card.tier === 'N') return
+// Runes are gone in the new rules: aim becomes defence and the rune dash becomes health.
+const rogueTrait: Partial<Record<Trait, Trait>> = { aim: 'defense', rush: 'vitality' }
+export function ability(card: Card, rogue = false) {
+  const original = byPart.get(card.id)
+  if (!original || card.tier === 'N') return
+  const key = (rogue && rogueTrait[original]) || original
   const [name, unit] = specs[key],
     base = rule('perk_' + key + '_' + card.tier),
     value = Math.min(key === 'charge' ? 100 : Infinity, Math.round((base * rule('part_' + card.id)) / 100))
   const amount =
     key === 'coin' || key === 'miles'
       ? '×' + (100 + value) / 100
-      : '+' + (unit === 's' ? Math.round((value / 60) * 100) / 100 : value) + unit
-  return { key, value, amount, label: name + ' ' + amount }
+      : rogue && key === 'skill'
+        ? '+' + value / 2 + 'm'
+        : '+' + (unit === 's' ? Math.round((value / 60) * 100) / 100 : value) + unit
+  const label = (rogue && key === 'skill' ? '冲刺距离' : name) + ' ' + amount
+  return { key, value, amount, label }
 }
-export function perksFor(look: Parts) {
+export function perksFor(look: Parts, rogue = false) {
   const perks: Perks = {}
   for (const slot of PARTS) {
-    const stat = ability(cardById(slot + '-' + look[slot])!)
+    const stat = ability(cardById(slot + '-' + look[slot])!, rogue)
     if (stat) perks[stat.key] = stat.value
   }
   return perks

@@ -23,6 +23,8 @@ const { SEGMENT_TICKS } = await import('../src/lib/miniGame.ts')
 const {publish,history,ensureIncomeRevision,ensureRetunedDefaults}=await import('../server/minigame/balance.ts')
 const {withBalance,baseline}=await import('../src/lib/miniBalance.ts')
 const {preparedRun,payout}=await import('../src/lib/miniGame.ts')
+const { applyAction } = await import('../src/lib/jetSkills.ts')
+const { exitCenter } = await import('../src/lib/jetLoot.ts')
 hooks.deregister()
 
 // The extraction case uses the same kit and recorded inputs as the packaged client.
@@ -282,7 +284,7 @@ test('展柜按新旧日收益分段累计，降低携带上限不吞库存，�
  await assert.rejects(publish(db,{expected:3,values:{coin:-1},note:'负数'}),{status:400})
 }))
 
-test('1.8.9 默认值只发布一次：仍是旧默认的线上参数跟随，后台调过的保留，展柜按发布时间分段计息', async () => {
+test('1.9 默认值只发布一次：仍是旧默认的线上参数跟随，后台调过的保留，展柜按发布时间分段计息', async () => {
   await withDatabase(async db => {
     useDb(db)
     const day = 86400000
@@ -308,7 +310,7 @@ test('1.8.9 默认值只发布一次：仍是旧默认的线上参数跟随，�
     await ensureRetunedDefaults(db, day * 4)
     assert.deepEqual((await history(db)).map(r => [r.revision, r.values.daily_leaf]), [[3, 0.02], [2, 0.06], [1, 0.02], [0, undefined]])
   })
-  // A database that starts on 1.8.9 already has the new values and gets no extra revision.
+  // A database that starts on 1.9 already has the new values and gets no extra revision.
   await withDatabase(async db => {
     await ensureIncomeRevision(db)
     await ensureRetunedDefaults(db)
@@ -316,6 +318,65 @@ test('1.8.9 默认值只发布一次：仍是旧默认的线上参数跟随，�
     assert.equal((await history(db))[0].values.daily_leaf, 0.06)
   })
 })
+
+test('1.9 新规则：服务端回放卡牌选择，撤离带回头盔和背包，坠毁遗失', () => withDatabase(async db => {
+  useDb(db)
+  const id = 'rogue-pilot'
+  const players = db.collection('minigame_players')
+  await openGame(db, id)
+  await players.updateOne({ _id: id }, { $set: { 'profile.kit': { stock: { helm2: 1, pack3: 1, boost: 1 }, packed: ['helm2', 'pack3', 'boost'] } } })
+  const start = async (version, now) => {
+    const { ticket } = await play(db, id, { op: 'start', version, track: 0, rules: 'rogue', assist: 'hover' }, now)
+    await players.updateOne({ _id: id }, { $set: { 'flight.seed': 2 } })
+    return ticket
+  }
+  const ticket = await start(0, 0)
+  assert.equal(ticket.loadout.rogue, true)
+  assert.deepEqual(ticket.loadout.kit, ['helm2', 'pack3', 'boost'])
+  // Fly the client's simulation to the first exit, choosing the second card at every offer.
+  const fly = (loadout, steer, stop) => {
+    const s = preparedRun(2, 0, loadout)
+    const edges = [], actions = []
+    let held = false
+    while (!s.ended && s.tick < 2600 && !stop(s)) {
+      if (s.offer) {
+        const pick = [s.tick, 'pick', 1, s.offer[1]]
+        assert.ok(applyAction(s, pick))
+        actions.push(pick)
+      }
+      const down = steer(s)
+      if (down !== held) {
+        edges.push(s.tick)
+        held = down
+      }
+      advance(s, held)
+    }
+    return { s, edges, actions }
+  }
+  const aim = (s) => {
+    const h = s.hunt
+    const target = h.exitY && s.meters >= h.exit - 14 && s.meters <= h.exit + 5 ? exitCenter(h, s.tick) : s.gates[s.next].y
+    return s.y + s.vy * 0.185 > target
+  }
+  const out = fly(ticket.loadout, aim, (s) => s.tick > 0 && s.hunt.entered === s.tick)
+  assert.ok(out.actions.length >= 1)
+  assert.equal(out.s.hunt.entered, out.s.tick)
+  const segment = { id: ticket.id, from: 0, ticks: out.s.tick, edges: out.edges, actions: out.actions, mode: 'extract' }
+  const done = await play(db, id, { op: 'segment', segment }, Math.ceil((out.s.tick * 1000) / HZ))
+  assert.equal(done.receipt.extracted, true)
+  assert.deepEqual(done.profile.kit.stock, { helm2: 1, pack3: 1, boost: 0 })
+  assert.deepEqual(done.profile.kit.packed, ['helm2', 'pack3'])
+  assert.deepEqual(Object.keys(done.profile.vault.stock).length, out.s.hunt.bag.length > 0 ? new Set(out.s.hunt.bag).size : 0)
+  // A crash keeps the payout of the distance but loses the worn gear.
+  const second = await start(done.version, 100000)
+  assert.deepEqual(second.loadout.kit, ['helm2', 'pack3'])
+  const crash = fly(second.loadout, () => false, () => false)
+  assert.ok(crash.s.ended)
+  const lost = await play(db, id, { op: 'segment', segment: { id: second.id, from: 0, ticks: crash.s.tick, edges: crash.edges, actions: crash.actions, mode: 'crash' } }, 100000 + Math.ceil((crash.s.tick * 1000) / HZ))
+  assert.equal(lost.receipt.extracted, false)
+  assert.deepEqual(lost.profile.kit.stock, { helm2: 0, pack3: 0, boost: 0 })
+  assert.deepEqual(lost.profile.kit.packed, [])
+}))
 
 test('火花卡包按服务端定价，并发购买和开包只扣一次，免费包次数独立', () => withDatabase(async db => {
   const id = 'pack-buyer'

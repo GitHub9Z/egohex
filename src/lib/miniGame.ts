@@ -3,7 +3,7 @@ import { TRACKS, HZ, START_HOVER, newRun, startPower, flightUnits, type Starter,
 import { rideById, rollRides, RIDES, type Chassis, type RideId } from '@/lib/jetMounts'
 import { emptyVault } from '@/lib/treasures'
 import { exhibit, type Exhibit } from './miniVault'
-import { emptyKit, enhance, manageKit, manual, reward, type KitChange, type Supply } from './miniKit'
+import { emptyKit, enhance, gearStats, manageKit, manual, refundRetired, reward, type KitChange, type Supply } from './miniKit'
 import { perksFor, type Perks } from './miniPerks'
 import {
   transactLand,
@@ -56,7 +56,8 @@ export function fresh() {
     lots: [] as Estate[],
   }
 }
-export type Profile = ReturnType<typeof fresh> & { balanceRevision?: number }
+// `tips` lists the pickups already explained on this device. It never leaves it.
+export type Profile = ReturnType<typeof fresh> & { balanceRevision?: number; tips?: string[] }
 
 // The WeChat economy is independent of the website's star ledger.
 export const SEGMENT_TICKS = HZ * 45
@@ -74,6 +75,7 @@ export function normalizeProfile(p: Profile) {
   p.lots ??= []
   p.skins ??= {}
   p.kit ??= emptyKit()
+  refundRetired(p)
   p.music ??= true
   // Import purchases once. These are shop items, so they never consume a flight pack.
   if (p.outfits?.length > 1 || p.equipped) {
@@ -101,20 +103,42 @@ export function activeRide(p: Profile, model: Chassis) {
     RIDES.find((r) => r.model === model && !r.price)!
   )
 }
-export function flightLoadout(p: Profile, buildings: Landmark[] = [], kit?: Supply[], hover?: number) {
+export function flightLoadout(
+  p: Profile,
+  buildings: Landmark[] = [],
+  kit?: Supply[],
+  hover?: number,
+  // Health, cards and the dash ultimate, for clients from 1.9.
+  rogue = false,
+) {
   const a = p.album
   if (a.worn && !owned(a, a.worn)) throw new Error('无效穿戴')
-  const perks = perksFor(equippedLook(p))
+  const perks = perksFor(equippedLook(p), rogue)
   // `hover` ticks of launch assist. Omitted for clients that do not ask for it.
-  return { perks: kit ? enhance(perks, kit) : perks, buildings, ...(kit ? { kit } : {}), ...(hover ? { hover } : {}) }
+  return {
+    perks: kit ? enhance(perks, kit) : perks,
+    buildings,
+    ...(kit ? { kit } : {}),
+    ...(hover ? { hover } : {}),
+    ...(rogue ? { rogue } : {}),
+  }
 }
 export type Loadout = ReturnType<typeof flightLoadout>
 export function preparedRun(seed: number, track: number, loadout: Loadout) {
-  const s = newRun(seed, undefined, track, true, true, loadout.perks)
+  const rogue = loadout.rogue === true
+  // Cards change the run's own copy of the perks, never the stored loadout.
+  const s = newRun(seed, undefined, track, true, true, rogue ? { ...loadout.perks } : loadout.perks, rogue)
   if (typeof loadout.hover === 'number') s.hoverUntil = Math.max(0, Math.min(START_HOVER, loadout.hover))
   const kit = loadout.kit ?? []
   s.tools = kit.filter(manual)
   if (s.hunt) s.hunt.expanded = true
+  if (rogue) {
+    const gear = gearStats(kit)
+    s.maxHp = s.hp = rule('hp') + gear.hp + (loadout.perks.vitality ?? 0)
+    s.armor = Math.min(75, gear.armor + (loadout.perks.defense ?? 0))
+    s.revive = kit.includes('revive')
+    if (s.hunt) Object.assign(s.hunt, { gear: true, cap: gear.cap, keep: gear.carried })
+  }
   if (kit.includes('armor')) s.shield = true
   if (kit.includes('boost')) {
     startPower(s, 'rush')
@@ -179,7 +203,7 @@ export type RequestBody = { balanceRevision?: number } & (
       launch?: string
       starter?: Starter
       version: number
-      rules?: 'precision' | 'gear' | 'kit'
+      rules?: 'precision' | 'gear' | 'kit' | 'rogue'
       // Clients from 1.8.9 hover at launch. Older ones never send it.
       assist?: 'hover'
     }

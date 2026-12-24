@@ -36,11 +36,11 @@ export async function ensureIncomeRevision(db: Db) {
     if ((error as { code?: number }).code !== 11000) throw error
   }
 }
-// 1.8.9 tripled exhibit yields and station visitor rewards and lengthened tools
-// and ultimates, and tripled the minimum unclaimed exhibit cap so the number of
-// days a shelf can accrue stays the same. These are the 1.8.8 defaults of every
-// value it changed.
-const RETUNE = 'minigame-balance-1.8.9'
+// 1.9 tripled exhibit yields and station visitor rewards, tripled the minimum
+// unclaimed exhibit cap so a shelf accrues for as many days as before, lengthened
+// tools and ultimates, and priced items by colour. These are the 1.8.8 defaults of
+// every value it changed.
+const RETUNE = 'minigame-balance-1.9.0'
 const before: Record<string, number> = {
   manual_rush: 3, manual_magnet: 6, drop_magnet: 4.3, manual_double: 6, drop_double: 4.3,
   manual_slow: 5, drop_slow: 3.2, manual_stream: 6, drop_stream: 3.4,
@@ -52,6 +52,7 @@ const before: Record<string, number> = {
   daily_crown: 0.26, daily_phoenix: 0.31, daily_planet: 0.24, daily_harp: 0.23, daily_chalice: 0.29, daily_key: 0.21,
   daily_heart: 0.4, daily_sword: 0.48, daily_eye: 0.45, daily_ember: 0.53, daily_trident: 0.38, daily_rose: 0.62,
   yieldCap: 1,
+  tool_boost: 0.18, tool_armor: 0.28, tool_radar: 0.16, tool_core: 0.24, tool_lens: 0.2, tool_wing: 0.3,
 }
 // Publish once on top of the live revision. A value still at its 1.8.8 default
 // moves to the new default. A value tuned in the console stays as it is.
@@ -76,7 +77,7 @@ export async function ensureRetunedDefaults(db: Db, now = Date.now()) {
             migration: RETUNE,
             changes: keys.length,
             publishedAt: Math.max(now, prev.publishedAt + 1),
-            note: '1.8.9 · 展品日收益与航站访客奖励提高到 3 倍，道具与大招持续时间加长',
+            note: '1.9.0 · 展品与航站收益 ×3，道具与大招加长，道具按品质定价',
           })
         } catch (error) {
           if ((error as { code?: number }).code === 11000) continue

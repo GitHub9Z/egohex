@@ -1,4 +1,4 @@
-import { capacity as maxKit, gateValue, gearValue, supplies, supplyIds } from '@/lib/miniKit'
+import { capacity as maxKit, gateValue, gearOf, gearValue, supplies, supplyIds, TIER_COLORS, TIER_NAMES } from '@/lib/miniKit'
 import { capacity, displayed, slotCost, exhibitOrder } from '@/lib/miniVault'
 import { appraisal, vaultYield } from '@/lib/treasures'
 import type { Game } from './game'
@@ -24,7 +24,10 @@ export function hangar(p: Paint, g: Game, x: number, w: number, b: number) {
     const id = packed[i],
       at = x + 12 + span * i
     p.box(at + 2, 218, span - 4, 34, ink)
-    if (id) p.icon(supplies[id].icon, at + span / 2, 235, 32)
+    if (id) {
+      p.icon(supplies[id].icon, at + span / 2, 235, 32)
+      p.fill(at + 6, 249, span - 12, 2, TIER_COLORS[supplies[id].tier - 1])
+    }
     else p.text('+', at + span / 2, 236, 19, lavender)
     p.zone(at, 216, span, 40, () => {
       if (id) g.supply = id
@@ -41,7 +44,9 @@ export function hangar(p: Paint, g: Game, x: number, w: number, b: number) {
     ready ? gold : blue,
     ready ? 24 : 16,
   )
-  if (packed.length) p.text('消耗 ' + packed.length + ' 件道具', x + w / 2, b - 12, 11, lavender)
+  const used = packed.filter((id) => !gearOf(id)).length
+  if (used) p.text('消耗 ' + used + ' 件道具 · 装备撤离可带回', x + w / 2, b - 12, 11, lavender)
+  else if (packed.length) p.text('装备撤离可带回，坠毁遗失', x + w / 2, b - 12, 11, lavender)
 }
 
 function layout(p: Paint) {
@@ -60,31 +65,49 @@ export function outfitter(p: Paint, g: Game) {
   const limit = maxKit(),
     current = supplies[g.supply],
     n = stock[g.supply] ?? 0,
-    active = packed.includes(g.supply)
+    active = packed.includes(g.supply),
+    gearTab = !!current.kind
   p.panel(l, 60, a, 269)
-  p.text('已带 ' + packed.length + ' / ' + limit, l + 14, 81, 14, cyan, 'left')
-  p.text(label, l + a - 13, 81, 14, ready ? paper : gold, 'right', a - 110)
-  const col = (a - 16) / 4
-  supplyIds.forEach((id, i) => {
+  p.button(l + 10, 67, 62, 26, '道具', () => (g.supply = 'radar'), gearTab ? blue : cyan, 13)
+  p.button(l + 78, 67, 62, 26, '装备', () => (g.supply = 'helm1'), gearTab ? cyan : blue, 13)
+  p.text('已带 ' + packed.length + ' / ' + limit, l + 150, 81, 13, cyan, 'left')
+  p.text(label, l + a - 13, 81, 13, ready ? paper : gold, 'right', a - 232)
+  const ids = supplyIds.filter((id) => !!supplies[id].kind === gearTab)
+  const cols = gearTab ? 5 : 4,
+    col = (a - 16) / cols,
+    rowH = gearTab ? 74 : 110
+  ids.forEach((id, i) => {
     const item = supplies[id],
-      u = l + 8 + col * (i % 4),
-      v = 99 + Math.floor(i / 4) * 75,
-      has = packed.includes(id)
-    p.box(u + 2, v, col - 4, 69, id === g.supply ? gold : has ? cyan : blue)
-    p.box(u + 4, v + 2, col - 8, 65, has ? '#13455e' : ink)
-    p.icon(item.icon, u + col / 2, v + 25, 36)
-    p.text(item.name, u + col / 2, v + 52, 13, id === g.supply ? gold : paper, 'center', col - 12)
-    if (has) p.icon('check', u + 11, v + 11, 18)
+      u = l + 8 + col * (i % cols),
+      v = 102 + Math.floor(i / cols) * rowH,
+      has = packed.includes(id),
+      tint = TIER_COLORS[item.tier - 1],
+      h = rowH - 6
+    p.box(u + 2, v, col - 4, h, id === g.supply ? paper : has ? cyan : tint)
+    p.box(u + 4, v + 2, col - 8, h - 4, has ? '#13455e' : ink)
+    p.fill(u + 8, v + h - 8, col - 16, 2, tint)
+    p.icon(item.icon, u + col / 2, v + h * 0.38, Math.min(36, h * 0.5))
+    p.text(item.name, u + col / 2, v + h * 0.74, 12, id === g.supply ? gold : paper, 'center', col - 10)
+    if (has) p.icon('check', u + 11, v + 11, 16)
     if (stock[id]) p.text('×' + stock[id], u + col - 7, v + 11, 11, cyan, 'right', col / 2 - 6)
-    p.zone(u, v, col, 70, () => {
+    p.zone(u, v, col, rowH, () => {
       g.supply = id
     })
   })
   p.panel(x, 60, d, 269)
-  p.text(current.mode, c, 83, 13, cyan)
-  p.title(current.name, c, 109, 22, gold, d - 20)
+  const tint = TIER_COLORS[current.tier - 1]
+  p.text(TIER_NAMES[current.tier - 1] + '色 · ' + current.mode, c, 83, 13, tint)
+  p.title(current.name, c, 109, 22, tint, d - 20)
   p.text(current.hint, c, 137, 14, paper, 'center', d - 14)
-  p.text('库存 ' + n + '  ·  起飞消耗 1 件', c, 162, 12, lavender)
+  p.text(
+    '库存 ' + n + '  ·  ' + (current.kind ? '撤离带回 · 坠毁遗失' : '起飞消耗 1 件'),
+    c,
+    162,
+    12,
+    lavender,
+    'center',
+    d - 14,
+  )
   p.button(
     x + 13,
     181,
@@ -101,7 +124,7 @@ export function outfitter(p: Paint, g: Game) {
       230,
       d - 26,
       35,
-      active ? '卸下' : '携带',
+      active ? '卸下' : current.kind ? '穿戴' : '携带',
       () => g.changeKit(active ? 'unpack' : 'pack'),
       active ? blue : cyan,
     )
@@ -155,16 +178,16 @@ export function cabinet(p: Paint, g: Game) {
   p.button(r - 90, 66, 80, 31, '领取', () => g.updateVault({ action: 'claim' }), units ? gold : blue)
   p.text(sparks(units), r - 50, 112, 12, gold, 'center', 77)
   p.panel(l, 136, a, 195)
-  const col = (a - 12) / 6
+  const col = (a - 12) / 9
   RELICS.forEach((k, i) => {
-    const u = l + 6 + col * (i % 6),
-      y = 142 + 37 * Math.floor(i / 6),
+    const u = l + 6 + col * (i % 9),
+      y = 142 + 37 * Math.floor(i / 9),
       n = v.stock[k] ?? 0,
       tint = appraisal(k).color
     p.box(u + 1, y, col - 2, 34, id === k ? paper : ink, 3)
     if (id === k) p.box(u + 3, y + 2, col - 6, 30, blue, 2)
     p.ctx.globalAlpha = n ? 1 : 0.34
-    p.relic(k, u + col * 0.41, y + 17, 1.62)
+    p.relic(k, u + col * 0.42, y + 17, Math.min(1.62, col / 26))
     p.fill(u + 6, y + 29, col - 12, 2, tint)
     p.ctx.globalAlpha = 1
     if (n) p.text('×' + n, u + col - 6, y + 10, 11, paper, 'right', col * 0.36)

@@ -11,6 +11,7 @@ import {
   type Hunt,
 } from './jetLoot'
 import type { Perks } from './miniPerks'
+import { drawOffer, pickCard, type CardId } from './jetCards'
 import type { Chassis } from './jetMounts'
 // Fixed 60 Hz simulation. Viewport, costume, frame rate and visual effects never
 // change the course or the collision boxes. The server replays input edges and discrete actions.
@@ -252,11 +253,12 @@ export const POWERS = {
   slow: '时空缓流',
   stream: '星屑航道',
   slot: '火花老虎机',
+  card: '肉鸽卡牌',
 } as const
 export type Power = keyof typeof POWERS
 export const START_POWER = { magnet: 4, double: 4, rush: 3 }
 export type Starter = keyof typeof START_POWER
-type RegularDrop = Exclude<Power, 'slot'>
+type RegularDrop = Exclude<Power, 'slot' | 'card'>
 const drops: RegularDrop[] = ['magnet', 'double', 'rush', 'shield', 'slow', 'stream']
 function weightedDrop(draw: number) {
   const total = drops.reduce((n, id) => n + rule('weightTool_' + id), 0)
@@ -298,6 +300,7 @@ type Course = {
   pickups: Pickup[]
   slotAt: number
   hunt?: Hunt
+  rogue?: boolean
 }
 function extend(track: Course, until: number) {
   let { seed, x, center, index } = track
@@ -371,22 +374,31 @@ function extend(track: Course, until: number) {
     const candidate = weightedDrop(roll >>> 8)
     // Shields have a second retention roll, independent of tool weights.
     const regular =
-      i % rule('toolEvery') === 2 && !mount && (candidate !== 'shield' || roll % rule('shieldOneIn') === 0)
+      i % rule(track.rogue ? 'rogueToolEvery' : 'toolEvery') === 2 &&
+      !mount &&
+      (candidate !== 'shield' || roll % rule('shieldOneIn') === 0)
         ? candidate
         : undefined
+    // Card pickups exist only in the new rules, on a separate segment cadence.
+    const card =
+      track.rogue &&
+      !mount &&
+      !regular &&
+      i >= rule('cardFirst') &&
+      (i - rule('cardFirst')) % rule('cardEvery') === 0
     // Use spare lanes and a separate roll so the other powers and obstacles keep their timings.
     const slot =
       track.slotAt === 0 &&
       i % rule('chestEvery') === 1 &&
       !mount &&
       roll / 2 ** 32 < rule('chestChance') / 100
-    const power = slot ? 'slot' : regular
+    const power = slot ? 'slot' : card ? 'card' : regular
     const start = x - spacing
     const steps = Math.floor(spacing / 20)
     const special = (index: number, pod: boolean) => {
       const u = index / steps
       const mid = prev + (center - prev) * (0.5 - 0.5 * Math.cos(u * Math.PI))
-      const y = Math.round(mid + (mount || slot ? 0 : Math.sin(u * Math.PI) * (i % 2 ? -19 : 19)))
+      const y = Math.round(mid + (mount || slot || card ? 0 : Math.sin(u * Math.PI) * (i % 2 ? -19 : 19)))
       pickups.push({ x: start + spacing * u, y, taken: 0, mount: pod, power: pod ? undefined : power })
     }
     const stripe = (left: number, right: number) => {
@@ -435,6 +447,8 @@ export function newRun(
   rewardsEnabled = true,
   precision = false,
   perks?: Perks,
+  // Health, cards, a single dash ultimate and wider spacing. Off for 1.8 flights and the website.
+  rogue = false,
 ) {
   const track: Course = {
     track: level,
@@ -445,7 +459,8 @@ export function newRun(
     gates: [],
     pickups: [],
     slotAt: rewardsEnabled ? 0 : -1,
-    ...(rewardsEnabled ? { hunt: newHunt(seed, level) } : {}),
+    ...(rewardsEnabled ? { hunt: newHunt(seed, level, rogue) } : {}),
+    ...(rogue ? { rogue } : {}),
   }
   extend(track, 2600)
   return {
@@ -511,8 +526,32 @@ export function newRun(
     blastY: 0,
     ended: false,
     crashed: false,
+    // New rules state. Inert unless `rogue` is set.
+    rogue,
+    hp: 0,
+    maxHp: 0,
+    armor: 0,
+    hurt: -100,
+    regen: 0,
+    chargeBonus: 0,
+    iframeBonus: 0,
+    grit: 0,
+    revive: false,
+    aegis: 0,
+    aegisAt: 0,
+    damage: 0,
+    offer: null as CardId[] | null,
+    cards: [] as CardId[],
+    chose: -100,
+    cardSeed: (seed ^ 0x51ed2701) >>> 0,
+    cardDraws: 0,
+    dashFrom: 0,
+    got: '' as Got,
+    gotAt: -100,
   }
 }
+// The latest kind of pickup, for first-time explanations in the client.
+export type Got = '' | Power | 'mount' | 'reroll'
 export type Run = ReturnType<typeof newRun>
 
 export function speed(tick: number, track = 0) {
@@ -666,7 +705,13 @@ export function worldSpeed(s: Run) {
   // Prorate the last boosted tick, even when another timed pickup is active.
   const boost =
     pace *
-    (skill === 'bike' ? rule('boostBike') : skill === 'gravity' ? rule('boostGravity') : rule('boostSpeed'))
+    (s.rogue
+      ? rule('dashSpeed')
+      : skill === 'bike'
+        ? rule('boostBike')
+        : skill === 'gravity'
+          ? rule('boostGravity')
+          : rule('boostSpeed'))
   const fraction = Math.min(1, ((s.rushEnd - s.scroll) * HZ) / boost)
   return boost * fraction + normal * (1 - fraction)
 }
@@ -685,8 +730,38 @@ function triggerRush(s: Run, rank: number, meters: number) {
   s.rushEnd = Math.max(s.scroll, s.rushEnd) + meters * METRE
 }
 
+export const energyFull = (s: Run) => rule(s.rogue ? 'ultCharge' : 'charge')
+export const ultimateReady = (s: Run) =>
+  s.mounted && s.energy >= energyFull(s) && (s.rogue ? !rushing(s) : !activeSkill(s))
+// Distance-based dash progress, 1 at the cast and 0 when it ends.
+export const dashLeft = (s: Run) =>
+  s.rogue && rushing(s) ? (s.rushEnd - s.scroll) / Math.max(1, s.rushEnd - s.dashFrom) : 0
+// Board a mount pod. In the new rules a rider can also swap to another species.
+function board(s: Run) {
+  const previous = s.mounted ? s.model : null
+  for (let tries = 0; tries < 8; tries++) {
+    s.dragonSeed = nextSeed(s.dragonSeed)
+    s.model = weights(DRAGONS, 'weight_', s.dragonSeed / 2 ** 32)
+    if (s.model !== previous) break
+  }
+  if (s.model === previous) s.model = DRAGONS[(DRAGONS.indexOf(previous!) + 1) % DRAGONS.length]
+  s.energy = Math.round((energyFull(s) * (s.perks?.charge ?? 0)) / 100)
+  s.rides++
+  s.mounted = true
+  s.flipped = false
+  s.stroke = -100
+  s.boarded = s.tick
+  s.jumps = 0
+  s.vy *= rule('inertia') / 100
+}
+function got(s: Run, kind: Got) {
+  s.got = kind
+  s.gotAt = s.tick
+}
 export function advance(s: Run, thrust: boolean) {
   if (s.ended) return
+  // An unanswered card offer takes the first card, so replays never stall.
+  if (s.offer) pickCard(s, 0)
   if (s.x - s.scroll < 1600) {
     const drop = Math.max(0, s.next - 1)
     s.gates.splice(0, drop)
@@ -697,6 +772,16 @@ export function advance(s: Run, thrust: boolean) {
   }
   s.tick++
   if (s.tick >= s.powerUntil) s.power = null
+  if (s.rogue) {
+    if (s.regen && s.tick % HZ === 0) s.hp = Math.min(s.maxHp, s.hp + s.regen)
+    if (s.aegis) {
+      if (s.shield) s.aegisAt = s.tick
+      else if (s.tick - s.aegisAt >= s.aegis) {
+        s.shield = true
+        s.aegisAt = s.tick
+      }
+    }
+  }
   const skill = activeSkill(s)
   const vortex = skill === 'ray'
   const previousY = s.y
@@ -734,9 +819,10 @@ export function advance(s: Run, thrust: boolean) {
       s.first++
       continue
     }
+    const pod = p.mount && (canMount(s, p.x) || (s.rogue && s.mounted))
     const baseRadius = vortex
       ? rule('vortex')
-      : p.mount && canMount(s, p.x)
+      : pod
         ? rule('rideRadius')
         : p.power
           ? s.mounted
@@ -749,21 +835,33 @@ export function advance(s: Run, thrust: boolean) {
               : rule('coinRadius')
     const radius =
       baseRadius +
-      (p.power || (p.mount && canMount(s, p.x)) ? (vortex ? 0 : (s.perks?.pickup ?? 0)) : attraction)
+      (p.power || pod ? (vortex ? 0 : (s.perks?.pickup ?? 0)) : attraction)
     if (!p.taken && dx * dx + (p.y - s.y) ** 2 <= radius * radius) {
       p.taken = s.tick
-      if (p.mount && canMount(s, p.x)) {
-        s.dragonSeed = nextSeed(s.dragonSeed)
-        s.model = weights(DRAGONS, 'weight_', s.dragonSeed / 2 ** 32)
-        s.energy = Math.round((rule('charge') * (s.perks?.charge ?? 0)) / 100)
-        s.rides++
-        s.mounted = true
-        s.flipped = false
-        s.stroke = -100
-        s.boarded = s.tick
-        s.jumps = 0
-        s.vy *= rule('inertia') / 100
+      if (pod) {
+        const swap = s.mounted
+        if (s.rogue) board(s)
+        else {
+          s.dragonSeed = nextSeed(s.dragonSeed)
+          s.model = weights(DRAGONS, 'weight_', s.dragonSeed / 2 ** 32)
+          s.energy = Math.round((rule('charge') * (s.perks?.charge ?? 0)) / 100)
+          s.rides++
+          s.mounted = true
+          s.flipped = false
+          s.stroke = -100
+          s.boarded = s.tick
+          s.jumps = 0
+          s.vy *= rule('inertia') / 100
+        }
+        if (s.rogue) got(s, swap ? 'reroll' : 'mount')
+      } else if (p.power === 'card') {
+        if (s.rogue) {
+          s.offer = drawOffer(s)
+          s.pickup = s.tick
+          got(s, 'card')
+        }
       } else if (p.power === 'slot') {
+        if (s.rogue) got(s, 'slot')
         s.slotAt = s.tick
         // The next stretch may already be generated. Turn future machines into normal coins.
         for (let j = i + 1; j < s.pickups.length; j++) {
@@ -777,6 +875,7 @@ export function advance(s: Run, thrust: boolean) {
           s.shield = true
           s.pickup = s.tick
         }
+        if (s.rogue) got(s, 'shield')
       } else if (p.power && s.power && s.tick < s.paidPowerUntil) {
         // Field drops cannot replace a purchased effect before it expires.
         s.coins += rule('duplicate')
@@ -786,6 +885,7 @@ export function advance(s: Run, thrust: boolean) {
         s.powered = s.tick
         s.powerUntil = s.tick + Math.round(HZ * rule('drop_' + p.power)) + (s.perks?.duration ?? 0)
         if (p.power === 'stream') s.streamY = Math.min(170, Math.max(66, Math.round(s.y)))
+        if (s.rogue) got(s, p.power)
       } else {
         s.coins += s.power === 'double' ? rule('double') : skill === 'blink' ? rule('blinkBonus') : 1
         s.coinAt = s.tick
@@ -818,6 +918,7 @@ export function advance(s: Run, thrust: boolean) {
   } else {
     // Resolve a third card before contact so its protection starts immediately.
     if (
+      !s.rogue &&
       !g.picked &&
       Math.abs(dx) <= rule('runeWidth') &&
       (skill === 'gravity' ||
@@ -887,6 +988,44 @@ export function advance(s: Run, thrust: boolean) {
       ) {
         g.broken = true
         s.blocked = missile ? (intercept ? 'fire' : protectedByRush ? 'rush' : 'mount') : ''
+      } else if (contact && s.rogue) {
+        // A hit costs the mount, then a shield, then health. Missiles included:
+        // a rider is never killed outright. Brief invulnerability follows.
+        if (s.tick - s.hurt >= rule('iframes') + s.iframeBonus) {
+          s.blocked = ''
+          s.hurt = s.tick
+          s.hit = s.tick
+          s.damage = 0
+          g.broken = true
+          if (s.mounted) {
+            s.mounted = false
+            s.energy = 0
+            s.skillUntil = 0
+            s.rushEnd = Math.min(s.rushEnd, s.scroll)
+            s.bailed = s.tick
+            s.nextMount = s.scroll + PILOT_X + rule('mountWait') * METRE
+            s.vy = -rule('disMount')
+          } else if (s.shield) {
+            s.shield = false
+            if (missile) s.blocked = 'shield'
+          } else {
+            const base = missile ? rule('dmgRocket') : g.kind === 'laser' ? rule('dmgLaser') : rule('dmgArc')
+            s.damage = Math.max(1, Math.round((base * (100 - Math.min(75, s.armor))) / 100))
+            s.hp -= s.damage
+            if (s.hp <= 0) {
+              if (s.grit > 0) {
+                s.grit--
+                s.hp = 1
+              } else if (s.revive) {
+                s.revive = false
+                s.hp = Math.max(1, Math.round((s.maxHp * rule('reviveHp')) / 100))
+              } else {
+                s.hp = 0
+                s.crashed = true
+              }
+            }
+          }
+        }
       } else if (contact && (missile || s.bailed < 0 || s.tick - s.bailed > rule('bail'))) {
         s.blocked = ''
         if (s.mounted && !missile) {
@@ -913,11 +1052,25 @@ export function advance(s: Run, thrust: boolean) {
         s.blastX = PILOT_X + (g.kind === 'rocket' ? missileOffset(dx) : g.kind === 'laser' ? 0 : dx)
         s.blastY = g.kind === 'rocket' ? g.lock : g.center
       }
-      if (!g.close && !g.broken && dx <= 60 && overlaps(rule('nearMargin'))) g.close = true
+      if (!g.close && !g.broken && !(s.rogue && contact) && dx <= 60 && overlaps(rule('nearMargin')))
+        g.close = true
     }
   }
   advanceHunt(s, PILOT_X, inRush || rushing(s) || s.power === 'rush' || skill === 'bike', skill)
-  if (s.mounted && !skill)
+  if (s.rogue) {
+    // The single dash ultimate charges slowly, and never during the dash.
+    if (s.mounted && !rushing(s))
+      s.energy = Math.min(
+        rule('ultCharge'),
+        s.energy +
+          ((rule('ultAuto') +
+            (s.coins - previousCoins) * rule('ultCoin') +
+            (s.pickup === s.tick ? rule('ultTool') : 0) +
+            (s.hunt?.found === s.tick ? rule('ultLoot') : 0)) *
+            (100 + s.chargeBonus)) /
+            100,
+      )
+  } else if (s.mounted && !skill)
     s.energy = Math.min(
       rule('charge'),
       s.energy +

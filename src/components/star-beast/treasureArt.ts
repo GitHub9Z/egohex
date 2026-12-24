@@ -1,7 +1,7 @@
 import { treasure, type TreasureId } from '@/lib/treasures'
 
 // Each row is a pixel scanline. The same silhouettes are used in flight, on the shelf and in the bag.
-const designs: Record<TreasureId, string[]> = {
+const designs: Partial<Record<TreasureId, string[]>> = {
   acorn:
     '.......b/......bb/....gggggg/..ggyyyyyygg/.gwwgggggggyy/gyyyyyyyyyyyyy/.waaaaaaaaaab/.waaaaaaaaabb/.waaaaaaaaabb/..aaaaaaaaab/..baaaaaaabb/...bbaaaabb/.....bbbc/......c'.split(
       '/',
@@ -296,9 +296,66 @@ const designs: Record<TreasureId, string[]> = {
     '.......g',
   ],
 }
+// Worn gear relics: one silhouette per kind, with richer trims on higher tiers.
+// a = tier colour, b = shade, c = dark, w = shine, g = gold trim, r = gem.
+const gearBase = {
+  helm: [
+    '....aaaaaa....',
+    '..aawwaaaaaa..',
+    '.awwaaaaaaaab.',
+    '.awaaaaaaaaab.',
+    'aaaaaaaaaaaabb',
+    'aacccccccccaab',
+    'aacwwwccccccab',
+    'aacwcccccccaab',
+    'aaccccccccccab',
+    '.aaaaaaaaaaab.',
+    '..bbaab..aabb.',
+    '...bb......b..',
+  ],
+  vest: [
+    '..aa....aa..',
+    '.aaaa..aaaa.',
+    '.awaaaaaawa.',
+    'aawaaaaaawaa',
+    'aaaaaccaaaaa',
+    'aaaacccaaaaa',
+    'abaaccccaaba',
+    'abaaacccaaba',
+    'abaaaaaaaaba',
+    'abbbbbbbbbba',
+    '.aaaaaaaaaa.',
+    '.bbb....bbb.',
+  ],
+  sack: [
+    '....bbbb....',
+    '...b....b...',
+    '..aaaaaaaa..',
+    '.awwaaaaaaab',
+    '.awaaaaaaaab',
+    '.aaccccccaab',
+    '.aacwwwwcaab',
+    '.aaccccccaab',
+    '.aaaaaaaaaab',
+    '.abbaaaabbab',
+    '.aaaaaaaaaab',
+    '..bb....bb..',
+  ],
+}
+const trims: Record<string, [number, number, string][][]> = {
+  helm: [[], [[1, 6, 'w'], [1, 7, 'w']], [[0, 6, 'g'], [0, 7, 'g']], [[0, 5, 'g'], [0, 6, 'g'], [0, 7, 'g'], [0, 8, 'g'], [4, 0, 'g'], [4, 13, 'g']], [[0, 6, 'r'], [0, 7, 'r'], [1, 5, 'g'], [1, 8, 'g'], [4, 0, 'g'], [3, 0, 'g'], [4, 13, 'g'], [3, 13, 'g']]],
+  vest: [[], [[4, 1, 'w'], [4, 10, 'w']], [[5, 5, 'g'], [6, 6, 'g']], [[9, 1, 'g'], [9, 4, 'g'], [9, 7, 'g'], [9, 10, 'g'], [5, 5, 'g']], [[5, 5, 'r'], [5, 6, 'r'], [6, 5, 'r'], [9, 1, 'g'], [9, 4, 'g'], [9, 7, 'g'], [9, 10, 'g'], [0, 2, 'g'], [0, 9, 'g']]],
+  sack: [[], [[2, 4, 'w'], [2, 7, 'w']], [[6, 5, 'g'], [6, 6, 'g']], [[6, 4, 'g'], [6, 5, 'g'], [6, 6, 'g'], [6, 7, 'g'], [0, 4, 'g'], [0, 7, 'g']], [[6, 5, 'r'], [6, 6, 'r'], [6, 4, 'g'], [6, 7, 'g'], [0, 4, 'g'], [0, 5, 'g'], [0, 6, 'g'], [0, 7, 'g']]],
+}
+for (const [kind, id] of [['helm', 'crest'], ['vest', 'mail'], ['sack', 'sack']] as const)
+  for (let tier = 1; tier <= 5; tier++) {
+    const rows = gearBase[kind].map((line) => line.split(''))
+    for (const [y, x, k] of trims[kind][tier - 1]) if (rows[y]?.[x] !== undefined) rows[y][x] = k
+    designs[(id + tier) as TreasureId] = rows.map((line) => line.join(''))
+  }
 export const ink = '#1b1437'
 export function pixels(id: TreasureId) {
-  const rows = designs[id]
+  const rows = designs[id]!
   const color = treasure(id).color
   const palette: Record<string, string> = {
     w: '#fffbd6',

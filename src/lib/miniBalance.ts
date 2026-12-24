@@ -255,18 +255,56 @@ for (const [i, id] of [
     4,
     0.01,
   )
-section('起飞道具', '商店售价')('tool_boost', '弹射引擎', 0.18, '火花', 0, 1000, 0.0001)
-section('起飞道具', '商店售价')('tool_armor', '护盾舱', 0.28, '火花', 0, 1000, 0.0001)
-section('起飞道具', '商店售价')('tool_radar', '探宝雷达', 0.16, '火花', 0, 1000, 0.0001)
-section('起飞道具', '商店售价')('tool_core', '龙能核心', 0.24, '火花', 0, 1000, 0.0001)
-section('起飞道具', '商店售价')('tool_lens', '聚焦镜', 0.2, '火花', 0, 1000, 0.0001)
-section('起飞道具', '商店售价')('tool_wing', '远航翼', 0.3, '火花', 0, 1000, 0.0001)
+section('起飞道具', '商店售价')('tool_boost', '弹射引擎', 0.5, '火花', 0, 1000, 0.0001)
+section('起飞道具', '商店售价')('tool_armor', '护盾舱', 1.2, '火花', 0, 1000, 0.0001)
+section('起飞道具', '商店售价')('tool_radar', '探宝雷达', 0.2, '火花', 0, 1000, 0.0001)
+section('起飞道具', '商店售价')('tool_core', '龙能核心', 1.2, '火花', 0, 1000, 0.0001)
+section('起飞道具', '商店售价')('tool_lens', '聚焦镜', 0.5, '火花', 0, 1000, 0.0001)
+section('起飞道具', '商店售价')('tool_wing', '远航翼', 2.5, '火花', 0, 1000, 0.0001)
 section('起飞道具', '商店售价')('tool_rush', '破障冲刺', 0.32, '火花', 0, 1000, 0.0001)
 section('起飞道具', '商店售价')('tool_magnet', '强力磁场', 0.16, '火花', 0, 1000, 0.0001)
 section('起飞道具', '商店售价')('tool_double', '双倍金币', 0.2, '火花', 0, 1000, 0.0001)
 section('起飞道具', '商店售价')('tool_slow', '时空缓流', 0.18, '火花', 0, 1000, 0.0001)
 section('起飞道具', '商店售价')('tool_stream', '星屑航道', 0.22, '火花', 0, 1000, 0.0001)
 section('起飞道具', '商店售价')('tool_shield', '备用护盾', 0.35, '火花', 0, 1000, 0.0001)
+section('起飞道具', '商店售价')('tool_revive', '复苏芯片', 5, '火花', 0, 1000, 0.0001)
+// Worn gear in five colours. It returns with the pilot after an extraction and is lost in a crash.
+const tiers = ['绿', '蓝', '紫', '金', '红']
+for (const [kind, name, stat, unit, values, prices] of [
+  ['helm', '头盔', '生命上限', '点', [15, 30, 45, 65, 90], [0.4, 1, 2.4, 5, 9]],
+  ['vest', '护甲', '伤害减免', '%', [8, 14, 20, 27, 35], [0.4, 1, 2.4, 5, 9]],
+  ['pack', '背包', '可带回宝物', '件', [3, 4, 5, 6, 8], [0.4, 1, 2.4, 5, 9]],
+] as const)
+  for (let i = 1; i <= 5; i++) {
+    const gear = section('带入装备', name)
+    gear(kind + 'Stat' + i, tiers[i - 1] + '色 · ' + stat, values[i - 1], unit, 0, kind === 'pack' ? 12 : kind === 'vest' ? 90 : 500)
+    gear('tool_' + kind + i, tiers[i - 1] + '色 · 售价', prices[i - 1], '火花', 0, 1000, 0.0001)
+  }
+section('带入装备', '背包')('bag0', '不带背包可带回', 2, '件', 1, 12)
+const life = section('生命与卡牌', '生命与伤害')
+life('hp', '基础生命', 100, '点', 1, 1000)
+life('dmgArc', '电网伤害', 28, '点', 0, 1000)
+life('dmgLaser', '激光伤害', 34, '点', 0, 1000)
+life('dmgRocket', '导弹伤害', 40, '点', 0, 1000)
+life('iframes', '受击后无敌', 60, '帧', 0, 600)
+life('reviveHp', '复苏芯片恢复', 40, '%', 1, 100)
+const deck = section('生命与卡牌', '卡牌')
+deck('cardEvery', '卡牌刷新间隔', 9, '段', 3, 100)
+deck('cardFirst', '首张卡牌位置', 5, '段', 1, 100)
+for (const [i, w] of [52, 28, 14, 5, 1].entries()) deck('cardWeight' + (i + 1), tiers[i] + '色卡牌权重', w, '权重', 0, 1000)
+const ult = section('生命与卡牌', '大招无敌冲刺')
+ult('dash', '冲刺距离', 90, '米', 5, 2000)
+ult('dashSpeed', '冲刺倍速', 1.9, '倍', 1, 4, 0.01)
+ult('ultCharge', '满能量', 1500, '点', 1, 60000)
+ult('ultAuto', '每帧回复', 1, '点', 0, 100)
+ult('ultCoin', '每枚金币充能', 3, '点', 0, 100)
+ult('ultLoot', '宝物充能', 60, '点', 0, 2000)
+ult('ultTool', '道具充能', 40, '点', 0, 2000)
+const spread = section('生命与卡牌', '道具与撤离密度')
+spread('rogueToolEvery', '道具刷新间隔', 9, '段', 3, 100)
+spread('rogueFirstExit', '首个撤离口', 160, '米', 30, 3000)
+spread('rogueExitGap', '后续撤离口间距', 260, '米', 30, 5000)
+spread('rogueExitRandom', '后续随机区间', 90, '米', 1, 1000)
 section('龙骑皮肤', '迅雷龙')('skin_race', '赤焰奔雷', 36, '火花', 0, 100000, 0.0001)
 section('龙骑皮肤', '云羽龙')('skin_petal', '樱花云羽', 36, '火花', 0, 100000, 0.0001)
 section('龙骑皮肤', '烛火龙')('skin_jade', '青玉游龙', 36, '火花', 0, 100000, 0.0001)
@@ -309,6 +347,12 @@ section('部件加成', '里程')('perk_miles_SSR', 'SSR', 20, '%', 0, 500)
 section('部件加成', '符文冲刺')('perk_rush_R', 'R', 10, '%', 0, 500)
 section('部件加成', '符文冲刺')('perk_rush_SR', 'SR', 20, '%', 0, 500)
 section('部件加成', '符文冲刺')('perk_rush_SSR', 'SSR', 30, '%', 0, 500)
+section('部件加成', '伤害减免')('perk_defense_R', 'R', 4, '%', 0, 60)
+section('部件加成', '伤害减免')('perk_defense_SR', 'SR', 7, '%', 0, 60)
+section('部件加成', '伤害减免')('perk_defense_SSR', 'SSR', 10, '%', 0, 60)
+section('部件加成', '生命上限')('perk_vitality_R', 'R', 10, '点', 0, 500)
+section('部件加成', '生命上限')('perk_vitality_SR', 'SR', 20, '点', 0, 500)
+section('部件加成', '生命上限')('perk_vitality_SSR', 'SSR', 30, '点', 0, 500)
 section('部件加成', '大招时长')('perk_skill_R', 'R', 12, '帧', 0, 600)
 section('部件加成', '大招时长')('perk_skill_SR', 'SR', 24, '帧', 0, 600)
 section('部件加成', '大招时长')('perk_skill_SSR', 'SSR', 36, '帧', 0, 600)
@@ -387,6 +431,36 @@ section('展柜与宝物', '红色宝物')('price_trident', '熔岩三叉戟 · 
 section('展柜与宝物', '红色宝物')('daily_trident', '熔岩三叉戟 · 日收益', 1.14, '火花', 0, 10, 0.0001)
 section('展柜与宝物', '红色宝物')('price_rose', '红莲蔷薇 · 回收', 4.9, '火花', 0, 1000, 0.0001)
 section('展柜与宝物', '红色宝物')('daily_rose', '红莲蔷薇 · 日收益', 1.86, '火花', 0, 10, 0.0001)
+section('展柜与宝物', '绿色宝物')('price_crest1', '旧飞行盔 · 回收', 0.085, '火花', 0, 1000, 0.0001)
+section('展柜与宝物', '绿色宝物')('daily_crest1', '旧飞行盔 · 日收益', 0.063, '火花', 0, 10, 0.0001)
+section('展柜与宝物', '绿色宝物')('price_mail1', '帆布马甲 · 回收', 0.095, '火花', 0, 1000, 0.0001)
+section('展柜与宝物', '绿色宝物')('daily_mail1', '帆布马甲 · 日收益', 0.072, '火花', 0, 10, 0.0001)
+section('展柜与宝物', '绿色宝物')('price_sack1', '帆布背囊 · 回收', 0.075, '火花', 0, 1000, 0.0001)
+section('展柜与宝物', '绿色宝物')('daily_sack1', '帆布背囊 · 日收益', 0.057, '火花', 0, 10, 0.0001)
+section('展柜与宝物', '蓝色宝物')('price_crest2', '巡逻头盔 · 回收', 0.22, '火花', 0, 1000, 0.0001)
+section('展柜与宝物', '蓝色宝物')('daily_crest2', '巡逻头盔 · 日收益', 0.156, '火花', 0, 10, 0.0001)
+section('展柜与宝物', '蓝色宝物')('price_mail2', '巡逻护甲 · 回收', 0.25, '火花', 0, 1000, 0.0001)
+section('展柜与宝物', '蓝色宝物')('daily_mail2', '巡逻护甲 · 日收益', 0.168, '火花', 0, 10, 0.0001)
+section('展柜与宝物', '蓝色宝物')('price_sack2', '巡逻背囊 · 回收', 0.2, '火花', 0, 1000, 0.0001)
+section('展柜与宝物', '蓝色宝物')('daily_sack2', '巡逻背囊 · 日收益', 0.135, '火花', 0, 10, 0.0001)
+section('展柜与宝物', '紫色宝物')('price_crest3', '星纹战盔 · 回收', 0.6, '火花', 0, 1000, 0.0001)
+section('展柜与宝物', '紫色宝物')('daily_crest3', '星纹战盔 · 日收益', 0.372, '火花', 0, 10, 0.0001)
+section('展柜与宝物', '紫色宝物')('price_mail3', '星纹战甲 · 回收', 0.66, '火花', 0, 1000, 0.0001)
+section('展柜与宝物', '紫色宝物')('daily_mail3', '星纹战甲 · 日收益', 0.39, '火花', 0, 10, 0.0001)
+section('展柜与宝物', '紫色宝物')('price_sack3', '星纹行囊 · 回收', 0.52, '火花', 0, 1000, 0.0001)
+section('展柜与宝物', '紫色宝物')('daily_sack3', '星纹行囊 · 日收益', 0.33, '火花', 0, 10, 0.0001)
+section('展柜与宝物', '金色宝物')('price_crest4', '鎏金龙盔 · 回收', 1.8, '火花', 0, 1000, 0.0001)
+section('展柜与宝物', '金色宝物')('daily_crest4', '鎏金龙盔 · 日收益', 0.81, '火花', 0, 10, 0.0001)
+section('展柜与宝物', '金色宝物')('price_mail4', '鎏金鳞甲 · 回收', 1.9, '火花', 0, 1000, 0.0001)
+section('展柜与宝物', '金色宝物')('daily_mail4', '鎏金鳞甲 · 日收益', 0.84, '火花', 0, 10, 0.0001)
+section('展柜与宝物', '金色宝物')('price_sack4', '鎏金宝囊 · 回收', 1.65, '火花', 0, 1000, 0.0001)
+section('展柜与宝物', '金色宝物')('daily_sack4', '鎏金宝囊 · 日收益', 0.75, '火花', 0, 10, 0.0001)
+section('展柜与宝物', '红色宝物')('price_crest5', '炽焰神盔 · 回收', 4.4, '火花', 0, 1000, 0.0001)
+section('展柜与宝物', '红色宝物')('daily_crest5', '炽焰神盔 · 日收益', 1.5, '火花', 0, 10, 0.0001)
+section('展柜与宝物', '红色宝物')('price_mail5', '炽焰神甲 · 回收', 4.8, '火花', 0, 1000, 0.0001)
+section('展柜与宝物', '红色宝物')('daily_mail5', '炽焰神甲 · 日收益', 1.62, '火花', 0, 10, 0.0001)
+section('展柜与宝物', '红色宝物')('price_sack5', '炽焰神囊 · 回收', 4.1, '火花', 0, 1000, 0.0001)
+section('展柜与宝物', '红色宝物')('daily_sack5', '炽焰神囊 · 日收益', 1.38, '火花', 0, 10, 0.0001)
 section('龙骑皮肤', '迅雷龙')('skin_tide-bike', '冰海龙骑', 36, '火花', 0, 100000, 0.0001)
 section('龙骑皮肤', '迅雷龙')('skin_thorn-bike', '荆棘猎手', 60, '火花', 0, 100000, 0.0001)
 section('龙骑皮肤', '迅雷龙')('skin_dawn-bike', '曙光战神', 90, '火花', 0, 100000, 0.0001)
@@ -491,6 +565,21 @@ section('宝物权重', '红色宝物')('variant_eye', '绯月之眼', 1, '权�
 section('宝物权重', '红色宝物')('variant_ember', '焚星火种', 1, '权重', 0, 1000)
 section('宝物权重', '红色宝物')('variant_trident', '熔岩三叉戟', 1, '权重', 0, 1000)
 section('宝物权重', '红色宝物')('variant_rose', '红莲蔷薇', 1, '权重', 0, 1000)
+section('宝物权重', '绿色宝物')('variant_crest1', '旧飞行盔', 1, '权重', 0, 1000)
+section('宝物权重', '绿色宝物')('variant_mail1', '帆布马甲', 1, '权重', 0, 1000)
+section('宝物权重', '绿色宝物')('variant_sack1', '帆布背囊', 1, '权重', 0, 1000)
+section('宝物权重', '蓝色宝物')('variant_crest2', '巡逻头盔', 1, '权重', 0, 1000)
+section('宝物权重', '蓝色宝物')('variant_mail2', '巡逻护甲', 1, '权重', 0, 1000)
+section('宝物权重', '蓝色宝物')('variant_sack2', '巡逻背囊', 1, '权重', 0, 1000)
+section('宝物权重', '紫色宝物')('variant_crest3', '星纹战盔', 1, '权重', 0, 1000)
+section('宝物权重', '紫色宝物')('variant_mail3', '星纹战甲', 1, '权重', 0, 1000)
+section('宝物权重', '紫色宝物')('variant_sack3', '星纹行囊', 1, '权重', 0, 1000)
+section('宝物权重', '金色宝物')('variant_crest4', '鎏金龙盔', 1, '权重', 0, 1000)
+section('宝物权重', '金色宝物')('variant_mail4', '鎏金鳞甲', 1, '权重', 0, 1000)
+section('宝物权重', '金色宝物')('variant_sack4', '鎏金宝囊', 1, '权重', 0, 1000)
+section('宝物权重', '红色宝物')('variant_crest5', '炽焰神盔', 1, '权重', 0, 1000)
+section('宝物权重', '红色宝物')('variant_mail5', '炽焰神甲', 1, '权重', 0, 1000)
+section('宝物权重', '红色宝物')('variant_sack5', '炽焰神囊', 1, '权重', 0, 1000)
 const collision = section('速度与障碍', '碰撞与判定')
 collision('arcRadius', '电网半径', 13, 'px', 3, 32)
 collision('tipRadius', '电网端点半径', 17, 'px', 3, 36)
@@ -620,11 +709,11 @@ export function validateBalance(input: unknown): string | undefined {
       return section + ' · ' + label + ' 应在 ' + min + ' 至 ' + max + ' 之间，步长 ' + step
   }
   for (const ids of [
-    ['leaf', 'bottle', 'cog', 'acorn', 'kite', 'sprig'],
-    ['compass', 'crystal', 'bell', 'anchor', 'pearl', 'ice'],
-    ['hourglass', 'egg', 'wing', 'moon', 'mask', 'potion'],
-    ['crown', 'phoenix', 'planet', 'harp', 'chalice', 'key'],
-    ['heart', 'sword', 'eye', 'ember', 'trident', 'rose'],
+    ['leaf', 'bottle', 'cog', 'acorn', 'kite', 'sprig', 'crest1', 'mail1', 'sack1'],
+    ['compass', 'crystal', 'bell', 'anchor', 'pearl', 'ice', 'crest2', 'mail2', 'sack2'],
+    ['hourglass', 'egg', 'wing', 'moon', 'mask', 'potion', 'crest3', 'mail3', 'sack3'],
+    ['crown', 'phoenix', 'planet', 'harp', 'chalice', 'key', 'crest4', 'mail4', 'sack4'],
+    ['heart', 'sword', 'eye', 'ember', 'trident', 'rose', 'crest5', 'mail5', 'sack5'],
   ])
     if (!ids.some((id) => read('variant_' + id) > 0)) return '每个颜色至少保留一种可掉落的宝物'
   const tiers = ['R', 'SR', 'SSR']
@@ -643,6 +732,11 @@ export function validateBalance(input: unknown): string | undefined {
   if (read('perTrack') > read('hold')) return '单航线限持不能超过总限持'
   if (read('impactCap') < read('impactBase')) return '岩甲龙冲击最大半径不能小于基础半径'
   if (read('aim1') < read('aim2')) return '完美容差不能超过精准容差'
+  if (read('vestStat5') + read('perk_defense_SSR') > 75) return '护甲与部件伤害减免合计不能超过 75%'
+  for (let i = 2; i <= 5; i++)
+    if (read('packStat' + i) < read('packStat' + (i - 1))) return '背包可带回数量不能随品质下降'
+  if (read('packStat1') < read('bag0')) return '背包可带回数量不能少于不带背包'
+  if (![1, 2, 3, 4, 5].some((t) => read('cardWeight' + t) > 0)) return '卡牌至少保留一个非零权重'
   if (read('basicGap') - read('gapLevel') * 3 - read('densityGap') < 80)
     return '高难度航线最小间距不得低于 80 px'
   for (const prefix of ['weight_', 'weightTool_'])

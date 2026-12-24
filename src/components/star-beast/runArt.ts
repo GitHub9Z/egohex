@@ -17,6 +17,7 @@ import {
   streamHeight,
   bikeBurst,
   missileOffset,
+  dashLeft,
   type Gate,
   type Run,
 } from '@/lib/jetRun'
@@ -28,6 +29,9 @@ import { skyway } from './skyway'
 import { RIDES, type Ride } from '@/lib/jetMounts'
 
 declare const RUNES_ONLY: boolean
+// Pickup icons: one clear silhouette per effect, two world units per pixel.
+const ICONS: Record<string, string[]> = { "magnet": [ "kkkk....kkkk", "kwwk....kwwk", "kssk....kssk", "krrk....krrk", "krrk....krrk", "krrk....krrk", "krrrk..krrrk", ".krrrkkrrrk.", ".kRrrrrrrRk.", "..kRRrrRRk..", "...kkkkkk..." ], "double": [ "...kkkkkk...", "..kggggggk..", ".kgwwkkkggk.", "kgwgkgggkgGk", "kgggggggkgGk", "kggggggkggGk", "kgggggkgggGk", "kggggkggggGk", "kgggkkkkkgGk", ".kgggggggGk.", "..kGGGGGGk..", "...kkkkkk..." ], "rush": [ "....kk......", "....kyk.....", ".kkkkyyk....", "kooooyyyk...", "kowwwwyyyk..", "kowwwwwyyyk.", "kowwwwyyyk..", "kooooyyyk...", ".kkkkyyk....", "....kyk.....", "....kk......" ], "slow": [ "kkkkkkkkkk", "kVvvvvvvVk", ".kvwyyyvk.", "..kvyyvk..", "...kyyk...", "...kvvk...", "..kvwwvk..", ".kvwyyyvk.", "kVvyyyyvVk", "kkkkkkkkkk" ], "stream": [ ".....kk.....", "....kwwk....", "....kwpk....", "kkkkwppkkkkk", "kwwwppppppwk", ".kwppppppwk.", "..kwppppwk..", "..kwppkpwk..", ".kwpk..kpwk.", ".kkk....kkk." ], "shield": [ "kkkkkkkkkkkk", "kwccccccccck", "kwcCCCCCCcck", "kwcCwwwwCcck", ".kcCwCCwCck.", ".kcCwwwwCck.", "..kcCwwCck..", "..kccCCcck..", "...kcccck...", "....kcck....", ".....kk....." ], "card": [ ".kkkkkkkkkk.", "kvvvvvvvvvvk", "kvggggggggvk", "kvgwwwwwwgvk", "kvgwkkkkwgvk", "kvggggkkwgvk", "kvgggkkwggvk", "kvgggkkgggvk", "kvggggggggvk", "kvgggkkgggvk", "kvvvvvvvvvvk", ".kkkkkkkkkk." ] }
+const PALETTE: Record<string, string> = {"k":"#1b193b","w":"#fffde1","s":"#c9d3ef","r":"#ff4d5e","R":"#a51d43","g":"#ffd23f","G":"#d17a1c","y":"#ffe96b","o":"#ff7a2e","v":"#b67cff","V":"#5c2fa8","p":"#ff8fd0","c":"#58f5ff","C":"#1878b8"}
 const ink = '#1b193b'
 const white = '#fffde1'
 const cyan = '#41fffc'
@@ -263,55 +267,175 @@ export function runArt(
         rect(PILOT_X + dir * w, y + sign * w - (sign > 0 ? 6 : 0), 2, 8, col)
       }
   }
-  function shieldIcon(x: number, y: number, t: number) {
-    ctx.save()
-    ctx.translate(x, y + Math.sin(t * 0.12) * 2)
-    for (let j = -14; j <= 14; j++) {
-      const half = Math.round(j < -10 ? 5 + (j + 14) * 2 : j < 3 ? 13 : (14 - j) * 1.15)
-      rect(-half, j, half * 2 + 1, 1, ink)
-      if (j > -13 && half > 1) rect(2 - half, j, half * 2 - 3, 1, '#64fff0')
-      if (j > -10 && half > 4) rect(4 - half, j, half * 2 - 7, 1, j < 0 ? '#047d9d' : '#115b96')
-    }
-    rect(-2, -8, 4, 13, white)
-    rect(-6, -4, 12, 4, white)
-    glint(10, -10, white, 3)
-    ctx.restore()
-  }
   const effects: Record<Power, string> = {
-    magnet: cyan,
+    magnet: '#ff5d6c',
     rush: '#ff905b',
     double: amber,
-    shield: '#54ffc2',
-    slow: '#d6a4ff',
+    shield: '#58f5ff',
+    slow: '#c39bff',
     stream: '#ff97cb',
     slot: amber,
+    card: '#d59cff',
+  }
+  // Horizontal runs keep each icon to a few dozen fills.
+  function bitmap(rows: string[], x: number, y: number, size = 2) {
+    const left = x - (rows[0].length * size) / 2,
+      top = y - (rows.length * size) / 2
+    rows.forEach((row, j) => {
+      let i = 0
+      while (i < row.length) {
+        const k = row[i]
+        let n = 1
+        while (row[i + n] === k) n++
+        if (k !== '.' && k !== ' ') rect(left + i * size, top + j * size, n * size, size, PALETTE[k])
+        i += n
+      }
+    })
+  }
+  function halo(x: number, y: number, color: string, t: number) {
+    const pulse = Math.sin(t * 0.12)
+    ring(x, y, 17 + Math.round(pulse), color + '66')
+    ring(x, y, 20 + Math.round(pulse * 1.5), color + '30')
+  }
+  function shieldIcon(x: number, y: number, t: number) {
+    const by = y + Math.sin(t * 0.12) * 2
+    halo(x, by, effects.shield, t)
+    bitmap(ICONS.shield, x, by)
   }
   function token(x: number, y: number, power: Power, t: number) {
-    ctx.save()
-    ctx.translate(x, y + Math.sin(t * 0.09))
-    const shade = effects[power]
-    for (let j = -12; j <= 12; j++) {
-      const w = Math.min(12, 17 - Math.abs(j))
-      rect(-w, j, 2 * w + 1, 1, ink)
-      if (Math.abs(j) <= 10) rect(2 - w, j, 2 * w - 3, 1, shade)
-      if (Math.abs(j) <= 8) rect(4 - w, j, 2 * w - 7, 1, '#2a2157')
+    const by = y + Math.sin(t * 0.09) * 2
+    halo(x, by, effects[power], t)
+    if (power === 'rush')
+      for (let j = 0; j < 4; j++)
+        rect(x - 17 - ((t * 2 + j * 5) % 12), by - 4 + j * 2, 6, 2, j % 2 ? '#ffb347' : '#ffe96b')
+    if (power === 'stream')
+      for (let j = 0; j < 3; j++) glint(x - 16 - j * 6, by + 5 + j * 2, j ? '#ff97cb' : white, 2 - (j >> 1))
+    if (power === 'magnet') {
+      const a = (t * 0.06) % (Math.PI * 2)
+      glint(x + Math.cos(a) * 15, by + Math.sin(a) * 15, '#7fd7ff', 2)
     }
-    const sprite =
-      power === 'slow'
-        ? ['1111111', '0100010', '0010100', '0001000', '0011100', '0111110', '1111111']
-        : power === 'stream'
-          ? ['0001000', '0011100', '0011100', '1111111', '0011100', '0011100', '0001000']
-          : power === 'magnet'
-            ? ['1100011', '1100011', '1100011', '1100011', '1100011', '0111110', '0011100']
-            : power === 'double'
-              ? ['0111100', '1100110', '0000110', '0001100', '0011000', '0110000', '1111110']
-              : ['1101100', '0110110', '0011011', '0110110', '1101100']
-    sprite.forEach((row, v) => {
-      for (let i = 0; i < row.length; i++)
-        if (row[i] === '1') rect(i * 2 - 6, 2 * v - sprite.length, 2, 2, v < 2 ? white : shade)
-    })
-    glint(8, -9, white, 2 + Math.round(Math.sin(t * 0.1)))
+    bitmap(ICONS[power] ?? ICONS.rush, x, by)
+    glint(x + 9, by - 9, white, 2 + Math.round(Math.sin(t * 0.1)))
+  }
+  // Card pickup: a face-down card turning slowly, framed in violet and gold.
+  function mysteryCard(x: number, y: number, t: number) {
+    const by = y + Math.sin(t * 0.1) * 2
+    halo(x, by, '#d59cff', t)
+    ctx.save()
+    ctx.translate(x, by)
+    ctx.scale(0.8 + 0.2 * Math.abs(Math.cos(t * 0.035)), 1)
+    bitmap(ICONS.card, 0, 0)
     ctx.restore()
+    for (let i = 0; i < 3; i++) {
+      const a = t * 0.05 + (i * Math.PI * 2) / 3
+      glint(x + Math.cos(a) * 18, by + Math.sin(a) * 14, i ? '#ffd23f' : white, 2)
+    }
+  }
+  // Remaining time of each running effect, right beside the pilot.
+  function timers(s: Run, x: number, y: number, riding: boolean) {
+    const bars: [number, string][] = []
+    if (s.power && s.powerUntil > s.tick)
+      bars.push([(s.powerUntil - s.tick) / Math.max(1, s.powerUntil - s.powered), effects[s.power]])
+    const dash = dashLeft(s)
+    if (dash > 0) bars.push([dash, '#ffe066'])
+    bars.forEach(([share, color], k) => {
+      const bx = x - 20,
+        by = y - (riding ? 50 : 34) - k * 6
+      rect(bx - 1, by - 1, 42, 5, ink)
+      rect(bx, by, Math.max(1, Math.round(40 * share)), 3, color)
+      rect(bx, by, Math.max(1, Math.round(40 * share)), 1, white)
+    })
+  }
+  // The dash ultimate: a Super Saiyan aura. A flame envelope with spikes that
+  // rise and sweep back wraps the rider in translucent layers; a bright rim,
+  // crackling lightning and a wave of light at the start are drawn in front.
+  function envelope(x: number, y: number, t: number, riding: boolean, grow: number) {
+    const rx = (riding ? 50 : 24) * grow,
+      ry = (riding ? 34 : 26) * grow
+    const points: [number, number][] = []
+    for (let i = 0; i < 40; i++) {
+      const a = (i / 40) * Math.PI * 2
+      const up = Math.max(0, -Math.sin(a))
+      const spike = Math.max(0, Math.sin(a * 7 + t * 0.45)) ** 3 * up * (0.36 + 0.16 * Math.sin(t * 0.9 + i))
+      const r = 1 + spike + 0.05 * Math.sin(t * 0.7 + i * 2.3)
+      const py = y + Math.sin(a) * ry * r * (Math.sin(a) < 0 ? 1.25 : 0.85)
+      points.push([x + Math.cos(a) * rx * r - (y - py) * 0.32, py])
+    }
+    return points
+  }
+  // Scanline fill in two-unit rows, matching the pixel grid of the sprites.
+  function fillPolygon(points: [number, number][], color: string) {
+    let top = Infinity,
+      bottom = -Infinity
+    for (const [, py] of points) {
+      top = Math.min(top, py)
+      bottom = Math.max(bottom, py)
+    }
+    for (let py = Math.floor(top / 2) * 2 + 1; py < bottom; py += 2) {
+      const xs: number[] = []
+      for (let i = 0; i < points.length; i++) {
+        const [x1, y1] = points[i],
+          [x2, y2] = points[(i + 1) % points.length]
+        if (y1 <= py === y2 <= py) continue
+        xs.push(x1 + ((py - y1) / (y2 - y1)) * (x2 - x1))
+      }
+      xs.sort((a, b) => a - b)
+      for (let k = 0; k + 1 < xs.length; k += 2) rect(Math.round(xs[k]), py - 1, Math.round(xs[k + 1] - xs[k]), 2, color)
+    }
+  }
+  function aura(s: Run, x: number, y: number, t: number, riding: boolean) {
+    const age = s.tick - s.cast
+    const grow = age >= 0 && age < 10 ? 0.6 + age * 0.04 : 1
+    fillPolygon(envelope(x, y, t, riding, grow * 1.08), '#ff9a1f58')
+    fillPolygon(envelope(x, y, t + 3, riding, grow * 0.9), '#ffc83a70')
+    fillPolygon(envelope(x, y, t + 6, riding, grow * 0.66), '#fff2b08c')
+  }
+  function auraFront(s: Run, x: number, y: number, t: number, riding: boolean) {
+    const rim = envelope(x, y, t, riding, 1.08)
+    rim.forEach(([x1, y1], i) => {
+      // A flickering gap runs round the outline.
+      if ((i + Math.floor(t / 3)) % 7 === 0) return
+      const [x2, y2] = rim[(i + 1) % rim.length]
+      const steps = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 2))
+      for (let k = 0; k < steps; k++) {
+        const px = x1 + ((x2 - x1) * k) / steps,
+          py = y1 + ((y2 - y1) * k) / steps
+        rect(Math.round(px) - 1, Math.round(py) - 1, 2, 2, py < y - 6 ? '#fffbe0' : '#ffc83a')
+      }
+    })
+    // Rising embers that stream back off the flame.
+    for (let i = 0; i < 9; i++) {
+      const u = ((t * 1.7 + i * 37) % 60) / 60
+      const px = x + Math.sin(i * 2.4) * (riding ? 40 : 18) - u * 46
+      const py = y - u * 50 + Math.cos(i * 1.3) * 8
+      rect(px, py, u < 0.5 ? 3 : 2, 2, u < 0.4 ? white : '#ffd23f')
+    }
+    // Super Saiyan lightning: short forked bolts flickering over the aura.
+    for (let j = 0; j < 3; j++) {
+      const k = Math.floor(t / 3) + j * 11
+      if (k % 2) continue
+      let px = x + Math.sin(k * 1.7) * (riding ? 42 : 18),
+        py = y - (riding ? 30 : 22) + Math.cos(k * 2.3) * 10
+      for (let n = 0; n < 5; n++) {
+        const nx = px + (n % 2 ? 5 : -4) + Math.sin(k + n) * 2
+        rect(Math.min(px, nx), py, Math.abs(nx - px) + 2, 2, n % 2 ? '#9fe8ff' : white)
+        px = nx
+        py += 4
+      }
+    }
+    // A wave of light rolls out and a beam leads the charge at the start.
+    const age = s.tick - s.cast
+    if (age >= 0 && age < 26) {
+      ring(x, y, 22 + age * 5.5, age < 8 ? white : '#ffe06699')
+      ring(x, y, 14 + age * 3.6, '#ffb21f99')
+      if (age < 18) {
+        const reach = 40 + age * 22,
+          thick = Math.max(2, 12 - age * 0.6)
+        rect(x + 20, y - thick / 2, reach, thick, '#fff6c0cc')
+        rect(x + 20, y - thick / 2 - 3, reach * 0.9, 3, '#ffd23f99')
+        rect(x + 20, y + thick / 2, reach * 0.9, 3, '#ffd23f99')
+      }
+    }
   }
   function draw(s: Run, thrust: boolean, idle = 0, aftermath = 0, ride: Ride = RIDES[0], alpha = 1) {
     if (!width) resize()
@@ -340,10 +464,10 @@ export function runArt(
           d === 0 ? white : d === 1 ? amber : '#ff662299',
         )
       }
-      ring(x, y, riding ? 42 : 30, amber)
-      ring(x, y, (riding ? 46 : 34) + Math.sin(t * 0.3) * 2, white)
+      if (!s.rogue) ring(x, y, riding ? 42 : 30, amber)
+      if (!s.rogue) ring(x, y, (riding ? 46 : 34) + Math.sin(t * 0.3) * 2, white)
       // A bow shock of chevrons ahead of the nose.
-      for (let k = 0; k < 3; k++) {
+      for (let k = 0; k < (s.rogue ? 0 : 3); k++) {
         const cx = x + (riding ? 58 : 34) + k * 7 - ((t * 2) % 7)
         for (let j = 0; j < 9; j++) {
           const d = j * 3
@@ -483,8 +607,9 @@ export function runArt(
           if (s.shield) glint(px, p.y, amber, 6)
           else shieldIcon(px, p.y, t)
         } else if (p.power === 'slot') bonus(px, p.y, t)
+        else if (p.power === 'card') mysteryCard(px, p.y, t)
         else if (p.power) token(px, p.y, p.power, t)
-        else if (p.mount && canMount(s, p.x)) die(px, p.y, t)
+        else if (p.mount && (canMount(s, p.x) || (s.rogue && s.mounted))) die(px, p.y, t)
         else coin(px, p.y, Math.floor(t) + Math.floor(p.x / 18) * 4)
       }
       popped = loot.draw(s, t, width, offset, y)
@@ -507,7 +632,7 @@ export function runArt(
           } else if (g.kind === 'laser') laser(g, g.x - s.scroll - PILOT_X, t)
           else arc(g, gx, t)
         }
-        if (!g.picked) {
+        if (!g.picked && !s.rogue) {
           if ((typeof RUNES_ONLY !== 'undefined' && RUNES_ONLY) || s.precision) {
             card(gx, g.y, null, t)
           } else {
@@ -535,7 +660,13 @@ export function runArt(
     }
     const sinceBail = s.tick - s.bailed + aftermath
     if (!s.crashed && guarding(s)) ring(x, y, 41 + Math.sin(t * 0.23) * 3, white)
-    if (!s.crashed && (s.shield || sinceBail < 36)) {
+    if (s.rogue && !s.crashed && s.shield) {
+      // One clean bubble: a bright rim over a faint fill.
+      const radius = (riding ? 34 : 24) + Math.round(Math.sin(t * 0.1))
+      for (let d = 0; d < radius; d += 3) ring(x, y, d, '#58f5ff0d')
+      ring(x, y, radius, '#58f5ff')
+      ring(x, y, radius + 1, '#ffffff99')
+    } else if (!s.crashed && (s.shield || sinceBail < 36)) {
       const radius = (riding ? 32 : 23) + Math.round(Math.sin(t * 0.12))
       ring(x, y, radius, sinceBail < 36 ? white : cyan)
       // A bubble shine on the upper left and a glint running round it.
@@ -551,7 +682,29 @@ export function runArt(
       rect(x - w, 227, w * 2, 2, '#1a235b88')
     }
     if (!idle && riding) summon(x, y, t - s.boarded, ride)
+    if (!idle && s.rogue && rushing(s) && !s.crashed) aura(s, x, y, t, riding)
+    // Blink while invulnerable after a hit.
+    const hurt = s.rogue && !s.crashed && s.tick - s.hurt < rule('iframes') + s.iframeBonus
+    if (hurt && Math.floor(t / 4) % 2) ctx.globalAlpha = 0.35
     pilot(s, ride, x, y, t, offset, thrust, idle, aftermath)
+    ctx.globalAlpha = 1
+    if (!idle && s.rogue && rushing(s) && !s.crashed) auraFront(s, x, y, t, riding)
+    if (!idle && s.rogue && !s.crashed) timers(s, x, y, riding)
+    const since = s.tick - s.hurt + aftermath
+    if (s.rogue && s.damage > 0 && since >= 0 && since < 40) {
+      ctx.save()
+      ctx.font = '900 13px monospace'
+      ctx.textAlign = 'center'
+      ctx.strokeStyle = ink
+      ctx.lineWidth = 3
+      const label = '-' + s.damage
+      const ly = y - (riding ? 40 : 26) - since * 0.5
+      ctx.strokeText(label, x + 18, ly)
+      ctx.fillStyle = since < 6 ? white : '#ff5d6c'
+      ctx.fillText(label, x + 18, ly)
+      ctx.restore()
+    }
+    if (s.rogue && since >= 0 && since < 10 && s.damage > 0) rect(0, 0, width, 229, '#ff2a4a' + (since < 4 ? '30' : '18'))
     if (popped) loot.droplets(popped, t, offset)
     burst(x, y, s.tick - s.powered + aftermath, white)
     burst(x, y, s.tick - s.nearBonus + aftermath, '#a9ff83')

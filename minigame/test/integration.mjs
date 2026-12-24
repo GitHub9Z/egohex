@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'
 import { loadServerModules } from '../../scripts/load-server-modules.mjs'
 import { withDatabase } from '../../tests/helpers/mongo.mjs'
 import { simulate } from './host.mjs'
-import { edges, waitForButtons } from './route.mjs'
+import { edges, flyRogue, rogue, seenTips, waitForButtons } from './route.mjs'
 
 const moduleUrl = (src) => 'data:text/javascript,' + encodeURIComponent(src)
 const connection = moduleUrl(`
@@ -72,7 +72,9 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
             body.ticket.seed = 2
             await players.updateOne(
               { 'flight.id': body.ticket.id },
-              { $set: { 'flight.seed': 2, 'flight.began': Date.now() - 30000 } },
+              // The 1.9 route runs about 35 seconds to its second exit. A lost start
+              // reply is recovered only within a minute, so stay inside both limits.
+              { $set: { 'flight.seed': 2, 'flight.began': Date.now() - 45000 } },
             )
           }
           if (data.op === drop) {
@@ -93,7 +95,7 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
       g.step(0)
     }
     const boot = () =>
-      simulate('wechat', { wx, storage, stored: { units: 990000, best: [12345], flights: 777 } })
+      simulate('wechat', { wx, storage, stored: { units: 990000, best: [12345], flights: 777, tips: seenTips } })
     const game = boot()
     assert.equal(sent.length, 0)
     game.tap('微信登录')
@@ -107,17 +109,13 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     game.tap('起飞')
     game.tap('起飞')
     await draw(game)
-    let tick = 0,
-      down = false
-    for (const end of [527, 1256]) {
-      while (tick < end) {
-        if (edges.includes(tick)) game.touch((down = !down))
-        const next = Math.min(end, edges.find((e) => e > tick) ?? end, tick + 6)
-        game.step(((next - tick) * 1000) / 60)
-        tick = next
-      }
+    // The 1.9 rules: a card offer on the way, then two exits.
+    let tick = 0
+    for (const [end] of rogue.gates) {
+      flyRogue(game, tick, end)
+      tick = end
       waitForButtons(game)
-      if (end === 527) game.tap('继续飞')
+      if (end === rogue.gates[0][0]) game.tap('继续飞')
     }
     drop = 'segment'
     game.tap('撤离')
@@ -126,7 +124,9 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     assert.ok(!game.labels.has('撤离成功'))
     assert.equal(sent.filter((r) => r.op === 'start').length, 1)
     assert.deepEqual(sent[2], { op: 'profile', launch: sent[1].launch })
-    assert.deepEqual(sent[3].segment.edges, edges)
+    assert.deepEqual(sent[3].segment.edges, rogue.edges)
+    assert.deepEqual(sent[3].segment.actions, rogue.actions)
+    assert.equal(sent[1].rules, 'rogue')
     assert.equal(storage.size, 1)
     assert.ok(!JSON.stringify([...storage]).includes('token'))
     assert.equal(game.stored.units, 990000)
@@ -144,32 +144,34 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     await draw(back)
     assert.equal(storage.size, 0)
     assert.ok(back.labels.has('上一局已结算'))
-    assert.ok(back.labels.has('294 m'))
-    assert.equal((await players.findOne({ 'profile.flights': 1 })).profile.units, 2784)
+    assert.ok(back.labels.has('444 m'))
+    // Distance and coins at the 40% payout ratio, plus the spark chest found on the way.
+    assert.equal((await players.findOne({ 'profile.flights': 1 })).profile.units, 4147 + 4000)
     back.tap('航线榜')
     await draw(back)
     assert.ok(back.labels.has('TOP 5') && back.labels.has('我'))
     back.tapAt(37, 28)
     back.tap('展柜')
-    back.tap('×2')
+    // Two blue relics came home. The later one on the shelf grid is the anchor.
+    back.tap('×1')
     drop = 'change'
-    back.tap('系统回收 +0.072')
+    back.tap('系统回收 +0.108')
     back.tap('确认回收')
     await draw(back)
     assert.equal(sent.filter((r) => r.op === 'change').length, 1)
     assert.equal(sent.at(-1).op, 'profile')
-    assert.ok(back.labels.has('0.3504'))
+    assert.ok(back.labels.has('0.9227'))
     back.tapAt(37, 28)
     back.tap('换装')
     assert.ok(back.labels.has('还没有套装'))
     assert.ok(!back.labels.has('醒狮贺岁'))
     const player = await players.findOne({ 'profile.flights': 1 })
-    assert.equal(player.profile.units, 3504)
+    assert.equal(player.profile.units, 9227)
     assert.equal(player.profile.equipped, 0)
-    assert.equal(player.profile.vault.stock.compass, 1)
+    assert.deepEqual(player.profile.vault.stock, { anchor: 0, crest2: 1 })
     assert.equal(back.stored.units, 990000)
     assert.equal(await players.countDocuments({}), 2)
-    assert.equal(player.profile.album.meters, 294)
+    assert.equal(player.profile.album.meters, 444)
     back.tap('去开包')
     drop = 'change'
     back.tap('开一包')
@@ -182,7 +184,7 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     const latest = await players.findOne({ 'profile.flights': 1 })
     assert.equal(latest.profile.album.keys.length, 1)
     assert.equal(latest.profile.album.worn, latest.profile.album.keys[0])
-    assert.equal(latest.profile.units, 3504)
+    assert.equal(latest.profile.units, 9227)
     assert.equal(back.stored.units, 990000)
 
     // Native grant has no signature. Only data obtained after wx.login can bind to this player.
@@ -209,7 +211,7 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     authorized.tap('微信登录')
     press({ errMsg: 'getUserInfo:ok', userInfo: { nickName: '忽略未签名资料' } })
     await draw(authorized)
-    assert.ok(authorized.labels.has('云朵') && authorized.labels.has('294 m'))
+    assert.ok(authorized.labels.has('云朵') && authorized.labels.has('444 m'))
     assert.deepEqual(
       sent.slice(-2).map((r) => r.op),
       ['login', 'identity'],
@@ -578,14 +580,17 @@ test('云端校验起飞门槛和道具，重复购买、开局、回收与扩�
     await assert.rejects(start(0, { rules: 'gear', starter: 'rush' }), { status: 400 })
     await assert.rejects(start(0, { track: 3, gearValue: 1e12, kit: ['boost'] }), { status: 400 })
     const first = await race(() => buy(0, { kind: 'supply', action: 'buy', id: 'boost', price: 0 }))
-    assert.equal(first.profile.units, 28200)
-    await buy(1, { kind: 'supply', action: 'buy', id: 'shield' })
+    assert.equal(first.profile.units, 25000)
+    // Hand-cast tools are retired. A 1.8 client buys the launch shield instead.
+    await assert.rejects(buy(1, { kind: 'supply', action: 'buy', id: 'shield' }), { status: 400 })
+    await buy(1, { kind: 'supply', action: 'buy', id: 'armor' })
     await assert.rejects(start(2, { track: 2 }), { status: 400 })
     const launch = await race(() => start(2, { kit: ['wing'], perks: { miles: 900 } }))
-    assert.deepEqual(launch.ticket.loadout.kit, ['boost', 'shield'])
+    assert.deepEqual(launch.ticket.loadout.kit, ['boost', 'armor'])
     assert.deepEqual(launch.ticket.loadout.perks, {})
-    assert.deepEqual(launch.profile.kit, { stock: { boost: 0, shield: 0 }, packed: [] })
-    assert.equal(launch.profile.units, 24700)
+    assert.equal(launch.ticket.loadout.rogue, undefined)
+    assert.deepEqual(launch.profile.kit, { stock: { boost: 0, armor: 0 }, packed: [] })
+    assert.equal(launch.profile.units, 13000)
     await col.updateOne({ _id: id }, { $set: { 'flight.seed': 2 } })
     const end = (actions) =>
       play(
@@ -605,14 +610,9 @@ test('云端校验起飞门槛和道具，重复购买、开局、回收与扩�
         20000,
       )
     await assert.rejects(end([[0, 'tool', 'magnet']]), { status: 400 })
-    await assert.rejects(
-      end([
-        [0, 'tool', 'shield'],
-        [10, 'tool', 'shield'],
-      ]),
-      { status: 400 },
-    )
-    const done = await end([[0, 'tool', 'shield']])
+    await assert.rejects(end([[0, 'tool', 'shield']]), { status: 400 })
+    // The launch shield protects the same 1.8 route as the old hand-cast one.
+    const done = await end([])
     assert.deepEqual(done.profile.vault.stock, { bell: 1, compass: 1 })
     const sale = await race(() =>
       buy(4, { kind: 'vault', command: { action: 'sell', id: 'bell', price: 99999 } }),

@@ -16,6 +16,17 @@ const palette: Record<string, string> = {
   l: '#b3cbff',
   v: '#8551cb',
   s: '#536195',
+  // Gear tiers: main and shade for green, blue, purple, gold and red.
+  '1': '#44f594',
+  '2': '#4abaff',
+  '3': '#cf80ff',
+  '4': '#ffcf32',
+  '5': '#ff4759',
+  '6': '#1f9e5c',
+  '7': '#2667c9',
+  '8': '#8a46c9',
+  '9': '#c98a17',
+  '0': '#b3263b',
 }
 const shapes = {
   engine:
@@ -70,19 +81,37 @@ const shapes = {
   up: '....cc..../...cccc.../..cccccc../.cccccccc./ccc.cc.ccc/cc..cc..cc/....cc..../....cc..../....cc..../....cc....',
   discard:
     '...rrr.../.rrrrrrr./rrrrrrrrr/........./.rwrrrwr./.rwrrrwr./.rwrrrwr./.rwrrrwr./.rwrrrwr./..rrrrr..',
+  helm: '....llll..../..lwwlllll../.lwllllllll./.lwlllllllls/llllllllllls/llddddddddls/lldccdddddls/lldcddddddls/llddddddddls/.llllllllls./..ss.ll.ss../...s....s...',
+  vest: '..oo....oo../.oggo..oggo./.ogwgooogwgo/oggwggggggwo/oggggggggggo/ogggoooogggo/ogggowwogggo/ogggoooogggo/oggggggggggo/oooooooooooo/.gggggggggg./.ooo....ooo.',
+  bag: '....oooo..../...o....o.../..gggggggg../.gwwggggggo./.gwgggggggo./.ggccccccgo./.ggcwwwwcgo./.ggccccccgo./.ggggggggo../.googgggoog./.ggggggggggo/..oo....oo..',
+  heart: '............/..rrr..rrr../.rwwrrrrrrr./rwwrrrrrrrrr/rwrrrrrrrrrr/rrrrrrrrrrrr/.rrrrrrrrrr./..rrrrrrrr../...rrrrrr.../....rrrr..../.....rr...../............',
+  revive: 'g..........g/gg.rrr.rrr.g/.grrrrrrrrg./.grrrwwrrrg./..rrrwwrrr../..rwwwwwwr../..rwwwwwwr../...rrwwrr.../....rwwr..../.....rr...../............/............',
+  regen: '....cccc..../..cc....cc../.c...ww...c./.c...ww...c./c..wwwwww..c/c..wwwwww..c/c....ww....c/.c...ww...c./.c........c./..cc....cc../....cccc..../............',
+  card: '.vvvvvvvvvv./.vppppppppv./.vpwwwwwwpv./.vpwggggwpv./.vpwgwwgwpv./.vpwgggwwpv./.vpwwggwwpv./.vpwwwwwwpv./.vpwwggwwpv./.vpwwwwwwpv./.vppppppppv./.vvvvvvvvvv.',
 }
-export type Icon = keyof typeof shapes
+// Each gear kind in five tier colours, from one drawing: the main colour and its shade are swapped.
+const swaps = { helm: ['l', 's'], vest: ['g', 'o'], bag: ['g', 'o'] } as const
+type GearIcon = `${keyof typeof swaps}${1 | 2 | 3 | 4 | 5}`
+const tinted = {} as Record<GearIcon, string>
+for (const [kind, [main, shade]] of Object.entries(swaps) as [keyof typeof swaps, readonly string[]][])
+  for (let tier = 1; tier <= 5; tier++)
+    tinted[(kind + tier) as GearIcon] = shapes[kind]
+      .split('')
+      .map((k) => (k === main ? String(tier) : k === shade ? String((tier + 5) % 10) : k))
+      .join('')
+const all: Record<string, string> = { ...shapes, ...tinted }
+export type Icon = keyof typeof shapes | GearIcon
 type Sprite = Icon | `relic.${TreasureId}`
 const stride = 18
 export function sprites(create: CanvasFactory) {
-  const names = Object.keys(shapes) as Icon[]
+  const names = Object.keys(all) as Icon[]
   const sheet = create()
   sheet.width = (names.length + RELICS.length) * stride
   sheet.height = stride
   const c = sheet.getContext('2d')!
   const origins = new Map<Sprite, number>()
   for (const [index, name] of names.entries()) {
-    const rows = shapes[name].split('/')
+    const rows = all[name].split('/')
     const origin = index * stride
     origins.set(name, origin)
     const x0 = origin + Math.floor((stride - rows[0].length) / 2)
