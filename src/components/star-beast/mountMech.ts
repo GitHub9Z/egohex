@@ -411,7 +411,7 @@ function looks(k: Kit, style: number): Look {
         r.ellipse(x, y, 5.6, 5.6, 0, plat, { group: 1, gloss: true })
       },
       front(r, frame, P) {
-        motes(r, frame, 5, (u, i) => {
+        motes(frame, 5, (u, i) => {
           const [x, y] = P(-30 + i * 12, -14)
           return [x - u * 12, y - u * 16]
         }, (x, y, u) => sparkle(r, x, y, u < 0.5 ? 2 : 1, k.glow, k.white))
@@ -479,7 +479,7 @@ function looks(k: Kit, style: number): Look {
         r.shape(leaf(ex, ey, angle - 2.3, 9, 4, -0.5, 4), iron, {}, -0.4, -0.7)
       },
       front(r, frame, P) {
-        motes(r, frame, 6, (u, i) => {
+        motes(frame, 6, (u, i) => {
           const [x, y] = P(-30 + i * 9, 10)
           return [x - u * 6, y - u * 40]
         }, (x, y) => {
@@ -540,13 +540,13 @@ function looks(k: Kit, style: number): Look {
         // A mossy log with a cap of mushrooms.
         const ex = x + Math.cos(angle) * 11,
           ey = y + Math.sin(angle) * 11
-        r.tube([x, y, 4.4, ex, ey, 4.8], bark, { group: 1, pattern: (t, v) => (v < -0.3 ? moss : null) })
+        r.tube([x, y, 4.4, ex, ey, 4.8], bark, { group: 1, pattern: (_, v) => (v < -0.3 ? moss : null) })
         r.ellipse(ex - 1, ey - 5, 3.4, 2, 0, material(k, 'shroom', ['#4a0c10', '#8a1a1e', '#c43030', '#e8584a', '#ff8a70', '#ffc0a8']), {})
         r.dot(ex - 2, ey - 6, k.white, 1)
         r.dot(ex + 0.5, ey - 5.5, k.white, 1)
       },
       front(r, frame, P) {
-        motes(r, frame, 5, (u, i) => {
+        motes(frame, 5, (u, i) => {
           const [x, y] = P(-10 - i * 6, -10)
           return [x - u * 28, y + u * 14 + Math.sin(u * 7 + i) * 3]
         }, (x, y, u, i) => petal(r, x, y, u * 6 + i, 3.4, canopy, 'outer'))
@@ -576,7 +576,7 @@ function looks(k: Kit, style: number): Look {
         const [cx, cy] = P(-6, -12)
         halo(k, r, cx, cy, 36, frame, 18, 1, rays)
       },
-      crystals(r, frame, P) {
+      crystals(r, _, P) {
         for (const [x, y, a] of [
           [-30, -2, -2.4],
           [-20, -7, -2.0],

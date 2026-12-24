@@ -138,7 +138,7 @@ function breath(k: Kit, r: Raster, x: number, y: number, frame: number, [hot, co
 }
 
 // Scaled hide: a darker back, scale crescents on the flanks, a scuted belly.
-export function hide(k: Kit, back: Material, scale: Material, belly: Material, seam: Material, count = 22): Pattern {
+export function hide(back: Material, scale: Material, belly: Material, seam: Material, count = 22): Pattern {
   return (t, v) => {
     if (v > 0.42) return wrap(t * count * 0.55) < 0.2 ? seam : belly
     const row = Math.floor((v + 1) * 2.4)
@@ -185,7 +185,7 @@ function looks(k: Kit, style: number): Look {
     const gem = ramp(k, 'gem', deepen(glow, 0.4), glow, '#ffffff')
     return {
       ...plain,
-      hide: hide(k, k.p.step(jade, -1), jade, k.belly, seam, 26),
+      hide: hide(k.p.step(jade, -1), jade, k.belly, seam, 26),
       head: { ...plain.head, horns: 'spire', hornM: k.gold, frill: k.gold },
       wing: { ...plain.wing, bone: k.gold, membrane: ramp(k, 'jadeWing', deepen(base, 0.5), deepen(base, 0.2), mix(base, light, 0.3)) },
       spine: k.gold,
@@ -210,7 +210,7 @@ function looks(k: Kit, style: number): Look {
     ]
     return {
       ...plain,
-      hide: hide(k, k.back, ice, k.belly, seam, 26),
+      hide: hide(k.back, ice, k.belly, seam, 26),
       head: { ...plain.head, horns: 'spire', hornM: ice, frill: ice, noseHorn: true },
       wing: { ...plain.wing, membrane: frostWing, bone: ice },
       spine: ice,
@@ -227,7 +227,7 @@ function looks(k: Kit, style: number): Look {
         }
       },
       front(r, P, frame) {
-        motes(r, frame, 7, (u, i) => {
+        motes(frame, 7, (u, i) => {
           const [x, y] = P(-10 - i * 10, -14)
           return [x - u * 16, y + u * 30]
         }, (x, y, u) => sparkle(r, x, y, u < 0.5 ? 1 : 0, k.light, k.white))
@@ -241,7 +241,7 @@ function looks(k: Kit, style: number): Look {
     // 鲸落冰龙: a sea dragon. Webbed fin-wings with rays, head fins, a fluke
     // tail and glowing spots down its flanks.
     const fin = material(k, 'seaFin', [deepen(base, 0.5), alpha(base, 0.82), alpha(mix(base, light, 0.5), 0.75), alpha(light, 0.7), alpha(glow, 0.7), alpha('#ffffff', 0.75)])
-    const scaleP = hide(k, k.back, k.p.step(k.skin, -1), k.belly, seam)
+    const scaleP = hide(k.back, k.p.step(k.skin, -1), k.belly, seam)
     const glowSpots: Pattern = (t, v) => (Math.abs(v + 0.15) < 0.12 && wrap(t * 14) < 0.12 ? k.accent : null)
     return {
       ...plain,
@@ -266,7 +266,7 @@ function looks(k: Kit, style: number): Look {
         r.shape(leaf(x, y, angle + 0.9 + beat, 16, 9, -0.2, 6), fin, { glass: true }, -0.3, -0.8)
       },
       front(r, P, frame) {
-        motes(r, frame, 6, (u, i) => {
+        motes(frame, 6, (u, i) => {
           const [x, y] = P(-12 - i * 12, 8)
           return [x - u * 6, y - u * 34]
         }, (x, y) => {
@@ -321,7 +321,7 @@ function looks(k: Kit, style: number): Look {
     const rays = washes(k, '#ffd86a', 1.1)
     return {
       ...plain,
-      hide: hide(k, k.gold, k.p.step(k.gold, -1), k.belly, seam, 26),
+      hide: hide(k.gold, k.p.step(k.gold, -1), k.belly, seam, 26),
       head: { ...plain.head, horns: 'crown', hornM: k.gold, frill: k.gold },
       feathers,
       spine: k.gold,
@@ -334,7 +334,7 @@ function looks(k: Kit, style: number): Look {
         spade(r, x, y, angle, 11, k.gold)
       },
       front(r, P, frame) {
-        motes(r, frame, 6, (u, i) => {
+        motes(frame, 6, (u, i) => {
           const [x, y] = P(-14 - i * 8, -16 + i * 4)
           return [x - u * 28, y + Math.sin(u * 6 + i) * 3]
         }, (x, y, u) => sparkle(r, x, y, u < 0.4 ? 2 : 1, k.gold.tones[4], k.white))

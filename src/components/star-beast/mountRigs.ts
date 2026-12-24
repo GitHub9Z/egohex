@@ -184,7 +184,6 @@ export function eye(k: Kit, r: Raster, x: number, y: number, size: number, close
 
 // Deterministic, seamlessly looping particles over the 36 frame cycle.
 export function motes(
-  r: Raster,
   frame: number,
   count: number,
   path: (u: number, i: number) => [number, number] | null,
@@ -200,7 +199,6 @@ export function motes(
 
 // A flame tongue that flickers over the cycle: hot core inside a glowing rim.
 export function flame(
-  k: Kit,
   r: Raster,
   x: number,
   y: number,

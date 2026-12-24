@@ -193,7 +193,7 @@ function looks(k: Kit, style: number): Look {
         if (!far) flower(r, x - 30, y + 2 + Math.sin((frame / 36) * TAU - 2) * 3, 2.2, frame * 0.1)
       },
       front(r, frame, P) {
-        motes(r, frame, 9, (u, i) => {
+        motes(frame, 9, (u, i) => {
           const [x, y] = P(-4 - (i % 3) * 10, -18 + (i % 4) * 7)
           return [x - u * 46, y + u * 18 + Math.sin(u * 8 + i) * 4]
         }, (x, y, u, i) => petal(r, x, y, u * 7 + i * 1.3, 4.6, blossom))
@@ -209,7 +209,7 @@ function looks(k: Kit, style: number): Look {
     return {
       ...plain,
       wing: { ...wingLook, top: night, covert: k.skin, tip: glass },
-      body: (t, v, x, y) => {
+      body: (_, v, x, y) => {
         if (v > 0.45) return k.belly
         return Math.sin(x * 0.9 + y * 1.7) > 0.96 ? k.p.step(k.accent, 1) : v < -0.3 ? night : null
       },
@@ -222,7 +222,7 @@ function looks(k: Kit, style: number): Look {
           r.wash(x, y, nebula[i % 3])
         }
       },
-      plume(r, x, y, frame, glide, far) {
+      plume(r, x, y, frame, _, far) {
         const f = (frame / 36) * TAU
         for (let i = 0; i < (far ? 1 : 2); i++) {
           const pts: number[] = []
@@ -242,7 +242,7 @@ function looks(k: Kit, style: number): Look {
         }
       },
       front(r, frame, P) {
-        motes(r, frame, 6, (u, i) => {
+        motes(frame, 6, (u, i) => {
           const [x, y] = P(-10 - i * 4, -14 + i * 5)
           return [x - u * 40, y + Math.sin(u * 5 + i) * 4]
         }, (x, y, u) => sparkle(r, x, y, u < 0.4 ? 2 : 1, k.glow, k.white))
@@ -256,7 +256,7 @@ function looks(k: Kit, style: number): Look {
     return {
       ...plain,
       wing: { ...wingLook, tip: mint, covert: k.back, primaries: 10 },
-      body: (t, v) => (v > 0.4 ? k.belly : Math.abs(v + 0.25) < 0.1 ? mint : null),
+      body: (_, v) => (v > 0.4 ? k.belly : Math.abs(v + 0.25) < 0.1 ? mint : null),
       plume(r, x, y, frame, glide, far) {
         const f = (frame / 36) * TAU
         if (far) {
@@ -290,7 +290,7 @@ function looks(k: Kit, style: number): Look {
     return {
       ...plain,
       wing: { ...wingLook, top: k.skin, covert: rings[0], tip: rings[1] },
-      body: (t, v) => (v > 0.4 ? k.belly : v < -0.35 ? rings[0] : null),
+      body: (_, v) => (v > 0.4 ? k.belly : v < -0.35 ? rings[0] : null),
       plume(r, x, y, frame, glide, far) {
         if (far) return
         const f = (frame / 36) * TAU
@@ -326,12 +326,12 @@ function looks(k: Kit, style: number): Look {
     return {
       ...plain,
       wing: { ...wingLook, top: plumeM, covert: k.gold, tip: hot, primaries: 10 },
-      body: (t, v) => (v > 0.4 ? k.belly : v < -0.4 ? k.gold : null),
+      body: (_, v) => (v > 0.4 ? k.belly : v < -0.4 ? k.gold : null),
       back(r, frame, P) {
         const [x, y] = P(30, -30)
         halo(k, r, x, y, 20, frame, 12, 1, rays)
       },
-      plume(r, x, y, frame, glide, far) {
+      plume(r, x, y, frame, _, far) {
         const f = (frame / 36) * TAU
         const list = far ? [[-0.25, 34, 0]] : [[0.02, 48, 1], [0.2, 40, 2], [-0.18, 38, 3]]
         for (const [a, len, i] of list) {
@@ -346,14 +346,14 @@ function looks(k: Kit, style: number): Look {
             py += Math.sin(ang) * (len / 9)
           }
           ribbon(r, pts, far ? 5 : 7, far ? k.far : plumeM, {})
-          flame(k, r, px - Math.cos(ang) * 5, py - Math.sin(ang) * 5, ang, 13, 7, frame, i * 3, hot, core)
+          flame(r, px - Math.cos(ang) * 5, py - Math.sin(ang) * 5, ang, 13, 7, frame, i * 3, hot, core)
         }
       },
       crest(r, x, y, frame) {
-        for (let i = 2; i >= 0; i--) flame(k, r, x - 3 - i, y - 6 + i * 2, Math.PI + 0.75 - i * 0.3, 15 - i * 3, 6, frame, i, hot, core)
+        for (let i = 2; i >= 0; i--) flame(r, x - 3 - i, y - 6 + i * 2, Math.PI + 0.75 - i * 0.3, 15 - i * 3, 6, frame, i, hot, core)
       },
       front(r, frame, P) {
-        motes(r, frame, 7, (u, i) => {
+        motes(frame, 7, (u, i) => {
           const [x, y] = P(-8 - i * 5, -10 + i * 4)
           return [x - u * 34, y - u * 12 + Math.sin(u * 8 + i) * 3]
         }, (x, y, u) => r.dot(x, y, u < 0.5 ? k.p.tone('#fff0a0') : k.p.tone('#ff9a2a'), u < 0.3 ? 2 : 1), 2)

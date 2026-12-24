@@ -168,7 +168,7 @@ function looks(k: Kit, style: number): Look {
     stars: 9,
     head: { flesh: obsidian },
     shard: crystal,
-    body: (t, v, x, y) => {
+    body: (_, v, x, y) => {
       if (v > 0.5) return k.p.step(obsidian, 1)
       // Star specks and nebula bands in an obsidian hide.
       const h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453
@@ -196,7 +196,7 @@ function looks(k: Kit, style: number): Look {
       ...plain,
       fin: steel,
       head: { horns: 'swept', hornM: k.back, eye: k.glow, snout: 1.15 },
-      body: (t, v) => (v > 0.35 ? k.belly : null),
+      body: (_, v) => (v > 0.35 ? k.belly : null),
       top(r, frame, bob) {
         const f = (frame / 36) * TAU
         r.shape([-20, -6 + bob, -26 + Math.sin(f) * 0.6, -22 + bob, -30, -21 + bob, -31, -5 + bob], k.skin, {}, -0.3, -0.8)
@@ -219,7 +219,7 @@ function looks(k: Kit, style: number): Look {
     return {
       ...plain,
       edge: molten,
-      body: (t, v) => (v > 0.45 ? k.p.step(blade, 1) : Math.abs(v + 0.1) < 0.08 ? molten : null),
+      body: (_, v) => (v > 0.45 ? k.p.step(blade, 1) : Math.abs(v + 0.1) < 0.08 ? molten : null),
       fin: glass('eclipseWing', glow, '#0a0612', deepen(dark, 0.3)),
       under: glass('eclipseHind', glow, '#0a0612', '#1a1026'),
       head: { horns: 'blade', hornM: molten },
@@ -290,9 +290,9 @@ function looks(k: Kit, style: number): Look {
         const pts = [-20, 1 + bob, 6, -8, 1.5 + bob, 7.6, 6, 1 + bob, 8, 14, -1 + bob, 7.4]
         vine(r, pts, 2.5, k.p.tone(deepen(light, 0.55)), vineM)
         // Venom drips.
-        motes(r, frame, 4, (u, i) => [-20 + i * 11, 6 + bob + u * 22], (x, y, u) => r.dot(x, y, u < 0.7 ? k.glow : k.light, u < 0.3 ? 1 : 2))
+        motes(frame, 4, (u, i) => [-20 + i * 11, 6 + bob + u * 22], (x, y, u) => r.dot(x, y, u < 0.7 ? k.glow : k.light, u < 0.3 ? 1 : 2))
       },
-      stone(r, x, y, size, frame, i) {
+      stone(r, x, y, size, _, i) {
         // Thorny seed pods.
         r.ellipse(x, y, size, size * 1.2, 0, vineM, { outline: 'outer' })
         for (let q = 0; q < 4; q++) {
@@ -312,7 +312,7 @@ function looks(k: Kit, style: number): Look {
       edge: hot,
       fin: glass('solarWing', '#ffd25a', deepen(dark, 0.2), mix(dark, base, 0.6)),
       head: { horns: 'crown', hornM: hot },
-      body: (t, v, x, y) => {
+      body: (_, v, x, y) => {
         if (v > 0.45) return k.belly
         const n = Math.sin(x * 0.3 + y * 0.2) + Math.sin(x * 0.11 - y * 0.4 + 1.7)
         return n > 0.7 ? hot : null
@@ -335,7 +335,7 @@ function looks(k: Kit, style: number): Look {
         }
       },
       horns(r, x, y, frame) {
-        for (let i = 0; i < 3; i++) flame(k, r, x - 4 - i * 3, y - 6 + i, -2.5 + i * 0.15, 14 - i * 2, 6, frame, i, hot, core)
+        for (let i = 0; i < 3; i++) flame(r, x - 4 - i * 3, y - 6 + i, -2.5 + i * 0.15, 14 - i * 2, 6, frame, i, hot, core)
       },
       stone(r, x, y, size, frame, _i) {
         r.ellipse(x, y, size, size, 0, hot, { outline: 'none' })
@@ -346,7 +346,7 @@ function looks(k: Kit, style: number): Look {
         }
       },
       tip(r, x, y, frame) {
-        flame(k, r, x + 2, y, Math.PI, 14, 7, frame, 5, hot, core)
+        flame(r, x + 2, y, Math.PI, 14, 7, frame, 5, hot, core)
       },
     }
   }

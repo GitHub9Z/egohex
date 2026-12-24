@@ -1529,8 +1529,10 @@ test('完成与收款分离，旧奖励保留，跨日并发领取一次，收�
 test('无尽跑酷，首个存档完成任务，无缝恢复超 900 米，重试和退出不重复发放',()=>shop(0,async db=>{
  const now=new Date('2026-08-02T11:08:00Z')
  const ticket=await startRun('owner',now)
- await db.collection('star_progress').updateOne({_id:'owner'},{$set:{'run.seed':7}})
- const run=newRun(7)
+ // Any seed works whose autopilot run outlasts the five checkpoints. Power-up
+ // lengths reshape the course, so recheck the margin after changing them.
+ await db.collection('star_progress').updateOne({_id:'owner'},{$set:{'run.seed':4}})
+ const run=newRun(4)
  const edges=[]
  let from=0
  for(const end of [600,2400,4200,4800,6000]){

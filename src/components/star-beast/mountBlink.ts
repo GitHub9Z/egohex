@@ -142,7 +142,7 @@ function looks(k: Kit, style: number): Look {
     mist: mistOf(k, 'mist', mix(light, glow, 0.4)),
     wing: tattered(spectral(k, 'ghostWing', dark, mix(dark, base, 0.6), light, 0.7)),
     head: {},
-    fur: (t, v) => (v > 0.4 ? k.p.step(ghost, 1) : null),
+    fur: (_, v) => (v > 0.4 ? k.p.step(ghost, 1) : null),
     flames: 3,
     mark(r, x, y) {
       r.shape(crescent(x, y, 2.4, -0.4), k.accent, { outline: 'none', shine: 0.6 })
@@ -180,7 +180,7 @@ function looks(k: Kit, style: number): Look {
         flower(r, x + 4, y - 2.5, 1.9)
       },
       front(r, frame, bob) {
-        motes(r, frame, 8, (u, i) => [-4 - (i % 3) * 10 - u * 40, -22 + bob + (i % 4) * 6 + u * 20 + Math.sin(u * 8 + i) * 3], (x, y, u, i) =>
+        motes(frame, 8, (u, i) => [-4 - (i % 3) * 10 - u * 40, -22 + bob + (i % 4) * 6 + u * 20 + Math.sin(u * 8 + i) * 3], (x, y, u, i) =>
           petal(r, x, y, u * 7 + i, 4.2, blossom),
         )
       },
@@ -220,7 +220,7 @@ function looks(k: Kit, style: number): Look {
       },
       flames: 4,
       front(r, frame, bob) {
-        motes(r, frame, 6, (u, i) => [-30 - u * 30 + i * 4, -26 + bob + i * 7 + Math.sin(u * 6 + i) * 3], (x, y, u) => sparkle(r, x, y, u < 0.5 ? 2 : 1, k.glow, k.white))
+        motes(frame, 6, (u, i) => [-30 - u * 30 + i * 4, -26 + bob + i * 7 + Math.sin(u * 6 + i) * 3], (x, y, u) => sparkle(r, x, y, u < 0.5 ? 2 : 1, k.glow, k.white))
       },
     }
   }
@@ -240,7 +240,7 @@ function looks(k: Kit, style: number): Look {
       head: { horns: 'spire', hornM: ice, frill: ice },
       wing: tattered(spectral(k, 'frostWing', mix(dark, base, 0.5), base, '#ffffff', 0.72), 0.3),
       front(r, frame, bob) {
-        motes(r, frame, 7, (u, i) => [-30 + i * 10 - u * 26, -26 + bob + u * 40], (x, y, u) => flake(r, x, y, u < 0.5 ? 2 : 1.5))
+        motes(frame, 7, (u, i) => [-30 + i * 10 - u * 26, -26 + bob + u * 40], (x, y, u) => flake(r, x, y, u < 0.5 ? 2 : 1.5))
       },
     }
   }
@@ -285,7 +285,7 @@ function looks(k: Kit, style: number): Look {
       },
       flames: 5,
       front(r, frame, bob) {
-        motes(r, frame, 6, (u, i) => [-30 - u * 34 + i * 3, -20 + bob + i * 6 + Math.sin(u * 7 + i) * 3], (x, y, u) => sparkle(r, x, y, u < 0.4 ? 2 : 1, k.gold.tones[4], k.white))
+        motes(frame, 6, (u, i) => [-30 - u * 34 + i * 3, -20 + bob + i * 6 + Math.sin(u * 7 + i) * 3], (x, y, u) => sparkle(r, x, y, u < 0.4 ? 2 : 1, k.gold.tones[4], k.white))
       },
     }
   }

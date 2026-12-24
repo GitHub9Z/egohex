@@ -227,22 +227,22 @@ function looks(k: Kit, style: number): Look {
       tail: both((t, v) => (tongue(t * 1.6, v) ? k.back : null), shade),
       crest(r, x, y, frame) {
         for (let i = 3; i >= 0; i--)
-          flame(k, r, x - 3 - i * 2.4, y - 5 + i * 2.6, Math.PI + 0.6 - i * 0.24, 22 - i * 3, 8 - i, frame, i, hot, core)
+          flame(r, x - 3 - i * 2.4, y - 5 + i * 2.6, Math.PI + 0.6 - i * 0.24, 22 - i * 3, 8 - i, frame, i, hot, core)
       },
       vane(r, x, y, angle, frame) {
-        flame(k, r, x + 1, y, angle - 0.1, 24, 11, frame, 7, hot, core)
-        flame(k, r, x + 2, y + 1, angle + 0.45, 14, 7, frame, 3, hot, core)
+        flame(r, x + 1, y, angle - 0.1, 24, 11, frame, 7, hot, core)
+        flame(r, x + 2, y + 1, angle + 0.45, 14, 7, frame, 3, hot, core)
       },
       spikes(r, tail, frame) {
         for (let i = 1; i < 6; i += 2) {
           const x = tail[i * 3],
             y = tail[i * 3 + 1] - tail[i * 3 + 2] * 0.6
-          flame(k, r, x, y, -2.0, 9 - i, 5 - i * 0.4, frame, i * 3, hot, core)
+          flame(r, x, y, -2.0, 9 - i, 5 - i * 0.4, frame, i * 3, hot, core)
         }
       },
       front(r, T, frame) {
         // Embers rising off the back and drifting behind.
-        motes(r, frame, 7, (u, i) => {
+        motes(frame, 7, (u, i) => {
           const [x, y] = T([-6 + (i % 3) * 8, -9, 0])
           return [x - u * 34, y - u * 18 - Math.sin(u * 9 + i) * 2]
         }, (x, y, u) => r.dot(x, y, u < 0.5 ? k.glowHi : k.glow, u < 0.3 ? 2 : 1), 2)
@@ -257,7 +257,7 @@ function looks(k: Kit, style: number): Look {
       ...plain,
       body: both(filigree, countershade(k, -0.2, 0.45)),
       tail: both((t, v) => (Math.abs(v + 0.1) < 0.08 && t < 0.85 ? gold : null), countershade(k, -0.2, 0.45)),
-      neck: both((t, v) => (Math.abs(v + 0.05) < 0.08 ? gold : null), countershade(k, -0.3, 0.3)),
+      neck: both((_, v) => (Math.abs(v + 0.05) < 0.08 ? gold : null), countershade(k, -0.3, 0.3)),
       leg: (t) => (t > 0.55 && t < 0.75 ? gold : null),
       crest(r, x, y, frame) {
         const f = (frame / 36) * TAU
@@ -335,7 +335,7 @@ function looks(k: Kit, style: number): Look {
         }
       },
       front(r, T, frame) {
-        motes(r, frame, 6, (u, i) => {
+        motes(frame, 6, (u, i) => {
           const [x, y] = T([-8 - i * 6, 4 - i * 2, 0])
           return [x - u * 20, y - u * 22 + Math.sin(u * 8 + i) * 2]
         }, (x, y, u) => {
@@ -431,7 +431,7 @@ function looks(k: Kit, style: number): Look {
       front(r, T, frame, mode) {
         const [sx, sy] = T([13, -6, 0])
         wing(r, [sx, sy, 3], pose(frame, mode), wingLook, false, 0.05)
-        motes(r, frame, 5, (u, i) => {
+        motes(frame, 5, (u, i) => {
           const [x, y] = T([-20 - i * 5, -16 + i * 5, 0])
           return [x - u * 26, y + Math.sin(u * 6 + i) * 3]
         }, (x, y, u) => sparkle(r, x, y, u < 0.4 ? 2 : 1, k.glow, k.white))
