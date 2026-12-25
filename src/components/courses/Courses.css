@@ -135,6 +135,18 @@
   display: block;
 }
 
+.course-card__official {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #7a4fd6;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .course-card__badge {
   position: absolute;
   top: 10px;
@@ -308,6 +320,11 @@
 .course-pill--paid {
   background: #fff4da;
   color: #9a6500;
+}
+
+.course-pill--official {
+  background: #eee9ff;
+  color: #6b45c7;
 }
 
 .course-detail__title {

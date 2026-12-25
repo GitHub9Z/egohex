@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
+import { industryNode } from '@/data/industryTaxonomy'
 import { getDb } from '@server/db/mongo'
 import { ensureCourseIndexes } from './indexes'
+import { ensureOfficialCourses } from './official'
 import { fail } from '@server/errors'
 import { collection as petCollection } from '@server/pet/records'
 import { getPetWallet } from '@server/pet/store'
@@ -75,23 +77,31 @@ function toView(
   const card = cards.get(doc.authorId)
   const owned = !!viewerId && viewerId === doc.authorId
   const locked = doc.price > 0 && !owned && !purchased
+  const official = doc.official === true
   return {
     id: doc.id,
     authorId: doc.authorId,
-    authorName: card?.displayName || 'EgoHex 用户',
-    ...(card?.image ? { authorAvatar: card.image } : {}),
+    authorName: official ? doc.provider || 'EgoHex 官方' : card?.displayName || 'EgoHex 用户',
+    ...(card?.image && !official ? { authorAvatar: card.image } : {}),
     title: doc.title,
     summary: doc.summary,
     ...(doc.coverUrl ? { coverUrl: doc.coverUrl } : {}),
     price: doc.price,
     ...(doc.category ? { category: doc.category } : {}),
+    official,
+    ...(doc.provider ? { provider: doc.provider } : {}),
+    ...(doc.industryId ? { industryId: doc.industryId, industryName: industryNode(doc.industryId)?.name } : {}),
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
     owned,
     purchased,
     locked,
     ...(includeContent && !locked
-      ? { description: doc.description, ...(doc.videoUrl ? { videoUrl: doc.videoUrl } : {}) }
+      ? {
+          description: doc.description,
+          ...(doc.videoUrl ? { videoUrl: doc.videoUrl } : {}),
+          ...(doc.externalUrl ? { externalUrl: doc.externalUrl } : {}),
+        }
       : {}),
   }
 }
@@ -163,6 +173,7 @@ export async function deleteCourse(id: string, authorId: string) {
 }
 
 export async function getCourse(id: string, viewerId: string | null): Promise<CourseView> {
+  await ensureOfficialCourses(await getDb())
   const doc = await (await coursesCol()).findOne({ id, status: 'published' })
   if (!doc) fail(404, '课程不存在或已下架')
   const [cards, purchase] = await Promise.all([
@@ -176,10 +187,19 @@ export async function getCourse(id: string, viewerId: string | null): Promise<Co
 
 export async function listCourses(
   viewerId: string | null,
-  opts: { mine?: boolean; enrolled?: boolean; author?: string; cursor?: string; limit?: number } = {},
+  opts: {
+    mine?: boolean
+    enrolled?: boolean
+    official?: boolean
+    author?: string
+    cursor?: string
+    limit?: number
+  } = {},
 ): Promise<CourseListResult> {
   if ((opts.mine || opts.enrolled) && !viewerId) fail(401, '请先登录')
+  await ensureOfficialCourses(await getDb())
   const filter: Record<string, unknown> = { status: 'published' }
+  if (opts.official) filter.official = true
   if (opts.mine) filter.authorId = viewerId
   if (opts.author) filter.authorId = opts.author
   if (opts.enrolled) {
@@ -226,6 +246,7 @@ async function withUserLock<T>(userId: string, fn: () => Promise<T>): Promise<T>
 
 export async function purchaseCourse(courseId: string, userId: string): Promise<CourseView> {
   await ensureCourseIndexes(await getDb())
+  await ensureOfficialCourses(await getDb())
   return withUserLock(userId, async () => {
     const course = await (await coursesCol()).findOne({ id: courseId, status: 'published' })
     if (!course) fail(404, '课程不存在或已下架')

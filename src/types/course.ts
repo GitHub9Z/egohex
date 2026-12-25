@@ -9,6 +9,11 @@ export type CourseDoc = {
   /** 价格单位为火花；0 表示免费 */
   price: number
   category?: string
+  /** 官方预设课程与用户课程共用同一套字段；以下字段仅官方课程会填写 */
+  official?: boolean
+  provider?: string
+  externalUrl?: string
+  industryId?: string
   status: 'published'
   createdAt: string
   updatedAt: string
@@ -24,6 +29,11 @@ export type CourseView = {
   coverUrl?: string
   price: number
   category?: string
+  official: boolean
+  provider?: string
+  externalUrl?: string
+  industryId?: string
+  industryName?: string
   createdAt: string
   updatedAt: string
   /** 当前用户是作者 */

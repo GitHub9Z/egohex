@@ -99,7 +99,10 @@ export function CourseDetailPage() {
                     {course.price === 0 ? <Sparkles size={12} aria-hidden /> : null}
                     {priceLabel(course.price)}
                   </span>
-                  {course.category ? <span className="course-pill">{course.category}</span> : null}
+                  {course.official ? <span className="course-pill course-pill--official">官方课程</span> : null}
+                  {course.industryName || course.category ? (
+                    <span className="course-pill">{course.industryName || course.category}</span>
+                  ) : null}
                   {course.owned ? <span className="course-pill">我的课程</span> : null}
                   {course.purchased && course.price > 0 ? (
                     <span className="course-pill course-pill--free">
@@ -117,10 +120,16 @@ export function CourseDetailPage() {
                 <h1 className="course-detail__title">{course.title}</h1>
                 {course.summary ? <p className="course-detail__summary">{course.summary}</p> : null}
                 <div className="course-detail__author">
-                  <AvatarImage src={course.authorAvatar} alt="" />
+                  {course.official ? null : <AvatarImage src={course.authorAvatar} alt="" />}
                   <span>{course.authorName}</span>
                   <span>·</span>
                   <span>{course.price === 0 ? '免费课程' : '付费课程'}</span>
+                  {course.provider ? (
+                    <>
+                      <span>·</span>
+                      <span>来源：{course.provider}</span>
+                    </>
+                  ) : null}
                 </div>
               </div>
             </section>
@@ -160,8 +169,23 @@ export function CourseDetailPage() {
                   ) : (
                     <p className="course-detail__text">这门课程以视频内容为主，点击上方视频开始学习。</p>
                   )}
+                  {course.externalUrl ? (
+                    <div className="course-detail__actions">
+                      <a
+                        className="s-btn s-btn--primary"
+                        href={course.externalUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        前往官方平台免费学习 ↗
+                      </a>
+                      <span className="course-editor__status">
+                        课程由 {course.provider || '官方平台'} 提供，将在新窗口打开
+                      </span>
+                    </div>
+                  ) : null}
                 </section>
-                {course.price === 0 && !course.owned && !course.purchased ? (
+                {course.price === 0 && !course.official && !course.owned && !course.purchased ? (
                   <div className="course-detail__actions">
                     <button
                       type="button"

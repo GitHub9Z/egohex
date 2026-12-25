@@ -87,7 +87,7 @@ docker compose up -d --build
 - `POST /api/find-people` — body: `{ "query": "…", "attachmentNames": [] }`
 - `POST /api/auth/sms/send` · `verify` · `password` · `GET /api/auth/me` · `POST /api/auth/logout`
 - `GET /api/feed` · `POST /api/posts` · `GET /api/posts/[id]` · `likes` / `comments` / `endorse`
-- `GET/POST /api/courses` · `GET/PATCH/DELETE /api/courses/[id]` · `POST /api/courses/[id]/purchase` — 上传免费/付费课程，付费课程用站内火花解锁，收入 100% 进入作者火花余额
+- `GET/POST /api/courses` · `GET/PATCH/DELETE /api/courses/[id]` · `POST /api/courses/[id]/purchase` — 上传免费/付费课程，付费课程用站内火花解锁，收入 100% 进入作者火花余额；官方预设免费 AI 课程与用户课程共用 `courses` 集合和同一套 `CourseDoc` 结构（`official/provider/externalUrl/industryId` 为可选字段），首次读取自动补齐 20 个一级行业的 45 门官方课程
 - `GET /api/users/[id]` · `follow` · `followers` · `following` · `connection` · `block`
 - `GET /api/notifications` · `POST /api/notifications/read`
 - `GET /api/search/history`

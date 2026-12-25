@@ -16,6 +16,7 @@ export async function GET(req: Request) {
       await listCourses(viewer?.id ?? null, {
         mine: query.get('mine') === '1',
         enrolled: query.get('enrolled') === '1',
+        official: query.get('official') === '1',
         author: query.get('author')?.trim() || undefined,
         cursor: query.get('cursor')?.trim() || undefined,
         limit: Number.isFinite(limit) ? limit : 20,

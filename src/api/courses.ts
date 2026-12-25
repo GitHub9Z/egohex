@@ -4,12 +4,14 @@ import { api } from './http'
 export function fetchCourses(params: {
   mine?: boolean
   enrolled?: boolean
+  official?: boolean
   author?: string
   cursor?: string
 } = {}) {
   const query = new URLSearchParams()
   if (params.mine) query.set('mine', '1')
   if (params.enrolled) query.set('enrolled', '1')
+  if (params.official) query.set('official', '1')
   if (params.author) query.set('author', params.author)
   if (params.cursor) query.set('cursor', params.cursor)
   const suffix = query.toString()

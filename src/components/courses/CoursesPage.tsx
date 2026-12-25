@@ -12,10 +12,11 @@ import { PageShell } from '@/components/social/PageShell'
 import type { CourseView } from '@/types/course'
 import './Courses.css'
 
-type Tab = 'all' | 'mine' | 'enrolled'
+type Tab = 'all' | 'official' | 'mine' | 'enrolled'
 
 const tabs: { key: Tab; label: string }[] = [
   { key: 'all', label: '全部课程' },
+  { key: 'official', label: '官方课程' },
   { key: 'mine', label: '我上传的' },
   { key: 'enrolled', label: '已购课程' },
 ]
@@ -33,6 +34,7 @@ function CourseCard({ course }: { course: CourseView }) {
         ) : (
           <BookOpen size={42} strokeWidth={1.4} aria-hidden />
         )}
+        {course.official ? <span className="course-card__official">官方</span> : null}
         <span className={`course-card__badge${course.price === 0 ? ' is-free' : ''}`}>
           {priceLabel(course.price)}
         </span>
@@ -74,7 +76,7 @@ export function CoursesPage() {
 
   const load = useCallback(
     async (nextTab: Tab, nextCursor: string | undefined, append: boolean) => {
-      if (nextTab !== 'all' && !user) {
+      if (nextTab !== 'all' && nextTab !== 'official' && !user) {
         setCourses([])
         setCursor(null)
         setLoading(false)
@@ -85,6 +87,7 @@ export function CoursesPage() {
       setError('')
       try {
         const data = await fetchCourses({
+          official: nextTab === 'official',
           mine: nextTab === 'mine',
           enrolled: nextTab === 'enrolled',
           cursor: nextCursor,
@@ -112,7 +115,7 @@ export function CoursesPage() {
   }
 
   const selectTab = (next: Tab) => {
-    if (next !== 'all' && !user) {
+    if (next !== 'all' && next !== 'official' && !user) {
       requestSignIn({ onSuccess: () => setTab(next) })
       return
     }
@@ -196,13 +199,23 @@ export function CoursesPage() {
           </>
         ) : (
           <EmptyState
-            title={tab === 'mine' ? '还没有上传课程' : tab === 'enrolled' ? '还没有已购课程' : '还没有课程'}
+            title={
+              tab === 'official'
+                ? '官方课程准备中'
+                : tab === 'mine'
+                  ? '还没有上传课程'
+                  : tab === 'enrolled'
+                    ? '还没有已购课程'
+                    : '还没有课程'
+            }
             description={
-              tab === 'mine'
-                ? '把你擅长的事情整理成一门课，免费或付费分享给大家。'
-                : tab === 'enrolled'
-                  ? '去全部课程看看，找到想学的内容。'
-                  : '成为第一个上传课程的人。'
+              tab === 'official'
+                ? '官方正在整理各行业的免费 AI 课程。'
+                : tab === 'mine'
+                  ? '把你擅长的事情整理成一门课，免费或付费分享给大家。'
+                  : tab === 'enrolled'
+                    ? '去全部课程看看，找到想学的内容。'
+                    : '成为第一个上传课程的人。'
             }
             inCard
           >

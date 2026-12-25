@@ -85,3 +85,28 @@ test('课程支持免费和付费解锁，付费收入进入作者火花余额',
     await deleteCourse(free.id, author)
     await assert.rejects(() => getCourse(free.id, author), { status: 404 })
   }))
+
+test('官方预设课程与用户课程共用同一套课程结构，覆盖全部一级行业', () =>
+  withDatabase(async (db) => {
+    useDb(db)
+    const official = await listCourses(null, { official: true, limit: 50 })
+    assert.equal(official.courses.length, 45)
+    assert.equal(new Set(official.courses.map((course) => course.industryId)).size, 20)
+    assert.ok(official.courses.every((course) => course.official && course.price === 0 && course.locked === false))
+    assert.ok(official.courses.every((course) => course.provider && course.industryName))
+    const detail = await getCourse(official.courses[0].id, null)
+    assert.equal(detail.official, true)
+    assert.equal(detail.price, 0)
+    assert.match(detail.externalUrl ?? '', /^https:\/\//)
+    assert.ok(detail.description)
+
+    const userCourse = await createCourse('teacher', {
+      title: '用户课程',
+      description: '用户上传的课程',
+      price: 0,
+    })
+    assert.equal(userCourse.official, false)
+    assert.equal(userCourse.externalUrl, undefined)
+    assert.equal(userCourse.industryId, undefined)
+    assert.equal(userCourse.owned, true)
+  }))

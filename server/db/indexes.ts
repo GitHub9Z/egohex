@@ -5,6 +5,7 @@ import { backfillWechatLogs } from '../minigame/runLog'
 import { TRACKS } from '@/lib/jetRun'
 import { ensureInfluenceLedger } from '../influence/ledger'
 import { ensureCourseIndexes } from '../courses/indexes'
+import { ensureOfficialCourses } from '../courses/official'
 import { ensureMessageStore } from './messageStore'
 import type { Db } from 'mongodb'
 
@@ -214,4 +215,5 @@ await db.collection('users').createIndex({ phone: 1 })
   await db.collection('event_evidence').createIndex({ postId: 1 })
   await ensureInfluenceLedger(db)
   await ensureCourseIndexes(db)
+  await ensureOfficialCourses(db)
 }
