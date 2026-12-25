@@ -1,0 +1,54 @@
+server/courses/index.ts
+  s_d8fcfc25bc7776::t_f415a4e4e2201a 190-197,200,202
+  s_d8fcfc25bc7776::t_146e5b370de770 2,5
+  s_d8fcfc25bc7776::t_35d046379c57c5 80,84-85,91-93,100-104
+  s_d8fcfc25bc7776::t_09801afae32cb8 249
+  s_d8fcfc25bc7776::t_adfb1bd9dcc9c4 176
+src/data/officialCourses.ts
+  s_d8fcfc25bc7776::t_bcdbe3f786d4fa 1-394
+src/types/course.ts
+  s_d8fcfc25bc7776::t_0553cfd17d1a76 12-16
+  s_d8fcfc25bc7776::t_9abbc76ce065af 32-36
+src/api/courses.ts
+  s_d8fcfc25bc7776::t_4e083a95444816 7,14
+src/components/courses/Courses.css
+  s_d8fcfc25bc7776::t_ff302458fc15f2 138-149
+  s_d8fcfc25bc7776::t_8406129a66c096 325-329
+src/components/courses/CoursesPage.tsx
+  s_d8fcfc25bc7776::t_2f70701db12477 15,19
+  s_d8fcfc25bc7776::t_8f09c3c1625487 37,79
+  s_d8fcfc25bc7776::t_4f2cffe4c36336 90
+  s_d8fcfc25bc7776::t_e325e884c4bf0b 118
+  s_d8fcfc25bc7776::t_41f9e7a91aeddc 202-210,212-218
+server/courses/official.ts
+  s_d8fcfc25bc7776::t_9c8f2578bb0bec 1-23
+src/components/courses/CourseDetailPage.tsx
+  s_d8fcfc25bc7776::t_325651f4d357e6 172-186,188
+  s_d8fcfc25bc7776::t_525b9a26e2d1e9 102-105
+  s_d8fcfc25bc7776::t_37cfb72ee355d0 123,127-132
+tests/courses.test.mjs
+  s_d8fcfc25bc7776::t_03765ea5c40528 88-112
+server/db/indexes.ts
+  s_d8fcfc25bc7776::t_a345112b623974 8
+  s_d8fcfc25bc7776::t_157c6ab6ed4c01 218
+app/api/courses/route.ts
+  s_d8fcfc25bc7776::t_8f138c1188dcfd 19
+README.md
+  s_d8fcfc25bc7776::t_366a6cb6107939 90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "97c290d7b70ddc25ecc9867170db8a2d680729d8",
+  "prompts": {},
+  "sessions": {
+    "s_d8fcfc25bc7776": {
+      "agent_id": {
+        "tool": "chengxiaobang",
+        "id": "s_5ecyi0br48bv",
+        "model": "auto"
+      },
+      "human_author": "ZHIHAO ZHOU（周之豪） <zhihaozhou@trip.com>"
+    }
+  }
+}
