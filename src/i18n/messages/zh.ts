@@ -13,6 +13,7 @@ export const zhMessages = {
     aria: '主菜单',
     feed: '动态',
     network: '人脉',
+    courses: '课程',
     search: 'AI找人',
     messages: '消息',
     me: '我的',

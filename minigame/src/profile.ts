@@ -33,7 +33,7 @@ export function restore(raw: unknown): Profile {
   if (!raw || typeof raw !== 'object') return data
   const p = raw as Partial<Profile>
   data.album = restoreAlbum(p.album)
-  data.lots = restoreLots(p.lots)
+  data.lots = restoreLots(p.lots, false)
   if (count(p.units)) data.units = p.units
   if (count(p.flights)) data.flights = p.flights
   data.sound = p.sound !== false

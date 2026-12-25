@@ -110,6 +110,10 @@ test('五色各九种，估价和日收益按单品区分，旧收益在换展�
     const rows = RELICS.map(appraisal).filter((i) => i.tier === tier)
     assert.equal(rows.length, 9)
     for (const column of ['daily', 'price']) assert.equal(new Set(rows.map((i) => i[column])).size, 9)
+    if (tier === '红') {
+      assert.ok(rows.every((i) => i.price >= 100000))
+      assert.ok(Math.max(...rows.map((i) => i.price)) > 100000)
+    }
   }
   const p = fresh(),
     day = 86400000
@@ -121,13 +125,13 @@ test('五色各九种，估价和日收益按单品区分，旧收益在换展�
   assert.equal(exhibit(p, { action: 'sell', id: 'rose' }, day), '请先取下展品')
   assert.equal(exhibit(p, { action: 'remove', id: 'rose' }, day * 2), undefined)
   assert.equal(exhibit(p, { action: 'sell', id: 'rose' }, day * 2), undefined)
-  assert.equal(p.units, 19600)
+  assert.equal(p.units, 200000)
   assert.equal(p.vault.stock.rose, 1)
   assert.equal(exhibit(p, { action: 'remove', id: 'rose' }, day * 2), undefined)
   assert.equal(exhibit(p, { action: 'claim' }, day * 2), undefined)
-  assert.equal(p.units, 19600 + 240 + 20640)
+  assert.equal(p.units, 200000 + 108000)
   assert.equal(exhibit(p, { action: 'claim' }, day * 2), '暂无收益')
-  assert.equal(cargoValue(['rose', 'sword', 'sword']), 53200)
+  assert.equal(cargoValue(['rose', 'sword', 'sword']), 480000)
 })
 
 test('展示格逐格涨价，拒绝过期报价，扩容超过图鉴数量仍可展出多件同款', () => {
@@ -146,7 +150,7 @@ test('展示格逐格涨价，拒绝过期报价，扩容超过图鉴数量仍�
   }
   assert.equal(exhibit(p, { action: 'best' }, 100), undefined)
   assert.equal(p.vault.shelf.length, 101)
-  assert.equal(vaultYield(p.vault, 100, true).daily, 751440)
+  assert.equal(vaultYield(p.vault, 100, true).daily, 4040000)
 })
 
 for (const target of ['wechat', 'douyin'])

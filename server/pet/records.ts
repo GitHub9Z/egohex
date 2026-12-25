@@ -30,6 +30,8 @@ export type PetDoc = Partial<PixelPetState> & {
   purchases?: Purchase[]
   wardrobe?: PetUnlock[]
   adoptions?: PetAdoption[]
+  coursePurchases?: { courseId: string; authorId: string; price: number; createdAt: string }[]
+  courseSales?: { courseId: string; buyerId: string; price: number; createdAt: string }[]
 }
 export async function collection() {
   return (await getDb()).collection<PetDoc>('user_pets')

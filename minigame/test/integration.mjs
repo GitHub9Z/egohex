@@ -146,29 +146,29 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     assert.ok(back.labels.has('上一局已结算'))
     assert.ok(back.labels.has('444 m'))
     // Distance and coins at the 40% payout ratio, plus the spark chest found on the way.
-    assert.equal((await players.findOne({ 'profile.flights': 1 })).profile.units, 4147 + 4000)
+    assert.equal((await players.findOne({ 'profile.flights': 1 })).profile.units, 6841)
     back.tap('航线榜')
     await draw(back)
     assert.ok(back.labels.has('TOP 5') && back.labels.has('我'))
     back.tapAt(37, 28)
     back.tap('展柜')
-    // Two blue relics came home. The later one on the shelf grid is the anchor.
-    back.tap('×1')
+    // Two blue relics came home.
+    back.tap('×2')
     drop = 'change'
-    back.tap('系统回收 +0.108')
+    back.tap('系统回收 +0.088')
     back.tap('确认回收')
     await draw(back)
     assert.equal(sent.filter((r) => r.op === 'change').length, 1)
     assert.equal(sent.at(-1).op, 'profile')
-    assert.ok(back.labels.has('0.9227'))
+    assert.ok(back.labels.has('0.7721'))
     back.tapAt(37, 28)
     back.tap('换装')
     assert.ok(back.labels.has('还没有套装'))
     assert.ok(!back.labels.has('醒狮贺岁'))
     const player = await players.findOne({ 'profile.flights': 1 })
-    assert.equal(player.profile.units, 9227)
+    assert.equal(player.profile.units, 7721)
     assert.equal(player.profile.equipped, 0)
-    assert.deepEqual(player.profile.vault.stock, { anchor: 0, crest2: 1 })
+    assert.deepEqual(player.profile.vault.stock, { crest2: 1 })
     assert.equal(back.stored.units, 990000)
     assert.equal(await players.countDocuments({}), 2)
     assert.equal(player.profile.album.meters, 444)
@@ -184,7 +184,7 @@ test('微信包 → Next API → 临时 MongoDB，断网补结算、重登、换
     const latest = await players.findOne({ 'profile.flights': 1 })
     assert.equal(latest.profile.album.keys.length, 1)
     assert.equal(latest.profile.album.worn, latest.profile.album.keys[0])
-    assert.equal(latest.profile.units, 9227)
+    assert.equal(latest.profile.units, 7721)
     assert.equal(back.stored.units, 990000)
 
     // Native grant has no signature. Only data obtained after wx.login can bind to this player.
@@ -370,7 +370,7 @@ test('共享地块全服唯一、跨图隔离，结算访客、去重、升级�
     const col = db.collection('minigame_players')
     await ensureLandIndex(db)
     for (const id of ['a', 'b', 'c', 'd']) await openGame(db, id)
-    await col.updateMany({}, { $set: { 'profile.units': 12000000 } })
+    await col.updateMany({}, { $set: { 'profile.units': 200000000 } })
     let clock = 0
     const change = async (id, c, version) =>
       play(db, id, { op: 'change', version: version ?? (await openGame(db, id)).version, change: c }, clock)
@@ -386,9 +386,9 @@ test('共享地块全服唯一、跨图隔离，结算访客、去重、升级�
     const res = await Promise.allSettled([buy('a'), buy('b')])
     assert.equal(res.filter((r) => r.status === 'fulfilled').length, 1)
     const [owner, visitor] = res[0].status === 'fulfilled' ? ['a', 'b'] : ['b', 'a']
-    assert.equal((await openGame(db, visitor)).profile.units, 12000000)
+    assert.equal((await openGame(db, visitor)).profile.units, 200000000)
     const winner = await openGame(db, owner)
-    assert.equal(winner.profile.units, 9010000)
+    assert.equal(winner.profile.units, 158188900)
     const route = async (track = 0) => (await play(db, visitor, { op: 'port', track }, clock)).port
     const lease = winner.profile.lots[0].lease
     assert.ok(lease)

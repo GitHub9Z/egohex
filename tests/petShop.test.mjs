@@ -1910,7 +1910,7 @@ test('五色宝物 · 碰破才揭晓，守卫保底蓝色，满包看新宝物�
   const v=deposit(emptyVault(),r.hunt.bag)
   const next=updateVault(v,{action:'display',id:'heart'},0).vault
   assert.equal(vaultYield(next,86400000).units,4000)
-  assert.equal(updateVault(next,{action:'sell',id:'heart'},86400000).units,30000)
+  assert.equal(updateVault(next,{action:'sell',id:'heart'},86400000).units,100000)
 })
 
 test('无尽寻宝 · 四图可复现，守卫对齐射击，错过撤离口还会出现，背包保留最高价值',()=>{

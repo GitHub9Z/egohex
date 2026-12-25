@@ -1,6 +1,6 @@
 'use client'
 
-import { House, Mail, Search, UserRound, Users } from 'lucide-react'
+import { BookOpen, House, Mail, Search, UserRound, Users } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
@@ -22,6 +22,7 @@ type AppHeaderProps = {
 const links = [
   ['/feed', 'feed', House],
   ['/network', 'network', Users],
+  ['/courses', 'courses', BookOpen],
   ['/app', 'search', Search],
   ['/messages', 'messages', Mail],
   ['/me', 'me', UserRound],

@@ -128,7 +128,7 @@ test('同地 1 到 10 级可直建或补差价，收益严格递增，限制跨�
   assert.equal(build(8, 0, 10, 1), '地价已变化，请刷新')
   assert.equal(maxLevel, 10)
   p.units = buildUnits(8, 0, maxLevel)
-  assert.equal(p.units, 3060000)
+  assert.equal(p.units, 25073400)
   for (let i = 0; i < maxLevel; i++) {
     assert.ok(yieldUnits[i] > (yieldUnits[i - 1] ?? 0))
     assert.equal(build(8, i), undefined)
@@ -142,31 +142,31 @@ test('同地 1 到 10 级可直建或补差价，收益严格递增，限制跨�
   assert.equal(p.album.meters, 600)
   assert.equal(p.units, 0)
   assert.deepEqual(p.lots, [{ id: 8, level: 10, claimed: 0 }])
-  p.units = 4000000
+  p.units = 30000000
   assert.equal(build(7, 0), '每条航线限持 1 块')
   assert.equal(build(17, 0, 10), undefined)
   assert.equal(build(26, 0), '每人限持 2 块')
-  const sale = { kind: 'sellLand', id: 8, level: 10, quote: 1545000 }
+  const sale = { kind: 'sellLand', id: 8, level: 10, quote: 18055050 }
   assert.equal(changeInventory(p, { ...sale, quote: 1 }, 0), '估价或奖励已变化，请刷新')
   assert.equal(changeInventory(p, sale, 0), undefined)
-  assert.equal(p.units, 2485000)
+  assert.equal(p.units, 22981650)
   assert.equal(changeInventory(p, sale, 0), '建筑信息已变化')
   assert.equal(build(26, 0), undefined)
 })
 test('地价随日均上升，估价拆分地价、建筑和未领收益，拒绝旧报价', () => {
   const p = fresh()
-  p.units = 10000000
+  p.units = 50000000
   const stats = { week: 350, visits: 20, units: 4000 }
-  assert.equal(landValue(8), 60000)
-  assert.equal(landValue(8, stats.week), 105000)
-  assert.ok(landValue(8, 700) > 105000)
-  assert.ok(landValue(8, 35000000) <= 150000)
+  assert.equal(landValue(8), 22073400)
+  assert.equal(landValue(8, stats.week), 38628500)
+  assert.ok(landValue(8, 700) > 38628500)
+  assert.ok(landValue(8, 35000000) <= 55183500)
   const order = { kind: 'build', id: 8, level: 0, target: 3, quote: 180000 }
   assert.equal(transactLand(p, order, stats), '地价已变化，请刷新')
-  assert.equal(transactLand(p, { ...order, quote: 225000 }, stats, 'abc'), undefined)
-  assert.equal(p.units, 9775000)
+  assert.equal(transactLand(p, { ...order, quote: 38748500 }, stats, 'abc'), undefined)
+  assert.equal(p.units, 11251500)
   p.lots[0].claimed = 1700
-  assert.deepEqual(resale(p.lots[0], stats), { land: 78750, building: 60000, unclaimed: 2300, total: 141050 })
+  assert.deepEqual(resale(p.lots[0], stats), { land: 28971375, building: 60000, unclaimed: 2300, total: 29033675 })
 })
 test('按北京时间零点去重，空地保留客流，过路天数有界，过期访客收益保留', () => {
   const start = Date.parse('2026-12-20T23:59:59+08:00')
@@ -233,7 +233,7 @@ test('三档回收、穿戴保护、去重、购回和免费包独立，公售�
 test('窄屏回收二次确认、购买、重新载入和航站入口', () => {
   const g = simulate('douyin', {
     width: 568,
-    stored: { units: 350000, album: { keys: ['lion/eclipse/sunwing'] } },
+    stored: { units: 23000000, album: { keys: ['lion/eclipse/sunwing'] } },
   })
   g.tap('卡包')
   g.tap('套装')
@@ -242,33 +242,33 @@ test('窄屏回收二次确认、购买、重新载入和航站入口', () => {
   assert.equal(g.writes, 0)
   g.tap('回收 +2')
   g.tap('确认回收')
-  assert.equal(g.stored.units, 370000)
+  assert.equal(g.stored.units, 23020000)
   const h = simulate('douyin', { width: 568, stored: g.stored })
   h.tap('卡包')
   h.tap('商店')
   h.tap('30 购买')
   h.tap('确认购买')
-  assert.equal(h.stored.units, 70000)
+  assert.equal(h.stored.units, 22720000)
   assert.ok(h.labels.has('#' + albumSet('lion/eclipse/sunwing').id))
   h.tap('穿戴')
   h.tap('航站')
   assert.ok(![...h.labels.keys()].some((s) => s.includes('–')))
   h.tapAt(73 + (331 * 8) / 166, 314)
   assert.ok(h.labels.has('480m'))
-  h.tap('6 建造')
+  h.tap('2207.34 建造')
   h.tap('确认建造')
-  assert.deepEqual(h.stored.lots, [{ id: 8, level: 1, claimed: 0 }])
-  assert.equal(h.stored.units, 10000)
+  assert.deepEqual(h.stored.lots, [{ id: 8, level: 1, claimed: -1 }])
+  assert.equal(h.stored.units, 646600)
   h.tap('升级')
   h.tap('10')
   assert.ok(h.labels.has('+0.384'))
   h.tap('取消')
   h.tap('卖地')
   h.tap('取消')
-  assert.equal(h.stored.units, 10000)
+  assert.equal(h.stored.units, 646600)
   h.tap('卖地')
   h.tap('确认卖给系统')
-  assert.equal(h.stored.units, 55000)
+  assert.equal(h.stored.units, 17201650)
   assert.deepEqual(h.stored.lots, [])
 })
 test('卖地报价变化只读刷新，重新确认按最新客流与待领收益成交', async () => {
@@ -306,7 +306,7 @@ test('卖地报价变化只读刷新，重新确认按最新客流与待领收�
   await tap('卖地')
   assert.ok(g.labels.has('地价  ×1.75'))
   await tap('确认卖给系统')
-  assert.deepEqual(quotes, [2242700, 2799575])
+  assert.deepEqual(quotes, [30544550, 52327850])
   assert.equal(profile.units, quotes[1])
   assert.deepEqual(profile.lots, [])
 })

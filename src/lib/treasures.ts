@@ -5,7 +5,7 @@ export const TREASURE_TIERS = {
   蓝: { color: '#4abaff', price: 1800, daily: 500 },
   紫: { color: '#cf80ff', price: 4500, daily: 1200 },
   金: { color: '#ffcf32', price: 15000, daily: 2600 },
-  红: { color: '#ff4759', price: 30000, daily: 4000 },
+  红: { color: '#ff4759', price: 100000, daily: 4000 },
 } as const
 const originals = {
   leaf: { name: '风向羽', tier: '绿' },

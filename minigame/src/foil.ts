@@ -140,6 +140,17 @@ export class AlbumArt {
     this.preview.paint(c, Math.floor(ms * 0.03) * 2)
     c.restore()
   }
+  drawBack(p: Paint, x: number, y: number, width: number, tier: JetSet['tier']) {
+    const c = p.ctx,
+      h = width * 1.38
+    this.reverse ??= cardBack(this.create, displayFamily())
+    c.save()
+    c.imageSmoothingEnabled = true
+    c.drawImage(this.reverse, x - width / 2, y - h / 2, width, h)
+    c.restore()
+    rank(p, tier, x, y + h / 2 - 29, Math.max(1, width / 68))
+    p.text(tier, x, y + h / 2 - 16, 10, tint[tier], 'center', width - 8)
+  }
   draw(
     p: Paint,
     x: number,

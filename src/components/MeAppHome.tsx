@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import {
+  BookOpen,
   Clock3,
   ChevronRight,
   CreditCard,
@@ -216,6 +217,7 @@ export function MeAppHome({
       </section>
 
       <section className="me-app-home__group">
+        <MeRow href="/courses" icon={<BookOpen size={22} strokeWidth={1.5} />} label={m.appTabs.courses} />
         <MeRow href="/career" icon={<Clock3 size={22} strokeWidth={1.5} />} label={m.social.profile.career} />
         <MeRow href="/automations" icon={<Zap size={22} strokeWidth={1.5} />} label={m.social.automation.title} />
       </section>

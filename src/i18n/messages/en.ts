@@ -13,6 +13,7 @@ export const enMessages = {
     aria: 'Main menu',
     feed: 'Feed',
     network: 'Network',
+    courses: 'Courses',
     search: 'AI search',
     messages: 'Messages',
     me: 'Me',

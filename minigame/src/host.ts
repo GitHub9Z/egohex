@@ -49,7 +49,7 @@ export interface Host extends FontHost {
   getStorageSync: (key: string) => unknown
   removeStorageSync?: (key: string) => void
   setStorageSync: (key: string, value: unknown) => void
-  createInnerAudioContext?: (options?: { useWebAudioImplement?: boolean }) => AudioPlayer
+  createInnerAudioContext?: (options?: { useWebAudioImplement?: boolean }) => AudioPlayer | undefined
   setPreferredFramesPerSecond?: (fps: number) => void
 }
 
@@ -125,12 +125,13 @@ export function audio(host: Host) {
     const loaded = sounds.get(name)
     if (loaded || !host.createInnerAudioContext) return loaded
     try {
-      let player: AudioPlayer
+      let player: AudioPlayer | undefined
       try {
         player = host.createInnerAudioContext({ useWebAudioImplement: true })
       } catch {
         player = host.createInnerAudioContext()
       }
+      if (!player) return undefined
       player.src = 'audio/' + name + '.wav'
       sounds.set(name, player)
       return player
@@ -151,7 +152,9 @@ export function audio(host: Host) {
     try {
       if (enabled) {
         if (!music) {
-          music = host.createInnerAudioContext()
+          const created = host.createInnerAudioContext()
+          if (!created) return
+          music = created
           music.loop = true
           music.volume = 0.23
           music.src = 'audio/flight.mp3'

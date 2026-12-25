@@ -541,7 +541,9 @@ export function newRun(
     aegisAt: 0,
     damage: 0,
     offer: null as CardId[] | null,
+    offerLevels: null as number[] | null,
     cards: [] as CardId[],
+    cardLevels: {} as Partial<Record<CardId, number[]>>,
     chose: -100,
     cardSeed: (seed ^ 0x51ed2701) >>> 0,
     cardDraws: 0,
@@ -554,10 +556,12 @@ export function newRun(
 export type Got = '' | Power | 'mount' | 'reroll'
 export type Run = ReturnType<typeof newRun>
 
-export function speed(tick: number, track = 0) {
+export function speed(tick: number, track = 0, rogue = false) {
   const seconds = tick / HZ
-  // Accelerate earlier, preserving the laser warning window at top speed.
-  return rule('pace' + track) + (rule('accel') * seconds) / (seconds + rule('halfTime'))
+  // Legacy flights keep their recorded capped curve. 1.9 rogue flights keep
+  // accelerating without an upper limit, as the race has no time cap.
+  if (!rogue) return rule('pace' + track) + (130 * seconds) / (seconds + 58)
+  return rule('pace' + track) + (rule('accel') * seconds) / rule('halfTime')
 }
 // Shared by the renderer and collision checks. Both ends rotate around the hub.
 export function arcVector(g: Gate, tick: number) {
@@ -565,7 +569,7 @@ export function arcVector(g: Gate, tick: number) {
   return { dx: Math.sin(a) * g.half, dy: Math.cos(a) * g.half }
 }
 export const MISSILE_LOCK = baseline.lock
-export const LASER_WARN = 410
+export const LASER_WARN = 440
 export const LASER_ON = 10
 export const LASER_OFF = -36
 export const missileOffset = (dx: number) => dx * rule('missile')
@@ -688,7 +692,7 @@ export function steer(s: Run, down: boolean) {
 }
 
 export function worldSpeed(s: Run) {
-  const pace = speed(s.tick, s.track)
+  const pace = speed(s.tick, s.track, s.rogue)
   const skill = activeSkill(s)
   const normal =
     pace *
@@ -773,7 +777,8 @@ export function advance(s: Run, thrust: boolean) {
   s.tick++
   if (s.tick >= s.powerUntil) s.power = null
   if (s.rogue) {
-    if (s.regen && s.tick % HZ === 0) s.hp = Math.min(s.maxHp, s.hp + s.regen)
+    if (s.regen && s.tick % HZ === 0 && (s.hurt < 0 || s.tick - s.hurt > 4 * HZ))
+      s.hp = Math.min(s.maxHp, s.hp + s.regen)
     if (s.aegis) {
       if (s.shield) s.aegisAt = s.tick
       else if (s.tick - s.aegisAt >= s.aegis) {
@@ -856,9 +861,12 @@ export function advance(s: Run, thrust: boolean) {
         if (s.rogue) got(s, swap ? 'reroll' : 'mount')
       } else if (p.power === 'card') {
         if (s.rogue) {
-          s.offer = drawOffer(s)
-          s.pickup = s.tick
-          got(s, 'card')
+          const offer = drawOffer(s)
+          if (offer.length) {
+            s.offer = offer
+            s.pickup = s.tick
+            got(s, 'card')
+          }
         }
       } else if (p.power === 'slot') {
         if (s.rogue) got(s, 'slot')
@@ -1010,7 +1018,8 @@ export function advance(s: Run, thrust: boolean) {
             if (missile) s.blocked = 'shield'
           } else {
             const base = missile ? rule('dmgRocket') : g.kind === 'laser' ? rule('dmgLaser') : rule('dmgArc')
-            s.damage = Math.max(1, Math.round((base * (100 - Math.min(75, s.armor))) / 100))
+            const depth = 1 + Math.min(1, s.meters / 4000)
+            s.damage = Math.max(1, Math.round((base * depth * (100 - Math.min(rule('armorCap'), s.armor))) / 100))
             s.hp -= s.damage
             if (s.hp <= 0) {
               if (s.grit > 0) {

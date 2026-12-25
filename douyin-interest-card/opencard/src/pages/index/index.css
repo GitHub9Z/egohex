@@ -1,0 +1,271 @@
+.widget-root {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--widget-bg);
+  border: 1px solid var(--widget-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.card-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 0;
+}
+
+.card-sky {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  background-color: #2d1188;
+  background-image: linear-gradient(180deg, #2d1188 0%, #5326a4 42%, #d85b7e 76%, #ffb35c 100%);
+}
+
+.card-glow {
+  position: absolute;
+  border-radius: 999px;
+  background: rgba(255, 212, 87, 0.16);
+}
+
+.card-glow-left {
+  width: 150px;
+  height: 150px;
+  left: -64px;
+  top: -54px;
+}
+
+.card-glow-right {
+  width: 112px;
+  height: 112px;
+  right: -42px;
+  bottom: 18px;
+  background: rgba(85, 246, 225, 0.14);
+}
+
+.card-stars {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+.star {
+  position: absolute;
+  border-radius: 999px;
+  background: #fff9e9;
+}
+
+.star-a {
+  width: 5px;
+  height: 5px;
+  left: 16%;
+  top: 24%;
+}
+
+.star-b {
+  width: 4px;
+  height: 4px;
+  left: 78%;
+  top: 18%;
+  background: #55f6e1;
+}
+
+.star-c {
+  width: 6px;
+  height: 6px;
+  left: 68%;
+  top: 42%;
+  background: #ffd457;
+}
+
+.star-d {
+  width: 4px;
+  height: 4px;
+  left: 28%;
+  top: 58%;
+  background: #ffd457;
+}
+
+.card-topline {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 2;
+}
+
+.card-badge {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid rgba(255, 212, 87, 0.5);
+  border-radius: 999px;
+  background: rgba(15, 12, 46, 0.55);
+}
+
+.card-badge-text {
+  color: #ffd457;
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+}
+
+.card-distance {
+  color: #fff9e9;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+}
+
+.hero-image {
+  width: 88%;
+  height: 74%;
+  flex: 0 0 auto;
+  z-index: 1;
+  transform: translateY(0px) scale(1);
+}
+
+.hero-image-boost {
+  transform: translateY(-4px) scale(1.03);
+}
+
+.hero-image-done {
+  transform: translateY(-7px) scale(1.06);
+}
+
+.card-overlay {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  width: 100%;
+  padding: 8px 14px 12px;
+  background-color: #171140;
+  background-image: linear-gradient(180deg, rgba(23, 17, 64, 0.2) 0%, #171140 32%);
+  z-index: 2;
+}
+
+.card-copy {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.card-title {
+  color: var(--text-primary);
+  font-size: 19px;
+  line-height: 25px;
+  font-weight: 700;
+}
+
+.card-subtitle {
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 16px;
+  margin-top: 2px;
+}
+
+.card-progress {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  margin-top: 7px;
+}
+
+.progress-track {
+  display: flex;
+  flex-direction: row;
+  flex: 1 1 0;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 249, 233, 0.14);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 6px;
+  border-radius: 999px;
+  background: #55f6e1;
+}
+
+.progress-0 {
+  width: 0%;
+}
+
+.progress-1 {
+  width: 20%;
+}
+
+.progress-2 {
+  width: 40%;
+}
+
+.progress-3 {
+  width: 60%;
+}
+
+.progress-4 {
+  width: 80%;
+}
+
+.progress-5 {
+  width: 100%;
+  background: #ffd457;
+}
+
+.progress-text {
+  width: 34px;
+  margin-left: 8px;
+  color: var(--text-tertiary);
+  font-size: 10px;
+  line-height: 14px;
+  text-align: right;
+}
+
+.card-action {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 40px;
+  margin-top: 8px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--cta-bg);
+  flex: 0 0 auto;
+}
+
+.card-action-reset {
+  background: #55f6e1;
+}
+
+.card-action-text {
+  color: var(--cta-fg);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+}

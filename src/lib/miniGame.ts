@@ -135,7 +135,7 @@ export function preparedRun(seed: number, track: number, loadout: Loadout) {
   if (rogue) {
     const gear = gearStats(kit)
     s.maxHp = s.hp = rule('hp') + gear.hp + (loadout.perks.vitality ?? 0)
-    s.armor = Math.min(75, gear.armor + (loadout.perks.defense ?? 0))
+    s.armor = Math.min(rule('armorCap'), gear.armor + (loadout.perks.defense ?? 0))
     s.revive = kit.includes('revive')
     if (s.hunt) Object.assign(s.hunt, { gear: true, cap: gear.cap, keep: gear.carried })
   }
@@ -248,12 +248,13 @@ export function changeInventory(
   now: number,
   random?: (limit: number) => number,
   stock?: readonly string[],
+  offline = false,
 ): string | undefined {
   const { album } = normalizeProfile(p)
   switch (change?.kind) {
     case 'build':
     case 'sellLand':
-      return transactLand(p, change)
+      return transactLand(p, change, undefined, undefined, !offline)
     case 'sell': {
       const { key } = change
       if (typeof key !== 'string' || !owned(album, key)) return '未获得该套装'

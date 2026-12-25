@@ -20,6 +20,8 @@ import type { Game } from './game'
 import { blue, cyan, gold, ink, lavender, night, paper, type Paint } from './paint'
 import { AlbumArt, nightSky, rank, tint } from './foil'
 
+declare const MINI_WEB: boolean
+
 const tabs = ['packs', 'album', 'scenes', 'parts', 'shop', 'supplies'] as const
 const labels = ['开包', '套装', '背景', '部件', '商店', '道具']
 const perPage = SHOP_PAGE
@@ -73,15 +75,19 @@ export class AlbumView {
       { cx, span, l } = layout(p)
     this.zone = undefined
     nightSky(p, g.elapsed)
-    p.title('小喷友', l + 78, 25, 16, gold)
+    p.title('小喷友', MINI_WEB ? l + 12 : l + 78, 25, 16, gold)
     if (g.screen === 'reveal') {
       this.reveal(p)
       return
     }
-    p.button(l, 10, 43, 32, { icon: 'back' }, () => g.show('home'))
     const right = p.port.width - p.port.capsule - 8
-    const tw = Math.min(88, (right - l - 111) / tabs.length)
-    const x = Math.max(l + 111, Math.min(right - tabs.length * tw, cx - (tabs.length * tw) / 2))
+    p.button(MINI_WEB ? right - 43 : l, 10, 43, 32, { icon: 'back' }, () => g.show('home'))
+    const tw = MINI_WEB
+      ? Math.min(84, (right - 43 - 8 - (l + 84)) / tabs.length)
+      : Math.min(88, (right - l - 111) / tabs.length)
+    const x = MINI_WEB
+      ? right - 43 - 8 - tabs.length * tw
+      : Math.max(l + 111, Math.min(right - tabs.length * tw, cx - (tabs.length * tw) / 2))
     tabs.forEach((tab, i) => {
       p.button(
         x + i * tw,
@@ -451,49 +457,58 @@ export class AlbumView {
     const g = this.g,
       { cx, l, span } = layout(p)
     const result = g.opened,
-      first = result[0],
-      progress = Math.min(1, g.revealAge / g.revealDuration)
-    if (progress < 1) {
-      const startX = cx - span * 0.278
-      const lift = 1 - (1 - Math.min(1, progress / 0.35)) ** 3
-      const u = Math.max(0, (progress - 0.78) / 0.22)
-      const land = result.length === 1 ? u : 0
-      const x = startX + (cx - startX) * lift - span * 0.26 * land * land * (3 - 2 * land)
-      p.ctx.save()
-      if (result.length > 1 && u > 0) {
-        const scale = 1 - 0.91 * u * u
-        p.ctx.translate(x, 180)
-        p.ctx.scale(scale, scale)
-        p.ctx.translate(-x, -180)
+      first = result[0]
+    if (!result.length) return
+    const complete = g.revealComplete
+    const bonus = g.bonusRides
+    const heading = complete
+      ? bonus.length
+        ? '龙骑皮肤  +' + bonus.length + '  ' + rideById(bonus[0])?.name
+        : '套装已收集'
+      : result.length === 1
+        ? '点击卡背翻开'
+        : '点击卡背翻开 · ' + g.flipped.filter(Boolean).length + '/' + result.length
+    p.title(heading, cx, 26, 18, gold, Math.min(span - 222, 2 * (p.port.width - p.port.capsule - cx - 6)))
+    if (complete && bonus.length)
+      p.zone(cx - 100, 5, 200, 41, () => {
+        g.dragon = RIDES.findIndex((r) => r.id === bonus[0])
+        g.show('dragons')
+      })
+    p.button(MINI_WEB ? p.port.width - p.port.capsule - 8 - 44 : l, 10, 44, 31, { icon: 'back' }, () => g.show('packs'))
+
+    if (!complete) {
+      if (result.length === 1) {
+        const w = 168,
+          y = 174
+        this.art.drawBack(p, cx, y, w, first.tier)
+        p.text('点击卡背翻开', cx, 326, 13, lavender)
+        p.zone(0, 48, p.port.width, 280, () => g.flip(0))
+      } else {
+        const cell = Math.min(105, span / 5),
+          cardW = Math.min(80, cell - 16),
+          h = cardW * 1.38
+        result.forEach((item, i) => {
+          const x = cx + ((i % 5) - 2.5) * cell + 4 + (cell - 8) / 2,
+            y = 56 + Math.floor(i / 5) * 111 + 51
+          if (g.flipped[i]) {
+            this.tile(p, item, x - cardW / 2, y - h / 2, cardW, h)
+            p.zone(x - cardW / 2, y - h / 2, cardW, h, () => g.viewSet(item))
+          } else {
+            this.art.drawBack(p, x, y, cardW, item.tier)
+            p.zone(x - cardW / 2, y - h / 2, cardW, h, () => g.flip(i))
+          }
+        })
+        p.text('点击卡背逐张翻开', cx, 332, 12, lavender)
       }
-      this.art.draw(p, x, 192 - 12 * lift + 7 * land, g.elapsed, g.tear, progress, first, g.openedPack)
-      p.ctx.restore()
-      if (result.length > 1 && u > 0) this.spread(p, result, u)
-      p.text('轻触跳过', cx, 325, 12, lavender)
-      p.zone(0, 0, p.port.width, 360, () => g.skip())
       return
     }
-    const bonus = g.bonusRides
-    const heading = bonus.length
-      ? '龙骑皮肤  +' + bonus.length + '  ' + rideById(bonus[0])?.name
-      : '套装已收集'
+
     if (result.length === 1) {
       const x = cx + span * 0.198,
         w = Math.min(267, span * 0.456)
       this.art.draw(p, cx - span * 0.26, 187, g.elapsed, 0, 1, first, g.openedPack)
       p.panel(x - w / 2, 60, w, 260, night, tint[first.tier])
       this.detail(p, first, x, w - 30)
-    } else {
-      this.spread(p, result, 1)
-    }
-    p.title(heading, cx, 26, 18, gold, Math.min(span - 222, 2 * (p.port.width - p.port.capsule - cx - 6)))
-    if (bonus.length)
-      p.zone(cx - 100, 5, 200, 41, () => {
-        g.dragon = RIDES.findIndex((r) => r.id === bonus[0])
-        g.show('dragons')
-      })
-    p.button(l, 10, 44, 31, { icon: 'back' }, () => g.show('packs'))
-    if (result.length === 1) {
       p.button(cx - span * 0.26 - 87, 316, 80, 28, '套装', () => g.viewSet(first), blue, 13)
       p.button(
         cx - span * 0.26 + 6,
@@ -506,6 +521,7 @@ export class AlbumView {
         13,
       )
     } else {
+      this.spread(p, result, 1)
       p.button(cx - 157, 290, 145, 36, '查看套装', () => g.show('album'))
       p.button(
         cx + 12,

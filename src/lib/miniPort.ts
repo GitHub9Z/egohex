@@ -34,6 +34,7 @@ const anchors = new Map<number, number>(original.map((meters, i) => [Math.round(
 const slots: number[] = []
 const bySlot: number[] = []
 let extra = 0
+const LAND_END_DISTANCE = 5000
 export const positions = Array.from({ length: 501 }, (_, index): readonly [number, number] => {
   const old = anchors.get(index)
   const slot = old ?? original.length + extra++
@@ -44,11 +45,12 @@ export const positions = Array.from({ length: 501 }, (_, index): readonly [numbe
 })
 function basePrice(m: number) {
   if (!m) return rule('land0')
+  if (m >= LAND_END_DISTANCE) return rule('land10')
   const index = original.findIndex((v) => v >= m)
   if (index >= 0 && original[index] === m) return rule('land' + (index + 1))
   const next = index < 0 ? original.length : index
   const lo = original[next - 1],
-    hi = original[next] ?? 10000
+    hi = index < 0 ? LAND_END_DISTANCE : original[next]
   const a = rule('land' + next),
     b = rule('land' + (next + 1))
   return Math.round(a * Math.pow(b / a, (m - lo) / (hi - lo)) * 100) / 100
@@ -104,10 +106,11 @@ export function buildUnits(id: number, level: number, target: number, week = 0) 
 export function resale(lot: Estate, stats?: Traffic) {
   const land = Math.floor((landValue(lot.id, stats?.week) * Math.round(rule('landSale') * 100)) / 10000)
   const building = Math.floor((buildCost(lot.level) * Math.round(rule('buildingSale') * 100)) / 10000)
-  const unclaimed = Math.max(0, (stats?.units ?? 0) - lot.claimed)
+  const unclaimed = Math.max(0, (stats?.units ?? 0) - Math.max(0, lot.claimed))
   return { land, building, unclaimed, total: land + building + unclaimed }
 }
-export function landRestriction(lots: Estate[], id: number) {
+export function landRestriction(lots: Estate[], id: number, limited = true) {
+  if (!limited) return
   if (lots.filter((l) => trackOf(l.id) === trackOf(id)).length >= rule('perTrack'))
     return '每条航线限持 ' + rule('perTrack') + ' 块'
   if (lots.length >= rule('hold')) return '每人限持 ' + rule('hold') + ' 块'
@@ -117,6 +120,7 @@ export function transactLand(
   change: LandChange,
   stats?: Traffic,
   lease?: string,
+  limited = true,
 ) {
   const { id, level, quote } = change
   if (!validPlot(id) || !Number.isInteger(level)) return '无效地块'
@@ -132,7 +136,7 @@ export function transactLand(
   }
   const { target } = change
   if (!Number.isInteger(target) || target <= level || target > rule('maxLevel')) return '无效建筑等级'
-  const limit = !lot && landRestriction(p.lots, id)
+  const limit = !lot && landRestriction(p.lots, id, limited)
   if (limit) return limit
   const units = buildUnits(id, level, target, stats?.week)
   if (quote !== units) return '地价已变化，请刷新'
@@ -151,7 +155,7 @@ export const localLots = (lots: Estate[], track: number, owner: string, choice?:
       name: pilotName(owner, choice),
       ...(lease ? { lease } : {}),
     }))
-export function restoreLots(value?: Estate[]) {
+export function restoreLots(value?: Estate[], limited = true) {
   const lots: Estate[] = []
   if (Array.isArray(value))
     for (const lot of value) {
@@ -161,13 +165,38 @@ export function restoreLots(value?: Estate[]) {
         !Number.isInteger(lot.level) ||
         lot.level < 1 ||
         lot.level > maxLevel ||
-        landRestriction(lots, lot.id)
+        landRestriction(lots, lot.id, limited)
       )
         continue
-      lots.push({ id: lot.id, level: lot.level, claimed: 0 })
+      lots.push({
+        id: lot.id,
+        level: lot.level,
+        claimed: Number.isFinite(lot.claimed) ? lot.claimed : 0,
+      })
     }
   return lots
 }
 export function pending(lots: Estate[], stats: PortView['stats']) {
   return lots.reduce((sum, lot) => sum + Math.max(0, (stats[lot.id]?.units ?? 0) - lot.claimed), 0)
+}
+// Offline ports have no visitor graph: each owned port pays one fixed daily
+// amount based only on its level. Negative `claimed` stores the last Beijing
+// day claimed so online unit counters can never be mistaken for a day number.
+export const offlineYield = (level: number) =>
+  visitorReward(Math.max(1, Math.min(maxLevel, Math.round(level))))
+export const offlineDay = (now: number) => Math.floor((now + 8 * 3600000) / 86400000)
+export function offlinePending(lots: Estate[], track: number, now: number) {
+  const today = offlineDay(now)
+  return lots
+    .filter((lot) => trackOf(lot.id) === track)
+    .reduce((sum, lot) => {
+      const last = lot.claimed < 0 ? -lot.claimed - 1 : today
+      return sum + Math.max(0, today - last) * offlineYield(lot.level)
+    }, 0)
+}
+export function collectOffline(lots: Estate[], track: number, now: number) {
+  const amount = offlinePending(lots, track, now)
+  const today = offlineDay(now)
+  for (const lot of lots) if (trackOf(lot.id) === track) lot.claimed = -today - 1
+  return amount
 }

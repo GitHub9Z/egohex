@@ -34,6 +34,7 @@ import { World } from './world'
 // Compile out platform-only panels in the Douyin local build.
 declare const MINI_ONLINE: boolean
 declare const MINI_WECHAT: boolean
+declare const MINI_WEB: boolean
 declare const MINI_PROVIDER: string
 
 const statIcon: Record<Trait, Icon> = {
@@ -170,6 +171,7 @@ export class View {
           else if (g.screen === 'supplies') outfitter(p, g)
           else if (g.screen === 'leaders') this.leaders(p)
           else if (g.screen === 'friends') this.friends(p)
+          else if (MINI_WEB && g.screen === 'xhsRank') this.xhsRank(p)
           else if (g.screen === 'help') this.help(p)
           else wardrobe(p, g, this.art, this.world)
         }
@@ -398,6 +400,48 @@ export class View {
       }
     }
   }
+  private xhsRank(p: Paint) {
+    if (!MINI_WEB) return
+    const g = this.g
+    const x = (p.port.width + p.port.left - p.port.right) / 2
+    const w = Math.min(p.port.width - p.port.left - p.port.right - 36, 664)
+    const left = x - w / 2,
+      right = x + w / 2
+    p.panel(left, 60, w, 270)
+    p.icon('trophy', left + 26, 85, 30)
+    p.text('航线榜 · ' + TRACKS[g.track].name, left + 50, 87, 16, gold, 'left', w - 160)
+    p.text('TOP 5', right - 18, 87, 14, gold, 'right')
+    if (g.xhsLoading) {
+      p.text('正在读取排行榜…', x, 190, 16, paper)
+    } else if (g.xhsError) {
+      p.text(g.xhsError, x, 180, 15, rose, 'center', w - 40)
+      p.button(x - 60, 228, 120, 36, '重试', () => void g.refreshXhsRanking(), cyan, 15)
+    } else if (!g.xhsRows.length) {
+      p.text('还没有纪录，抢下第一名', x, 190, 16, paper)
+    } else {
+      g.xhsRows.slice(0, 5).forEach((row, i) => {
+        const y = 124 + i * 34
+        p.box(left + 11, y - 15, w - 22, 30, ink)
+        p.text(pad(row.rank), left + 32, y, 13, i === 0 ? gold : lavender)
+        p.text(shortName(row.nickname || '匿名飞行员', 12), left + 62, y, 14, paper, 'left', w - 190)
+        p.score(row.score + ' m', right - 18, y, 14, 'distance', 76, 'right')
+      })
+    }
+    p.box(left + 11, 286, w - 22, 30, ink)
+    p.text('我的纪录  ' + g.profile.best[g.track] + ' m', left + 26, 302, 13, cyan, 'left', w / 2 - 42)
+    const my = g.xhsMy
+    const myRank =
+      my?.status === 'EXACT' && my.rank
+        ? '第 ' + my.rank + ' 名'
+        : my?.status === 'OVER_LIMIT'
+          ? '500+'
+          : my?.status === 'NO_SCORE'
+            ? '本期暂无成绩'
+            : my?.status === 'NOT_PARTICIPATING'
+              ? '未参与'
+              : '未上榜'
+    p.text(myRank, right - 26, 302, 13, lavender, 'right', w / 2 - 42)
+  }
   private leaders(p: Paint) {
     if (!MINI_ONLINE) return
     const g = this.g
@@ -510,10 +554,10 @@ export class View {
   private header(p: Paint) {
     const { left, width: w } = p.port
     const g = this.g
-    p.button(left + 14, 13, 46, 31, { icon: 'back' }, () =>
+    p.button(MINI_WEB ? w - p.port.capsule - 8 - 46 : left + 14, 13, 46, 31, { icon: 'back' }, () =>
       g.show(g.screen === 'friends' ? 'leaders' : 'home'),
     )
-    this.balance(p, left + 70)
+    this.balance(p, MINI_WEB ? left + 8 : left + 70)
     if (MINI_ONLINE && g.connected && (g.screen === 'vault' || g.screen === 'mentors')) {
       const total = Math.min(246, w - p.port.capsule - left - 209),
         half = (total - 8) / 2
@@ -535,7 +579,7 @@ export class View {
     const title =
       g.screen === 'port'
         ? '航站'
-        : g.screen === 'leaders' || g.screen === 'friends'
+        : g.screen === 'leaders' || g.screen === 'friends' || g.screen === 'xhsRank'
           ? '航线榜'
           : g.screen === 'supplies'
             ? '道具商店'
@@ -560,9 +604,25 @@ export class View {
     const center = (left + x) / 2
     const b = HEIGHT - Math.max(bottom, 18)
     this.balance(p, left + 12)
-    p.button(left + 144, 13, 40, 31, { icon: g.profile.sound ? 'sound' : 'muted' }, () => g.toggleSound())
-    p.button(left + 194, 13, 40, 31, { icon: 'help' }, () => g.show('help'))
-    p.button(left + 244, 13, 40, 31, { icon: g.profile.music ? 'music' : 'quiet' }, () => g.toggleMusic())
+    const actions: [Icon, () => void][] = [
+      [g.profile.sound ? 'sound' : 'muted', () => g.toggleSound()],
+      ['help', () => g.show('help')],
+      [g.profile.music ? 'music' : 'quiet', () => g.toggleMusic()],
+    ]
+    actions.forEach(([icon, action], i) =>
+      p.button(MINI_WEB ? w - p.port.capsule - 8 - 136 + i * 48 : left + 144 + i * 50, 13, 40, 31, { icon }, action),
+    )
+    if (MINI_WEB && g.xhs?.available())
+      p.button(
+        w - p.port.capsule - 8 - 136 - 8 - 86,
+        13,
+        86,
+        31,
+        { icon: 'trophy', text: '航线榜' },
+        () => g.openXhsRanking(),
+        cyan,
+        14,
+      )
     if (g.online) {
       const badge = g.connected ? { icon: 'trophy' as const, text: '航线榜' } : '试玩 · 登录'
       const available = w - p.port.capsule - left - 299

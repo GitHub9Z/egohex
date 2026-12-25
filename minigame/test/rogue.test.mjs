@@ -5,7 +5,7 @@ const hooks = loadServerModules()
 const { preparedRun, flightLoadout, fresh } = await import('../../src/lib/miniGame.ts')
 const J = await import('../../src/lib/jetRun.ts')
 const { applyAction, activeSkill } = await import('../../src/lib/jetSkills.ts')
-const { CARDS } = await import('../../src/lib/jetCards.ts')
+const { CARDS, CARD_IDS, drawOffer, pickCard, cardHint } = await import('../../src/lib/jetCards.ts')
 const { newHunt, bagSize } = await import('../../src/lib/jetLoot.ts')
 const { rule } = await import('../../src/lib/miniBalance.ts')
 hooks.deregister()
@@ -154,6 +154,76 @@ test('卡牌三选一来自本局独立随机流，选择可回放，未选择�
   assert.equal(old.offer, null)
 })
 
+test('卡牌种类、等级上限、同类上限与随机等级', () => {
+  assert.ok(CARD_IDS.length >= 25)
+  assert.equal(new Set(CARD_IDS.map((id) => CARDS[id].name)).size, CARD_IDS.length)
+  for (const id of CARD_IDS) {
+    assert.ok(CARDS[id].maxLevel >= 3, id)
+    assert.ok(CARDS[id].maxCopies >= 1, id)
+    assert.ok(cardHint(id, 1).length > 0, id)
+  }
+  const a = flight(),
+    b = flight()
+  a.tick = b.tick = 100
+  const offer = drawOffer(a)
+  assert.equal(offer.length, 3)
+  assert.equal(new Set(offer).size, 3)
+  assert.equal(a.offerLevels.length, 3)
+  offer.forEach((id, i) => assert.ok(a.offerLevels[i] >= 1 && a.offerLevels[i] <= CARDS[id].maxLevel))
+  assert.deepEqual(drawOffer(b), offer)
+  assert.deepEqual(b.offerLevels, a.offerLevels)
+  // A card type disappears from the offer pool after its copy limit.
+  const capped = flight()
+  capped.tick = 100
+  const id = 'mend'
+  capped.cards = Array(CARDS[id].maxCopies).fill(id)
+  capped.cardLevels = { [id]: Array(CARDS[id].maxCopies).fill(1) }
+  assert.ok(!drawOffer(capped).includes(id))
+  // Once every type is capped, a card pickup no longer opens an offer.
+  const exhausted = flight()
+  exhausted.tick = 100
+  exhausted.cards = CARD_IDS.flatMap((id) => Array(CARDS[id].maxCopies).fill(id))
+  exhausted.cardLevels = Object.fromEntries(CARD_IDS.map((id) => [id, Array(CARDS[id].maxCopies).fill(1)]))
+  assert.deepEqual(drawOffer(exhausted), [])
+  assert.equal(exhausted.offerLevels, null)
+  // Levels are rolled per offer and are not fixed to 1.
+  const levels = new Set()
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = flight([], {}, seed)
+    s.tick = 100
+    drawOffer(s)
+    s.offerLevels.forEach((level) => levels.add(level))
+  }
+  assert.ok(levels.has(1))
+  assert.ok([...levels].some((level) => level > 1))
+})
+
+test('卡牌等级按选择时的随机等级结算并受护甲上限约束', () => {
+  const s = flight()
+  s.tick = 100
+  s.hp = 50
+  s.offer = ['mend']
+  s.offerLevels = [3]
+  pickCard(s, 0)
+  assert.equal(s.hp, 75)
+  assert.deepEqual(s.cardLevels.mend, [3])
+  assert.equal(s.offerLevels, null)
+  const armored = flight()
+  armored.tick = 100
+  armored.armor = rule('armorCap') - 1
+  armored.offer = ['plate']
+  armored.offerLevels = [3]
+  pickCard(armored, 0)
+  assert.equal(armored.armor, rule('armorCap'))
+})
+
+test('极速提高且各平台共用同一套 rogue 规则', () => {
+  assert.ok(rule('accel') > 130)
+  assert.ok(J.speed(3600, 0, true) > 170)
+  assert.equal(flight().rogue, true)
+  assert.equal(flightLoadout(fresh(), [], [], undefined, true).rogue, true)
+})
+
 test('新版航班的选择、冲刺与输入可在服务端逐帧回放', () => {
   const s = flight(['boost'], {}, 11)
   const actions = []
@@ -244,7 +314,7 @@ test('所有坐骑的大招都是无敌冲刺一段距离，能量攒得更慢',
     assert.equal(activeSkill(s), null)
     assert.ok(J.rushing(s))
     assert.ok(Math.abs(J.dashLeft(s) - 1) < 1e-9)
-    assert.ok(Math.abs(J.worldSpeed(s) / J.speed(s.tick) - rule('dashSpeed')) < 1e-9)
+    assert.ok(Math.abs(J.worldSpeed(s) / J.speed(s.tick, s.track, true) - rule('dashSpeed')) < 1e-9)
     const end = s.rushEnd
     assert.equal(end - s.scroll, rule('dash') * METRE)
     // Obstacles break on contact during the dash, without damage or losing the mount.
@@ -268,7 +338,7 @@ test('所有坐骑的大招都是无敌冲刺一段距离，能量攒得更慢',
     advance(s, false)
   }
   // The classic ultimate charged rule('charge') points in this time from riding alone.
-  assert.equal(rule('ultAuto') * rule('charge'), s.energy)
+  assert.ok(Math.abs(s.energy - rule('ultAuto') * rule('charge')) < 1e-9)
   assert.ok(s.energy < rule('ultCharge') * 0.6)
 })
 

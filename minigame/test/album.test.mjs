@@ -25,9 +25,9 @@ test('首包和里程奖励断点、非法指令、免费十连和个人套装�
   assert.equal(claim(1), '可开卡包不足')
   assert.equal(perform({ kind: 'wear', key: 'lion/lion/lion' }), '未获得该套装')
   assert.equal(perform({ kind: 'trade' }), '无效操作')
-  p.album.meters = 4999
+  p.album.meters = 9999
   assert.equal(claim(10), '可开卡包不足')
-  p.album.meters++
+  p.album.meters = 10000
   assert.equal(claim(10), undefined)
   assert.equal(p.units, 54321)
   assert.equal(new Set(p.album.keys).size, 12)
@@ -92,7 +92,7 @@ test('卡包页可切换外观类型、显示不同概率并购买', () => {
   assert.equal(g.stored.album.packStock.stardust, 1)
   assert.ok(g.labels.has('开一包'))
   g.tap('开一包')
-  g.tap('轻触跳过')
+  g.tap('点击卡背翻开')
   assert.equal(g.stored.album.keys.length, 1)
   assert.equal(availablePacks(g.stored.album, 'standard'), 2)
 })
@@ -135,7 +135,7 @@ test('手指横划可撕开，松手取消，揭晓、穿戴和旧档重启', ()
   assert.equal(g.stored.album.keys.length, 2)
   assert.equal(g.stored.album.keys[0], 'lion/lion/lion')
   assert.equal(g.stored.album.shopCount, 1)
-  g.tap('轻触跳过')
+  g.tap('点击卡背翻开')
   g.tap('穿戴')
   assert.equal(g.stored.units, 12345)
   assert.equal(g.stored.album.worn, g.stored.album.keys[1])
@@ -153,10 +153,18 @@ test('手指横划可撕开，松手取消，揭晓、穿戴和旧档重启', ()
   assert.ok([...next.labels.keys()].some((s) => s.includes('初始概率')))
 })
 test('窄屏十连结果可点击，场景可单独装备', () => {
-  const g = simulate('douyin', { width: 568, stored: { album: { meters: 5000 } } })
+  const g = simulate('douyin', { width: 568, stored: { album: { meters: 10000 } } })
   g.tap('卡包')
   g.tap('开十包')
-  g.tap('轻触跳过')
+  assert.ok(g.labels.has('点击卡背翻开 · 0/10'))
+  assert.ok(['R', 'SR', 'SSR'].some((tier) => g.labels.has(tier)))
+  g.tapAt(74, 107)
+  assert.ok(g.labels.has('点击卡背翻开 · 1/10'))
+  for (const y of [107, 218]) for (const x of [74, 179, 284, 389, 494]) {
+    if (x === 74 && y === 107) continue
+    g.tapAt(x, y)
+  }
+  assert.ok(g.labels.has('查看套装'))
   assert.equal(g.stored.album.keys.length, 10)
   g.tap('#' + albumSet(g.stored.album.keys[3]).id)
   assert.ok(g.labels.has('穿戴'))

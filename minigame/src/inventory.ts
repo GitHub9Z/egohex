@@ -5,6 +5,8 @@ import type { Game } from './game'
 import { blue, cyan, gold, ink, lavender, night, paper, type Paint } from './paint'
 import { sparks } from './profile'
 
+declare const MINI_WEB: boolean
+
 function rating(g: Game) {
   const value = gearValue(g.profile),
     gate = gateValue(g.track)
@@ -68,10 +70,20 @@ export function outfitter(p: Paint, g: Game) {
     active = packed.includes(g.supply),
     gearTab = !!current.kind
   p.panel(l, 60, a, 269)
-  p.button(l + 10, 67, 62, 26, '道具', () => (g.supply = 'radar'), gearTab ? blue : cyan, 13)
-  p.button(l + 78, 67, 62, 26, '装备', () => (g.supply = 'helm1'), gearTab ? cyan : blue, 13)
-  p.text('已带 ' + packed.length + ' / ' + limit, l + 150, 81, 13, cyan, 'left')
-  p.text(label, l + a - 13, 81, 13, ready ? paper : gold, 'right', a - 232)
+  if (MINI_WEB) {
+    const tabW = 62,
+      gap = 6,
+      tabX = l + a - 10 - (tabW * 2 + gap)
+    p.button(tabX, 67, tabW, 26, '道具', () => (g.supply = 'radar'), gearTab ? blue : cyan, 13)
+    p.button(tabX + tabW + gap, 67, tabW, 26, '装备', () => (g.supply = 'helm1'), gearTab ? cyan : blue, 13)
+    p.text('已带 ' + packed.length + ' / ' + limit, l + 10, 81, 13, cyan, 'left', 96)
+    p.text(label, l + 108, 81, 13, ready ? paper : gold, 'left', Math.max(60, a - 254))
+  } else {
+    p.button(l + 10, 67, 62, 26, '道具', () => (g.supply = 'radar'), gearTab ? blue : cyan, 13)
+    p.button(l + 78, 67, 62, 26, '装备', () => (g.supply = 'helm1'), gearTab ? cyan : blue, 13)
+    p.text('已带 ' + packed.length + ' / ' + limit, l + 150, 81, 13, cyan, 'left')
+    p.text(label, l + a - 13, 81, 13, ready ? paper : gold, 'right', a - 232)
+  }
   const ids = supplyIds.filter((id) => !!supplies[id].kind === gearTab)
   const cols = gearTab ? 5 : 4,
     col = (a - 16) / cols,
@@ -146,19 +158,28 @@ export function cabinet(p: Paint, g: Game) {
     owned = v.stock[id] ?? 0,
     on = displayed(v, id)
   p.panel(l, 59, w, 65)
-  const available = w - 202,
+  const available = w - 202 - (MINI_WEB ? 64 : 0),
     count = Math.max(3, Math.floor((available - 68) / 39))
   const pages = Math.ceil(slots / count)
   const page = Math.min(g.shelfPage, pages - 1)
   const step = (available - 68) / count
   const origin = l + 39 + ((count - Math.min(slots, count)) * step) / 2
   if (pages > 1) {
-    p.button(l + 9, 75, 26, 31, { icon: 'back' }, () => {
-      g.shelfPage = (page + pages - 1) % pages
-    })
-    p.button(l + available - 26, 75, 26, 31, { icon: 'next' }, () => {
-      g.shelfPage = (page + 1) % pages
-    })
+    if (MINI_WEB) {
+      p.button(l + available + 8, 75, 26, 31, { icon: 'back' }, () => {
+        g.shelfPage = (page + pages - 1) % pages
+      })
+      p.button(l + available + 38, 75, 26, 31, { icon: 'next' }, () => {
+        g.shelfPage = (page + 1) % pages
+      })
+    } else {
+      p.button(l + 9, 75, 26, 31, { icon: 'back' }, () => {
+        g.shelfPage = (page + pages - 1) % pages
+      })
+      p.button(l + available - 26, 75, 26, 31, { icon: 'next' }, () => {
+        g.shelfPage = (page + 1) % pages
+      })
+    }
   }
   for (let i = 0; i < count && i + page * count < slots; i++) {
     const index = page * count + i,

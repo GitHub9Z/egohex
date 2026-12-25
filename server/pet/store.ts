@@ -61,7 +61,7 @@ async function countEarnedStars(userId: string) {
 
 function balance(row: PetDoc | null, earned: number) {
   const sum = (rows?: { price: number }[]) => rows?.reduce((total, r) => total + r.price, 0) ?? 0
-  const sold = sum(row?.sales),
+  const sold = sum(row?.sales) + sum(row?.courseSales),
     bought = sum(row?.purchases)
   const wallet = petWallet(roundSparks(earned + sold), unlocks(row), adoptions(row))
   wallet.spent +=
@@ -70,6 +70,7 @@ function balance(row: PetDoc | null, earned: number) {
     sum(row?.scenes) +
     sum(row?.sparkRides) +
     bought +
+    sum(row?.coursePurchases) +
     (row?.pending?.price ?? 0)
   wallet.available = Math.max(0, roundSparks(wallet.earned - wallet.spent))
   return { ...wallet, ...(sold || bought ? { market: { sold, bought } } : {}) }
@@ -151,6 +152,11 @@ export async function getAdminPet(userId: string) {
     })),
     ...(row?.purchases ?? []).map(({ setId, createdAt, price }) => ({
       label: '市场购入 #' + setId,
+      createdAt,
+      price,
+    })),
+    ...(row?.coursePurchases ?? []).map(({ courseId, createdAt, price }) => ({
+      label: '课程解锁 · ' + courseId,
       createdAt,
       price,
     })),

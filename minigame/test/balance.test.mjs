@@ -93,9 +93,9 @@ test('云端参数整理成与默认值相同的结构，同一修订号只整�
 
 test('调高里程门槛后保留已得卡包，剩余距离对应下一次实际发包', () => {
   const a = fresh().album
-  a.meters = 800
+  a.meters = 1800
   preserveUnlocks(a)
-  withBalance({ revision: 2, values: { pack: 1000 } }, () => {
+  withBalance({ revision: 2, values: { pack: 2000 } }, () => {
     const remaining = nextPackDistance(a)
     assert.equal(availablePacks(a), 3)
     a.meters += remaining - 1
@@ -167,13 +167,13 @@ test('运营调参同时改变库存、卡包、估价、龙骑和飞行，并�
     assert.equal(resale({ id: 8, level: 1, claimed: 0 }).total, 14000)
   })
   assert.equal(fresh().units, 0)
-  assert.equal(appraisal('rose').price, 19600)
+  assert.equal(appraisal('rose').price, 200000)
   assert.throws(() =>
     withBalance({ revision: 2, values }, () => {
       throw Error()
     }),
   )
-  assert.equal(rule('pack'), 500)
+  assert.equal(rule('pack'), 1000)
 })
 test('SR 和 SSR 保底按连续未出包数触发，不依赖随机数', () => {
   withBalance(

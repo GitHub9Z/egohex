@@ -6,8 +6,23 @@ import { loadServerModules } from '../../scripts/load-server-modules.mjs'
 const hooks = loadServerModules()
 const { activeRide, fresh, changeInventory, normalizeProfile } = await import('../../src/lib/miniGame.ts')
 const { albumSet, availablePacks } = await import('../../src/lib/miniAlbum.ts')
-const { positions, plotId, plotIndex, validPlot, position, trackOf, landValue, pageOf, maxLevel, pilotName } =
-  await import('../../src/lib/miniPort.ts')
+const {
+  positions,
+  plotId,
+  plotIndex,
+  validPlot,
+  position,
+  trackOf,
+  landValue,
+  pageOf,
+  maxLevel,
+  pilotName,
+  buildUnits,
+  offlineYield,
+  offlinePending,
+  collectOffline,
+  restoreLots,
+} = await import('../../src/lib/miniPort.ts')
 const { readShowcase, showcase } = await import('../src/showcase.ts')
 const { recordPasses } = await import('../../server/minigame/ports.ts')
 hooks.deregister()
@@ -34,7 +49,7 @@ test('四条航线各 501 个位置，旧档地块编号、图纸、地价及客
     })
     const old = [20, 42, 68, 105, 150, 205, 275, 365, 480]
     old.forEach((m, i) => assert.equal(position(9 * track + i)[0], m))
-    assert.equal(landValue(9 * track + 8), 60000)
+    assert.equal(landValue(9 * track + 8), 22073400)
   }
   assert.equal(seen.size, 2004)
   const passes = {},
@@ -102,8 +117,36 @@ test('龙骑按类型选皮肤，未拥有不能穿，切换、重启与恢复�
   assert.equal(next.stored.units, 40000)
   assert.equal(activeRide(next.stored, 'drake').id, 'jade')
 })
+test('本机试玩航站按等级发固定收益，不依赖访客数量且不限持有数量', () => {
+  const day = 86400000
+  const ids = [plotId(0, 0), plotId(0, 1), plotId(0, 2)]
+  const lots = ids.map((id, i) => ({ id, level: i ? 10 : 1, claimed: -1 }))
+  const expected = offlineYield(1) + 2 * offlineYield(10)
+  assert.equal(offlinePending(lots, 0, day), expected)
+  assert.equal(restoreLots(lots, false).length, 3)
+  assert.equal(restoreLots(lots, false)[0].claimed, -1)
+  assert.equal(restoreLots(lots).length, 1)
+  assert.equal(collectOffline(lots, 0, day), expected)
+  assert.equal(offlinePending(lots, 0, day), 0)
+  assert.equal(offlinePending(lots, 0, day * 2), expected)
+  const p = fresh()
+  p.units = 300000000
+  for (const id of ids) {
+    const error = changeInventory(
+      p,
+      { kind: 'build', id, level: 0, target: 1, quote: buildUnits(id, 0, 1) },
+      0,
+      undefined,
+      undefined,
+      true,
+    )
+    assert.equal(error, undefined)
+  }
+  assert.equal(p.lots.length, 3)
+  assert.equal(changeInventory(p, { kind: 'build', id: plotId(0, 3), level: 0, target: 1, quote: buildUnits(plotId(0, 3), 0, 1) }, 0), '每条航线限持 1 块')
+})
 test('航站拖动到底、建造、改名、回到我的航站，远端所有权随本地存档恢复', () => {
-  const g = simulate('douyin', { width: 568, stored: { units: 6000 } })
+  const g = simulate('douyin', { width: 568, stored: { units: 10000 } })
   g.tap('航站')
   g.touch(true, 73, 314)
   g.events.onTouchMove({ changedTouches: [{ identifier: 1, pageX: 404, pageY: 314 }] })

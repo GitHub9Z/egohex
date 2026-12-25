@@ -5,6 +5,9 @@
 | `dist/play.html` | 浏览器离线试玩，按住鼠标或空格上升 |
 | `dist/wechat/` | 微信开发者工具 → 小游戏 → 导入 |
 | `dist/douyin/` | 抖音开发者工具 → 小游戏 → 导入 |
+| `dist/h5/` | 离线 H5 游戏，`npm --prefix minigame run build:h5` 生成 |
+| `../builds/xiaohongshu/` | 小红书小工具 ZIP 包，`index.html` 在根目录 |
+| `../builds/douyin/xiaopengyou-interest-card/` | 抖音兴趣卡本地预览：卡面 + 横版落地页 |
 
 ## 微信和抖音联网版数值管理（1.6.0 起）
 

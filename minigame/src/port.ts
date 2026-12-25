@@ -15,6 +15,7 @@ import {
   position,
   stationKind,
   pending,
+  offlinePending,
   buildUnits,
   landValue,
   buildCost,
@@ -33,6 +34,8 @@ import { landscape } from '@/components/star-beast/landscapes'
 import type { CanvasFactory } from '@/components/star-beast/canvas'
 
 import { station } from './station'
+
+declare const MINI_WEB: boolean
 
 export function skyline(
   c: CanvasRenderingContext2D,
@@ -136,44 +139,73 @@ export function construction(p: Paint, g: Game, create: CanvasFactory, portraits
     r = cx + span / 2
   const track = g.track,
     { buildings, stats } = g.land
-  const amount = pending(g.profile.lots, stats)
+  const amount = g.connected ? pending(g.profile.lots, stats) : offlinePending(g.profile.lots, track, g.now)
   p.box(l - 1, 54, span + 2, 38, ink)
-  p.button(l + 3, 57, 33, 28, { icon: 'back' }, () =>
-    g.visitLand((track + TRACKS.length - 1) % TRACKS.length),
-  )
-  p.text(TRACKS[track].name, l + 83, 72, 14, cyan)
-  p.button(l + 130, 57, 33, 28, { icon: 'next' }, () => g.visitLand((track + 1) % TRACKS.length))
   const mine = buildings.find((b) => b.owner === g.pilot)
-  const limit = landRestriction(g.profile.lots, plotId(track, 0))
-  p.button(
-    l + 175,
-    57,
-    98,
-    28,
-    g.connected ? (g.identity ? shortName(g.name, 6) : '同步头像') : g.name + ' · 改名',
-    () => {
-      if (g.connected) return g.show('identity')
-      g.rename = g.profile.callsign ?? defaultName(g.pilot)
-    },
-    blue,
-    12,
-  )
-  if (g.connected) {
-    p.button(r - 61, 57, 58, 28, '刷新', () => g.visitLand(track, true), blue, 12)
-    if (amount)
-      p.button(
-        r - Math.min(200, span - 283),
-        57,
-        Math.min(130, span - 353),
-        28,
-        { icon: 'spark', text: '领取 ' + sparks(amount) },
-        () => g.collect(),
-        gold,
-        13,
-      )
-    else p.text('每日首次经过计奖', r - 75, 73, 12, lavender, 'right', span - 356)
-  } else p.text('本机试玩 · 无访客奖励', r - 12, 73, 12, lavender, 'right', span - 298)
-  if (span > 578) p.text('持有 ' + g.profile.lots.length + '/' + rule('hold'), l + 318, 73, 12, lavender)
+  const limit = g.connected ? landRestriction(g.profile.lots, plotId(track, 0)) : undefined
+  const rename = () => {
+    if (g.connected) return g.show('identity')
+    g.rename = g.profile.callsign ?? defaultName(g.pilot)
+  }
+  const renameLabel = g.connected ? (g.identity ? shortName(g.name, 6) : '同步头像') : g.name + ' · 改名'
+  if (MINI_WEB) {
+    p.text(TRACKS[track].name, l + 12, 72, 14, cyan)
+    p.text(
+      g.connected ? '访客计奖' : '本机试玩 · 固定收益',
+      l + 86,
+      73,
+      12,
+      lavender,
+      'left',
+      150,
+    )
+    const navW = 33,
+      gap = 4,
+      renameW = 98
+    let cursor = r - 3 - renameW
+    p.button(cursor, 57, renameW, 28, renameLabel, rename, blue, 12)
+    if (g.connected) {
+      const refreshX = cursor - gap - 58
+      p.button(refreshX, 57, 58, 28, '刷新', () => g.visitLand(track, true), blue, 12)
+      cursor = refreshX
+      if (amount) {
+        const claimW = Math.min(130, span - 283),
+          claimX = cursor - gap - claimW
+        p.button(claimX, 57, claimW, 28, { icon: 'spark', text: '领取 ' + sparks(amount) }, () => g.collect(), gold, 13)
+        cursor = claimX
+      } else p.text('每日首次经过计奖', cursor - 8, 73, 12, lavender, 'right', 150)
+    }
+    const nextX = cursor - gap - navW,
+      prevX = nextX - gap - navW
+    p.button(prevX, 57, navW, 28, { icon: 'back' }, () =>
+      g.visitLand((track + TRACKS.length - 1) % TRACKS.length),
+    )
+    p.button(nextX, 57, navW, 28, { icon: 'next' }, () => g.visitLand((track + 1) % TRACKS.length))
+    if (span > 640) p.text('持有 ' + g.profile.lots.length + '/' + rule('hold'), l + 260, 73, 12, lavender)
+  } else {
+    p.button(l + 3, 57, 33, 28, { icon: 'back' }, () =>
+      g.visitLand((track + TRACKS.length - 1) % TRACKS.length),
+    )
+    p.text(TRACKS[track].name, l + 83, 72, 14, cyan)
+    p.button(l + 130, 57, 33, 28, { icon: 'next' }, () => g.visitLand((track + 1) % TRACKS.length))
+    p.button(l + 175, 57, 98, 28, renameLabel, rename, blue, 12)
+    if (g.connected) {
+      p.button(r - 61, 57, 58, 28, '刷新', () => g.visitLand(track, true), blue, 12)
+      if (amount)
+        p.button(
+          r - Math.min(200, span - 283),
+          57,
+          Math.min(130, span - 353),
+          28,
+          { icon: 'spark', text: '领取 ' + sparks(amount) },
+          () => g.collect(),
+          gold,
+          13,
+        )
+      else p.text('每日首次经过计奖', r - 75, 73, 12, lavender, 'right', span - 356)
+    } else p.text('本机试玩 · 固定收益', r - 12, 73, 12, lavender, 'right', span - 298)
+    if (span > 578) p.text('持有 ' + g.profile.lots.length + '/' + rule('hold'), l + 318, 73, 12, lavender)
+  }
   for (let j = 0; j < 3; j++) {
     const i = g.landPage * 3 + j,
       id = plotId(track, i)
@@ -217,9 +249,17 @@ export function construction(p: Paint, g: Game, create: CanvasFactory, portraits
     const week = traffic?.week ?? 0
     const rate = visitorReward(Math.max(1, level))
     p.icon('spark', x0 + 18, 228, 21)
-    p.text('+' + sparks(rate) + ' / 人', x0 + 32, 228, 12, gold, 'left', w * 0.45)
+    p.text('+' + sparks(rate) + (g.connected ? ' / 人' : ' / 天'), x0 + 32, 228, 12, gold, 'left', w * 0.45)
     const estimate = landValue(id, week) + (level ? 0 : buildCost(1))
-    p.text('日均 ' + (week / rule('days')).toFixed(1), x0 + w - 8, 228, 11, lavender, 'right', w * 0.42)
+    p.text(
+      g.connected ? '日均 ' + (week / rule('days')).toFixed(1) : '固定收益',
+      x0 + w - 8,
+      228,
+      11,
+      lavender,
+      'right',
+      w * 0.42,
+    )
     const dialog = (sell = false) => {
       g.building = { id, level, target: Math.min(rule('maxLevel'), level + 1), sell }
     }
@@ -315,8 +355,9 @@ export function construction(p: Paint, g: Game, create: CanvasFactory, portraits
     p.text(label, cx - 53, y, 13, lavender, 'left', 127)
     p.text(value, cx + 186, y, 14, color, 'right', 108)
   }
-  line('前 ' + rule('days') + ' 天日均过路', (week / rule('days')).toFixed(1) + ' 人', 95)
-  line('地价  ×' + landFactor(week).toFixed(2), sparks(base), 118, gold)
+  if (g.connected) line('前 ' + rule('days') + ' 天日均过路', (week / rule('days')).toFixed(1) + ' 人', 95)
+  else line('收益方式', '固定收益', 95)
+  line('地价  ×' + landFactor(g.connected ? week : 0).toFixed(2), sparks(base), 118, gold)
   if (sell && lot) {
     const sale = resale(lot, traffic)
     line('土地回收  ' + rule('landSale') + '%', '+' + sparks(sale.land), 141)
@@ -337,7 +378,7 @@ export function construction(p: Paint, g: Game, create: CanvasFactory, portraits
     )
   } else {
     line(level ? '建筑补差价' : '建筑费用', sparks(buildCost(target) - buildCost(level)), 141)
-    line('每位访客', '+' + sparks(visitorReward(target)), 164, cyan)
+    line(g.connected ? '每位访客' : '每天固定', '+' + sparks(visitorReward(target)), 164, cyan)
     line('本次消耗', sparks(price) + ' 火花', 187, gold)
     for (let i = 1; i <= rule('maxLevel'); i++) {
       const x = cx - 189 + (i - 1) * 38
@@ -363,7 +404,7 @@ export function construction(p: Paint, g: Game, create: CanvasFactory, portraits
       blocked ||
         (g.connected
           ? '每图限持 ' + rule('perTrack') + ' 块 · 总计 ' + rule('hold') + ' 块 · 每人每天首次经过计奖'
-          : '本机预览 · 无访客奖励'),
+          : '本机试玩 · 固定收益，不受用户数量影响 · 不限持有数量'),
       cx,
       254,
       12,

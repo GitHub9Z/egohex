@@ -4,7 +4,7 @@ import { pilotName } from '@/lib/miniPort'
 import { bagSize, exitDirection } from '@/lib/jetLoot'
 import { DASH } from '@/lib/jetSkills'
 import { gearOf, supplies } from '@/lib/miniKit'
-import { CARDS, CARD_COLORS, CARD_TIERS } from '@/lib/jetCards'
+import { CARDS, CARD_COLORS, CARD_TIERS, cardHint } from '@/lib/jetCards'
 import { TIPS } from './tips'
 import { handling } from '@/lib/jetMounts'
 import type { Icon } from './icons'
@@ -17,6 +17,8 @@ import { sparks, UNIT } from './profile'
 import { HEIGHT } from './host'
 import { CONTROL_HEIGHT, HUD } from './world'
 
+declare const MINI_WEB: boolean
+
 function titleWidth(p: Paint) {
   const { width, capsule, left } = p.port
   return Math.min(82, Math.max(0, width - capsule - 6 - left - 10 - 157 - 9 * 24))
@@ -25,7 +27,7 @@ function titleWidth(p: Paint) {
 function gameTitle(p: Paint) {
   const space = titleWidth(p)
   if (space < 52) return
-  const x = p.port.width - p.port.capsule - 4 - space / 2
+  const x = p.port.width - p.port.capsule - (MINI_WEB ? 52 : 4) - space / 2
   p.title('小喷友', x, 25, 18, gold, space - 6)
 }
 
@@ -95,7 +97,7 @@ export function cockpit(p: Paint, g: Game, portraits: Portraits) {
   if (flight) p.zone(0, HUD, w / 2, HEIGHT - HUD, () => g.castUltimate())
   p.fill(0, 0, w, HUD, ink)
   p.fill(0, HUD - 2, w, 2, blue)
-  p.button(x, 9, 36, 32, { icon: 'pause' }, () => g.pause(), blue, 18)
+  p.button(MINI_WEB ? w - capsule - 8 - 36 : x, 9, 36, 32, { icon: 'pause' }, () => g.pause(), blue, 18)
   p.score(s.meters + ' m', x + 49, 15, 21, 'distance', 94)
   // Match the website's 170 ms pickup pulse, using the 60 Hz simulation clock.
   const age = flight ? s.tick - s.coinAt : 10
@@ -229,6 +231,7 @@ export function cardChoice(p: Paint, g: Game) {
   const x0 = w / 2 - (cw * 3 + gap * 2) / 2
   offer.forEach((id, i) => {
     const card = CARDS[id],
+      level = g.run.offerLevels?.[i] ?? 1,
       color = CARD_COLORS[card.tier - 1],
       cx = x0 + i * (cw + gap),
       top = 118
@@ -236,11 +239,11 @@ export function cardChoice(p: Paint, g: Game) {
     p.box(cx, top, cw, ch, color, 6)
     p.box(cx + 4, top + 4, cw - 8, ch - 8, night, 5)
     p.fill(cx + 10, top + 10, cw - 20, 2, color)
-    p.text(CARD_TIERS[card.tier - 1] + '色', cx + cw / 2, top + 24, 11, color)
+    p.text(CARD_TIERS[card.tier - 1] + '色 · Lv.' + level, cx + cw / 2, top + 24, 11, color)
     disc(p, cx + cw / 2, top + 66, 30, '#ffffff10')
     p.icon(card.icon as Icon, cx + cw / 2, top + 66, 46)
     p.title(card.name, cx + cw / 2, top + 114, 19, color, cw - 16)
-    wrap(card.hint, Math.max(6, Math.floor((cw - 20) / 13))).forEach((line, k) =>
+    wrap(cardHint(id, level), Math.max(6, Math.floor((cw - 20) / 13))).forEach((line, k) =>
       p.text(line, cx + cw / 2, top + 142 + k * 17, 13, paper, 'center', cw - 14),
     )
     p.zone(cx, top, cw, ch, () => g.chooseCard(i))

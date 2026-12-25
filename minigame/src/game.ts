@@ -23,6 +23,8 @@ import {
   pageOf,
   pilotName,
   byDistance,
+  collectOffline,
+  offlineDay,
   type LandChange,
   type PortView,
   type Landmark,
@@ -49,8 +51,10 @@ import {
   type Rank,
 } from '@/lib/miniGame'
 import { NetworkError, type OnlineGame } from './online'
+import { XhsLeaderboard, type XhsMyRank, type XhsRankRow } from './xhsBoard'
 
 declare const MINI_WECHAT: boolean
+declare const MINI_WEB: boolean
 
 export type Screen =
   | 'login'
@@ -58,6 +62,7 @@ export type Screen =
   | 'identity'
   | 'leaders'
   | 'friends'
+  | 'xhsRank'
   | 'port'
   | 'shop'
   | 'sync'
@@ -104,6 +109,7 @@ export class Game {
   recycle?: TreasureId
   selection = 0
   opened: JetSet[] = []
+  flipped: boolean[] = []
   openedPack: PackId = DEFAULT_PACK
   pack: PackId = DEFAULT_PACK
   bonusRides: string[] = []
@@ -164,6 +170,14 @@ export class Game {
     })
   }
   collect() {
+    if (!this.connected) {
+      const amount = collectOffline(this.profile.lots, this.track, this.now)
+      if (!amount) return this.message('今天暂无可领收益')
+      this.profile.units += amount
+      this.save()
+      this.message('航站 +' + amount / UNIT + ' 火花')
+      return
+    }
     const before = this.profile.units
     this.change({ kind: 'collect', track: this.track }, 'clear', () =>
       this.message('航站 +' + (this.profile.units - before) / UNIT + ' 火花'),
@@ -209,7 +223,11 @@ export class Game {
     if (!this.building) return
     this.building = undefined
     this.change(order, 'clear', () => {
-      if (!this.connected) this.land.buildings = this.offlineLots
+      if (!this.connected) {
+        const lot = this.profile.lots.find((l) => l.id === order.id)
+        if (lot && order.kind === 'build' && !order.level) lot.claimed = -offlineDay(this.now) - 1
+        this.land.buildings = this.offlineLots
+      }
       this.message(
         order.kind === 'sellLand'
           ? '地块已售出  +' + order.quote / UNIT + ' 火花'
@@ -247,17 +265,24 @@ export class Game {
       this.message(packById(id).name + '已入库 · ' + packPrice(id) + ' 火花')
     })
   }
-  get revealAge() {
-    return this.elapsed - this.revealAt
+  get revealComplete() {
+    return this.opened.length > 0 && this.flipped.length === this.opened.length && this.flipped.every(Boolean)
   }
   get golden() {
-    return this.opened[0]?.tier === 'SSR'
+    return this.opened.some((item) => item.tier === 'SSR')
   }
-  get revealDuration() {
-    return this.golden ? 1750 : 1330
+  flip(index = 0) {
+    if (this.screen !== 'reveal' || !this.opened[index] || this.flipped[index]) return
+    this.flipped = this.flipped.map((value, i) => (i === index ? true : value))
+    this.sound(this.opened[index].tier === 'SSR' ? 'clear' : 'find')
+  }
+  flipAll() {
+    if (this.screen !== 'reveal' || this.revealComplete) return
+    this.flipped = this.opened.map(() => true)
+    this.sound(this.golden ? 'clear' : 'find')
   }
   skip() {
-    this.revealAt = this.elapsed - this.revealDuration
+    this.flipAll()
   }
   viewSet(item: JetSet) {
     this.show('album')
@@ -280,7 +305,7 @@ export class Game {
   }
   open(count: DrawCount, tear = 0) {
     if (this.busy || (this.screen !== 'packs' && this.screen !== 'reveal')) return
-    if (this.screen === 'reveal' && this.revealAge < this.revealDuration) return
+    if (this.screen === 'reveal' && !this.revealComplete) return
     if (count > this.packs) return this.message('可开卡包不足')
     const pack = this.pack
     const start = this.profile.album.keys.length,
@@ -289,6 +314,7 @@ export class Game {
       const keys = this.profile.album.keys
       if (keys.length !== start + count) return this.message('请在套装中查看')
       this.opened = keys.slice(start).map(albumSet).sort(compareSets)
+      this.flipped = this.opened.map(() => false)
       this.openedPack = pack
       this.bonusRides = this.profile.rides.slice(rides)
       this.tear = tear
@@ -310,6 +336,11 @@ export class Game {
   connected = false
   hidden = false
   leaders: Rank[] = []
+  readonly xhs?: XhsLeaderboard
+  xhsRows: XhsRankRow[] = []
+  xhsMy: XhsMyRank | null = null
+  xhsLoading = false
+  xhsError = ''
   profile: Profile
   private recovering = false
   private settled = false
@@ -322,7 +353,29 @@ export class Game {
     readonly online?: OnlineGame,
   ) {
     this.profile = guest
+    if (MINI_WEB) this.xhs = new XhsLeaderboard()
     if (online) this.screen = 'login'
+  }
+  openXhsRanking() {
+    if (!this.xhs?.available()) return this.message('当前环境暂不支持排行榜')
+    this.show('xhsRank')
+    void this.refreshXhsRanking()
+  }
+  async refreshXhsRanking() {
+    if (!this.xhs) return
+    this.xhsLoading = true
+    this.xhsError = ''
+    try {
+      const data = await this.xhs.load(this.track)
+      if (this.screen !== 'xhsRank') return
+      this.xhsRows = data.rows
+      this.xhsMy = data.my
+    } catch (error) {
+      if (this.screen === 'xhsRank')
+        this.xhsError = error instanceof Error ? error.message : '排行榜暂不可用'
+    } finally {
+      this.xhsLoading = false
+    }
   }
   get now() {
     return this.effects.now() + (this.connected ? this.online!.clockOffset : 0)
@@ -605,7 +658,10 @@ export class Game {
             this.collection.findIndex((s) => combinationKey(s.parts) === worn),
           )
         : 0
-    if (screen !== 'reveal') this.opened = []
+    if (screen !== 'reveal') {
+      this.opened = []
+      this.flipped = []
+    }
     if (screen === 'result') this.resultAt = this.elapsed
     if (screen === 'gate' || screen === 'result') this.ignoreUntil = this.elapsed + 260
     // A finger that was flying must not dismiss an explanation or choose a card by accident.
@@ -712,6 +768,7 @@ export class Game {
       record: s.meters > p.best[s.track],
     }
     p.best[s.track] = Math.max(p.best[s.track], s.meters)
+    if (MINI_WEB) void this.xhs?.submit(s.track, p.best[s.track])
     p.flights++
     p.units += this.income + Math.round(bonus * UNIT)
     if (cargo?.extracted) p.vault = deposit(p.vault, cargo.items)
@@ -742,13 +799,18 @@ export class Game {
   private change(change: Purchase, sound: Sound, success?: () => void) {
     const api = this.online
     if (!api || !this.connected) {
-      const error = changeInventory(this.profile, change, this.now, (max) =>
-        Math.floor(max * this.effects.random()),
+      const error = changeInventory(
+        this.profile,
+        change,
+        this.now,
+        (max) => Math.floor(max * this.effects.random()),
+        undefined,
+        !this.connected,
       )
       if (error) return this.message(error)
       this.sound(sound)
-      this.save()
       success?.()
+      this.save()
       return
     }
     void this.work('同步中', async () => {
@@ -846,7 +908,7 @@ export class Game {
   advanceTime(dt: number) {
     const delta = Math.min(Math.max(dt, 0), 120)
     this.elapsed += delta
-    if (this.screen === 'reveal' && !this.fanfare && this.revealAge > this.revealDuration * 0.55) {
+    if (this.screen === 'reveal' && this.revealComplete && !this.fanfare) {
       this.fanfare = true
       this.sound(this.golden ? 'clear' : 'find')
     }

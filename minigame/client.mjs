@@ -14,6 +14,7 @@ export function bundleClient(dir, online, outfile) {
       MINI_HOST: api,
       MINI_ONLINE: String(online),
       MINI_WECHAT: String(api === 'wx'),
+      MINI_WEB: 'false',
       MINI_ENDPOINT: JSON.stringify('https://www.egohex.com/api/minigame/' + dir),
       MINI_PROVIDER: JSON.stringify(api === 'wx' ? '微信' : '抖音'),
       // Douyin's simulator exposes a DOM matchMedia shim that throws when called from game.js.

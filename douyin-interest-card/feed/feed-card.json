@@ -1,0 +1,21 @@
+{
+  "AppID": "tt5b382d85c57290f901",
+  "CardAppID": "ttbb22cd9f256870ed22",
+  "PlanName": "小喷友兴趣卡",
+  "TemplateType": 5,
+  "TemplateStyleType": 6,
+  "DataFetchMode": "dynamic",
+  "CardBackgroundUrl": "https://lf-aihub.douyinpic.com/obj/developer/card_7722839098062523136_ext/imagex-q75/a33f4d5febcb.png",
+  "BgMusicUrl": "https://lf-aihub.douyinvod.com/obj/developer/card_7722839098062523136_ext/4d47750fa4be.mp3",
+  "Button": "开始飞行",
+  "RecommendReasonPrefix": "小喷友",
+  "RecommendReasonSuffix": "兴趣卡",
+  "PrimaryColor": "#2d1188",
+  "ContentInfoList": [
+    {
+      "PageIndex": "pages/index/index",
+      "PageURL": "https://www.iesdouyin.com/share/microapp/?token=ODhCQjc2QjA1QzMzNzZqdmxyZGJx&share_channel=copy"
+    }
+  ],
+  "BgmConfig": { "auto_play": true, "landing_behavior": "pause", "bgm_ducking_volume": 0.2 }
+}

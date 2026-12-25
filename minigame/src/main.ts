@@ -7,7 +7,7 @@ import { View } from './view'
 
 declare const MINI_HOST: Host
 declare const MINI_ONLINE: boolean
-function boot(host: Host) {
+export function boot(host: Host) {
   // Both SDKs use the first canvas as the display. Offscreen surfaces come later.
   const screen = host.createCanvas()
   registerFonts(host)
@@ -180,4 +180,4 @@ function boot(host: Host) {
   host.setPreferredFramesPerSecond?.(60)
   draw()
 }
-boot(MINI_HOST)
+if (typeof MINI_HOST !== 'undefined') boot(MINI_HOST)
